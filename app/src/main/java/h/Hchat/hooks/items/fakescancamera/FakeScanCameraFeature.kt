@@ -64,7 +64,7 @@ private class FakeScanCameraHooker(
                 HookRegistry.get().hook(method, object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
                         if (!isEnabled()) return
-                        patchQBarStringArgs(param.args)
+                        dev.wxenh.scan.ScanSourcePolicy.patch(param.args)
                     }
                 })
                 qbarStringHandlerInstalled = true
@@ -74,37 +74,6 @@ private class FakeScanCameraHooker(
             }
         }
         return installedAny || qbarStringHandlerInstalled
-    }
-
-    private fun patchQBarStringArgs(args: Array<Any?>?) {
-        if (args == null || args.size < 5) return
-        val (sourceIndex, sceneIndex) = when (args.size) {
-            16 -> 3 to 4
-            15 -> 2 to 3
-            else -> return
-        }
-        val source = intArg(args[sourceIndex]) ?: return
-        val scene = intArg(args[sceneIndex]) ?: return
-        if (isAlbumOrLongPressScene(source, scene)) {
-            args[sourceIndex] = 0
-            args[sceneIndex] = 4
-        }
-    }
-
-    private fun isAlbumOrLongPressScene(source: Int, scene: Int): Boolean {
-        return when {
-            source == 1 && scene == 34 -> true
-            source == 4 && scene == 37 -> true
-            else -> false
-        }
-    }
-
-    private fun intArg(value: Any?): Int? {
-        return when (value) {
-            is Int -> value
-            is Number -> value.toInt()
-            else -> null
-        }
     }
 
     private fun locateQBarStringHandlerMethods(allowDexSearch: Boolean): List<Method> {
@@ -152,9 +121,15 @@ private class FakeScanCameraHooker(
     private fun isQBarStringHandlerMethod(method: Method): Boolean {
         val types = method.parameterTypes
         return method.returnType == java.lang.Void.TYPE &&
-            (types.size == 15 || types.size == 16) &&
+            types.size == 16 &&
             Activity::class.java.isAssignableFrom(types[0]) &&
-            types[1] == String::class.java
+            types[1] == String::class.java &&
+            types[2] == Int::class.javaPrimitiveType &&
+            types[3] == Int::class.javaPrimitiveType &&
+            types[4] == Int::class.javaPrimitiveType &&
+            types[11] == Boolean::class.javaPrimitiveType &&
+            types[12] == Int::class.javaPrimitiveType &&
+            types[13] == Boolean::class.javaPrimitiveType
     }
 
     private fun isEnabled(): Boolean {
@@ -163,7 +138,7 @@ private class FakeScanCameraHooker(
 
     companion object {
         private const val TAG = "[Hchat:FakeScanCamera]"
-        private const val CACHE_SCHEMA = "fake_scan_camera_v5_eq_qbar_only"
+        private const val CACHE_SCHEMA = "wx8078_qbar16_source_contract_v1"
         private const val CACHE_QBAR_STRING_HANDLER_METHODS = "qbar_string_handler_methods"
     }
 }

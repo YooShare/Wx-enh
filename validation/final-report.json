@@ -1,16 +1,16 @@
 {
   "apk": "/root/workspace/Hchat-alt-entry/app/build/outputs/apk/release/app-release.apk",
-  "size": 5138938,
-  "sha256": "0c7d58dd54e720144cd1e859520ee286b0180f27780bd24a42fd1f13f1cfce85",
+  "size": 4363990,
+  "sha256": "32050928abb8b784910eeeae63fb6988fa3955cceab5bf6c6e88bc145b9ba20b",
   "metadata": {
-    "java_init.list": "h.Hchat.ModernEntry",
+    "java_init.list": "dev.wxenh.runtime.WxEnhModule",
     "scope.list": "com.tencent.mm",
     "module.prop": "minApiVersion=102\ntargetApiVersion=102\nstaticScope=true"
   },
   "dex_files": [
     "classes.dex"
   ],
-  "defined_class_count": 6008,
+  "defined_class_count": 5295,
   "abis": [
     "arm64-v8a"
   ],
@@ -19,19 +19,20 @@
     "lib/arm64-v8a/libbsh_rs.so",
     "lib/arm64-v8a/libdexkit.so",
     "lib/arm64-v8a/libhchat_crash.so",
-    "lib/arm64-v8a/liblink2symlink.so",
-    "lib/arm64-v8a/libloader.so",
-    "lib/arm64-v8a/libproot.so",
-    "lib/arm64-v8a/libsilk_codec.so",
-    "lib/arm64-v8a/libtermux.so"
+    "lib/arm64-v8a/libsilk_codec.so"
   ],
   "checks": "PASS: ZIP, modern entry/metadata, scope, API102, no legacy refs, compileOnly boundary, ARM64",
   "package": "h.Hchat.wx8078",
-  "version": "1.1.0-wx8078-api102",
-  "version_code": 3,
   "label": "Wx-enh",
-  "same_certificate_as_1_0_1": true,
+  "version": "1.2.0-wx8078-api102",
+  "version_code": 4,
   "certificate_sha256": "e5de4d79389ff7d27bfad011dfeb3093e3ac1975cdd3b8587cfbbbe4948fde29",
-  "backdrop_classes_in_r8_mapping": 32,
-  "license_present": true
+  "same_certificate": true,
+  "baseline_bytes": 5138938,
+  "saved_bytes": 774948,
+  "saved_percent": 15.08,
+  "preserved_public_classes": 45,
+  "preserved_public_members": 1322,
+  "excluded_r8_generated_helpers": 3,
+  "required_jni_unchanged": true
 }

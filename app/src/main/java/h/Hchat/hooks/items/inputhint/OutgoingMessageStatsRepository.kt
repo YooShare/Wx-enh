@@ -12,14 +12,12 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 
 object OutgoingMessageStatsRepository {
-    class Subscription internal constructor(private val action: () -> Unit) {
-        @Volatile
-        private var active = true
-
+    class Subscription internal constructor(private var action: (() -> Unit)?) {
+        @Synchronized
         fun unsubscribe() {
-            if (!active) return
-            active = false
-            action()
+            val release = action ?: return
+            action = null
+            release()
         }
     }
 

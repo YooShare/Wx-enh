@@ -1050,6 +1050,7 @@ object MiuixSettingsPage {
         if (floatingAgent || initialPage is DetailPage.ScriptPluginAgent ||
             initialPage is DetailPage.ScriptPluginMarket) return
         val activity = context as? Activity ?: return
+        if (activity.isFinishing || activity.isDestroyed) return
         val decor = activity.window?.decorView as? ViewGroup ?: return
         removeExistingPage(decor)
 
@@ -1069,6 +1070,7 @@ object MiuixSettingsPage {
         val settingsBackHandlers = SettingsBackHandlerRegistry()
         lateinit var page: FrameLayout
         val activityBackHooks = ArrayList<XC_MethodHook.Unhook>()
+        var ownerLifecycleCallback: android.app.Application.ActivityLifecycleCallbacks? = null
         var consumingBack = false
         var closed = false
         var agentExitHandler: (() -> Unit)? = null
@@ -1084,6 +1086,12 @@ object MiuixSettingsPage {
         fun closePage() {
             if (closed) return
             closed = true
+            ownerLifecycleCallback?.let { callback ->
+                runCatching { activity.application.unregisterActivityLifecycleCallbacks(callback) }
+                    .onFailure { h.Hchat.utils.HLog.e("[Wx-enh:Lifecycle] 注销页面生命周期失败", it) }
+            }
+            ownerLifecycleCallback = null
+            WxEnhUiOwnerLifecycle.clearOwner(activity)
             hostTag.close = null
             hostTag.collapseAgent = null
             agentExitHandler = null
@@ -1121,9 +1129,10 @@ object MiuixSettingsPage {
         hostTag.close = { closePage() }
         if (floatingAgent) hostTag.collapseAgent = { closePage() }
         fun installActivityBackHooks() {
-            if (activityBackHooks.isNotEmpty()) return
+            if (closed || activityBackHooks.isNotEmpty()) return
             val keyHook = object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
+                    if (closed || param.thisObject !== activity) return
                     val event = param.args.firstOrNull { it is KeyEvent } as? KeyEvent ?: return
                     if (event.keyCode != KeyEvent.KEYCODE_BACK || page.parent == null) return
                     if (event.action == KeyEvent.ACTION_UP) {
@@ -1134,7 +1143,7 @@ object MiuixSettingsPage {
             }
             val pressedHook = object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
-                    if (page.parent == null) return
+                    if (closed || param.thisObject !== activity || page.parent == null) return
                     handleBack()
                     param.result = null
                 }
@@ -1188,8 +1197,28 @@ object MiuixSettingsPage {
             )
         }
 
-        owner.install(page)
-        owner.attach()
+        // A weak owner/tag callback also covers Activity destruction before a detach callback.
+        val weakOwner = WeakReference(activity)
+        val weakHost = WeakReference(hostTag)
+        ownerLifecycleCallback = object : android.app.Application.ActivityLifecycleCallbacks {
+            override fun onActivityCreated(owner: Activity, state: Bundle?) = Unit
+            override fun onActivityStarted(owner: Activity) = Unit
+            override fun onActivityResumed(owner: Activity) = Unit
+            override fun onActivityPaused(owner: Activity) = Unit
+            override fun onActivityStopped(owner: Activity) = Unit
+            override fun onActivitySaveInstanceState(owner: Activity, state: Bundle) = Unit
+            override fun onActivityDestroyed(owner: Activity) {
+                if (owner === weakOwner.get()) weakHost.get()?.close?.invoke()
+            }
+        }.also { activity.application.registerActivityLifecycleCallbacks(it) }
+        try {
+            owner.install(page)
+            owner.attach()
+        } catch (failure: Throwable) {
+            closePage()
+            h.Hchat.utils.HLog.e("[Wx-enh:Lifecycle] 页面Owner安装失败", failure)
+            return
+        }
         val selectedTab = mutableStateOf(MainTab.PRACTICAL)
         val termsAccepted = mutableStateOf(TermsGate.isAccepted(activity))
         val composeView = try {
@@ -1346,6 +1375,10 @@ object MiuixSettingsPage {
                 "[Hchat:MiuixSettings] 创建页面 Composition 失败: ${throwable.message}",
                 throwable
             )
+            return
+        }
+        if (closed || activity.isFinishing || activity.isDestroyed || page.parent !== decor) {
+            closePage()
             return
         }
         installActivityBackHooks()
@@ -2169,13 +2202,19 @@ internal object AutoReplyFilePickerBridge {
 
 internal object ScheduledTaskFilePickerBridge {
     private val hookedClasses = HashSet<Class<*>>()
-    private var onPicked: ((List<String>) -> Unit)? = null
-    private var currentActivity: Activity? = null
+    private val pending = h.Hchat.utils.lifecycle.PendingUiResult<Activity, List<String>>()
+
+    fun clearOwner(activity: Activity) = pending.cancelOwner(activity)
 
     @Synchronized
     fun launch(activity: Activity, taskType: Int, onResult: (List<String>) -> Unit) {
-        onPicked = onResult
-        currentActivity = activity
+        if (activity.isFinishing || activity.isDestroyed) return
+        WxEnhUiOwnerLifecycle.ensure(activity)
+        if (pending.hasPending()) {
+            Toast.makeText(activity, "已有文件选择正在进行", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val ticket = pending.begin(activity) { onResult(it) }
         hookActivityResult(activity.javaClass)
         hookActivityResult(Activity::class.java)
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -2194,10 +2233,16 @@ internal object ScheduledTaskFilePickerBridge {
                 putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            activity.startActivityForResult(
-                Intent.createChooser(fallback, scheduledTaskPickerTitle(taskType)),
-                SCHEDULED_TASK_FILE_REQUEST_CODE
-            )
+            try {
+                activity.startActivityForResult(
+                    Intent.createChooser(fallback, scheduledTaskPickerTitle(taskType)),
+                    SCHEDULED_TASK_FILE_REQUEST_CODE
+                )
+            } catch (failure: Throwable) {
+                pending.cancel(ticket)
+                h.Hchat.utils.HLog.e("[Wx-enh:ScheduledPicker] 文件选择器启动失败", failure)
+                Toast.makeText(activity, "当前系统不支持选择文件", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -2209,17 +2254,35 @@ internal object ScheduledTaskFilePickerBridge {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val requestCode = param.args.getOrNull(0) as? Int ?: return
                     if (requestCode != SCHEDULED_TASK_FILE_REQUEST_CODE) return
-                    val resultCode = param.args.getOrNull(1) as? Int ?: return
-                    if (resultCode != Activity.RESULT_OK) return
-                    val data = param.args.getOrNull(2) as? Intent ?: return
-                    val activity = currentActivity ?: return
-                    val paths = scheduledTaskPickedUris(data)
-                        .mapNotNull { uri ->
+                    val activity = param.thisObject as? Activity ?: return
+                    val ticket = pending.claim(activity) ?: return
+                    val resultCode = param.args.getOrNull(1) as? Int
+                    val data = param.args.getOrNull(2) as? Intent
+                    if (resultCode != Activity.RESULT_OK || data == null ||
+                        activity.isFinishing || activity.isDestroyed) {
+                        pending.cancel(ticket)
+                        return
+                    }
+                    val createdFiles = ArrayList<File>()
+                    val paths = try {
+                        scheduledTaskPickedUris(data).mapNotNull { uri ->
                             scheduledTaskTakeReadPermission(activity, data, uri)
-                            copyScheduledTaskFileToCache(activity, uri)
-                        }
-                        .distinct()
-                    if (paths.isNotEmpty()) onPicked?.invoke(paths)
+                            copyScheduledTaskFileToCache(activity, uri, createdFiles)
+                        }.distinct()
+                    } catch (failure: Throwable) {
+                        pending.cancel(ticket)
+                        createdFiles.forEach { it.delete() }
+                        h.Hchat.utils.HLog.e("[Wx-enh:ScheduledPicker] 读取文件选择结果失败", failure)
+                        return
+                    }
+                    if (paths.isEmpty() || activity.isFinishing || activity.isDestroyed) {
+                        pending.cancel(ticket)
+                        createdFiles.forEach { it.delete() }
+                        return
+                    }
+                    // Successful delivery transfers file ownership to the task editor. A late
+                    // cancelled/replaced result only deletes files created by this request.
+                    pending.complete(ticket, paths) { createdFiles.forEach { it.delete() } }
                 }
             })
             hookedClasses.add(clazz)
@@ -2254,20 +2317,29 @@ internal object ScheduledTaskFilePickerBridge {
         }
     }
 
-    private fun copyScheduledTaskFileToCache(context: Context, uri: Uri): String? {
+    private fun copyScheduledTaskFileToCache(context: Context, uri: Uri, createdFiles: MutableList<File>): String? {
         if ("file".equals(uri.scheme, ignoreCase = true)) {
             val path = uri.path.orEmpty()
             if (path.isNotBlank() && File(path).isFile) return path
         }
+        var created: File? = null
         return try {
             val name = safeScheduledTaskFileName(queryDisplayName(context, uri) ?: uri.lastPathSegment ?: "scheduled_task_file")
             val dir = File(context.filesDir, "Hchat/scheduled_task").apply { mkdirs() }
-            val target = File(dir, "${System.currentTimeMillis()}_$name")
+            val target = File.createTempFile("scheduled_", "_$name", dir)
+            created = target
             context.contentResolver.openInputStream(uri)?.use { input ->
                 target.outputStream().use { output -> input.copyTo(output) }
-            } ?: return null
-            target.absolutePath.takeIf { target.isFile && target.length() > 0L }
+            } ?: return null.also { target.delete() }
+            if (!target.isFile || target.length() <= 0L) {
+                target.delete()
+                null
+            } else {
+                createdFiles.add(target)
+                target.absolutePath
+            }
         } catch (_: Throwable) {
+            created?.delete()
             null
         }
     }
@@ -2413,19 +2485,23 @@ internal object AudioTransformDocumentBridge {
 
 internal object ScriptPluginDocumentBridge {
     private val hookedClasses = HashSet<Class<*>>()
-    private var exportCallback: ((Uri) -> Unit)? = null
-    private var importCallback: ((Uri) -> Unit)? = null
-    private var exportOwner: WeakReference<Activity>? = null
-    private var importOwner: WeakReference<Activity>? = null
+    private val exports = h.Hchat.utils.lifecycle.PendingUiResult<Activity, Uri>()
+    private val imports = h.Hchat.utils.lifecycle.PendingUiResult<Activity, Uri>()
+
+    fun clearOwner(activity: Activity) {
+        exports.cancelOwner(activity)
+        imports.cancelOwner(activity)
+    }
 
     @Synchronized
     fun launchExport(activity: Activity, fileName: String, onPicked: (Uri) -> Unit) {
-        if (exportCallback != null) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        if (exports.hasPending()) {
             Toast.makeText(activity, "已有导出文件选择正在进行", Toast.LENGTH_SHORT).show()
             return
         }
-        exportCallback = onPicked
-        exportOwner = WeakReference(activity)
+        WxEnhUiOwnerLifecycle.ensure(activity)
+        val ticket = exports.begin(activity) { onPicked(it) }
         hookActivityResult(activity.javaClass)
         hookActivityResult(Activity::class.java)
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
@@ -2437,20 +2513,20 @@ internal object ScriptPluginDocumentBridge {
         try {
             activity.startActivityForResult(intent, SCRIPT_PLUGIN_EXPORT_REQUEST_CODE)
         } catch (_: Throwable) {
-            exportCallback = null
-            exportOwner = null
+            exports.cancel(ticket)
             Toast.makeText(activity, "当前系统不支持创建 ZIP 文件", Toast.LENGTH_SHORT).show()
         }
     }
 
     @Synchronized
     fun launchImport(activity: Activity, onPicked: (Uri) -> Unit) {
-        if (importCallback != null) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        if (imports.hasPending()) {
             Toast.makeText(activity, "已有导入文件选择正在进行", Toast.LENGTH_SHORT).show()
             return
         }
-        importCallback = onPicked
-        importOwner = WeakReference(activity)
+        WxEnhUiOwnerLifecycle.ensure(activity)
+        val ticket = imports.begin(activity) { onPicked(it) }
         hookActivityResult(activity.javaClass)
         hookActivityResult(Activity::class.java)
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -2476,8 +2552,7 @@ internal object ScriptPluginDocumentBridge {
                     SCRIPT_PLUGIN_IMPORT_REQUEST_CODE
                 )
             } catch (_: Throwable) {
-                importCallback = null
-                importOwner = null
+                imports.cancel(ticket)
                 Toast.makeText(activity, "当前系统不支持选择 ZIP 文件", Toast.LENGTH_SHORT).show()
             }
         }
@@ -2496,25 +2571,16 @@ internal object ScriptPluginDocumentBridge {
                         return
                     }
                     val owner = param.thisObject as? Activity ?: return
-                    val callback = synchronized(this@ScriptPluginDocumentBridge) {
-                        if (requestCode == SCRIPT_PLUGIN_EXPORT_REQUEST_CODE) {
-                            val matches = exportOwner?.get() === owner
-                            exportCallback.takeIf { matches }.also {
-                                exportCallback = null
-                                exportOwner = null
-                            }
-                        } else {
-                            val matches = importOwner?.get() === owner
-                            importCallback.takeIf { matches }.also {
-                                importCallback = null
-                                importOwner = null
-                            }
-                        }
-                    } ?: return
-                    val resultCode = param.args.getOrNull(1) as? Int ?: return
-                    if (resultCode != Activity.RESULT_OK) return
-                    val data = param.args.getOrNull(2) as? Intent ?: return
-                    val uri = data.data ?: return
+                    val pending = if (requestCode == SCRIPT_PLUGIN_EXPORT_REQUEST_CODE) exports else imports
+                    val ticket = pending.claim(owner) ?: return
+                    val resultCode = param.args.getOrNull(1) as? Int
+                    val data = param.args.getOrNull(2) as? Intent
+                    val uri = data?.data
+                    if (resultCode != Activity.RESULT_OK || data == null || uri == null ||
+                        owner.isFinishing || owner.isDestroyed) {
+                        pending.cancel(ticket)
+                        return
+                    }
                     if (requestCode == SCRIPT_PLUGIN_IMPORT_REQUEST_CODE && uri.scheme == "content") {
                         runCatching {
                             val flags = data.flags and
@@ -2527,7 +2593,7 @@ internal object ScriptPluginDocumentBridge {
                             }
                         }
                     }
-                    callback(uri)
+                    pending.complete(ticket, uri, null)
                 }
             })
             hookedClasses.add(clazz)
@@ -2538,12 +2604,22 @@ internal object ScriptPluginDocumentBridge {
 
 internal object ConfigImportExportBridge {
     private val hookedClasses = HashSet<Class<*>>()
-    private var onImported: (() -> Unit)? = null
-    private var currentActivity: Activity? = null
+    private val exports = h.Hchat.utils.lifecycle.PendingUiResult<Activity, Uri>()
+    private val imports = h.Hchat.utils.lifecycle.PendingUiResult<Activity, Uri>()
+
+    fun clearOwner(activity: Activity) {
+        exports.cancelOwner(activity)
+        imports.cancelOwner(activity)
+    }
 
     @Synchronized
     fun launchExport(activity: Activity) {
-        currentActivity = activity
+        if (activity.isFinishing || activity.isDestroyed || exports.hasPending()) return
+        WxEnhUiOwnerLifecycle.ensure(activity)
+        val ticket = exports.begin(activity) { uri ->
+            val count = HchatConfigBackup.exportToUri(activity, uri)
+            Toast.makeText(activity, if (count > 0) "已导出 $count 项配置" else "导出失败", Toast.LENGTH_SHORT).show()
+        }
         hookActivityResult(activity.javaClass)
         hookActivityResult(Activity::class.java)
         val fileName = "Hchat_config_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".json"
@@ -2556,14 +2632,22 @@ internal object ConfigImportExportBridge {
         try {
             activity.startActivityForResult(intent, CONFIG_EXPORT_REQUEST_CODE)
         } catch (_: Throwable) {
+            exports.cancel(ticket)
             Toast.makeText(activity, "当前系统不支持创建配置文件", Toast.LENGTH_SHORT).show()
         }
     }
 
     @Synchronized
     fun launchImport(activity: Activity, onDone: () -> Unit) {
-        onImported = onDone
-        currentActivity = activity
+        if (activity.isFinishing || activity.isDestroyed || imports.hasPending()) return
+        WxEnhUiOwnerLifecycle.ensure(activity)
+        val ticket = imports.begin(activity) { uri ->
+            val count = HchatConfigBackup.importFromUri(activity, uri)
+            if (count > 0) {
+                onDone()
+                Toast.makeText(activity, "已导入 $count 项配置，当前设置页已刷新", Toast.LENGTH_LONG).show()
+            } else Toast.makeText(activity, "导入失败或文件无配置", Toast.LENGTH_SHORT).show()
+        }
         hookActivityResult(activity.javaClass)
         hookActivityResult(Activity::class.java)
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -2579,7 +2663,12 @@ internal object ConfigImportExportBridge {
                 type = "*/*"
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            activity.startActivityForResult(Intent.createChooser(fallback, "选择 Hchat 配置文件"), CONFIG_IMPORT_REQUEST_CODE)
+            try {
+                activity.startActivityForResult(Intent.createChooser(fallback, "选择 Wx-enh 配置文件"), CONFIG_IMPORT_REQUEST_CODE)
+            } catch (_: Throwable) {
+                imports.cancel(ticket)
+                Toast.makeText(activity, "当前系统不支持选择配置文件", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -2591,27 +2680,18 @@ internal object ConfigImportExportBridge {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val requestCode = param.args.getOrNull(0) as? Int ?: return
                     if (requestCode != CONFIG_EXPORT_REQUEST_CODE && requestCode != CONFIG_IMPORT_REQUEST_CODE) return
-                    val resultCode = param.args.getOrNull(1) as? Int ?: return
-                    if (resultCode != Activity.RESULT_OK) return
-                    val data = param.args.getOrNull(2) as? Intent ?: return
-                    val uri = data.data ?: return
-                    val activity = currentActivity ?: return
-                    if (requestCode == CONFIG_EXPORT_REQUEST_CODE) {
-                        val count = HchatConfigBackup.exportToUri(activity, uri)
-                        if (count > 0) {
-                            Toast.makeText(activity, "已导出 $count 项配置", Toast.LENGTH_SHORT).show()
-                        } else {
-                            Toast.makeText(activity, "导出失败", Toast.LENGTH_SHORT).show()
-                        }
-                    } else {
-                        val count = HchatConfigBackup.importFromUri(activity, uri)
-                        if (count > 0) {
-                            onImported?.invoke()
-                            Toast.makeText(activity, "已导入 $count 项配置，当前设置页已刷新", Toast.LENGTH_LONG).show()
-                        } else {
-                            Toast.makeText(activity, "导入失败或文件无配置", Toast.LENGTH_SHORT).show()
-                        }
+                    val activity = param.thisObject as? Activity ?: return
+                    val pending = if (requestCode == CONFIG_EXPORT_REQUEST_CODE) exports else imports
+                    val ticket = pending.claim(activity) ?: return
+                    val resultCode = param.args.getOrNull(1) as? Int
+                    val data = param.args.getOrNull(2) as? Intent
+                    val uri = data?.data
+                    if (resultCode != Activity.RESULT_OK || uri == null ||
+                        activity.isFinishing || activity.isDestroyed) {
+                        pending.cancel(ticket)
+                        return
                     }
+                    pending.complete(ticket, uri, null)
                 }
             })
             hookedClasses.add(clazz)
@@ -2868,12 +2948,7 @@ internal fun rememberPressFeedbackColor(pressed: Boolean): Color {
 
 @Composable
 internal fun HchatMiuixTheme(context: Context, content: @Composable () -> Unit) {
-    val colors = if (isDarkMode(context)) {
-        darkColorScheme()
-    } else {
-        lightColorScheme()
-    }
-    MiuixTheme(colors = colors, content = content)
+    dev.wxenh.ui.WxEnhTheme(context, content)
 }
 
 @OptIn(ExperimentalAnimationApi::class)
@@ -2896,9 +2971,9 @@ internal fun MainSettingsPage(
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val groups = listOf(
-        "聊天" to listOf(AntiRecallFeature.ID, QQMusicOrderFeature.ID, ScheduledTaskFeature.ID),
-        "朋友圈" to listOf(SnsAntiRecallFeature.ID),
-        "扩展" to listOf(QuickTerminateFeature.ID, ScriptPluginFeature.ID)
+        "聊天" to listOf(AntiRecallFeature.ID, QQMusicOrderFeature.ID, ScheduledTaskFeature.ID, SwipeQuoteFeature.ID, InputHintFeature.ID),
+        "朋友圈" to listOf(SnsAntiRecallFeature.ID, RemoveMomentsAdsFeature.ID),
+        "扩展" to listOf(QuickTerminateFeature.ID, FakeScanCameraFeature.ID, ScriptPluginFeature.ID)
     )
     PageScaffold(
         title = "Wx-enh",
@@ -4457,141 +4532,7 @@ internal fun FeatureSettingsPage(
     onOpenScriptPluginMarket: () -> Unit = {},
     onOpenScriptPluginManager: () -> Unit = {}
 ) {
-    when (provider.featureId()) {
-        AutoRedPacketFeature.ID -> RedPacketMiuixPage(context, provider, onBack)
-        AutoGiftFeature.ID -> GiftMiuixPage(context, provider, onBack)
-        AutoTransferFeature.ID -> AutoTransferMiuixPage(context, provider, onBack)
-        FakeWalletBalanceFeature.ID -> FakeWalletBalanceMiuixPage(context, provider, onBack)
-        RealNameTailFeature.ID -> RealNameTailMiuixPage(context, provider, onBack)
-        GroupNicknameColorSettings.FEATURE_ID -> GroupNicknameColorMiuixPage(context, provider, onBack)
-        MemberTitleFeature.ID -> MemberTitleMiuixPage(context, provider, onBack)
-        AntiRecallFeature.ID -> AntiRecallMiuixPage(context, provider, onBack)
-        MultiRecallFeature.ID -> MultiRecallMiuixPage(context, provider, onBack)
-        MessageForwardFeature.ID -> MessageForwardMiuixPage(context, provider, onBack)
-        SelectedMessagesFeature.ID -> SelectedMessagesMiuixPage(context, provider, onBack)
-        CallMediaLimitFeature.ID -> CallMediaLimitMiuixPage(context, provider, onBack)
-        CallRingtoneBlockFeature.ID -> CallRingtoneBlockMiuixPage(context, provider, onBack)
-        DisableHotUpdateFeature.ID -> DisableHotUpdateMiuixPage(context, provider, onBack)
-        ProfileIdFeature.ID -> ProfileIdMiuixPage(context, provider, onBack)
-        QuickContactEditFeature.ID -> QuickContactEditMiuixPage(context, provider, onBack)
-        QuickGroupChatLabelFeature.ID -> QuickGroupChatLabelMiuixPage(context, provider, onBack)
-        QuickMomentsFeature.ID -> QuickMomentsMiuixPage(context, provider, onBack)
-        QuickTerminateFeature.ID -> QuickTerminateMiuixPage(context, provider, onBack)
-        HideChatMenuFeature.ID -> HideChatMenuMiuixPage(context, provider, onBack)
-        MessageAffixFeature.ID -> MessageAffixMiuixPage(context, provider, onBack)
-        TypingReportBlockFeature.ID -> TypingReportBlockMiuixPage(context, provider, onBack)
-        PatBlockFeature.ID -> PatBlockMiuixPage(context, provider, onBack)
-        AutoOriginalImageFeature.ID -> AutoOriginalImageMiuixPage(context, provider, onBack)
-        AutoViewOriginalFeature.ID -> AutoViewOriginalMiuixPage(context, provider, onBack)
-        RemoveForwardLimitFeature.ID -> RemoveForwardLimitMiuixPage(context, provider, onBack)
-        AtAllNotificationBlockFeature.ID -> AtAllNotificationBlockMiuixPage(context, provider, onBack)
-        SettingsFeature.ID -> SettingsEntryMiuixPage(context, provider, onBack)
-        PluginAgentEntryProvider.ID -> PluginAgentEntryMiuixPage(context, provider, onBack)
-        FloatingShortcutFeature.ID -> FloatingShortcutMiuixPage(context, provider, onBack)
-        MessageDetailsSettingsProvider.FEATURE_ID -> MessageDetailsConfigPage(
-            context = context,
-            sp = HchatStorage.preferences(context, HchatExtraSettings.PREFS_NAME),
-            onBack = onBack
-        )
-        GroupMemberHistorySettingsProvider.FEATURE_ID -> HchatExtraToggleMiuixPage(
-            context = context,
-            provider = provider,
-            key = HchatExtraSettings.KEY_GROUP_MEMBER_HISTORY,
-            defaultValue = HchatExtraSettings.DEFAULT_GROUP_MEMBER_HISTORY,
-            summary = "在群成员资料页添加历史发言记录入口",
-            onBack = onBack
-        )
-        RedPacketDetailsSettingsProvider.FEATURE_ID -> HchatExtraToggleMiuixPage(
-            context = context,
-            provider = provider,
-            key = HchatExtraSettings.KEY_RED_PACKET_DETAILS,
-            defaultValue = HchatExtraSettings.DEFAULT_RED_PACKET_DETAILS,
-            summary = "红包详情页显示金额、个数和领取时间",
-            onBack = onBack
-        )
-        SkipWebRiskSettingsProvider.FEATURE_ID -> HchatExtraToggleMiuixPage(
-            context = context,
-            provider = provider,
-            key = HchatExtraSettings.KEY_SKIP_WEB_RISK,
-            defaultValue = HchatExtraSettings.DEFAULT_SKIP_WEB_RISK,
-            summary = "跳过微信 WebView 高风险网页拦截提示",
-            onBack = onBack
-        )
-        QuickMarkReadFeature.ID -> QuickMarkReadMiuixPage(context, provider, onBack)
-        AutoReplyFeature.ID -> AutoReplyMiuixPage(context, provider, onBack)
-        AutoMessageForwardFeature.ID -> AutoMessageForwardMiuixPage(context, provider, onBack)
-        ConversationGroupFeature.ID -> ConversationGroupMiuixPage(context, provider, onBack)
-        ConversationTabsFeature.ID -> ConversationTabsMiuixPage(context, onBack)
-        CustomNotificationFeature.ID -> CustomNotificationMiuixPage(context, provider, onBack)
-        KeywordNotificationFeature.ID -> KeywordNotificationMiuixPage(context, provider, onBack)
-        TextSpeechFeature.ID -> TextSpeechMiuixPage(context, provider, onBack)
-        ZombieCheckFeature.ID -> ZombieCheckMiuixPage(context, provider, onBack)
-        QQMusicOrderFeature.ID -> QQMusicOrderMiuixPage(context, provider, onBack)
-        WeChatKeepAliveFeature.ID -> WeChatKeepAliveMiuixPage(context, provider, onBack)
-        QuoteDeleteClearFeature.ID -> QuoteDeleteClearMiuixPage(context, provider, onBack)
-        EmojiSaveFeature.ID -> EmojiSaveMiuixPage(context, provider, onBack)
-        EmojiCollectionLimitFeature.ID -> HchatExtraToggleMiuixPage(
-            context = context,
-            provider = provider,
-            key = EmojiCollectionLimitFeature.KEY_ENABLED,
-            defaultValue = EmojiCollectionLimitFeature.DEFAULT_ENABLED,
-            summary = "将本机收藏上限提高到 5000。仅支持微信 8.0.80（3220），云同步仍受微信限制。",
-            onBack = onBack,
-            useFeaturePrefs = true
-        )
-        SwipeQuoteFeature.ID -> SwipeQuoteMiuixPage(context, provider, onBack)
-        AudioTransformFeature.ID -> AudioTransformSettingsPage(context, provider, onBack)
-        TextVoiceFeature.ID -> TextVoiceMiuixPage(context, provider, onBack)
-        FakeVoiceDurationFeature.ID -> FakeVoiceDurationMiuixPage(context, provider, onBack)
-        VoicePreviewFeature.ID -> VoicePreviewMiuixPage(context, provider, onBack)
-        FakeMiniProgramBaseLibFeature.ID -> FakeMiniProgramBaseLibMiuixPage(context, provider, onBack)
-        SkipMiniProgramVideoAdsFeature.ID -> SkipMiniProgramVideoAdsMiuixPage(context, provider, onBack)
-        SkipGlobalMiniProgramSplashAdsFeature.ID -> SkipGlobalMiniProgramSplashAdsMiuixPage(context, provider, onBack)
-        FakeLocationFeature.ID -> FakeLocationMiuixPage(context, provider, onBack)
-        GameEmojiFeature.ID -> GameEmojiMiuixPage(context, provider, onBack)
-        MessageBubbleFeature.ID -> MessageBubbleMiuixPage(context, provider, onBack)
-        MessageTextColorFeature.ID -> MessageTextColorMiuixPage(context, provider, onBack)
-        HomeTextColorFeature.ID -> HomeTextColorMiuixPage(context, provider, onBack)
-        ChatTimeStyleFeature.ID -> ChatTimeStyleMiuixPage(context, provider, onBack)
-        InputHintFeature.ID -> InputHintMiuixPage(context, provider, onBack)
-        LegacyChatInputFeature.ID -> LegacyChatInputMiuixPage(context, provider, onBack)
-        LinkParseFeature.ID -> LinkParseMiuixPage(context, provider, onBack)
-        HideChatAvatarFeature.ID -> HideChatAvatarMiuixPage(context, provider, onBack)
-        CustomBottomBarFeature.ID -> CustomBottomBarMiuixPage(context, provider, onBack)
-        FloatingBottomBarSettings.FEATURE_ID -> FloatingBottomBarMiuixPage(context, provider, onBack)
-        RoundAvatarFeature.ID -> RoundAvatarMiuixPage(context, provider, onBack)
-        CustomFriendAvatarFeature.ID -> CustomFriendAvatarMiuixPage(context, provider, onBack)
-        MessageBlockFeature.ID -> MessageBlockMiuixPage(context, provider, onBack)
-        GroupChatLabelFeature.ID -> GroupChatLabelMiuixPage(context, provider, onBack)
-        GroupLeaveMonitorFeature.ID -> GroupLeaveMonitorMiuixPage(context, provider, onBack)
-        GroupRenameMonitorFeature.ID -> GroupRenameMonitorMiuixPage(context, provider, onBack)
-        MomentsAutoLikeFeature.ID -> MomentsAutoLikeMiuixPage(context, provider, onBack)
-        MomentsAutoCommentFeature.ID -> MomentsAutoCommentPage(context, provider, onBack)
-        MomentsAutoForwardFeature.ID -> MomentsAutoForwardMiuixPage(context, provider, onBack)
-        MomentsAutoRefreshFeature.ID -> MomentsAutoRefreshMiuixPage(context, provider, onBack)
-        MomentsContactFilterFeature.ID -> MomentsContactFilterMiuixPage(context, provider, onBack)
-        MomentsKeywordBlockFeature.ID -> MomentsKeywordBlockMiuixPage(context, provider, onBack)
-        MomentsBottomDetailFeature.ID -> MomentsBottomDetailMiuixPage(context, provider, onBack)
-        MomentsPostNotificationFeature.ID -> MomentsPostNotificationMiuixPage(context, provider, onBack)
-        OriginalMomentsUploadFeature.ID -> OriginalMomentsUploadMiuixPage(context, provider, onBack)
-        MomentsUploadTailFeature.ID -> MomentsUploadTailMiuixPage(context, provider, onBack)
-        SnsAntiRecallFeature.ID -> SnsAntiRecallMiuixPage(context, provider, onBack)
-        MomentsFakeLikeSettingsProvider.ID,
-        MomentsFakeCommentSettingsProvider.ID,
-        MomentsFakeForwardSettingsProvider.ID -> MomentsFakeInteractionMiuixPage(context, provider, onBack)
-        RemoveMomentsAdsFeature.ID -> RemoveMomentsAdsMiuixPage(context, provider, onBack)
-        EditMessageFeature.ID -> EditMessageMiuixPage(context, provider, onBack)
-        VoiceForwardFeature.ID -> VoiceForwardMiuixPage(context, provider, onBack)
-        ScheduledTaskFeature.ID -> ScheduledTaskMiuixPage(context, provider, onBack)
-        FakeScanCameraFeature.ID -> FakeScanCameraMiuixPage(context, provider, onBack)
-        FinderMediaDownloadFeature.ID -> FinderMediaDownloadMiuixPage(context, provider, onBack)
-        ProtobufPacketFeature.ID -> ProtobufPacketMiuixPage(context, provider, onBack)
-        CrashReportSettingsProvider.ID -> CrashReportMiuixPage(context, provider, onBack)
-        StatusTextLimitFeature.ID -> StatusTextLimitMiuixPage(context, provider, onBack)
-        ScriptPluginFeature.ID -> WxEnhLocalPluginPage(context, provider, onBack)
-        WeChatTabletFeature.ID -> WeChatTabletMiuixPage(context, provider, onBack)
-        else -> UnsupportedFeaturePage(provider, onBack)
-    }
+    dev.wxenh.ui.FeatureScreen(context, provider, onBack)
 }
 
 @Composable

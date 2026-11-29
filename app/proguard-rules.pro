@@ -1,3 +1,6 @@
+# Keep the signed 1.1.0 public script ABI stable while independently optimizing internals.
+-applymapping compat/public-api-1.1.0.map
+
 # DexKit
 -keep class org.luckypray.dexkit.DexKitBridge { *; }
 
@@ -51,7 +54,10 @@
 -keep class me.yun.silk.** { *; }
 -keep class me.yun.silk.utils.** { *; }
 
-# Modern libxposed entry and module-owned script-visible compatibility API
+# Wx-enh runtime metadata resolves the entry by its exact binary name.
+-keep class dev.wxenh.runtime.WxEnhModule { *; }
+
+# Module-owned script-visible compatibility APIs retain their binary names.
 -keep class h.Hchat.ModernEntry { *; }
 -keep class h.Hchat.ModuleEntry { *; }
 -keep class h.Hchat.compat.xposed.** { *; }
@@ -60,15 +66,17 @@
 
 # Termux 终端：JNI 类的 native 方法按 Java_com_termux_terminal_JNI_* 符号绑定 libtermux.so，
 # 类名/方法名一旦被 R8 改名，动态绑定就找不到符号。整包 keep 最稳。
--keep class com.termux.terminal.** { *; }
--keep class com.termux.view.** { *; }
+# These excluded terminal classes are not roots. Preserve names only if another
+# genuinely retained integration reaches them; public plugin/WA/JNI rules above stay intact.
+-keep,allowshrinking class com.termux.terminal.** { *; }
+-keep,allowshrinking class com.termux.view.** { *; }
 -keepclasseswithmembernames class com.termux.terminal.JNI {
     native <methods>;
 }
 # 反射注入 native 库搜索路径用到的加载器
 -keep class h.Hchat.loader.utils.NativeLibraryLoader { *; }
--keep class h.Hchat.hooks.items.script.agent.ProotTerminalView { *; }
--keep class h.Hchat.hooks.items.script.agent.ProotEnvironment { *; }
+-keep,allowshrinking class h.Hchat.hooks.items.script.agent.ProotTerminalView { *; }
+-keep,allowshrinking class h.Hchat.hooks.items.script.agent.ProotEnvironment { *; }
 
 # 保留反射访问的微信内部类字段名
 -keepclassmembers class * {

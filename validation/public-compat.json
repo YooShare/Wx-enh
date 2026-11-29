@@ -1,0 +1,15 @@
+{
+  "baseline": "dist/Wx-enh-1.1.0-wx8078-api102.apk",
+  "apk": "app/build/outputs/apk/release/app-release.apk",
+  "classes_checked": 45,
+  "public_members_checked": 1322,
+  "missing_classes": [],
+  "missing_members": {},
+  "core_jni_unchanged": true,
+  "core_jni": {
+    "libbsh_rs.so": "04142621c6ffa0b707e483cc97c6ca8c9fc9a7feb3c7f1ca5873e4f71ed044df",
+    "libdexkit.so": "ef7f9702245cea8a8198b4034e980d85e12a80fa627244c6654b60929b3374ee",
+    "libsilk_codec.so": "42edb7a13cfbcc2dbd2a1e18afea72ca9553c23cbdee2e7fd767ad84a4cb0f33",
+    "libhchat_crash.so": "0859526dc5c887d4c7203e4792a12c421b90f4e973cedb30e99f8a4aaf8c7ca1"
+  }
+}

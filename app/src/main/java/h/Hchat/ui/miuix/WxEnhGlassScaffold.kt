@@ -76,8 +76,8 @@ internal fun WxEnhGlassPageScaffold(
                         CompositionLocalProvider(LocalWxEnhGlassBackdrop provides controlsBackdrop) {
                             Box(
                                 Modifier.fillMaxWidth().statusBarsPadding()
-                                    .padding(start = 12.dp, top = 6.dp, end = 12.dp, bottom = 8.dp)
-                                    .wxEnhGlassSurface(backdrop = controlsBackdrop, radius = 32.dp, frosted = true)
+                                    .padding(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 6.dp)
+                                    .wxEnhGlassSurface(backdrop = controlsBackdrop, radius = 20.dp, frosted = true)
                             ) {
                                 TopAppBar(
                                     title = title,

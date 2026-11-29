@@ -11,22 +11,30 @@ def read(relative):
     return (JAVA/relative).read_text(encoding='utf-8')
 
 def main():
-    registry=read('hooks/core/FeatureRegistry.kt')
+    product=ROOT/'app/src/main/java/dev/wxenh'
+    registry=(product/'product/FeatureAssembly.kt').read_text()
     registered=re.findall(r'\.register\((\w+)\(\)\)',registry)
     expected=['SettingsFeature','WechatApiFeature','AntiRecallFeature','QQMusicOrderFeature',
-              'SnsAntiRecallFeature','ScheduledTaskFeature','QuickTerminateFeature','ScriptPluginFeature']
+              'SnsAntiRecallFeature','ScheduledTaskFeature','QuickTerminateFeature','ScriptPluginFeature',
+              'SwipeQuoteFeature','RemoveMomentsAdsFeature','InputHintFeature','FakeScanCameraFeature']
     assert registered==expected,registered
     allowed=read('ui/UIRegistry.kt')
-    block=re.search(r'setOf\((.*?)\)\)',allowed,re.S)
-    assert block
-    assert set(re.findall(r'"([a-z_]+)"',block.group(1)))=={
-        'anti_recall','sns_anti_recall','qq_music_order','scheduled_task','quick_terminate','script_plugin'}
+    assert 'FeatureCatalog.contains(provider.featureId())' in allowed
+    catalog=(product/'product/FeatureCatalog.java').read_text()
+    ids=set(re.findall(r'public static final String \w+ = "([a-z_]+)";',catalog))
+    assert ids=={'anti_recall','sns_anti_recall','qq_music_order','scheduled_task',
+                 'quick_terminate','script_plugin','swipe_quote','remove_moments_ads','input_hint','fake_scan_camera'}
     page=read('ui/miuix/MiuixSettingsPage.kt')
     home=page.split('internal fun MainSettingsPage(',1)[1].split('internal fun List<FeatureSettingsProvider>.filterByIds',1)[0]
     assert 'title = "Wx-enh"' in home
     for removed in ('"版本"','"点歌用法"','"致谢"','PluginMarketClient.moduleUpdate'):
         assert removed not in home,removed
-    assert 'ScriptPluginFeature.ID -> WxEnhLocalPluginPage(context, provider, onBack)' in page
+    screens=(product/'ui/FeatureScreens.kt').read_text()
+    assert 'FeatureCatalog.LOCAL_PLUGINS -> WxEnhLocalPluginPage(context, provider, onBack)' in screens
+    assert 'dev.wxenh.ui.FeatureScreen(context, provider, onBack)' in page
+    assert len(re.findall(r'FeatureCatalog\.\w+ ->',screens))==10
+    for removed in ('AgentMiuixPage','AutoRedPacketFeature.ID','CodexTerminal'):
+        assert removed not in screens
     assert 'page is DetailPage.ScriptPluginAgent || page is DetailPage.ScriptPluginMarket' in page
     strings=ET.parse(ROOT/'app/src/main/res/values/strings.xml').getroot()
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
@@ -38,6 +46,10 @@ def main():
     assert 'import com.kyant.backdrop.drawBackdrop' in glass
     for token in ('blur(', 'lens(', 'Highlight.Default', 'recordKyantBackdrop'):
         assert token in glass,token
+    for removed in ('Brush.', 'drawCircle(', 'drawOval(', 'radialGradient(', 'linearGradient('):
+        assert removed not in glass,removed
+    for tone in ('F7F8FA','17191B','3D8B78','74B8A3'):
+        assert tone in glass,tone
     for token in ('rememberCombinedBackdrop','contentBackdrop','backgroundBackdrop','actionHeightPx','imePadding'):
         assert token in scaffold,token
     injector=read('hooks/api/ui/SettingsInjector.java')
@@ -49,7 +61,10 @@ def main():
     assert 'scheduleOnly = true' in support
     scope=read('WxEnhHostScope.java')
     assert 'index <= 4' in scope and 'isSupportedProcess' in scope
-    entry=read('ModuleEntry.java')
+    entry=(product/'runtime/HostRuntime.java').read_text()
+    metadata=(ROOT/'app/src/main/resources/META-INF/xposed/java_init.list').read_text().strip()
+    assert metadata=='dev.wxenh.runtime.WxEnhModule'
+    assert 'FeatureAssembly.create()' in read('hooks/core/FeatureRegistry.kt')
     assert 'ScriptPluginRuntime.installAppBrandProcess(' in entry
     assert 'if (appBrandProcess)' in entry
     assert 'initModule(app, host)' in entry
@@ -58,7 +73,7 @@ def main():
         assert f'const val {capability} = false' in policy
     license_path=ROOT/'app/src/main/assets/third_party/AndroidLiquidGlass/LICENSE'
     assert license_path.is_file() and 'Apache License' in license_path.read_text()
-    print('Wx-enh source scope PASS: 6 visible features, 8 internal components, chat-only scheduler, local plugins, excluded Agent/market routes, real Backdrop, retained package/config.')
+    print('Wx-enh source scope PASS: 10 visible features, 12 components, independent product/bootstrap/navigation layers, pure neutral Backdrop palette, excluded Agent/market, retained compatibility APIs/package/config.')
 
 if __name__=='__main__':
     main()

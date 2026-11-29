@@ -2,7 +2,7 @@ Static scope PASS: chat editor/channels/plans preserved; SNS publishing/editor r
 warning: [options] system modules path not set in conjunction with -source 17
 1 warning
 ..........................
-Time: 0.257
+Time: 0.139
 
 OK (26 tests)
 

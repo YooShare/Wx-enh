@@ -41,7 +41,6 @@ import java.lang.ref.WeakReference
 import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
 import kotlin.math.abs
 
 class SwipeQuoteFeature : BaseFeature() {
@@ -61,6 +60,11 @@ class SwipeQuoteFeature : BaseFeature() {
         subscribe(Events.DexReady::class.java) {
             scheduleInstall()
         }
+    }
+
+    override fun onFeatureDestroy(context: FeatureContext) {
+        adapter?.destroy()
+        adapter = null
     }
 
     private fun logFeatureError(message: String, throwable: Throwable?) {
@@ -90,15 +94,10 @@ private class SwipeQuoteAdapter(
     private val itemListFieldCache = ConcurrentHashMap<Class<*>, Field>()
     private val holderRootFieldCache = ConcurrentHashMap<Class<*>, Field>()
     private val newQuoteMethodCache = ConcurrentHashMap<Class<*>, Method>()
-    private val quoteInfoMethodCache = ConcurrentHashMap<Class<*>, Method>()
-    private val quoteIdMethodCache = ConcurrentHashMap<Class<*>, Method>()
     private val quoteVisibilityMethodCache = ConcurrentHashMap<Class<*>, Method>()
-    private val footerRefreshMethodCache = ConcurrentHashMap<Class<*>, List<Method>>()
     private val voiceContentGetterCache = ConcurrentHashMap<Class<*>, Method?>()
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val repeatVoiceExecutor = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "Hchat-SwipeRepeatVoice").apply { isDaemon = true }
-    }
+    private val workScope = SwipeQuoteWorkScope()
     @Volatile private var dexQuoteMethod: Method? = null
     @Volatile private var lastFooterRef = WeakReference<Any>(null)
     private val rootTargets = Collections.synchronizedMap(WeakHashMap<View, QuoteTarget>())
@@ -114,16 +113,53 @@ private class SwipeQuoteAdapter(
     @Volatile private var retransmitDoneHookInstalled = false
 
     @Synchronized
+    fun destroy() {
+        workScope.close()
+        mainHandler.removeCallbacksAndMessages(null)
+        synchronized(recyclerStates) {
+            recyclerStates.forEach { (view, state) ->
+                clearSwipeVisual(state.visualRow?.get())
+                state.hit = null
+                state.visualRow = null
+                state.tracking = false
+                state.dragging = false
+                view.parent?.requestDisallowInterceptTouchEvent(false)
+            }
+            recyclerStates.clear()
+        }
+        rootTargets.clear()
+        clearRepeatMenuTargets()
+        lastFooterRef.clear()
+        itemMethodCache.clear()
+        itemListFieldCache.clear()
+        holderRootFieldCache.clear()
+        newQuoteMethodCache.clear()
+        quoteVisibilityMethodCache.clear()
+        voiceContentGetterCache.clear()
+        repeatMenuHookedMethods.clear()
+        dexQuoteMethod = null
+        adapterBindInstalled = false
+        recyclerInterceptInstalled = false
+        recyclerOnTouchInstalled = false
+        footerLifecycleInstalled = false
+        retransmitDoneHookInstalled = false
+    }
+
+    @Synchronized
     fun install(): Boolean {
+        if (!workScope.isActive()) return false
         val adapterOk = installAdapterBindHook()
         val touchOk = installRecyclerDispatchHook()
         val footerOk = installFooterLifecycleHook()
         val doneOk = installRetransmitDoneHook()
-        return adapterOk && touchOk && footerOk && doneOk
+        // Resolve on the shared installer lane, never from an onTouch/UI callback.
+        val quoteOk = dexLocatedQuoteMethod() != null
+        return adapterOk && touchOk && footerOk && doneOk && quoteOk
     }
 
     @Synchronized
     fun installRepeatMenu(): Boolean {
+        if (!workScope.isActive()) return false
         val menuMethods = SingleMessageMenuLocator.menuCreateMethods(context, logger)
         val clickMethods = SingleMessageMenuLocator.menuClickMethods(context, logger)
         var menuHooked = 0
@@ -181,7 +217,7 @@ private class SwipeQuoteAdapter(
 
     private fun handleRepeatMenuClick(param: XC_MethodHook.MethodHookParam) {
         val menuItem = param.args?.firstNotNullOfOrNull { it as? MenuItem } ?: return
-        if (menuItem.itemId != MENU_REPEAT_ID) return
+        if (menuItem.itemId != MENU_REPEAT_ID || !isRepeatMenuEnabled()) return
         val target = consumeRepeatMenuTarget(menuItem)
         if (target == null || !repeatNativeMessage(target)) {
             showToast("该消息暂不支持复读")
@@ -320,10 +356,9 @@ private class SwipeQuoteAdapter(
     }
 
     private fun showToast(message: String) {
-        val activity = WeChatApis.currentActivity()?.currentActivity()
-        val toastContext = activity ?: context.hostContext()
+        val toastContext = context.hostContext().applicationContext ?: context.hostContext()
         mainHandler.post {
-            Toast.makeText(toastContext, message, Toast.LENGTH_SHORT).show()
+            if (workScope.isActive()) Toast.makeText(toastContext, message, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -374,7 +409,7 @@ private class SwipeQuoteAdapter(
             HookRegistry.get().hook(onAttached, object : XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val footer = param.thisObject
-                    if (footer is View) {
+                    if (workScope.isActive() && footer is View) {
                         lastFooterRef = WeakReference(footer)
                     }
                 }
@@ -405,6 +440,7 @@ private class SwipeQuoteAdapter(
             runCatching {
                 HookRegistry.get().hook(accessible, object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
+                        if (!workScope.isActive()) return
                         val activity = param.thisObject as? android.app.Activity ?: return
                         if (!activity.intent.getBooleanExtra(EXTRA_HCHAT_SILENT_REPEAT, false)) return
                         val targets = ArrayList<String>()
@@ -497,9 +533,14 @@ private class SwipeQuoteAdapter(
     }
 
     private fun bindMessageRoot(param: XC_MethodHook.MethodHookParam) {
+        if (!workScope.isActive()) return
         val args = param.args ?: return
         if (args.size < 2) return
         val holder = args[0] ?: return
+        val root = findRootView(holder) ?: return
+        // Reused rows must forget the previous message even when the new row is unsupported.
+        rootTargets.remove(root)
+        clearSwipeVisual(root)
         val position = args[1] as? Int ?: return
         val item = adapterItem(param.thisObject ?: return, position) ?: return
         val msg = resolveNativeMessage(item) ?: return
@@ -507,8 +548,6 @@ private class SwipeQuoteAdapter(
         if (msgId <= 0L) return
         val talker = WeChatApis.chatPage()?.currentTalker().orEmpty()
         if (talker.isEmpty()) return
-        val root = findRootView(holder) ?: return
-        clearSwipeVisual(root)
         rootTargets[root] = QuoteTarget(talker, msgId, msg)
     }
 
@@ -590,10 +629,16 @@ private class SwipeQuoteAdapter(
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                val activeHit = state.hit ?: hit
+                val activeHit = (state.hit ?: hit)?.takeIf { candidate ->
+                    val row = candidate.row ?: return@takeIf false
+                    val current = findTargetFromViewTree(row)
+                    SwipeQuoteWorkScope.matchesBinding(
+                        candidate.target.talker, candidate.target.msgId, current?.talker, current?.msgId
+                    )
+                }
                 val triggered = if (event.actionMasked == MotionEvent.ACTION_UP && state.armed && activeHit != null) {
                     when (state.direction) {
-                        SwipeDirection.LEFT_QUOTE -> showNativeQuote(activeHit.row, activeHit.target)
+                        SwipeDirection.LEFT_QUOTE -> activeHit.row?.let { showNativeQuote(it, activeHit.target) } == true
                         SwipeDirection.RIGHT_REPEAT -> repeatNativeMessage(activeHit.target)
                         SwipeDirection.NONE -> false
                     }
@@ -620,10 +665,10 @@ private class SwipeQuoteAdapter(
     }
 
     private fun updateSwipeVisual(state: TouchState, hit: QuoteHit, drag: Float) {
-        val row = hit.row
-        if (state.visualRow !== row) {
+        val row = hit.row ?: return
+        if (state.visualRow?.get() !== row) {
             resetSwipeVisual(state)
-            state.visualRow = row
+            state.visualRow = WeakReference(row)
             state.startTranslationX = 0f
             clearSwipeVisual(row)
         }
@@ -638,7 +683,10 @@ private class SwipeQuoteAdapter(
     }
 
     private fun resetSwipeVisual(state: TouchState) {
-        val row = state.visualRow ?: return
+        val row = state.visualRow?.get() ?: run {
+            state.visualRow = null
+            return
+        }
         row.animate().cancel()
         row.animate()
             .translationX(0f)
@@ -661,28 +709,14 @@ private class SwipeQuoteAdapter(
     }
 
     private fun showNativeQuote(row: View, target: QuoteTarget): Boolean {
+        if (!workScope.isActive()) return false
         val talker = WeChatApis.chatPage()?.currentTalker().orEmpty()
         if (talker.isEmpty() || talker != target.talker) return false
         val footer = findChatFooterForQuote(row) ?: return false
-        if (invokeQuoteInfoMethod(footer, target.nativeMessage)) {
-            invokeQuoteIdMethod(footer, target.msgId)
-            refreshQuoteUi(footer)
-            refreshLegacyFooterComponent(footer, target.msgId)
-            focusChatInput(footer)
-            return true
-        }
-        if (invokeNewQuoteMethod(footer, talker, target.msgId, target.nativeMessage)) {
-            refreshQuoteUi(footer)
-            focusChatInput(footer)
-            return true
-        }
-        if (invokeQuoteIdMethod(footer, target.msgId)) {
-            refreshQuoteUi(footer)
-            refreshLegacyFooterComponent(footer, target.msgId)
-            focusChatInput(footer)
-            return true
-        }
-        return false
+        if (!invokeNewQuoteMethod(footer, talker, target.msgId)) return false
+        refreshQuoteUi(footer)
+        focusChatInput(footer)
+        return true
     }
 
     private fun repeatNativeMessage(target: QuoteTarget): Boolean {
@@ -751,27 +785,27 @@ private class SwipeQuoteAdapter(
         nativeSource: Any?,
         vararg durationCandidates: WeChatMessage?
     ): Boolean {
-        if (talker.isBlank()) return false
+        if (talker.isBlank() || !workScope.isActive()) return false
+        val account = WeChatApis.account()?.selfWxId().orEmpty()
+        if (account.isBlank()) return false
         val voices = WeChatApis.media()?.voices() ?: return false
         if (!voices.canSendSilently()) return false
-        repeatVoiceExecutor.execute {
+        return workScope.submit {
+            if (!workScope.isActive() || WeChatApis.account()?.selfWxId() != account) return@submit
             runCatching {
                 val candidates = voiceMessageCandidates(message, durationCandidates)
-                val fileName = candidates.asSequence()
-                    .map { voiceFileName(it) }
-                    .firstOrNull { it.isNotBlank() }
-                    ?: return@runCatching
+                val fileName = candidates.asSequence().map { voiceFileName(it) }
+                    .firstOrNull { it.isNotBlank() } ?: return@runCatching
                 val path = voices.resolvePath(fileName).takeIf { it.isNotBlank() } ?: return@runCatching
                 val duration = resolveVoiceDuration(candidates, nativeSource, fileName)
+                if (!workScope.isActive() || WeChatApis.account()?.selfWxId() != account) return@runCatching
                 mainHandler.post {
+                    if (!workScope.isActive() || WeChatApis.account()?.selfWxId() != account) return@post
                     runCatching { voices.send(talker, path, duration) }
                         .onFailure { logger("复读语音发送失败", it) }
                 }
-            }.onFailure {
-                logger("复读语音准备失败", it)
-            }
+            }.onFailure { logger("复读语音准备失败", it) }
         }
-        return true
     }
 
     private fun startQuickRetransmit(talker: String, payload: WeChatRetransmitPayload): Boolean {
@@ -967,20 +1001,23 @@ private class SwipeQuoteAdapter(
         DexMethodCache.load(methodCachePrefs, methodCacheKey, context.hostClassLoader(), "adapter_bind")
             ?.takeIf { isAdapterBindCandidate(it) }
             ?.let { return it }
-        val matches = findMethodsByStrings("MicroMsg.ChattingDataAdapterV3", "_onBindViewHolder[", "msgInfo")
-            .ifEmpty { findMethodsByStrings("MicroMsg.ChattingDataAdapterV3", "holder", "itemView") }
-        val method = matches.firstOrNull { isAdapterBindCandidate(it) }
-        if (method != null) {
-            DexMethodCache.save(methodCachePrefs, methodCacheKey, "adapter_bind", method)
-        } else {
-            DexMethodCache.clear(methodCachePrefs, methodCacheKey, "adapter_bind")
-        }
+        // 8.0.78 evidence: com.tencent.mm.ui.chatting.adapter.k.E0(vv5.s0,int)V.
+        val adapterClass = KavaReflector.loadClass(CHAT_ADAPTER_CLASS, context.hostClassLoader())
+        val holderClass = KavaReflector.loadClass(CHAT_ADAPTER_HOLDER, context.hostClassLoader())
+        val method = if (adapterClass != null && holderClass != null) {
+            KavaReflector.findMethodRecursive(adapterClass, "E0", holderClass, Integer.TYPE)
+                ?.takeIf { isAdapterBindCandidate(it) }
+        } else null
+        if (method != null) DexMethodCache.save(methodCachePrefs, methodCacheKey, "adapter_bind", method)
+        else DexMethodCache.clear(methodCachePrefs, methodCacheKey, "adapter_bind")
         return method
     }
 
     private fun isAdapterBindCandidate(method: Method): Boolean {
         val types = method.parameterTypes
-        return types.size == 2 && types[1] == Integer.TYPE && isLikelyViewHolderClass(types[0])
+        return method.declaringClass.name == CHAT_ADAPTER_CLASS &&
+            method.name == "E0" && method.returnType == Void.TYPE && types.size == 2 &&
+            types[1] == Integer.TYPE && types[0].name == CHAT_ADAPTER_HOLDER
     }
 
     private fun findMethodsByStrings(vararg strings: String): List<Method> {
@@ -1042,19 +1079,20 @@ private class SwipeQuoteAdapter(
 
     private fun adapterItem(adapter: Any, position: Int): Any? {
         if (position < 0) return null
-        itemMethodCache[adapter.javaClass]?.let { return KavaReflector.invoke(it, adapter, position) }
-        var current: Class<*>? = adapter.javaClass
-        while (current != null && current != Any::class.java) {
-            val method = KavaReflector.declaredMethods(current).firstOrNull {
-                it.parameterTypes.size == 1
-                    && (it.parameterTypes[0] == Integer.TYPE || it.parameterTypes[0] == Int::class.java)
-                    && (it.name == "J0" || it.name == "getItem" || it.name == "get")
+        itemMethodCache[adapter.javaClass]?.let { cached ->
+            if (cached.returnType != Void.TYPE) {
+                KavaReflector.invoke(cached, adapter, position)?.let { return it }
             }
-            if (method != null) {
-                itemMethodCache[adapter.javaClass] = method
-                KavaReflector.invoke(method, adapter, position)?.let { return it }
-            }
-            current = current.superclass
+            itemMethodCache.remove(adapter.javaClass)
+        }
+        // Verified 8.0.78: k.X0(int):MsgInfo; getItem(int):Object delegates to X0.
+        for (name in arrayOf("X0", "getItem")) {
+            val method = KavaReflector.findMethodRecursive(adapter.javaClass, name, Integer.TYPE) ?: continue
+            if (method.returnType == Void.TYPE || method.returnType.isPrimitive) continue
+            val value = KavaReflector.invoke(method, adapter, position) ?: continue
+            if (resolveNativeMessage(value) == null) continue
+            itemMethodCache[adapter.javaClass] = method
+            return value
         }
         return adapterListItem(adapter, position)
     }
@@ -1220,61 +1258,6 @@ private class SwipeQuoteAdapter(
         }
     }
 
-    private fun refreshLegacyFooterComponent(footer: Any, msgId: Long) {
-        val component = findLegacyQuoteComponent(footer) ?: return
-        writeLegacyQuoteState(component, footer, msgId)
-        for (method in findFooterRefreshMethods(component.javaClass)) {
-            KavaReflector.invokeSuccessfully(method, component)
-        }
-        refreshViewTree(footer as? View)
-    }
-
-    private fun findLegacyQuoteComponent(footer: Any): Any? {
-        val chattingContext = KavaReflector.invokeMethod(footer, "getChattingContext") ?: return null
-        val chattingContextHost = KavaReflector.invokeMethod(chattingContext, "a") ?: return null
-        val manager = KavaReflector.readField(chattingContextHost, "c") ?: return null
-        val interfaces = KavaReflector.loadClass("rb4.i1", context.hostClassLoader())?.let { listOf(it) }
-            ?: emptyList()
-        for (interfaceClass in interfaces) {
-            val method = KavaReflector.findCompatibleMethod(manager.javaClass, "a", interfaceClass) ?: continue
-            val component = KavaReflector.invoke(method, manager, interfaceClass)
-            if (component != null && findFooterRefreshMethods(component.javaClass).isNotEmpty()) return component
-        }
-        return null
-    }
-
-    private fun writeLegacyQuoteState(component: Any, footer: Any, msgId: Long) {
-        val quoteField = KavaReflector.findFieldRecursive(component.javaClass, "i")
-        if (quoteField != null &&
-            (quoteField.type == java.lang.Long.TYPE || quoteField.type == java.lang.Long::class.java)
-        ) {
-            KavaReflector.writeField(quoteField, component, msgId)
-        }
-        val textField = KavaReflector.findFieldRecursive(component.javaClass, "g")
-        if (textField != null && textField.type == String::class.java) {
-            val text = KavaReflector.invokeMethod(footer, "getLastText") as? String ?: ""
-            KavaReflector.writeField(textField, component, text)
-        }
-    }
-
-    private fun findFooterRefreshMethods(clazz: Class<*>): List<Method> {
-        footerRefreshMethodCache[clazz]?.let { return it }
-        val result = ArrayList<Method>()
-        var current: Class<*>? = clazz
-        while (current != null && current != Any::class.java) {
-            for (method in KavaReflector.declaredMethods(current)) {
-                if (method.returnType != Void.TYPE || Modifier.isStatic(method.modifiers)) continue
-                if (method.parameterTypes.isNotEmpty()) continue
-                if (method.name == "M0") {
-                    KavaReflector.accessible(method)?.let { result.add(it) }
-                }
-            }
-            current = current.superclass
-        }
-        footerRefreshMethodCache[clazz] = result
-        return result
-    }
-
     private fun refreshViewTree(view: View?) {
         var current = view
         repeat(4) {
@@ -1292,19 +1275,20 @@ private class SwipeQuoteAdapter(
     }
 
     private fun requestKeyboardLater(footer: View, delay: Long, retry: Int) {
-        footer.postDelayed({
-            val input = findNativeQuoteInput(footer) ?: return@postDelayed
+        val ref = WeakReference(footer)
+        mainHandler.postDelayed({
+            if (!workScope.isActive()) return@postDelayed
+            val target = ref.get()?.takeIf { it.isAttachedToWindow } ?: return@postDelayed
+            val input = h.Hchat.hooks.items.script.ScriptSendButtonHook.findInputView(target) as? View ?: return@postDelayed
             input.isFocusable = true
             input.isFocusableInTouchMode = true
             input.requestFocusFromTouch()
             input.requestFocus()
-            if (input is EditText) {
-                input.setSelection(input.text?.length ?: 0)
-            }
+            if (input is EditText) input.setSelection(input.text?.length ?: 0)
             input.performClick()
-            val imm = input.context.getSystemService(InputMethodManager::class.java)
-            imm?.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
-            if (retry < 2 && !input.hasFocus()) requestKeyboardLater(footer, 120L, retry + 1)
+            input.context.getSystemService(InputMethodManager::class.java)
+                ?.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+            if (retry < 2 && !input.hasFocus()) requestKeyboardLater(target, 120L, retry + 1)
         }, delay)
     }
 
@@ -1362,45 +1346,21 @@ private class SwipeQuoteAdapter(
         return null
     }
 
-    private fun invokeNewQuoteMethod(footer: Any, talker: String, msgId: Long, nativeMessage: Any?): Boolean {
+    private fun invokeNewQuoteMethod(footer: Any, talker: String, msgId: Long): Boolean {
         val method = findNewQuoteMethod(footer.javaClass) ?: return false
-        if (KavaReflector.invokeSuccessfully(method, footer, talker, msgId, null)) return true
-        if (nativeMessage != null && isAssignable(method.parameterTypes.getOrNull(2), nativeMessage) &&
-            KavaReflector.invokeSuccessfully(method, footer, talker, msgId, nativeMessage)
-        ) {
-            return true
-        }
-        newQuoteMethodCache.remove(footer.javaClass)
-        if (method == dexQuoteMethod) dexQuoteMethod = null
-        return false
+        return KavaReflector.invokeSuccessfully(method, footer, talker, msgId, null)
     }
 
     private fun findNewQuoteMethod(clazz: Class<*>): Method? {
-        dexLocatedQuoteMethod()?.takeIf { clazz.isAssignableFrom(it.declaringClass) || it.declaringClass.isAssignableFrom(clazz) }?.let {
-            return it
-        }
-        newQuoteMethodCache[clazz]?.let { return it }
-        var current: Class<*>? = clazz
-        while (current != null && current != Any::class.java) {
-            for (method in KavaReflector.declaredMethods(current)) {
-                val types = method.parameterTypes
-                if (method.returnType == Void.TYPE &&
-                    !Modifier.isStatic(method.modifiers) &&
-                    types.size == 3 &&
-                    types[0] == String::class.java &&
-                    (types[1] == java.lang.Long.TYPE || types[1] == java.lang.Long::class.java) &&
-                    !types[2].isPrimitive &&
-                    !types[2].name.startsWith("java.") &&
-                    !types[2].name.startsWith("android.")
-                ) {
-                    val accessible = KavaReflector.accessible(method)
-                    if (accessible != null) newQuoteMethodCache[clazz] = accessible
-                    return accessible
-                }
-            }
-            current = current.superclass
-        }
-        return null
+        dexQuoteMethod?.takeIf { it.declaringClass.isAssignableFrom(clazz) && isNewQuoteCandidate(it) }
+            ?.let { return it }
+        newQuoteMethodCache[clazz]?.takeIf(::isNewQuoteCandidate)?.let { return it }
+        // Reflection-only fallback; no DexKit work is ever started by a touch callback.
+        val extra = KavaReflector.loadClass("p95.i", context.hostClassLoader()) ?: return null
+        val method = KavaReflector.findMethodRecursive(clazz, "V1", String::class.java, java.lang.Long.TYPE, extra)
+            ?.takeIf(::isNewQuoteCandidate) ?: return null
+        newQuoteMethodCache[clazz] = method
+        return method
     }
 
     private fun dexLocatedQuoteMethod(): Method? {
@@ -1434,96 +1394,11 @@ private class SwipeQuoteAdapter(
     }
 
     private fun isNewQuoteCandidate(method: Method): Boolean {
-        return method.declaringClass.name == CHAT_FOOTER &&
-            method.returnType == Void.TYPE &&
-            method.parameterTypes.size == 3 &&
-            method.parameterTypes[0] == String::class.java &&
-            (method.parameterTypes[1] == java.lang.Long.TYPE || method.parameterTypes[1] == java.lang.Long::class.java)
-    }
-
-    private fun invokeQuoteInfoMethod(footer: Any, nativeMessage: Any?): Boolean {
-        if (nativeMessage == null) return false
-        for (message in nativeMessageCandidates(nativeMessage)) {
-            val method = findQuoteInfoMethod(footer.javaClass, message) ?: continue
-            if (KavaReflector.invokeSuccessfully(method, footer, message)) return true
-            quoteInfoMethodCache.remove(footer.javaClass)
-        }
-        return false
-    }
-
-    private fun nativeMessageCandidates(source: Any): List<Any> {
-        val result = ArrayList<Any>()
-        result.add(source)
-        val sourceMsgId = messageId(source)
-        var current: Class<*>? = source.javaClass
-        while (current != null && current != Any::class.java) {
-            for (field in KavaReflector.declaredFields(current)) {
-                val value = KavaReflector.readField(field, source) ?: continue
-                if (value === source || result.any { it === value }) continue
-                val className = value.javaClass.name
-                if (!className.startsWith("com.tencent.mm.storage.") && sourceMsgId <= 0L) continue
-                if (sourceMsgId > 0L && messageId(value) != sourceMsgId) continue
-                result.add(value)
-            }
-            current = current.superclass
-        }
-        return result
-    }
-
-    private fun findQuoteInfoMethod(clazz: Class<*>, nativeMessage: Any): Method? {
-        quoteInfoMethodCache[clazz]?.takeIf { isAssignable(it.parameterTypes.firstOrNull(), nativeMessage) }?.let { return it }
-        var current: Class<*>? = clazz
-        while (current != null && current != Any::class.java) {
-            for (method in KavaReflector.declaredMethods(current)) {
-                val types = method.parameterTypes
-                if (method.returnType == Void.TYPE &&
-                    !Modifier.isStatic(method.modifiers) &&
-                    method.name == "setLastQuoteMsgInfo" &&
-                    types.size == 1 &&
-                    isAssignable(types[0], nativeMessage)
-                ) {
-                    val accessible = KavaReflector.accessible(method)
-                    if (accessible != null) quoteInfoMethodCache[clazz] = accessible
-                    return accessible
-                }
-            }
-            current = current.superclass
-        }
-        return null
-    }
-
-    private fun invokeQuoteIdMethod(footer: Any, msgId: Long): Boolean {
-        val method = findQuoteIdMethod(footer.javaClass) ?: return false
-        if (KavaReflector.invokeSuccessfully(method, footer, msgId)) return true
-        quoteIdMethodCache.remove(footer.javaClass)
-        return false
-    }
-
-    private fun findQuoteIdMethod(clazz: Class<*>): Method? {
-        quoteIdMethodCache[clazz]?.let { return it }
-        var current: Class<*>? = clazz
-        while (current != null && current != Any::class.java) {
-            for (method in KavaReflector.declaredMethods(current)) {
-                val types = method.parameterTypes
-                if (method.returnType == Void.TYPE &&
-                    !Modifier.isStatic(method.modifiers) &&
-                    method.name == "setLastQuoteMsgId" &&
-                    types.size == 1 &&
-                    (types[0] == java.lang.Long.TYPE || types[0] == java.lang.Long::class.java)
-                ) {
-                    val accessible = KavaReflector.accessible(method)
-                    if (accessible != null) quoteIdMethodCache[clazz] = accessible
-                    return accessible
-                }
-            }
-            current = current.superclass
-        }
-        return null
-    }
-
-    private fun isAssignable(parameterType: Class<*>?, value: Any?): Boolean {
-        if (parameterType == null || value == null) return false
-        return parameterType.isAssignableFrom(value.javaClass)
+        val types = method.parameterTypes
+        return method.declaringClass.name == CHAT_FOOTER && method.name == "V1" &&
+            !Modifier.isStatic(method.modifiers) && method.returnType == Void.TYPE &&
+            types.size == 3 && types[0] == String::class.java && types[1] == java.lang.Long.TYPE &&
+            types[2].name == "p95.i"
     }
 
     private fun isEnabled(): Boolean {
@@ -1564,7 +1439,10 @@ private class SwipeQuoteAdapter(
         }
     }
 
-    private data class QuoteHit(val row: View, val target: QuoteTarget)
+    private class QuoteHit(row: View, val target: QuoteTarget) {
+        private val rowRef = WeakReference(row)
+        val row: View? get() = rowRef.get()
+    }
 
     private data class QuoteTarget(val talker: String, val msgId: Long, val nativeMessage: Any?)
 
@@ -1584,7 +1462,7 @@ private class SwipeQuoteAdapter(
         var downX = 0f
         var downY = 0f
         var hit: QuoteHit? = null
-        var visualRow: View? = null
+        var visualRow: WeakReference<View>? = null
         var startTranslationX = 0f
         var direction = SwipeDirection.NONE
         var tracking = false
@@ -1598,6 +1476,8 @@ private class SwipeQuoteAdapter(
 
     private companion object {
         const val CHAT_FOOTER = "com.tencent.mm.pluginsdk.ui.chat.ChatFooter"
+        const val CHAT_ADAPTER_CLASS = "com.tencent.mm.ui.chatting.adapter.k"
+        const val CHAT_ADAPTER_HOLDER = "vv5.s0"
         const val MSG_RETRANSMIT_UI = "com.tencent.mm.ui.transmit.MsgRetransmitUI"
         const val EXTRA_HCHAT_SILENT_REPEAT = "hchat_silent_repeat"
         const val MENU_REPEAT_ID = SingleMessageMenuLocator.HCHAT_REPEAT_MENU_ITEM_ID

@@ -55,7 +55,7 @@ public final class WeChatLifecycleApi {
     }
 
     public final class Subscription {
-        private final Listener listener;
+        private volatile Listener listener;
         private volatile boolean active = true;
 
         private Subscription(Listener listener) {
@@ -65,7 +65,9 @@ public final class WeChatLifecycleApi {
         public void unsubscribe() {
             if (!active) return;
             active = false;
-            listeners.remove(listener);
+            Listener value = listener;
+            listener = null;
+            if (value != null) listeners.remove(value);
         }
 
         public boolean isActive() {
@@ -117,9 +119,9 @@ public final class WeChatLifecycleApi {
             HookRegistry.get().hook(method, new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
-                    if (param.thisObject instanceof Activity) {
-                        dispatch(new ActivityEvent(event, (Activity) param.thisObject));
-                    }
+                    if (!(param.thisObject instanceof Activity)) return;
+                    Activity activity = (Activity) param.thisObject;
+                    dispatch(new ActivityEvent(event, activity));
                 }
             });
             return 1;

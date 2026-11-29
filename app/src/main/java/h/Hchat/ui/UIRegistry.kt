@@ -10,11 +10,8 @@ object UIRegistry {
 
     fun registerProvider(provider: FeatureSettingsProvider?) {
         if (provider == null) return
-        // Keep the visible scope explicit: no Agent, market, SNS scheduling or extra features.
-        if (provider.featureId() !in setOf(
-                "anti_recall", "sns_anti_recall", "qq_music_order",
-                "scheduled_task", "quick_terminate", "script_plugin"
-            )) return
+        // One immutable product catalog avoids divergent UI/assembly allowlists.
+        if (!dev.wxenh.product.FeatureCatalog.contains(provider.featureId())) return
         unregisterProvider(provider.featureId())
         providers.add(provider)
     }

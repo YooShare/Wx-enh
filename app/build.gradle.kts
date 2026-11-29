@@ -10,8 +10,8 @@ android {
     namespace = "h.Hchat"
     compileSdk = 37
 
-    val autoVersionCode = System.getenv("HCAT_VERSION_CODE")?.toIntOrNull() ?: 3
-    val autoVersionName = System.getenv("HCAT_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.1.0-wx8078-api102"
+    val autoVersionCode = System.getenv("HCAT_VERSION_CODE")?.toIntOrNull() ?: 4
+    val autoVersionName = System.getenv("HCAT_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.2.0-wx8078-api102"
 
     defaultConfig {
         applicationId = "h.Hchat.wx8078"
@@ -61,10 +61,11 @@ android {
 
     packaging {
         jniLibs {
-            // 保持 true：proot 需要 libproot.so 被解压到 nativeLibraryDir 才能 exec 运行。
-            // libtermux.so 的加载不走 classloader.findLibrary，改由 Hchat 用绝对路径
-            // System.load() 加载（见 NativeLibraryLoader.loadTermux + com.termux.terminal.JNI 补丁）。
+            // Preserve established native extraction semantics for DexKit/script/Silk libraries.
             useLegacyPackaging = true
+            // Agent/Ubuntu terminal is excluded from this product. Public local-plugin,
+            // DexKit, Rust interpreter, crash and audio libraries remain packaged.
+            excludes += setOf("**/libproot.so", "**/libloader.so", "**/liblink2symlink.so", "**/libtermux.so")
         }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"

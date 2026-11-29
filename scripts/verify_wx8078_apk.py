@@ -47,7 +47,8 @@ def main():
         metadata = {}
         for name in ('java_init.list', 'scope.list', 'module.prop'):
             metadata[name] = archive.read('META-INF/xposed/' + name).decode().strip()
-        assert metadata['java_init.list'] == 'h.Hchat.ModernEntry'
+        entry = metadata['java_init.list']
+        assert entry in ('h.Hchat.ModernEntry', 'dev.wxenh.runtime.WxEnhModule'), entry
         assert metadata['scope.list'] == 'com.tencent.mm'
         props = dict(line.split('=', 1) for line in metadata['module.prop'].splitlines()
                      if line.strip() and not line.lstrip().startswith('#') and '=' in line)
@@ -63,7 +64,10 @@ def main():
                 types.update(current_types)
                 classes.update(current_classes)
                 dex_files.append(name)
-        assert classes.get('Lh/Hchat/ModernEntry;') == 'Lio/github/libxposed/api/XposedModule;'
+        entry_descriptor = 'L' + entry.replace('.', '/') + ';'
+        assert classes.get(entry_descriptor) == 'Lio/github/libxposed/api/XposedModule;'
+        if entry.startswith('dev.wxenh.'):
+            assert classes.get('Lh/Hchat/ModernEntry;') == entry_descriptor, 'Compatibility entry alias drifted'
         for required in ('Lh/Hchat/ModuleEntry;', 'Lh/Hchat/dexkit/DexFinder;',
                          'Lh/Hchat/utils/KavaReflector;', 'Lorg/luckypray/dexkit/DexKitBridge;',
                          'Lh/Hchat/loader/utils/NativeLibraryLoader;'):

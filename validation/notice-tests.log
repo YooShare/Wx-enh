@@ -3,7 +3,7 @@ Offline fixtures do not prove the production locator/cache, ART or persistent na
 warning: [options] system modules path not set in conjunction with -source 17
 1 warning
 ......................
-Time: 0.136
+Time: 0.086
 
 OK (22 tests)
 

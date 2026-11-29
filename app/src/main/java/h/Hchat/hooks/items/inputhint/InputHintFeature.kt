@@ -14,6 +14,7 @@ import h.Hchat.hooks.core.FeatureContext
 import h.Hchat.hooks.core.HookRegistry
 import h.Hchat.hooks.items.script.ScriptSendButtonHook
 import h.Hchat.utils.KavaReflector
+import java.lang.ref.WeakReference
 import java.util.Collections
 import java.util.WeakHashMap
 
@@ -89,6 +90,7 @@ private class InputHintRuntime(
 
     @Synchronized
     fun installInputHook(): Boolean {
+        if (!active) return false
         if (inputHookInstalled) return true
         val footerClass = KavaReflector.loadClass(CHAT_FOOTER_CLASS, classLoader) ?: run {
             logger("未找到微信聊天输入区类", null)
@@ -117,6 +119,7 @@ private class InputHintRuntime(
     }
 
     fun installStatistics(): OutgoingMessageStatsRepository.Subscription? {
+        if (!active) return null
         if (!OutgoingMessageStatsRepository.install(logger)) {
             logger("消息变更 API 未就绪，发送统计暂不可用", null)
             return null
@@ -126,12 +129,14 @@ private class InputHintRuntime(
 
     fun destroy() {
         active = false
+        mainHandler.removeCallbacksAndMessages(null)
         prefs.unregisterOnSharedPreferenceChangeListener(preferenceListener)
         val inputs = synchronized(inputBindings) {
-            inputBindings.entries.map { it.key to it.value }.also { inputBindings.clear() }
+            inputBindings.entries.map { WeakReference(it.key) to it.value }.also { inputBindings.clear() }
         }
-        inputs.forEach { (input, binding) ->
-            postToInput(input) {
+        inputs.forEach { (ref, binding) ->
+            mainHandler.post {
+                val input = ref.get() ?: return@post
                 if (binding.appliedHint != null && TextUtils.equals(readHint(input), binding.appliedHint)) {
                     writeHint(input, binding.originalHint)
                 }
@@ -144,15 +149,18 @@ private class InputHintRuntime(
         val input = ScriptSendButtonHook.findInputView(footer)
         if (input != null) {
             bindInput(input)
-            postToInput(input) { bindInput(input) }
+            postToInput(input) { target -> bindInput(target) }
             return
         }
-        (footer as? View)?.post {
-            ScriptSendButtonHook.findInputView(footer)?.let(::bindInput)
+        val ref = WeakReference(footer)
+        mainHandler.post {
+            if (!active) return@post
+            ref.get()?.let { target -> ScriptSendButtonHook.findInputView(target)?.let(::bindInput) }
         }
     }
 
     private fun bindInput(input: Any) {
+        if (!active) return
         ScriptSendButtonHook.trackInputView(input)
         if (!supportsHint(input)) return
         synchronized(inputBindings) {
@@ -164,9 +172,12 @@ private class InputHintRuntime(
     }
 
     private fun refreshAttachedInputs() {
-        val inputs = synchronized(inputBindings) { inputBindings.keys.toList() }
+        if (!active) return
+        val inputs = synchronized(inputBindings) { inputBindings.keys.map { WeakReference(it) } }
         mainHandler.post {
-            inputs.forEach { input ->
+            if (!active) return@post
+            inputs.forEach { ref ->
+                val input = ref.get() ?: return@forEach
                 if ((input as? View)?.isAttachedToWindow != false) applyHint(input)
             }
         }
@@ -232,12 +243,11 @@ private class InputHintRuntime(
         )
     }
 
-    private fun postToInput(input: Any, block: () -> Unit) {
-        val view = input as? View
-        if (view != null && view.isAttachedToWindow) {
-            view.post { block() }
-        } else {
-            mainHandler.post { block() }
+    private fun postToInput(input: Any, block: (Any) -> Unit) {
+        val ref = WeakReference(input)
+        mainHandler.post {
+            if (!active) return@post
+            ref.get()?.let(block)
         }
     }
 

@@ -1,15 +1,17 @@
 # Wx-enh
 
-当前版本：**1.1.0-wx8078-api102（Code 3）**，基于 Hchat 复用并增量定制，面向微信 **8.0.78（3180）ARM64** 与 **libxposed API102**。
+当前版本：**1.2.0-wx8078-api102（Code 4）**，基于 Hchat 复用并增量定制，面向微信 **8.0.78（3180）ARM64** 与 **libxposed API102**。
 
 - 保留聊天防撤回、朋友圈/评论防撤回和用户接口 QQ 点歌，沿用 1.0.1 的撤回提示修复。
-- 新增完整聊天定时任务、快捷终止、本地插件；排除朋友圈定时任务、插件 Agent 与在线市场。
-- 直接接入用户指定的 AndroidLiquidGlass / Backdrop 2.0.1，统一公共页面、卡片、开关和操作胶囊；首页只保留六项功能，移除模块版本、点歌用法与致谢区块。
+- 保留完整聊天定时任务、快捷终止、本地插件；排除朋友圈定时任务、插件 Agent 与在线市场。
+- 新增滑动手势、去除朋友圈广告、输入框提示、模拟相机扫码；按目标 APK 核对实际接口，保留各功能默认关闭和原配置。
+- 真正使用 AndroidLiquidGlass / Backdrop 2.0.1；界面改为浅灰白／石墨纯色背景、薄荷强调色和轻玻璃表面，移除上版彩色光团；首页共十项功能，继续移除模块版本、点歌用法与致谢区块。
+- 入口、产品装配、功能目录和导航拆入 `dev.wxenh`；保留脚本／配置／JNI 必需的旧名称兼容层。无关旧界面的导航根移除后由 R8 裁剪；核心脚本与音频库保留。
 - 配置入口：微信 → 我 → 设置 → **Wx-enh**；快捷终止位于主页右上角“＋”菜单（由其功能开关控制）。
 - 包名仍为 `h.Hchat.wx8078`，沿用原证书、`Hchat8078/` 配置和本地插件目录，可覆盖更新。
 - 聊天定时、插件执行与发送均由用户启用和配置；开发验证不操作用户真实任务或脚本。
 
-本轮交付与验证：[Wx-enh 1.1.0](docs/WXENH_RELEASE.md) · [聊天定时](docs/WXENH_SCHEDULED_TASKS.md) · [本地插件](docs/WXENH_LOCAL_PLUGINS.md) · [液态玻璃](docs/WXENH_LIQUID_GLASS.md)。
+本轮交付与验证：[Wx-enh 1.2.0](docs/WXENH_120_RELEASE.md) · [1.1.0 历史](docs/WXENH_RELEASE.md) · [聊天定时](docs/WXENH_SCHEDULED_TASKS.md) · [本地插件](docs/WXENH_LOCAL_PLUGINS.md) · [液态玻璃](docs/WXENH_LIQUID_GLASS.md)。
 
 ## 1.0.x 历史定制记录
 

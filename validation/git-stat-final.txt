@@ -1,15 +1,15 @@
- README.md                                          |  31 +-
- app/build.gradle.kts                               |  12 +-
- app/proguard-rules.pro                             |   5 +-
- app/src/main/AndroidManifest.xml                   |  32 +-
+ README.md                                          |  33 +-
+ app/build.gradle.kts                               |  19 +-
+ app/proguard-rules.pro                             |  21 +-
+ app/src/main/AndroidManifest.xml                   |  34 +-
  app/src/main/assets/SCRIPT_PLUGIN_API.md           |   6 +-
  app/src/main/assets/xposed_init                    |   1 -
- app/src/main/java/h/Hchat/ModuleEntry.java         | 545 +++------------------
- app/src/main/java/h/Hchat/dexkit/DexFinder.java    | 213 ++++----
+ app/src/main/java/h/Hchat/ModuleEntry.java         | 558 +-----------------
+ app/src/main/java/h/Hchat/dexkit/DexFinder.java    | 213 +++----
  .../java/h/Hchat/dexkit/SettingsDexFinder.java     |   2 +-
  .../h/Hchat/hooks/api/core/WechatApiFeature.java   |   2 +-
  .../h/Hchat/hooks/api/media/WeChatImageApi.java    |   4 +-
- .../hooks/api/message/WeChatLocalMessageApi.kt     | 374 +++++---------
+ .../hooks/api/message/WeChatLocalMessageApi.kt     | 374 ++++--------
  .../Hchat/hooks/api/message/WeChatMessageApi.java  |  15 +-
  .../hooks/api/message/WeChatMessageEventApi.java   |   2 +-
  .../hooks/api/net/WeChatNetworkDispatcher.java     |   2 +-
@@ -21,11 +21,11 @@
  .../Hchat/hooks/api/ui/WeChatActivityStartApi.java |   2 +-
  .../h/Hchat/hooks/api/ui/WeChatChatPageApi.java    |   2 +-
  .../hooks/api/ui/WeChatCurrentActivityApi.java     |   2 +-
- .../h/Hchat/hooks/api/ui/WeChatLifecycleApi.java   |   2 +-
+ .../h/Hchat/hooks/api/ui/WeChatLifecycleApi.java   |  14 +-
  .../main/java/h/Hchat/hooks/core/FeatureContext.kt |   6 +-
- .../java/h/Hchat/hooks/core/FeatureRegistry.kt     | 196 +-------
+ .../java/h/Hchat/hooks/core/FeatureRegistry.kt     | 193 +------
  .../main/java/h/Hchat/hooks/core/HookRegistry.kt   |   4 +-
- .../hooks/items/antirecall/AntiRecallFeature.kt    | 132 +++--
+ .../hooks/items/antirecall/AntiRecallFeature.kt    | 132 ++---
  .../items/autooriginal/AutoOriginalImageFeature.kt |   2 +-
  .../autovieworiginal/AutoViewOriginalFeature.kt    |   2 +-
  .../items/callmedialimit/CallMediaLimitFeature.kt  |   2 +-
@@ -44,7 +44,7 @@
  .../emojilimit/EmojiCollectionLimitFeature.kt      |   2 +-
  .../hooks/items/emojisave/EmojiSaveFeature.kt      |   2 +-
  .../items/fakelocation/FakeLocationFeature.kt      |   2 +-
- .../items/fakescancamera/FakeScanCameraFeature.kt  |   2 +-
+ .../items/fakescancamera/FakeScanCameraFeature.kt  |  47 +-
  .../fakevoiceduration/FakeVoiceDurationFeature.kt  |   2 +-
  .../floatingshortcut/FloatingShortcutIconPicker.kt |   4 +-
  .../forwardlimit/RemoveForwardLimitFeature.kt      |   2 +-
@@ -57,7 +57,8 @@
  .../hooks/items/hidemenu/HideChatMenuFeature.kt    |   4 +-
  .../items/hometextcolor/HomeTextColorFeature.kt    |   4 +-
  .../items/hotupdate/DisableHotUpdateFeature.kt     |   4 +-
- .../hooks/items/inputhint/InputHintFeature.kt      |   2 +-
+ .../hooks/items/inputhint/InputHintFeature.kt      |  40 +-
+ .../inputhint/OutgoingMessageStatsRepository.kt    |  12 +-
  .../legacychatinput/LegacyChatInputFeature.kt      |   2 +-
  .../hooks/items/linkparse/LinkParseRuntime.kt      |   2 +-
  .../hooks/items/membertitle/MemberTitleRenderer.kt |   2 +-
@@ -79,7 +80,7 @@
  .../items/momentsfake/MomentsFakeForwardRuntime.kt |   4 +-
  .../momentsfake/MomentsFakeInteractionRuntime.kt   |   2 +-
  .../hooks/items/multirecall/MultiRecallFeature.kt  |   2 +-
- .../Hchat/hooks/items/musicorder/QQMusicClient.kt  | 386 ++++++++-------
+ .../Hchat/hooks/items/musicorder/QQMusicClient.kt  | 386 +++++++------
  .../Hchat/hooks/items/patblock/PatBlockFeature.kt  |   2 +-
  .../payment/detect/RedPacketDatabaseHook.java      |   2 +-
  .../items/payment/detect/RedPacketMessageHook.java |   2 +-
@@ -102,7 +103,7 @@
  .../hooks/items/realtail/RealNameTailRenderer.kt   |   2 +-
  .../hooks/items/roundavatar/RoundAvatarFeature.kt  |   2 +-
  .../items/scheduledtask/ScheduledTaskFeature.kt    | 101 ++--
- .../items/scheduledtask/ScheduledTaskSettings.kt   | 167 +++----
+ .../items/scheduledtask/ScheduledTaskSettings.kt   | 167 ++----
  .../scheduledtask/ScheduledTaskSettingsProvider.kt |   2 +-
  .../Hchat/hooks/items/script/ScriptDexKitBridge.kt |   2 +-
  .../hooks/items/script/ScriptMenuDispatcher.kt     |   2 +-
@@ -131,7 +132,7 @@
  .../items/shortvideo/FinderFeedDetailResolver.kt   |   2 +-
  .../items/shortvideo/FinderMediaDownloadFeature.kt |   2 +-
  .../items/statuslimit/StatusTextLimitFeature.kt    |   2 +-
- .../hooks/items/swipequote/SwipeQuoteFeature.kt    |   2 +-
+ .../hooks/items/swipequote/SwipeQuoteFeature.kt    | 404 +++++--------
  .../hooks/items/tablet/WeChatTabletFeature.kt      |   4 +-
  .../hooks/items/textspeech/TextSpeechFeature.kt    |   2 +-
  .../hooks/items/textvoice/TextVoiceRuntime.kt      |   2 +-
@@ -141,14 +142,14 @@
  .../hooks/items/zombiecheck/ZombieCheckFeature.kt  |   2 +-
  .../h/Hchat/loader/utils/NativeLibraryLoader.java  |  12 +-
  .../main/java/h/Hchat/preferences/HchatStorage.kt  |   2 +-
- app/src/main/java/h/Hchat/ui/UIRegistry.kt         |   5 +
- .../java/h/Hchat/ui/miuix/MiuixSettingsPage.kt     | 242 ++-------
- .../h/Hchat/ui/miuix/MiuixSettingsPagePages.kt     | 199 +++-----
- .../h/Hchat/ui/miuix/MiuixSettingsPageSections.kt  | 241 ++-------
+ app/src/main/java/h/Hchat/ui/UIRegistry.kt         |   2 +
+ .../java/h/Hchat/ui/miuix/MiuixSettingsPage.kt     | 635 +++++++--------------
+ .../h/Hchat/ui/miuix/MiuixSettingsPagePages.kt     | 199 +++----
+ .../h/Hchat/ui/miuix/MiuixSettingsPageSections.kt  | 241 +-------
  .../Hchat/ui/miuix/ScriptPluginAgentSkillsPage.kt  |   4 +-
  app/src/main/java/h/Hchat/utils/HLog.java          |   2 +-
  app/src/main/res/values/strings.xml                |   3 +-
  docs/FEATURE_FRAMEWORK.md                          |   2 +-
  docs/SCRIPT_PLUGIN_API.md                          |   6 +-
  docs/WECHAT_APIS.md                                |  14 +
- 153 files changed, 1123 insertions(+), 2247 deletions(-)
+ 154 files changed, 1408 insertions(+), 2898 deletions(-)
