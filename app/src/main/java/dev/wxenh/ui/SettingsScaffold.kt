@@ -70,10 +70,9 @@ internal fun SettingsScaffold(
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 64.dp, vertical = 18.dp))
             back?.let { navigate ->
-                Box(Modifier.align(Alignment.CenterStart).padding(start = 4.dp).size(52.dp)
-                    .clickable(role = Role.Button, onClick = navigate), contentAlignment = Alignment.Center) {
-                    Image(NavIcons.Back, "返回", Modifier.size(23.dp),
-                        colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onSurface))
+                Box(Modifier.align(Alignment.CenterStart).padding(start = 4.dp).size(54.dp)
+                    .settingsClick(onClick = navigate), contentAlignment = Alignment.Center) {
+                    Text("返回", fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface)
                 }
             }
             Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp),

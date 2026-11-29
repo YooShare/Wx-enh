@@ -1,214 +1,167 @@
 package dev.wxenh.ui
 
-import androidx.compose.foundation.Image
+import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.wxenh.product.FeatureCatalog
+import h.Hchat.hooks.items.script.ScriptPluginManager
+import h.Hchat.hooks.items.script.ScriptPluginRuntime
 import h.Hchat.ui.FeatureSettingsProvider
 import h.Hchat.ui.miuix.FeatureGroupEntry
-import h.Hchat.ui.miuix.NavIcons
+import h.Hchat.ui.miuix.InsetDivider
 import h.Hchat.ui.miuix.PageScaffold
 import h.Hchat.ui.miuix.SettingsCard
-import h.Hchat.ui.miuix.SettingsSearchEntry
+import h.Hchat.ui.miuix.featureSubSearchTerms
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private data class HomeGroupSpec(
-    val key: String,
-    val title: String,
-    val summary: String,
-    val icon: ImageVector,
-    val featureIds: List<String>
-)
-
-private val homeGroupSpecs = listOf(
-    HomeGroupSpec(
-        key = "chat",
-        title = "聊天与消息",
-        summary = "防撤回、点歌、定时任务、手势与输入提示",
-        icon = NavIcons.Quote,
-        featureIds = listOf(
-            FeatureCatalog.ANTI_RECALL,
-            FeatureCatalog.MUSIC,
-            FeatureCatalog.SCHEDULE,
-            FeatureCatalog.GESTURES,
-            FeatureCatalog.INPUT_HINT
-        )
-    ),
-    HomeGroupSpec(
-        key = "moments",
-        title = "朋友圈",
-        summary = "朋友圈防撤回与广告过滤",
-        icon = NavIcons.Practical,
-        featureIds = listOf(FeatureCatalog.SNS_ANTI_RECALL, FeatureCatalog.MOMENTS_ADS)
-    ),
-    HomeGroupSpec(
-        key = "tools",
-        title = "工具与扩展",
-        summary = "快捷结束、扫码相机与本地插件",
-        icon = NavIcons.Modules,
-        featureIds = listOf(
-            FeatureCatalog.TERMINATE,
-            FeatureCatalog.SCAN_CAMERA,
-            FeatureCatalog.LOCAL_PLUGINS
-        )
-    )
-)
-
-/** The home page and search share the product's stable feature order and original providers. */
-internal fun wxEnhFeatureGroups(providers: List<FeatureSettingsProvider>): List<FeatureGroupEntry> {
-    val providersById = providers.associateBy { it.featureId() }
-    return homeGroupSpecs.map { spec ->
-        FeatureGroupEntry(
-            title = spec.title,
-            providers = spec.featureIds.mapNotNull { providersById[it] }
-        )
-    }.filter { it.providers.isNotEmpty() }
-}
+/** Retained for legacy search callers; the actual home lists each feature directly. */
+internal fun wxEnhFeatureGroups(providers: List<FeatureSettingsProvider>): List<FeatureGroupEntry> =
+    HomeFeatureIndex.sections(providers).map { FeatureGroupEntry(it.title, it.providers) }
 
 @Composable
 internal fun WxEnhSettingsHome(
+    context: Context,
     providers: List<FeatureSettingsProvider>,
     listState: LazyListState,
-    onOpenSearch: () -> Unit,
-    onOpenGroup: (FeatureGroupEntry) -> Unit
+    onOpenProvider: (FeatureSettingsProvider) -> Unit,
+    onOpenPluginManager: () -> Unit
 ) {
-    val groups = remember(providers) { wxEnhFeatureGroups(providers) }
-    val specsByTitle = remember { homeGroupSpecs.associateBy { it.title } }
+    var query by rememberSaveable { mutableStateOf("") }
+    val keyword = query.trim()
+    val searching = keyword.isNotEmpty()
+    val sections = remember(providers, query) {
+        HomeFeatureIndex.sections(providers, query, ::featureSubSearchTerms)
+    }
+    val searchListState = rememberLazyListState()
+    val appContext = context.applicationContext ?: context
+    var plugins by remember(appContext) { mutableStateOf<List<ScriptPluginRuntime.ScriptPlugin>>(emptyList()) }
+    var catalogVersion by remember { mutableIntStateOf(0) }
+    val updateScope = rememberCoroutineScope()
+    DisposableEffect(appContext, searching) {
+        val subscription = if (searching) ScriptPluginRuntime.subscribePluginCatalog(appContext) {
+            updateScope.launch { catalogVersion++ }
+        } else null
+        onDispose { subscription?.unsubscribe() }
+    }
+    LaunchedEffect(appContext, searching, catalogVersion) {
+        if (searching) plugins = withContext(Dispatchers.IO) {
+            runCatching { ScriptPluginManager.listForDisplay(appContext).map { it.plugin } }
+                .onFailure { h.Hchat.utils.HLog.e("[Wx-enh:Search] 插件目录读取失败", it) }
+                .getOrDefault(emptyList())
+        }
+    }
+    val pluginMatches = remember(keyword, plugins) {
+        if (!searching) emptyList() else plugins.filter {
+            sequenceOf(it.id, it.name, it.displayName.orEmpty(), it.dir.name, it.author, it.version)
+                .any { value -> value.contains(keyword, true) }
+        }
+    }
+    LaunchedEffect(query) { if (searching) searchListState.scrollToItem(0) }
     val scrollBehavior = MiuixScrollBehavior()
-    PageScaffold(
-        title = "Wx-enh",
-        largeTitle = "Wx-enh",
-        scrollBehavior = scrollBehavior
-    ) { padding ->
+    PageScaffold(title = "Wx-enh", largeTitle = "Wx-enh", scrollBehavior = scrollBehavior) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            state = listState,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp
-            )
+            modifier = Modifier.fillMaxSize(),
+            state = if (searching) searchListState else listState,
+            contentPadding = PaddingValues(top = padding.calculateTopPadding() + 6.dp,
+                bottom = padding.calculateBottomPadding() + 20.dp)
         ) {
             item(key = "wxenh:search", contentType = "search") {
-                SettingsSearchEntry(onClick = onOpenSearch)
+                InlineHomeSearch(query) { query = it }
             }
-            items(
-                items = groups,
-                key = { "wxenh:group:${specsByTitle.getValue(it.title).key}" },
-                contentType = { "feature-group" }
-            ) { group ->
-                SettingsCard {
-                    HomeGroupRow(
-                        group = group,
-                        spec = specsByTitle.getValue(group.title),
-                        onClick = { onOpenGroup(group) }
-                    )
+            item(key = "wxenh:account", contentType = "account") {
+                HostInfoCard(context)
+                Spacer(Modifier.height(10.dp))
+            }
+            sections.forEach { section ->
+                item(key = "wxenh:section:${section.key}", contentType = "feature-section") {
+                    Text(section.title, color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 7.dp))
+                    SettingsCard {
+                        section.providers.forEachIndexed { index, provider ->
+                            key(provider.featureId()) {
+                                FeatureControlRow(context, provider) { onOpenProvider(provider) }
+                            }
+                            if (index < section.providers.lastIndex) InsetDivider(18.dp)
+                        }
+                    }
+                    Spacer(Modifier.height(9.dp))
                 }
             }
-            if (groups.isEmpty()) {
+            if (pluginMatches.isNotEmpty()) {
+                item(key = "wxenh:plugins", contentType = "plugin-matches") {
+                    Text("本地插件", fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+                    SettingsCard {
+                        pluginMatches.forEachIndexed { index, plugin ->
+                            Row(Modifier.fillMaxWidth().settingsClick(onClick = onOpenPluginManager)
+                                .padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(plugin.displayName ?: plugin.name.ifBlank { plugin.id },
+                                    modifier = Modifier.weight(1f), color = MiuixTheme.colorScheme.onSurface, fontSize = 15.sp)
+                                InteractionHint("管理")
+                            }
+                            if (index < pluginMatches.lastIndex) InsetDivider(18.dp)
+                        }
+                    }
+                }
+            }
+            if (sections.isEmpty() && pluginMatches.isEmpty()) {
                 item(key = "wxenh:empty", contentType = "empty") {
-                    Text(
-                        text = "功能正在初始化，请稍后重新进入",
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        fontSize = 14.sp,
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
-                    )
+                    Text(if (searching) "没有匹配的功能或插件" else "功能正在初始化，请稍后重新进入",
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 14.sp,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 18.dp))
                 }
             }
         }
     }
 }
 
+/** Editable on the current page: focusing this field never changes the navigation stack. */
 @Composable
-private fun HomeGroupRow(group: FeatureGroupEntry, spec: HomeGroupSpec, onClick: () -> Unit) {
-    val colors = MiuixTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .heightIn(min = 100.dp)
-            .semantics(mergeDescendants = true) {}
-            .clickable(role = Role.Button, onClickLabel = "打开${group.title}", onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Box(
-            modifier = Modifier.size(44.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(colors.primary.copy(alpha = 0.10f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                imageVector = spec.icon,
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(colors.primary),
-                modifier = Modifier.size(23.dp)
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = group.title,
-                color = colors.onSurface,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = spec.summary,
-                color = colors.onSurfaceVariantSummary,
-                fontSize = 13.sp
-            )
-        }
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = "${group.providers.size} 项",
-                color = colors.onSurfaceVariantSummary,
-                fontSize = 12.sp
-            )
-            Text(
-                text = "单击",
-                color = colors.primary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                    .background(colors.primary.copy(alpha = 0.08f))
-                    .padding(horizontal = 9.dp, vertical = 4.dp)
-                    .clearAndSetSemantics {}
-            )
-        }
+private fun InlineHomeSearch(query: String, onQueryChange: (String) -> Unit) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+        .clip(RoundedCornerShape(18.dp)).background(MiuixTheme.colorScheme.secondaryVariant)
+        .heightIn(min = 46.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicTextField(value = query, onValueChange = onQueryChange, singleLine = true,
+            modifier = Modifier.weight(1f).padding(vertical = 13.dp),
+            textStyle = TextStyle(color = MiuixTheme.colorScheme.onSurface, fontSize = 15.sp),
+            cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+            decorationBox = { input ->
+                Box {
+                    if (query.isEmpty()) Text("搜索功能、分类或描述", fontSize = 15.sp,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    input()
+                }
+            })
+        if (query.isNotEmpty()) Text("清除", fontSize = 13.sp,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            modifier = Modifier.settingsClick(onClick = { onQueryChange("") })
+                .padding(start = 12.dp, top = 12.dp, bottom = 12.dp))
     }
 }

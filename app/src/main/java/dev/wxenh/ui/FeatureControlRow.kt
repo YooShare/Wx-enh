@@ -60,21 +60,19 @@ internal fun FeatureControlRow(context: Context, provider: FeatureSettingsProvid
         preferences?.registerOnSharedPreferenceChangeListener(listener)
         onDispose { preferences?.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    Row(Modifier.fillMaxWidth().heightIn(min = 84.dp).padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpen)
-            .padding(start = 18.dp, end = 12.dp, top = 17.dp, bottom = 17.dp)) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).settingsClick(onClick = onOpen)
+            .padding(start = 18.dp, end = 12.dp, top = 11.dp, bottom = 11.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(provider.title(), modifier = Modifier.weight(1f, fill = false), fontSize = 16.sp,
+                Text(provider.title(), modifier = Modifier.weight(1f, fill = false), fontSize = 15.sp,
                     fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onSurface)
                 InteractionHint(if (spec == null) "配置" else "单击")
             }
-            if (provider.subtitle().isNotBlank()) Text(provider.subtitle(), fontSize = 13.sp,
+            if (provider.subtitle().isNotBlank()) Text(provider.subtitle(), fontSize = 12.sp,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
         }
         if (spec != null && preferences != null) {
-            Box(Modifier.size(56.dp, 48.dp).semantics(mergeDescendants = true) {
-                stateDescription = provider.title() + if (checked) "，已开启" else "，已关闭"
-            }.toggleable(checked, enabled = !busy, role = Role.Switch, onValueChange = { next ->
+            SettingsSwitch(checked, provider.title(), enabled = !busy, onCheckedChange = { next ->
                 if (featureId == FeatureCatalog.LOCAL_PLUGINS) {
                     busy = true
                     scope.launch {
@@ -97,7 +95,7 @@ internal fun FeatureControlRow(context: Context, provider: FeatureSettingsProvid
                         h.Hchat.hooks.items.scheduledtask.ScheduledTaskRuntimeCoordinator.reload()
                     }
                 }
-            }), contentAlignment = Alignment.Center) { SettingsToggleVisual(checked, !busy) }
+            })
         }
     }
 }

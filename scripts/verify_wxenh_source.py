@@ -26,23 +26,51 @@ def main():
                  'quick_terminate','script_plugin','swipe_quote','remove_moments_ads','input_hint','fake_scan_camera'}
     page=read('ui/miuix/MiuixSettingsPage.kt')
     home=page.split('internal fun MainSettingsPage(',1)[1].split('internal fun List<FeatureSettingsProvider>.filterByIds',1)[0]
-    assert 'dev.wxenh.ui.WxEnhSettingsHome(providers, listState, onOpenSearch, onOpenGroup)' in home
+    assert 'dev.wxenh.ui.WxEnhSettingsHome(context, providers, listState, onOpenProvider, onOpenScriptPluginManager)' in home
     home=(product/'ui/SettingsHome.kt').read_text()
     assert 'title = "Wx-enh"' in home
-    assert home.index('SettingsSearchEntry(onClick = onOpenSearch)') < home.index('items = groups')
-    assert 'onClickLabel = "打开${group.title}"' in home
-    assert 'providers.associateBy { it.featureId() }' in home
-    grouping=home.split('private val homeGroupSpecs = listOf(',1)[1].split('/** The home page',1)[0]
+    assert home.index('InlineHomeSearch(query)') < home.index('HostInfoCard(context)') < home.index('sections.forEach')
+    assert 'section.providers.forEachIndexed' in home and 'FeatureControlRow(context, provider)' in home
+    assert 'HomeFeatureIndex.sections(providers, query, ::featureSubSearchTerms)' in home
+    assert 'BasicTextField(value = query, onValueChange = onQueryChange' in home
+    assert 'onOpenGroup' not in home and 'onOpenSearch' not in home
+    assert 'openDetail(DetailPage.Search)' not in page and 'SettingsSearchPage(' not in page
+    assert 'SearchPageInlineField' not in page
+    for decoration in ('NavIcons', 'ImageVector', 'imageVector', 'HomeGroupRow'):
+        assert decoration not in home,decoration
+    grouping=(product/'ui/HomeFeatureIndex.kt').read_text()
+    assert 'providers.associateBy { it.featureId() }' in grouping
     grouped_ids=re.findall(r'FeatureCatalog\.(\w+)',grouping)
     assert len(grouped_ids)==10 and len(set(grouped_ids))==10,grouped_ids
-    assert all(f'key = "{key}"' in grouping for key in ('chat','moments','tools'))
-    assert 'val groups = remember(providers) { dev.wxenh.ui.wxEnhFeatureGroups(providers) }' in page
-    assert 'plugins = withContext(Dispatchers.IO)' in page
+    assert all(f'Spec("{key}"' in grouping for key in ('chat','moments','tools'))
+    assert 'withContext(Dispatchers.IO)' in home and 'ScriptPluginManager.listForDisplay(appContext)' in home
+    assert 'onDispose { subscription?.unsubscribe() }' in home
+    info=(product/'ui/HostInfoCard.kt').read_text()
+    for token in ('WeChatApis.account()', 'getSelfProfileField(WeChatAccountApi.FIELD_WXID)',
+                  'getAvatarUrl(wxId, false)', 'getPackageInfo(WECHAT_PACKAGE', 'Dispatchers.IO',
+                  'AVATAR_MAX_BYTES', 'AVATAR_THUMBNAIL_EDGE', '.callTimeout(5,',
+                  'generation.incrementAndGet()', 'publish = null', 'subscription?.unsubscribe()'):
+        assert token in info,token
+    assert not re.search(r'\.selfWxId\s*\(',info)
+    assert 'getSelfProfileField(WeChatAccountApi.FIELD_PHONE' not in info
+    assert 'getSelfProfileField(WeChatAccountApi.FIELD_EMAIL' not in info
+    pages=read('ui/miuix/MiuixSettingsPagePages.kt')
+    local=read('ui/miuix/WxEnhLocalPluginPage.kt')
+    assert 'ScriptPluginReadmeDialog(' not in pages and 'readme' not in local.lower()
+    for token in ('ScriptPluginRuntime.callOpenSettings(plugin.id)', 'ScriptPluginRuntime.setPluginEnabled(context, plugin.id, next)'):
+        assert token in pages,token
+    for name,end in (('PathSwitchRow','ScriptPluginRow'),('ScriptPluginRow','ScriptPluginPathDialog')):
+        row=pages.split('internal fun '+name+'(',1)[1].split('internal fun '+end+'(',1)[0]
+        assert 'dev.wxenh.ui.SettingsSwitch(checked, title' in row
+        assert 'imageVector' not in row and 'rememberPressFeedbackColor' not in row
+        assert not re.search(r'(?<![\w.])Switch\(',row)
+
     controls=(product/'ui/FeatureControlRow.kt').read_text()
     toggle_ids=re.findall(r'FeatureCatalog\.(\w+) to TogglePreference',controls)
     assert len(toggle_ids)==8 and 'GESTURES' not in toggle_ids and 'SNS_ANTI_RECALL' not in toggle_ids
     assert 'InteractionHint(if (spec == null) "配置" else "单击")' in controls
-    assert '.toggleable(checked, enabled = !busy, role = Role.Switch' in controls
+    assert 'SettingsSwitch(checked, provider.title(), enabled = !busy' in controls
+    assert '.settingsClick(onClick = onOpen)' in controls
     assert 'ScriptPluginRuntime.setGlobalEnabled(appContext, next).getOrThrow()' in controls
     assert 'ScheduledTaskRuntimeCoordinator.reload()' in controls
     assert 'withContext(Dispatchers.IO)' in controls and 'finally { busy = false }' in controls
@@ -69,8 +97,15 @@ def main():
     for removed in ('com.kyant.backdrop','RuntimeShader','blur(', 'lens(', 'radialGradient(', 'linearGradient('):
         assert removed not in components,removed
         assert removed not in scaffold,removed
-    for tone in ('F7F8FA','17191B','19AFCB','70CDDF'):
+    for tone in ('F7F8FA','17191B','74797F','BEC3C8'):
         assert tone in components,tone
+    assert components.count('indication = null') >= 2
+    assert '.settingsToggleable(checked, enabled, onCheckedChange)' in components
+    assert 'drawCircle(thumb.copy' in components
+    assert 'imageVector' not in scaffold
+    assert 'ignoreAssetsPatterns.addAll' in build
+    for asset in ('script_plugin_agent_guide.md', 'SCRIPT_PLUGIN_API.md', 'terminal'):
+        assert f'"{asset}"' in build,asset
     for token in ('headerHeight','actionHeight','imePadding','navigationButtonBottomInset','LocalSettingsNavigateBack'):
         assert token in scaffold,token
     assert 'RegisterSettingsBackHandler(onBack)' in scaffold
@@ -98,7 +133,7 @@ def main():
         assert f'const val {capability} = false' in policy
     license_path=ROOT/'app/src/main/assets/third_party/AndroidLiquidGlass/LICENSE'
     assert license_path.is_file() and 'Apache License' in license_path.read_text()
-    print('Wx-enh source scope PASS: 10 visible features, 12 components, independent product/bootstrap/navigation layers, flat cyan/neutral design, grouped searchable home, excluded Agent/market, retained compatibility APIs/package/config.')
+    print('Wx-enh source scope PASS: 10 visible features, 12 components, independent product/bootstrap/navigation layers, flat neutral design, inline search, ten-feature sections and host information card, excluded Agent/market, retained compatibility APIs/package/config.')
 
 if __name__=='__main__':
     main()

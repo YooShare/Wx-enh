@@ -1065,8 +1065,6 @@ object MiuixSettingsPage {
         fun popDetail() {
             if (detailBackStack.size > 1) detailBackStack.removeLastOrNull()
         }
-        val readmeDialogPlugin = mutableStateOf<ScriptPluginRuntime.ScriptPlugin?>(null)
-        val configVersion = mutableStateOf(0)
         val settingsBackHandlers = SettingsBackHandlerRegistry()
         lateinit var page: FrameLayout
         val activityBackHooks = ArrayList<XC_MethodHook.Unhook>()
@@ -1219,7 +1217,6 @@ object MiuixSettingsPage {
             h.Hchat.utils.HLog.e("[Wx-enh:Lifecycle] 页面Owner安装失败", failure)
             return
         }
-        val selectedTab = mutableStateOf(MainTab.PRACTICAL)
         val termsAccepted = mutableStateOf(TermsGate.isAccepted(activity))
         val composeView = try {
             ComposeView(activity).apply {
@@ -1229,19 +1226,11 @@ object MiuixSettingsPage {
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
                 setContent {
                 val mainListState = rememberLazyListState()
-                val featureGroupListStates = remember { mutableMapOf<FeatureGroupEntry, LazyListState>() }
                 CompositionLocalProvider(
                     LocalNavigationEventDispatcherOwner provides owner,
                     LocalSettingsBackHandlerRegistry provides settingsBackHandlers
                 ) {
                     WxEnhSettingsTheme(activity) {
-                        readmeDialogPlugin.value?.let { plugin ->
-                            ScriptPluginSettingsMiuixContent.ScriptPluginReadmeDialog(
-                                context = activity,
-                                plugin = plugin,
-                                onClose = { readmeDialogPlugin.value = null }
-                            )
-                        }
                         if (!termsAccepted.value) {
                             ScriptPluginSettingsMiuixContent.FirstUseAgreementDialog(
                                 context = activity,
@@ -1267,40 +1256,8 @@ object MiuixSettingsPage {
                                     context = activity,
                                     providers = UIRegistry.get().getAllProviders(),
                                     listState = mainListState,
-                                    selectedTab = selectedTab.value,
-                                    configVersion = configVersion.value,
-                                    onSelectedTab = { selectedTab.value = it },
-                                    onOpenSearch = { openDetail(DetailPage.Search) },
                                     onOpenProvider = { openDetail(DetailPage.Feature(it)) },
-                                    onOpenGroup = { openDetail(DetailPage.FeatureGroup(it)) },
-                                    onOpenScriptPluginReadme = { readmeDialogPlugin.value = it },
-                                    onOpenScriptPluginAgent = { openDetail(DetailPage.ScriptPluginAgent()) },
-                                    onOpenScriptPluginMarket = { openDetail(DetailPage.ScriptPluginMarket()) },
-                                    onOpenScriptPluginManager = { openDetail(DetailPage.ScriptPluginManager()) },
-                                    onConfigImported = { configVersion.value += 1 }
-                                )
-                            } else if (targetPage is DetailPage.Search) {
-                                SettingsSearchPage(
-                                    context = activity,
-                                    providers = UIRegistry.get().getAllProviders(),
-                                    onBack = { popDetail() },
-                                    onOpenProvider = { provider, group ->
-                                        openDetail(DetailPage.Feature(
-                                            provider = provider,
-                                            sourceGroup = group,
-                                            returnToSearch = true
-                                        ))
-                                    },
-                                    onOpenScriptPluginReadme = { readmeDialogPlugin.value = it }
-                                )
-                            } else if (targetPage is DetailPage.FeatureGroup) {
-                                FeatureGroupSettingsPage(
-                                    group = targetPage.group,
-                                    listState = featureGroupListStates.getOrPut(targetPage.group) { LazyListState() },
-                                    onBack = { popDetail() },
-                                    onOpenProvider = {
-                                        openDetail(DetailPage.Feature(it, targetPage.group))
-                                    }
+                                    onOpenScriptPluginManager = { openDetail(DetailPage.ScriptPluginManager()) }
                                 )
                             } else if (targetPage is DetailPage.Feature) {
                                 FeatureSettingsPage(
@@ -2957,19 +2914,10 @@ internal fun MainSettingsPage(
     context: Context,
     providers: List<FeatureSettingsProvider>,
     listState: LazyListState,
-    selectedTab: MainTab,
-    configVersion: Int,
-    onSelectedTab: (MainTab) -> Unit,
-    onOpenSearch: () -> Unit,
     onOpenProvider: (FeatureSettingsProvider) -> Unit,
-    onOpenGroup: (FeatureGroupEntry) -> Unit,
-    onOpenScriptPluginReadme: (ScriptPluginRuntime.ScriptPlugin) -> Unit,
-    onOpenScriptPluginAgent: () -> Unit,
-    onOpenScriptPluginMarket: () -> Unit,
-    onOpenScriptPluginManager: () -> Unit,
-    onConfigImported: () -> Unit
+    onOpenScriptPluginManager: () -> Unit
 ) {
-    dev.wxenh.ui.WxEnhSettingsHome(providers, listState, onOpenSearch, onOpenGroup)
+    dev.wxenh.ui.WxEnhSettingsHome(context, providers, listState, onOpenProvider, onOpenScriptPluginManager)
 }
 
 internal fun List<FeatureSettingsProvider>.filterByIds(vararg ids: String): List<FeatureSettingsProvider> {
@@ -3143,146 +3091,6 @@ internal fun entertainmentFeatureGroups(
 }
 
 @Composable
-internal fun SettingsSearchEntry(onClick: () -> Unit) {
-    SearchBarSurface(
-        query = "",
-        placeholder = "搜索功能和插件",
-        readOnly = true,
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-        onClick = onClick,
-        onQueryChange = {}
-    )
-}
-
-@Composable
-internal fun SettingsSearchPage(
-    context: Context,
-    providers: List<FeatureSettingsProvider>,
-    onBack: () -> Unit,
-    onOpenProvider: (FeatureSettingsProvider, FeatureGroupEntry?) -> Unit,
-    onOpenScriptPluginReadme: (ScriptPluginRuntime.ScriptPlugin) -> Unit
-) {
-    var query by rememberSaveable { mutableStateOf("") }
-    var pluginListVersion by remember { mutableStateOf(0) }
-    val uiPrefs = remember { HchatStorage.preferences(context, UI_PREFS_NAME) }
-    var searchHistory by remember { mutableStateOf(readSearchHistory(uiPrefs)) }
-    val groups = remember(providers) { dev.wxenh.ui.wxEnhFeatureGroups(providers) }
-    val featureResults = remember(query, groups, providers) {
-        filterFeatureSearchResults(query, groups, providers)
-    }
-    var plugins by remember(context) { mutableStateOf<List<ScriptPluginRuntime.ScriptPlugin>>(emptyList()) }
-    LaunchedEffect(context, pluginListVersion) {
-        plugins = withContext(Dispatchers.IO) {
-            runCatching { ScriptPluginManager.listForDisplay(context).map { it.plugin } }
-                .onFailure { h.Hchat.utils.HLog.e("[Wx-enh:Search] 插件目录读取失败", it) }
-                .getOrDefault(emptyList())
-        }
-    }
-    val pluginResults = remember(query, plugins) { filterPluginSearchResults(query, plugins) }
-    val listState = rememberLazyListState()
-    val focusRequester = remember { FocusRequester() }
-    fun recordSearch() {
-        val next = rememberSearchKeyword(uiPrefs, query)
-        searchHistory = next
-    }
-    DisposableEffect(context) {
-        val subscription = ScriptPluginRuntime.subscribePluginCatalog(context) {
-            Handler(Looper.getMainLooper()).post { pluginListVersion++ }
-        }
-        onDispose { subscription.unsubscribe() }
-    }
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MiuixTheme.colorScheme.background)
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = listState,
-            contentPadding = PaddingValues(
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 74.dp,
-                bottom = navigationButtonBottomInset() + NAVIGATION_BUTTON_EXTRA_GAP + 24.dp
-            )
-        ) {
-            if (query.isBlank()) {
-                item { SearchHistorySection(searchHistory, onSelect = { query = it }, onClear = {
-                    saveSearchHistory(uiPrefs, emptyList())
-                    searchHistory = emptyList()
-                }) }
-            } else {
-                item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "功能(${featureResults.size})") }
-                item {
-                    FeatureSearchResultCard(
-                        results = featureResults,
-                        onOpenProvider = { provider, group ->
-                            recordSearch()
-                            onOpenProvider(provider, group)
-                        }
-                    )
-                }
-                item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "插件(${pluginResults.size})") }
-                item {
-                    PluginSearchResultCard(
-                        plugins = pluginResults,
-                        onOpenReadme = { plugin ->
-                            recordSearch()
-                            onOpenScriptPluginReadme(plugin)
-                        }
-                    )
-                }
-            }
-        }
-        SearchPageTopBar(
-            query = query,
-            focusRequester = focusRequester,
-            onQueryChange = { query = it },
-            onCancel = onBack
-        )
-    }
-}
-
-@Composable
-internal fun SearchPageTopBar(
-    query: String,
-    focusRequester: FocusRequester,
-    onQueryChange: (String) -> Unit,
-    onCancel: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .background(MiuixTheme.colorScheme.background)
-            .padding(
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
-                start = 12.dp,
-                end = 12.dp,
-                bottom = 8.dp
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        SearchBarSurface(
-            query = query,
-            placeholder = "搜索功能和插件",
-            modifier = Modifier.weight(1f),
-            focusRequester = focusRequester,
-            onQueryChange = onQueryChange
-        )
-        Text(
-            text = "取消",
-            color = MiuixTheme.colorScheme.primary,
-            fontSize = 16.sp,
-            modifier = Modifier
-                .clip(RoundedCornerShape(10.dp))
-                .clickable { onCancel() }
-                .padding(horizontal = 4.dp, vertical = 10.dp)
-        )
-    }
-}
-
-@Composable
 internal fun SearchBarSurface(
     query: String,
     placeholder: String,
@@ -3302,12 +3110,6 @@ internal fun SearchBarSurface(
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(
-            imageVector = NavIcons.Search,
-            contentDescription = null,
-            modifier = Modifier.size(22.dp),
-            colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onSurfaceVariantSummary)
-        )
         if (readOnly) {
             Text(
                 text = query.ifEmpty { placeholder },
@@ -3440,81 +3242,6 @@ internal fun FeatureSearchResultRow(result: FeatureSearchResult, onClick: () -> 
     }
 }
 
-@Composable
-internal fun PluginSearchResultCard(
-    plugins: List<ScriptPluginRuntime.ScriptPlugin>,
-    onOpenReadme: (ScriptPluginRuntime.ScriptPlugin) -> Unit
-) {
-    SettingsCard {
-        if (plugins.isEmpty()) {
-            EmptyText("没有匹配插件")
-        } else {
-            plugins.forEachIndexed { index, plugin ->
-                PluginSearchResultRow(
-                    plugin = plugin,
-                    onClick = { onOpenReadme(plugin) }
-                )
-                if (index < plugins.lastIndex) {
-                    InsetDivider()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun PluginSearchResultRow(plugin: ScriptPluginRuntime.ScriptPlugin, onClick: () -> Unit) {
-    var pressed by remember { mutableStateOf(false) }
-    val pressFeedbackColor = rememberPressFeedbackColor(pressed)
-    val title = buildString {
-        append(plugin.displayName ?: plugin.name.ifBlank { plugin.dir.name })
-        if (plugin.version.isNotBlank()) {
-            append("(")
-            append(plugin.version)
-            append(")")
-        }
-    }
-    val summary = buildString {
-        append(plugin.dir.name)
-        if (plugin.author.isNotBlank()) {
-            append("\n作者: ")
-            append(plugin.author)
-        }
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(pressFeedbackColor)
-            .responsiveTap(
-                onClick = onClick,
-                onPressedChange = { pressed = it }
-            )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = title,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                ClickHintTag()
-            }
-            Text(
-                text = summary,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                fontSize = 12.sp
-            )
-        }
-        dev.wxenh.ui.InteractionHint()
-    }
-}
-
 internal fun LazyListScope.featureGroupMenu(
     title: String,
     groups: List<FeatureGroupEntry>,
@@ -3604,7 +3331,6 @@ internal data class TemplateVariable(
 )
 
 internal sealed class DetailPage {
-    object Search : DetailPage()
     data class FeatureGroup(val group: FeatureGroupEntry) : DetailPage()
     data class Feature(
         val provider: FeatureSettingsProvider,
@@ -3861,7 +3587,7 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
         RealNameTailFeature.ID -> listOf("实名尾巴", "群聊尾巴", "实名后缀", "尾巴格式", "群成员实名")
         GroupNicknameColorSettings.FEATURE_ID -> listOf("群昵称自定义颜色", "群昵称颜色", "群内昵称颜色", "昵称渐变", "昵称粗细", "颜色取色器")
         MemberTitleFeature.ID -> listOf("群成员头衔", "头衔颜色", "自定义头衔", "头衔模板", "群昵称头衔", "颜色取色器")
-        ScriptPluginFeature.ID -> listOf("本地插件", "插件列表", "插件导入", "插件编辑", "插件重载", "插件 README", "插件配置", "启用插件", "禁用插件")
+        ScriptPluginFeature.ID -> listOf("本地插件", "插件列表", "插件导入", "插件编辑", "插件重载", "插件配置", "启用插件", "禁用插件")
         else -> emptyList()
     }
 }

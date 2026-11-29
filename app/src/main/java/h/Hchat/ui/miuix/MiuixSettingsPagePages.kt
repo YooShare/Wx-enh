@@ -473,6 +473,7 @@ import h.Hchat.hooks.items.shortvideo.FinderMediaDownloadSettings
 import h.Hchat.hooks.items.statuslimit.StatusTextLimitFeature
 import h.Hchat.hooks.items.statuslimit.StatusTextLimitSettings
 import dev.wxenh.feature.gesture.SwipeQuoteFeature
+import dev.wxenh.ui.settingsClick
 import h.Hchat.hooks.items.swipequote.SwipeQuoteSettings
 import h.Hchat.hooks.items.tablet.WeChatTabletFeature
 import h.Hchat.hooks.items.tablet.WeChatTabletSettings
@@ -589,7 +590,6 @@ internal object ScriptPluginSettingsMiuixContent {
 @Composable
 fun ScriptPluginSettingsContent(
     context: Context,
-    onOpenReadme: (ScriptPluginRuntime.ScriptPlugin) -> Unit,
     onOpenMarket: () -> Unit,
     onOpenAgent: () -> Unit,
     onOpenManager: () -> Unit,
@@ -634,7 +634,7 @@ fun ScriptPluginSettingsContent(
             PathSwitchRow(
                 globalEnabled,
                 "插件总开关",
-                "启动时自动加载已启用插件\n相关说明:\n请确认插件安全再进行加载,\n否则造成的后果需自行承担。",
+                "启动时加载已启用的本地插件",
                 onInfoClick = { showPluginRootDialog = true },
             ) { next ->
                 val old = globalEnabled
@@ -703,7 +703,6 @@ fun ScriptPluginSettingsContent(
                         title = title,
                         summary = summary,
                         showSettings = ScriptPluginRuntime.canOpenSettings(plugin),
-                        onOpenReadme = { onOpenReadme(plugin) },
                         onOpenSettings = {
                             val result = ScriptPluginRuntime.callOpenSettings(plugin.id)
                             if (result.isFailure) {
@@ -1873,42 +1872,17 @@ internal fun PathSwitchRow(
     onInfoClick: () -> Unit,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    var pressed by remember { mutableStateOf(false) }
-    val pressFeedbackColor = rememberPressFeedbackColor(pressed)
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(pressFeedbackColor)
-                .responsiveTap(
-                    onClick = onInfoClick,
-                    onPressedChange = { pressed = it }
-                )
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = title,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                ClickHintTag()
+    Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).settingsClick(onClick = onInfoClick)
+            .padding(start = 18.dp, end = 12.dp, top = 11.dp, bottom = 11.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, color = MiuixTheme.colorScheme.onSurface, fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f, fill = false))
+                dev.wxenh.ui.InteractionHint("路径")
             }
-            Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
+            if (summary.isNotBlank()) Text(summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            modifier = Modifier.padding(start = 12.dp)
-        )
+        dev.wxenh.ui.SettingsSwitch(checked, title, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -1918,65 +1892,25 @@ internal fun ScriptPluginRow(
     title: String,
     summary: String,
     showSettings: Boolean,
-    onOpenReadme: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenManager: () -> Unit,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    var pressed by remember { mutableStateOf(false) }
-    val pressFeedbackColor = rememberPressFeedbackColor(pressed)
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(pressFeedbackColor)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(
-            modifier = Modifier.weight(1f)
-                .responsiveTap(
-                    onClick = onOpenReadme,
-                    onPressedChange = { pressed = it }
-                )
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = title,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                ClickHintTag()
-            }
-            Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(start = 0.dp, top = 5.dp, end = 6.dp, bottom = 5.dp)) {
+            Text(title, color = MiuixTheme.colorScheme.onSurface, fontSize = 14.sp,
+                fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (summary.isNotBlank()) Text(summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (showSettings) {
-            Image(
-                imageVector = NavIcons.Settings,
-                contentDescription = "插件设置",
-                colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onSurfaceVariantSummary),
-                modifier = Modifier
-                    .padding(start = 10.dp, end = 8.dp)
-                    .size(22.dp)
-                    .responsiveTap(onClick = onOpenSettings)
-            )
+            Text("设置", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp,
+                modifier = Modifier.settingsClick(onClick = onOpenSettings).padding(horizontal = 6.dp, vertical = 10.dp))
         }
-        Image(
-            imageVector = NavIcons.More,
-            contentDescription = "管理插件",
-            colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onSurfaceVariantSummary),
-            modifier = Modifier
-                .padding(start = if (showSettings) 0.dp else 10.dp, end = 8.dp)
-                .size(22.dp)
-                .responsiveTap(onClick = onOpenManager)
-        )
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
+        Text("管理", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp,
+            modifier = Modifier.settingsClick(onClick = onOpenManager).padding(horizontal = 6.dp, vertical = 10.dp))
+        dev.wxenh.ui.SettingsSwitch(checked, title, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -2139,60 +2073,6 @@ fun FirstUseAgreementDialog(
                         colors = ButtonDefaults.textButtonColorsPrimary()
                     )
                 }
-            }
-        }
-    )
-}
-
-@Composable
-fun ScriptPluginReadmeDialog(
-    context: Context,
-    plugin: ScriptPluginRuntime.ScriptPlugin,
-    onClose: () -> Unit
-) {
-    val readme = remember(plugin.id) {
-        runCatching {
-            val file = File(plugin.dir, "README.md")
-            if (file.isFile) file.readText(Charsets.UTF_8) else ""
-        }.getOrDefault("")
-    }
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    val dialogMaxHeight = (screenHeight * 0.78f).coerceAtMost(640.dp)
-    val readmeMaxHeight = (screenHeight * 0.58f).coerceIn(240.dp, 520.dp)
-
-    WindowDialog(
-        show = true,
-        title = plugin.displayName ?: "未知",
-        onDismissRequest = onClose,
-        content = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = dialogMaxHeight)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = readmeMaxHeight)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    if (readme.isBlank()) {
-                        Text(
-                            text = "暂无说明",
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            fontSize = 13.sp,
-                            modifier = Modifier.padding(vertical = 10.dp)
-                        )
-                    } else {
-                        MarkdownUi.Content(context, readme)
-                    }
-                }
-                TextButton(
-                    text = "关闭",
-                    onClick = onClose,
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    colors = ButtonDefaults.textButtonColorsPrimary()
-                )
             }
         }
     )
@@ -7258,7 +7138,7 @@ internal fun ContactAvatar(option: ContactOption) {
         bitmap = loadAvatarBitmap(option.id, option.avatarUrl, option.avatarBackupUrl)
     }
     val image = bitmap
-    val avatarBg = if (image == null && option.group) Color(0xFF2E7DFF) else MiuixTheme.colorScheme.secondaryVariant
+    val avatarBg = MiuixTheme.colorScheme.secondaryVariant
     val avatarTextColor = if (image == null && option.group) Color.White else MiuixTheme.colorScheme.onSecondaryVariant
     val avatarShape = if (RoundAvatarSettings.enabled(context)) {
         RoundedCornerShape((42f * RoundAvatarSettings.radiusFactor(context)).dp)

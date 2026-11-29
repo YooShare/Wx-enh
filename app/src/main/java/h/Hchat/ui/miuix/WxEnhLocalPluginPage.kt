@@ -50,11 +50,10 @@ private sealed class WxEnhLocalPluginRoute {
     data class Editor(val plugin: ScriptPluginRuntime.ScriptPlugin) : WxEnhLocalPluginRoute()
 }
 
-/** Complete local-only route: existing runtime, ZIP manager and README/settings UI are reused. */
+/** Local runtime, configuration, ZIP management and source editor without documentation routes. */
 @Composable
 internal fun WxEnhLocalPluginPage(context: Context, provider: FeatureSettingsProvider, onBack: () -> Unit) {
     var route by remember { mutableStateOf<WxEnhLocalPluginRoute>(WxEnhLocalPluginRoute.Home) }
-    var readme by remember { mutableStateOf<ScriptPluginRuntime.ScriptPlugin?>(null) }
     val listState = rememberLazyListState()
     SettingsRouteTransition(
         targetState = route,
@@ -81,7 +80,6 @@ internal fun WxEnhLocalPluginPage(context: Context, provider: FeatureSettingsPro
                         item {
                             ScriptPluginSettingsMiuixContent.ScriptPluginSettingsContent(
                                 context = context,
-                                onOpenReadme = { readme = it },
                                 onOpenMarket = {},
                                 onOpenAgent = {},
                                 onOpenManager = { route = WxEnhLocalPluginRoute.Manager },
@@ -99,9 +97,6 @@ internal fun WxEnhLocalPluginPage(context: Context, provider: FeatureSettingsPro
                 route = WxEnhLocalPluginRoute.Home
             }
         }
-    }
-    readme?.let { plugin ->
-        ScriptPluginSettingsMiuixContent.ScriptPluginReadmeDialog(context, plugin) { readme = null }
     }
 }
 

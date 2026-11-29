@@ -16,12 +16,12 @@ internal fun WxEnhTheme(context: Context, content: @Composable () -> Unit) {
     val background = if (dark) Color(0xFF17191B) else Color(0xFFF7F8FA)
     val surface = if (dark) Color(0xFF24272A) else Color.White
     val colors = (if (dark) darkColorScheme() else lightColorScheme()).copy(
-        primary = if (dark) SettingsPalette.DarkAccent else Color(0xFF087D91),
+        primary = if (dark) SettingsPalette.DarkAccent else Color(0xFF555B61),
         primaryVariant = accent.copy(alpha = if (dark) 0.24f else 0.12f),
-        onPrimary = if (dark) Color(0xFF10292E) else Color.White,
-        onPrimaryVariant = if (dark) Color(0xFFCCF0F6) else Color(0xFF086B7D),
+        onPrimary = if (dark) Color(0xFF202327) else Color.White,
+        onPrimaryVariant = if (dark) Color(0xFFE3E5E8) else Color(0xFF42474C),
         primaryContainer = accent.copy(alpha = if (dark) 0.20f else 0.10f),
-        onPrimaryContainer = if (dark) Color(0xFFCCF0F6) else Color(0xFF086B7D),
+        onPrimaryContainer = if (dark) Color(0xFFE3E5E8) else Color(0xFF42474C),
         background = background,
         surface = surface,
         surfaceVariant = if (dark) Color(0xFF2C3033) else Color(0xFFF0F2F3),

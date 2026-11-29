@@ -12828,7 +12828,6 @@ internal fun ScriptPluginMiuixPage(
             item {
                 ScriptPluginSettingsMiuixContent.ScriptPluginSettingsContent(
                     context,
-                    {},
                     onOpenMarket,
                     onOpenAgent,
                     onOpenManager

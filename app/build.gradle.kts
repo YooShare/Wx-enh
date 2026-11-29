@@ -10,8 +10,8 @@ android {
     namespace = "h.Hchat"
     compileSdk = 37
 
-    val autoVersionCode = System.getenv("HCAT_VERSION_CODE")?.toIntOrNull() ?: 5
-    val autoVersionName = System.getenv("HCAT_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.3.0-wx8078-api102"
+    val autoVersionCode = System.getenv("HCAT_VERSION_CODE")?.toIntOrNull() ?: 6
+    val autoVersionName = System.getenv("HCAT_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.3.1-wx8078-api102"
 
     defaultConfig {
         applicationId = "h.Hchat.wx8078"
@@ -57,6 +57,11 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    androidResources {
+        // Only the excluded Agent/terminal consumes these assets. Keep the source documentation.
+        ignoreAssetsPatterns.addAll(listOf("script_plugin_agent_guide.md", "SCRIPT_PLUGIN_API.md", "terminal"))
     }
 
     packaging {
