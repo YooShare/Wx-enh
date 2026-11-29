@@ -1,0 +1,6 @@
+AndroidLiquidGlass / Backdrop
+Source: https://github.com/Kyant0/AndroidLiquidGlass
+Reference commit: eb4a0ea2e17542ea28c2e71088f7dd9acf77aad5
+Library: io.github.kyant0:backdrop:2.0.1
+License: Apache-2.0 (verbatim LICENSE in this folder).
+Wx-enh adapts the public catalog patterns to its own settings surfaces.
