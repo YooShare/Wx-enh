@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap
 import org.luckypray.dexkit.result.MethodData
 
 class AntiRecallFeature : BaseFeature() {
-    private val handledRecalls = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
+    private val noticeDelivery = RecallNoticeDelivery(MAX_CACHED_MESSAGES)
     private val publishedRecallEvents = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
     private val messageCache = ConcurrentHashMap<String, WeChatMessage>()
     private val selfRecallMsgIds = Collections.newSetFromMap(ConcurrentHashMap<Long, Boolean>())
@@ -80,11 +80,8 @@ class AntiRecallFeature : BaseFeature() {
                             val recalledInfo = resolveRecalledInfo(talker, svrId, payloadInfo)
                             publishRecallEvent(context, talker, svrId, recalledInfo)
                             if (!isAntiRecallEnabled(context)) return
-                            val handledKey = recallHandledKey(talker, svrId, recalledInfo)
-                            if (!isHandled(handledKey)) {
-                                if (!handleRecall(context, talker, svrId, recalledInfo, recallTime)) return
-                                markHandled(handledKey)
-                            }
+                            if (!handleRecall(context, talker, svrId, recalledInfo, recallTime)) return
+                            // Notice failures never grant permission to execute the original recall.
                             param.setResult(null)
                         }
                     })
@@ -154,22 +151,22 @@ class AntiRecallFeature : BaseFeature() {
         payloadInfo: WeChatRecalledMessage?,
         recallTime: Long
     ): Boolean {
-        val recalledInfo = resolveRecalledInfo(talker, svrId, payloadInfo)
-        val payloadSelfRecall = isSelfRecall(payloadInfo)
-        val resolvedSelfRecall = isSelfRecall(recalledInfo)
-        val selfRecall = payloadSelfRecall || resolvedSelfRecall
-        if (selfRecall && !keepSelfRecallEnabled(context)) {
-            return false
-        }
-        if (selfRecall) markSelfRecallMessage(recalledInfo)
-        if (selfRecall) {
+        // The caller already resolved the original message before reaching this policy decision.
+        val recalledInfo = payloadInfo
+        val selfRecall = isSelfRecall(recalledInfo)
+        if (selfRecall && !keepSelfRecallEnabled(context)) return false
+        try {
+            if (selfRecall) markSelfRecallMessage(recalledInfo)
             if (showNoticeEnabled(context)) {
-                insertLocalNotice(context, talker, svrId, recalledInfo, recallTime, true)
+                noticeDelivery.deliver(recallHandledKey(talker, svrId, recalledInfo)) {
+                    insertLocalNotice(context, talker, svrId, recalledInfo, recallTime, selfRecall)
+                }
             }
-            return true
+        } catch (failure: Throwable) {
+            // Keep the exception inside the feature: the modern bridge resumes the host on an
+            // unhandled before-callback error. Failed deliveries remain eligible for a retry.
+            logError("撤回已拦截，但提示插入失败；保留待重试状态", failure)
         }
-        if (!showNoticeEnabled(context)) return true
-        insertLocalNotice(context, talker, svrId, recalledInfo, recallTime, selfRecall)
         return true
     }
 
@@ -549,18 +546,18 @@ class AntiRecallFeature : BaseFeature() {
         recalledInfo: WeChatRecalledMessage?,
         recallTime: Long,
         selfRecall: Boolean
-    ) {
-        if (talker.isBlank() || svrId <= 0L) {
-            h.Hchat.utils.HLog.e("$TAG 插入提示失败: talker/newmsgid为空 talker=$talker newmsgid=$svrId")
-            return
+    ): Boolean {
+        if (talker.isBlank()) {
+            h.Hchat.utils.HLog.e("$TAG 插入提示失败: 会话标识为空")
+            return false
         }
         val localMessages = WeChatApis.localMessages()
         if (localMessages == null) {
             h.Hchat.utils.HLog.e("$TAG 插入提示失败: LocalMessage API为空")
-            return
+            return false
         }
         localMessages.ensureReady()
-        val targetCreateTime = resolveRecalledCreateTime(svrId, recalledInfo)
+        val targetCreateTime = resolveRecalledCreateTime(talker, svrId, recalledInfo)
         val notice = if (selfRecall) {
             AntiRecallSettings.SELF_NOTICE_TEXT
         } else {
@@ -571,12 +568,13 @@ class AntiRecallFeature : BaseFeature() {
                 "$TAG 插入提示失败: 未定位原消息时间 talker=$talker id=$svrId " +
                     "origin=${recalledInfo?.originSvrId ?: 0L} new=${recalledInfo?.newMsgId ?: 0L}"
             )
-            return
+            return false
         }
         val result = localMessages.insertSystemMessageAt(talker, notice, targetCreateTime + 1L)
         if (result <= 0L) {
-            h.Hchat.utils.HLog.e("$TAG 插入提示失败: talker=$talker newmsgid=$svrId")
+            h.Hchat.utils.HLog.e("$TAG 插入提示失败: 原生消息存储未确认成功")
         }
+        return result > 0L
     }
 
     private fun resolveRecalledInfo(
@@ -598,12 +596,17 @@ class AntiRecallFeature : BaseFeature() {
         svrId: Long,
         payloadInfo: WeChatRecalledMessage?
     ): WeChatMessage? {
-        for (id in recallLookupIds(svrId, payloadInfo)) {
-            messageCache[cacheKey(talker, id)]?.let { return it }
-            val message = WeChatApis.messageStore()?.getMessageById(id)
-                ?: WeChatApis.messageStore()?.getMessageBySvrId(talker, id)
+        val serverIds = recallLookupIds(svrId, payloadInfo)
+        fun matches(message: WeChatMessage): Boolean = message.talker == talker &&
+            message.msgSvrId in serverIds && !message.isRecalled()
+        payloadInfo?.message?.takeIf(::matches)?.let { return it }
+        for (id in serverIds) {
+            messageCache[cacheKey(talker, id)]?.takeIf(::matches)?.let { return it }
+            // c(String,long,...) receives XML newmsgid, which is a SERVER identifier.
+            // A numerically equal local msgId can point to an unrelated old conversation.
+            val message = WeChatApis.messageStore()?.getMessageBySvrId(talker, id)
                 ?: WeChatApis.messageStore()?.getMessageBySvrId(id)
-            if (message != null) {
+            if (message != null && matches(message)) {
                 rememberMessage(message)
                 return message
             }
@@ -611,16 +614,18 @@ class AntiRecallFeature : BaseFeature() {
         return null
     }
 
-    private fun resolveRecalledCreateTime(svrId: Long, info: WeChatRecalledMessage?): Long {
-        for (id in recallLookupIds(svrId, info)) {
-            val byLocalId = normalizeMillis(WeChatApis.messageStore()?.getMessageById(id)?.createTime ?: 0L)
-            if (byLocalId > 0L) return byLocalId
+    private fun resolveRecalledCreateTime(talker: String, svrId: Long, info: WeChatRecalledMessage?): Long {
+        val serverIds = recallLookupIds(svrId, info)
+        val original = info?.message?.takeIf {
+            it.talker == talker && it.msgSvrId in serverIds && !it.isRecalled()
         }
-        val newMsgCreateTime = normalizeMillis(WeChatApis.messageStore()?.getCreateTimeBySvrId(info?.newMsgId ?: 0L) ?: 0L)
-        if (newMsgCreateTime > 0L) return newMsgCreateTime
-        val createTime = normalizeMillis(info?.bestCreateTime() ?: 0L)
-        if (createTime > 0L) return createTime
-        return normalizeMillis(WeChatApis.messageStore()?.getCreateTimeBySvrId(svrId) ?: 0L)
+        // Native O3(session, serverId) works before the generic SQL bridge is ready and
+        // exposes the raw sort timestamp, unaffected by share-message display-time overrides.
+        for (id in serverIds) {
+            val nativeTime = WeChatApis.localMessages()?.getStoredMessageCreateTime(talker, id) ?: 0L
+            if (nativeTime > 0L) return normalizeMillis(nativeTime)
+        }
+        return normalizeMillis(original?.createTime ?: 0L)
     }
 
     private fun normalizeMillis(createTime: Long): Long {
@@ -628,11 +633,9 @@ class AntiRecallFeature : BaseFeature() {
     }
 
     private fun recallLookupIds(svrId: Long, payloadInfo: WeChatRecalledMessage?): List<Long> {
-        return linkedSetOf(
-            payloadInfo?.originSvrId ?: 0L,
-            svrId,
-            payloadInfo?.newMsgId ?: 0L
-        ).filter { it > 0L }
+        // The entry argument is the native authoritative original server ID.
+        return linkedSetOf(svrId, payloadInfo?.originSvrId ?: 0L, payloadInfo?.newMsgId ?: 0L)
+            .filter { it > 0L }
     }
 
     private fun noticeText(
@@ -793,27 +796,11 @@ class AntiRecallFeature : BaseFeature() {
     }
 
     private fun recallHandledKey(talker: String, svrId: Long, payloadInfo: WeChatRecalledMessage?): String {
-        val id = if (isSelfRecall(payloadInfo)) {
-            svrId
-        } else {
-            payloadInfo?.originSvrId?.takeIf { it > 0L }
-                ?: payloadInfo?.newMsgId?.takeIf { it > 0L }
-                ?: svrId
-        }
+        val id = svrId.takeIf { it > 0L }
+            ?: payloadInfo?.originSvrId?.takeIf { it > 0L }
+            ?: payloadInfo?.message?.msgSvrId?.takeIf { it > 0L }
+            ?: payloadInfo?.newMsgId ?: 0L
         return "$talker:$id"
-    }
-
-    private fun isHandled(key: String): Boolean {
-        if (key.isBlank()) return false
-        return handledRecalls.contains(key)
-    }
-
-    private fun markHandled(key: String) {
-        if (key.isBlank()) return
-        handledRecalls.add(key)
-        if (handledRecalls.size > MAX_CACHED_MESSAGES) {
-            handledRecalls.take((handledRecalls.size - MAX_CACHED_MESSAGES).coerceAtLeast(0)).forEach { handledRecalls.remove(it) }
-        }
     }
 
     private fun cacheKey(talker: String, svrId: Long): String = "$talker:$svrId"
@@ -833,12 +820,11 @@ class AntiRecallFeature : BaseFeature() {
             else -> revokeNameFromText(replaceMsg)
         }
         val to = decodeStringField(addMsg, "f")
-        val originFromXml = xmlLong(commandContent, "msgid")
-        val newMsgId = (KavaReflector.readField(addMsg, "r") as? Number)?.toLong()
-            ?: xmlLong(commandContent, "newmsgid")
-            ?: 0L
+        // i7 parses XML newmsgid into c's long argument. PB AddMsg.r identifies the
+        // revoke command itself and XML msgid is a legacy ID, neither is a local row ID.
+        val newMsgId = xmlLong(commandContent, "newmsgid")?.takeIf { it > 0L } ?: 0L
         val flag = payloadFlag(payload)
-        val resolvedOrigin = originFromXml ?: originSvrId
+        val resolvedOrigin = originSvrId.takeIf { it > 0L } ?: newMsgId
         if (from.isBlank() && to.isBlank() && resolvedOrigin <= 0L && newMsgId <= 0L) {
             return null
         }

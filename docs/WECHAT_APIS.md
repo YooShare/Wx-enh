@@ -14,6 +14,20 @@ WeChatApis.payment()
 
 旧的平铺入口仍保留，例如 `WeChatApis.database()`、`WeChatApis.contacts()`，但新代码优先使用分组入口。
 
+## 本地系统消息（8.0.78 专版 1.0.1）
+
+`WeChatApis.localMessages()` / `WeChatApis.message().local()` 使用经目标 APK 验证的原生服务 → MsgInfoStorage 插入链，沿用原生通知分发，不直接执行 SQL 插入。
+
+- `ensureReady()`：局部版本化缓存缺项可补绑定，即便全局快照已完成；仅进行已验证的反射绑定，不在撤回回调中查询共享 DexKit。
+- `insertSystemMessage(talker, content, createTime)`：按微信时间生成器选择普通本地提示的时间。
+- `insertSystemMessageAt(talker, content, createTime)`：直接设置毫秒排序时间，兼容秒输入；不依赖全局 createTime Hook。
+- `getStoredMessageCreateTime(talker, serverId)`：用原生 `O3(session, serverId)` 查询并验证 talker、server ID、有效本地 ID，读取原始存储排序时间；分享消息的显示时间不覆盖该结果。
+- 插入只在原生存储返回正消息 ID 时成功；零、负值、异常、未就绪返回 `0`，日志包含失败阶段、方法描述符和原始原因。废弃的 `installCreateTimeHook()` 保留为准备能力的兼容别名，不再安装时间 Hook。
+- 8.0.78 setter 精确使用 `k1/u1/t1/b1/e1/setType/f1`，同时设置 ORM dirty 标记；status 为 `6`，flag 为原值 `| 8`，与原生系统消息路径一致。
+- 聊天撤回功能将“阻断撤回”与“提示插入完成”分开处理；提示失败仍保护原消息，且失败不记入提示成功去重。成功、并发与递归去重由 `RecallNoticeDelivery` 管理。
+
+此处只适用于 `8.0.78 (3180)`，具体 DEX 和源码失配证据见 `WECHAT_8078_NOTICE_FIX.md`。
+
 ## Settings UI Boundary
 
 模块设置入口通过 `hooks/api/ui/SettingsInjector` 注入到微信设置页。`main` 和 `alt-entry` 当前使用同一套入口：微信设置页入口，以及按入口设置开关启用的 LauncherUI 右上角加号菜单和长按右上角加号入口。点击任一入口后只调用 `ui/SettingsUI.show(context)`，再由 `ui/miuix/MiuixSettingsPage.kt` 把 Miuix Compose 页面嵌入当前微信 `Activity`。

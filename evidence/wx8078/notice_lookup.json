@@ -1,0 +1,714 @@
+[
+  {
+    "signature": "Lqf5/s0;->doNotify()V",
+    "method_idx": 54577,
+    "access": "0x1",
+    "code_off": "0x744d18",
+    "registers": 3,
+    "ins": 1,
+    "insns_size": 21,
+    "code_sha256": "65a9eb1b11bae8d9390aebf3a281678f028b837db36bee88d5ad51c0b36e348a",
+    "strings": [
+      {
+        "pc_units": 2,
+        "dex_off": "0x744d2c",
+        "op": "const-string",
+        "index": 3506,
+        "value": "*"
+      }
+    ],
+    "invokes": [
+      {
+        "pc_units": 4,
+        "dex_off": "0x744d30",
+        "op": "0x70",
+        "target": "Lqf5/w0;-><init>(Ljava/lang/String;)V"
+      },
+      {
+        "pc_units": 9,
+        "dex_off": "0x744d3a",
+        "op": "0x6e",
+        "target": "Lqf5/v0;->d(Ljava/lang/Object;)Z"
+      },
+      {
+        "pc_units": 14,
+        "dex_off": "0x744d44",
+        "op": "0x6e",
+        "target": "Lqf5/v0;->c()V"
+      },
+      {
+        "pc_units": 17,
+        "dex_off": "0x744d4a",
+        "op": "0x6e",
+        "target": "Lqf5/s0;->extraStepsAfterNotifying(Lqf5/w0;)V"
+      }
+    ],
+    "fields": [
+      {
+        "pc_units": 7,
+        "dex_off": "0x744d36",
+        "op": "0x54",
+        "target": "Lqf5/s0;->defaults:Lqf5/v0;"
+      },
+      {
+        "pc_units": 12,
+        "dex_off": "0x744d40",
+        "op": "0x54",
+        "target": "Lqf5/s0;->defaults:Lqf5/v0;"
+      }
+    ],
+    "numbers": [],
+    "dex": "classes11.dex",
+    "disassembly": [
+      "0x00744d28 pc=    0 22 00 86 46                    new-instance              v0,Lqf5/w0;",
+      "0x00744d2c pc=    2 1a 01 b2 0d                    const-string              v1,'*'",
+      "0x00744d30 pc=    4 70 20 42 d5 10 00              invoke-direct             {v0,v1},Lqf5/w0;-><init>(Ljava/lang/String;)V",
+      "0x00744d36 pc=    7 54 21 ce 89                    0x54                      v1,v2,Lqf5/s0;->defaults:Lqf5/v0;",
+      "0x00744d3a pc=    9 6e 20 3e d5 01 00              invoke-virtual            {v1,v0},Lqf5/v0;->d(Ljava/lang/Object;)Z",
+      "0x00744d40 pc=   12 54 21 ce 89                    0x54                      v1,v2,Lqf5/s0;->defaults:Lqf5/v0;",
+      "0x00744d44 pc=   14 6e 10 3d d5 01 00              invoke-virtual            {v1},Lqf5/v0;->c()V",
+      "0x00744d4a pc=   17 6e 20 34 d5 02 00              invoke-virtual            {v2,v0},Lqf5/s0;->extraStepsAfterNotifying(Lqf5/w0;)V",
+      "0x00744d50 pc=   20 0e 00                          return-void               "
+    ]
+  },
+  {
+    "signature": "Lqf5/s0;->doNotify(Ljava/lang/String;)V",
+    "method_idx": 54578,
+    "access": "0x1",
+    "code_off": "0x744d54",
+    "registers": 3,
+    "ins": 2,
+    "insns_size": 19,
+    "code_sha256": "e25dd18f4ce43d2d13cb5d250096b6b01cc8f2dbd1d8081846bfba5d1e6721f5",
+    "strings": [],
+    "invokes": [
+      {
+        "pc_units": 2,
+        "dex_off": "0x744d68",
+        "op": "0x70",
+        "target": "Lqf5/w0;-><init>(Ljava/lang/String;)V"
+      },
+      {
+        "pc_units": 7,
+        "dex_off": "0x744d72",
+        "op": "0x6e",
+        "target": "Lqf5/v0;->d(Ljava/lang/Object;)Z"
+      },
+      {
+        "pc_units": 12,
+        "dex_off": "0x744d7c",
+        "op": "0x6e",
+        "target": "Lqf5/v0;->c()V"
+      },
+      {
+        "pc_units": 15,
+        "dex_off": "0x744d82",
+        "op": "0x6e",
+        "target": "Lqf5/s0;->extraStepsAfterNotifying(Lqf5/w0;)V"
+      }
+    ],
+    "fields": [
+      {
+        "pc_units": 5,
+        "dex_off": "0x744d6e",
+        "op": "0x54",
+        "target": "Lqf5/s0;->defaults:Lqf5/v0;"
+      },
+      {
+        "pc_units": 10,
+        "dex_off": "0x744d78",
+        "op": "0x54",
+        "target": "Lqf5/s0;->defaults:Lqf5/v0;"
+      }
+    ],
+    "numbers": [],
+    "dex": "classes11.dex",
+    "disassembly": [
+      "0x00744d64 pc=    0 22 00 86 46                    new-instance              v0,Lqf5/w0;",
+      "0x00744d68 pc=    2 70 20 42 d5 20 00              invoke-direct             {v0,v2},Lqf5/w0;-><init>(Ljava/lang/String;)V",
+      "0x00744d6e pc=    5 54 12 ce 89                    0x54                      v2,v1,Lqf5/s0;->defaults:Lqf5/v0;",
+      "0x00744d72 pc=    7 6e 20 3e d5 02 00              invoke-virtual            {v2,v0},Lqf5/v0;->d(Ljava/lang/Object;)Z",
+      "0x00744d78 pc=   10 54 12 ce 89                    0x54                      v2,v1,Lqf5/s0;->defaults:Lqf5/v0;",
+      "0x00744d7c pc=   12 6e 10 3d d5 02 00              invoke-virtual            {v2},Lqf5/v0;->c()V",
+      "0x00744d82 pc=   15 6e 20 34 d5 01 00              invoke-virtual            {v1,v0},Lqf5/s0;->extraStepsAfterNotifying(Lqf5/w0;)V",
+      "0x00744d88 pc=   18 0e 00                          return-void               "
+    ]
+  },
+  {
+    "signature": "Lqf5/s0;->doNotify(Ljava/lang/String;ILjava/lang/Object;)V",
+    "method_idx": 54579,
+    "access": "0x1",
+    "code_off": "0x744d8c",
+    "registers": 5,
+    "ins": 4,
+    "insns_size": 27,
+    "code_sha256": "894a246e6b01b0737ee6e17d7a31c2731ac9560999af88720d5a5c0d9776fb91",
+    "strings": [],
+    "invokes": [
+      {
+        "pc_units": 2,
+        "dex_off": "0x744da0",
+        "op": "0x70",
+        "target": "Lqf5/w0;-><init>()V"
+      },
+      {
+        "pc_units": 15,
+        "dex_off": "0x744dba",
+        "op": "0x6e",
+        "target": "Lqf5/v0;->d(Ljava/lang/Object;)Z"
+      },
+      {
+        "pc_units": 20,
+        "dex_off": "0x744dc4",
+        "op": "0x6e",
+        "target": "Lqf5/v0;->c()V"
+      },
+      {
+        "pc_units": 23,
+        "dex_off": "0x744dca",
+        "op": "0x6e",
+        "target": "Lqf5/s0;->extraStepsAfterNotifying(Lqf5/w0;)V"
+      }
+    ],
+    "fields": [
+      {
+        "pc_units": 5,
+        "dex_off": "0x744da6",
+        "op": "0x5b",
+        "target": "Lqf5/w0;->a:Ljava/lang/String;"
+      },
+      {
+        "pc_units": 7,
+        "dex_off": "0x744daa",
+        "op": "0x59",
+        "target": "Lqf5/w0;->b:I"
+      },
+      {
+        "pc_units": 9,
+        "dex_off": "0x744dae",
+        "op": "0x5b",
+        "target": "Lqf5/w0;->d:Ljava/lang/Object;"
+      },
+      {
+        "pc_units": 11,
+        "dex_off": "0x744db2",
+        "op": "0x5b",
+        "target": "Lqf5/w0;->c:Lqf5/s0;"
+      },
+      {
+        "pc_units": 13,
+        "dex_off": "0x744db6",
+        "op": "0x54",
+        "target": "Lqf5/s0;->defaults:Lqf5/v0;"
+      },
+      {
+        "pc_units": 18,
+        "dex_off": "0x744dc0",
+        "op": "0x54",
+        "target": "Lqf5/s0;->defaults:Lqf5/v0;"
+      }
+    ],
+    "numbers": [],
+    "dex": "classes11.dex",
+    "disassembly": [
+      "0x00744d9c pc=    0 22 00 86 46                    new-instance              v0,Lqf5/w0;",
+      "0x00744da0 pc=    2 70 10 41 d5 00 00              invoke-direct             {v0},Lqf5/w0;-><init>()V",
+      "0x00744da6 pc=    5 5b 02 d1 89                    0x5b                      v2,v0,Lqf5/w0;->a:Ljava/lang/String;",
+      "0x00744daa pc=    7 59 03 d2 89                    0x59                      v3,v0,Lqf5/w0;->b:I",
+      "0x00744dae pc=    9 5b 04 d4 89                    0x5b                      v4,v0,Lqf5/w0;->d:Ljava/lang/Object;",
+      "0x00744db2 pc=   11 5b 01 d3 89                    0x5b                      v1,v0,Lqf5/w0;->c:Lqf5/s0;",
+      "0x00744db6 pc=   13 54 12 ce 89                    0x54                      v2,v1,Lqf5/s0;->defaults:Lqf5/v0;",
+      "0x00744dba pc=   15 6e 20 3e d5 02 00              invoke-virtual            {v2,v0},Lqf5/v0;->d(Ljava/lang/Object;)Z",
+      "0x00744dc0 pc=   18 54 12 ce 89                    0x54                      v2,v1,Lqf5/s0;->defaults:Lqf5/v0;",
+      "0x00744dc4 pc=   20 6e 10 3d d5 02 00              invoke-virtual            {v2},Lqf5/v0;->c()V",
+      "0x00744dca pc=   23 6e 20 34 d5 01 00              invoke-virtual            {v1,v0},Lqf5/s0;->extraStepsAfterNotifying(Lqf5/w0;)V",
+      "0x00744dd0 pc=   26 0e 00                          return-void               "
+    ]
+  },
+  {
+    "signature": "Lvn3/l0;-><init>(Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/storage/e9;I)V",
+    "method_idx": 60986,
+    "access": "0x10001",
+    "code_off": "0x802e88",
+    "registers": 8,
+    "ins": 5,
+    "insns_size": 43,
+    "code_sha256": "c88d8edf75f1b31a95b1a4d13a5ff1666d33258cbe38e1dae17de6b825606f51",
+    "strings": [],
+    "invokes": [
+      {
+        "pc_units": 0,
+        "dex_off": "0x802e98",
+        "op": "0x70",
+        "target": "Ljava/lang/Object;-><init>()V"
+      },
+      {
+        "pc_units": 5,
+        "dex_off": "0x802ea2",
+        "op": "0x70",
+        "target": "Ljava/util/ArrayList;-><init>()V"
+      },
+      {
+        "pc_units": 31,
+        "dex_off": "0x802ed6",
+        "op": "0x6e",
+        "target": "Lcom/tencent/mm/storage/e9;->l0()J"
+      },
+      {
+        "pc_units": 39,
+        "dex_off": "0x802ee6",
+        "op": "0x6e",
+        "target": "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z"
+      }
+    ],
+    "fields": [
+      {
+        "pc_units": 8,
+        "dex_off": "0x802ea8",
+        "op": "0x5b",
+        "target": "Lvn3/l0;->c:Ljava/util/ArrayList;"
+      },
+      {
+        "pc_units": 11,
+        "dex_off": "0x802eae",
+        "op": "0x59",
+        "target": "Lvn3/l0;->e:I"
+      },
+      {
+        "pc_units": 13,
+        "dex_off": "0x802eb2",
+        "op": "0x59",
+        "target": "Lvn3/l0;->f:I"
+      },
+      {
+        "pc_units": 17,
+        "dex_off": "0x802eba",
+        "op": "0x5a",
+        "target": "Lvn3/l0;->g:J"
+      },
+      {
+        "pc_units": 21,
+        "dex_off": "0x802ec2",
+        "op": "0x5a",
+        "target": "Lvn3/l0;->h:J"
+      },
+      {
+        "pc_units": 23,
+        "dex_off": "0x802ec6",
+        "op": "0x5b",
+        "target": "Lvn3/l0;->a:Ljava/lang/String;"
+      },
+      {
+        "pc_units": 25,
+        "dex_off": "0x802eca",
+        "op": "0x5b",
+        "target": "Lvn3/l0;->b:Ljava/lang/String;"
+      },
+      {
+        "pc_units": 27,
+        "dex_off": "0x802ece",
+        "op": "0x59",
+        "target": "Lvn3/l0;->d:I"
+      },
+      {
+        "pc_units": 35,
+        "dex_off": "0x802ede",
+        "op": "0x5a",
+        "target": "Lvn3/l0;->h:J"
+      }
+    ],
+    "numbers": [
+      {
+        "pc_units": 10,
+        "dex_off": "0x802eac",
+        "op": "const/4",
+        "value": 0
+      },
+      {
+        "pc_units": 15,
+        "dex_off": "0x802eb6",
+        "op": "0x16",
+        "value": 0
+      },
+      {
+        "pc_units": 19,
+        "dex_off": "0x802ebe",
+        "op": "0x16",
+        "value": -1
+      }
+    ],
+    "dex": "classes11.dex",
+    "disassembly": [
+      "0x00802e98 pc=    0 70 10 0f a9 03 00              invoke-direct             {v3},Ljava/lang/Object;-><init>()V",
+      "0x00802e9e pc=    3 22 00 a6 35                    new-instance              v0,Ljava/util/ArrayList;",
+      "0x00802ea2 pc=    5 70 10 0f ab 00 00              invoke-direct             {v0},Ljava/util/ArrayList;-><init>()V",
+      "0x00802ea8 pc=    8 5b 30 fb 9a                    0x5b                      v0,v3,Lvn3/l0;->c:Ljava/util/ArrayList;",
+      "0x00802eac pc=   10 12 01                          const/4                   v1,0",
+      "0x00802eae pc=   11 59 31 fd 9a                    0x59                      v1,v3,Lvn3/l0;->e:I",
+      "0x00802eb2 pc=   13 59 31 fe 9a                    0x59                      v1,v3,Lvn3/l0;->f:I",
+      "0x00802eb6 pc=   15 16 01 00 00                    const-wide/16             v1,0",
+      "0x00802eba pc=   17 5a 31 ff 9a                    0x5a                      v1,v3,Lvn3/l0;->g:J",
+      "0x00802ebe pc=   19 16 01 ff ff                    const-wide/16             v1,-1",
+      "0x00802ec2 pc=   21 5a 31 00 9b                    0x5a                      v1,v3,Lvn3/l0;->h:J",
+      "0x00802ec6 pc=   23 5b 34 f9 9a                    0x5b                      v4,v3,Lvn3/l0;->a:Ljava/lang/String;",
+      "0x00802eca pc=   25 5b 35 fa 9a                    0x5b                      v5,v3,Lvn3/l0;->b:Ljava/lang/String;",
+      "0x00802ece pc=   27 59 37 fc 9a                    0x59                      v7,v3,Lvn3/l0;->d:I",
+      "0x00802ed2 pc=   29 38 06 06 00                    if-eqz                    v6,pc35",
+      "0x00802ed6 pc=   31 6e 10 24 5a 06 00              invoke-virtual            {v6},Lcom/tencent/mm/storage/e9;->l0()J",
+      "0x00802edc pc=   34 0b 01                          move-result-wide          v1",
+      "0x00802ede pc=   35 5a 31 00 9b                    0x5a                      v1,v3,Lvn3/l0;->h:J",
+      "0x00802ee2 pc=   37 38 06 05 00                    if-eqz                    v6,pc42",
+      "0x00802ee6 pc=   39 6e 20 13 ab 60 00              invoke-virtual            {v0,v6},Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z",
+      "0x00802eec pc=   42 0e 00                          return-void               "
+    ]
+  },
+  {
+    "signature": "Lvn3/l0;-><init>(Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/storage/e9;II)V",
+    "method_idx": 60987,
+    "access": "0x10001",
+    "code_off": "0x802ef0",
+    "registers": 6,
+    "ins": 6,
+    "insns_size": 6,
+    "code_sha256": "9035072d541c0122a73a77ee118366e7d8f6cfa49f8562bb7b5bcc6a60b0c9aa",
+    "strings": [],
+    "invokes": [
+      {
+        "pc_units": 0,
+        "dex_off": "0x802f00",
+        "op": "0x70",
+        "target": "Lvn3/l0;-><init>(Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/storage/e9;I)V"
+      }
+    ],
+    "fields": [
+      {
+        "pc_units": 3,
+        "dex_off": "0x802f06",
+        "op": "0x59",
+        "target": "Lvn3/l0;->f:I"
+      }
+    ],
+    "numbers": [],
+    "dex": "classes11.dex",
+    "disassembly": [
+      "0x00802f00 pc=    0 70 54 3a ee 10 32              invoke-direct             {v0,v1,v2,v3,v4},Lvn3/l0;-><init>(Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/storage/e9;I)V",
+      "0x00802f06 pc=    3 59 05 fe 9a                    0x59                      v5,v0,Lvn3/l0;->f:I",
+      "0x00802f0a pc=    5 0e 00                          return-void               "
+    ]
+  },
+  {
+    "signature": "Lcom/tencent/mm/storage/f9;->G7(Ljava/lang/String;)Lcom/tencent/mm/storage/e9;",
+    "method_idx": 23469,
+    "access": "0x1",
+    "code_off": "0x407fc0",
+    "registers": 4,
+    "ins": 2,
+    "insns_size": 10,
+    "code_sha256": "494c12e6093739229f63394264a218ea6f9797b04640ba29291ad449c583f67c",
+    "strings": [],
+    "invokes": [
+      {
+        "pc_units": 5,
+        "dex_off": "0x407fda",
+        "op": "0x6e",
+        "target": "Lcom/tencent/mm/storage/f9;->U7(Ljava/lang/String;J)Lcom/tencent/mm/storage/e9;"
+      }
+    ],
+    "fields": [],
+    "numbers": [],
+    "dex": "classes11.dex",
+    "disassembly": [
+      "0x00407fd0 pc=    0 18 00 ff ff ff ff ff ff ff 7f  const-wide                v0,9223372036854775807",
+      "0x00407fda pc=    5 6e 40 d1 5b 32 10              invoke-virtual            {v2,v3,v0,v1},Lcom/tencent/mm/storage/f9;->U7(Ljava/lang/String;J)Lcom/tencent/mm/storage/e9;",
+      "0x00407fe0 pc=    8 0c 03                          move-result-object        v3",
+      "0x00407fe2 pc=    9 11 03                          return-object             v3"
+    ]
+  },
+  {
+    "signature": "Lcom/tencent/mm/storage/f9;->O3(Ljava/lang/String;J)Lcom/tencent/mm/storage/e9;",
+    "method_idx": 23490,
+    "access": "0x1",
+    "code_off": "0x40831c",
+    "registers": 14,
+    "ins": 4,
+    "insns_size": 100,
+    "code_sha256": "fe9bc72915684b8c7677c96e6086dac67c3728060693f336e10c304501008ee7",
+    "strings": [
+      {
+        "pc_units": 24,
+        "dex_off": "0x40835c",
+        "op": "const-string",
+        "index": 58091,
+        "value": "getBySvrId"
+      },
+      {
+        "pc_units": 57,
+        "dex_off": "0x40839e",
+        "op": "const-string/jumbo",
+        "index": 65689,
+        "value": "msgSvrId=?"
+      },
+      {
+        "pc_units": 62,
+        "dex_off": "0x4083a8",
+        "op": "const-string",
+        "index": 0,
+        "value": ""
+      }
+    ],
+    "invokes": [
+      {
+        "pc_units": 0,
+        "dex_off": "0x40832c",
+        "op": "0x6e",
+        "target": "Lcom/tencent/mm/storage/f9;->Za(Ljava/lang/String;)Ljava/lang/String;"
+      },
+      {
+        "pc_units": 4,
+        "dex_off": "0x408334",
+        "op": "0x6e",
+        "target": "Lcom/tencent/mm/storage/f9;->uc(Ljava/lang/String;)Z"
+      },
+      {
+        "pc_units": 10,
+        "dex_off": "0x408340",
+        "op": "0x71",
+        "target": "Ldx0/e3;->l()Ldx0/e3;"
+      },
+      {
+        "pc_units": 16,
+        "dex_off": "0x40834c",
+        "op": "0x70",
+        "target": "Lcom/tencent/mm/storage/f9$$m1;-><init>(Lcom/tencent/mm/storage/f9;Ljava/lang/String;J)V"
+      },
+      {
+        "pc_units": 21,
+        "dex_off": "0x408356",
+        "op": "0x70",
+        "target": "Lcom/tencent/mm/storage/f9$$n1;-><init>(Lcom/tencent/mm/storage/f9;Ljava/lang/String;J)V"
+      },
+      {
+        "pc_units": 26,
+        "dex_off": "0x408360",
+        "op": "0x6e",
+        "target": "Ldx0/e3;->g(Ljava/lang/String;Lr96/a;Lr96/a;)Lcom/tencent/mm/storage/e9;"
+      },
+      {
+        "pc_units": 31,
+        "dex_off": "0x40836a",
+        "op": "0x6e",
+        "target": "Lcom/tencent/mm/storage/f9;->Ud(Ljava/lang/String;)Z"
+      },
+      {
+        "pc_units": 44,
+        "dex_off": "0x408384",
+        "op": "0x74",
+        "target": "Ldx0/b3;->C(Lqf5/k0;Ljava/lang/String;Ljava/lang/String;J)Lcom/tencent/mm/storage/e9;"
+      },
+      {
+        "pc_units": 51,
+        "dex_off": "0x408392",
+        "op": "0x70",
+        "target": "Lcom/tencent/mm/storage/e9;-><init>()V"
+      },
+      {
+        "pc_units": 64,
+        "dex_off": "0x4083ac",
+        "op": "0x70",
+        "target": "Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V"
+      },
+      {
+        "pc_units": 67,
+        "dex_off": "0x4083b2",
+        "op": "0x6e",
+        "target": "Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;"
+      },
+      {
+        "pc_units": 70,
+        "dex_off": "0x4083b8",
+        "op": "0x6e",
+        "target": "Ljava/lang/StringBuilder;->toString()Ljava/lang/String;"
+      },
+      {
+        "pc_units": 83,
+        "dex_off": "0x4083d2",
+        "op": "0x78",
+        "target": "Lqf5/k0;->D(Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Landroid/database/Cursor;"
+      },
+      {
+        "pc_units": 87,
+        "dex_off": "0x4083da",
+        "op": "0x72",
+        "target": "Landroid/database/Cursor;->moveToFirst()Z"
+      },
+      {
+        "pc_units": 93,
+        "dex_off": "0x4083e6",
+        "op": "0x6e",
+        "target": "Lcom/tencent/mm/storage/e9;->convertFrom(Landroid/database/Cursor;)V"
+      },
+      {
+        "pc_units": 96,
+        "dex_off": "0x4083ec",
+        "op": "0x72",
+        "target": "Landroid/database/Cursor;->close()V"
+      }
+    ],
+    "fields": [
+      {
+        "pc_units": 37,
+        "dex_off": "0x408376",
+        "op": "0x62",
+        "target": "Ldx0/b3;->a:Ldx0/b3;"
+      },
+      {
+        "pc_units": 39,
+        "dex_off": "0x40837a",
+        "op": "0x54",
+        "target": "Lcom/tencent/mm/storage/f9;->r:Lqf5/k0;"
+      },
+      {
+        "pc_units": 54,
+        "dex_off": "0x408398",
+        "op": "0x54",
+        "target": "Lcom/tencent/mm/storage/f9;->r:Lqf5/k0;"
+      }
+    ],
+    "numbers": [
+      {
+        "pc_units": 41,
+        "dex_off": "0x40837e",
+        "op": "const/4",
+        "value": 0
+      },
+      {
+        "pc_units": 56,
+        "dex_off": "0x40839c",
+        "op": "const/4",
+        "value": 0
+      },
+      {
+        "pc_units": 78,
+        "dex_off": "0x4083c8",
+        "op": "const/4",
+        "value": 0
+      },
+      {
+        "pc_units": 79,
+        "dex_off": "0x4083ca",
+        "op": "const/4",
+        "value": 0
+      },
+      {
+        "pc_units": 80,
+        "dex_off": "0x4083cc",
+        "op": "const/4",
+        "value": 0
+      },
+      {
+        "pc_units": 81,
+        "dex_off": "0x4083ce",
+        "op": "const/4",
+        "value": 2
+      }
+    ],
+    "dex": "classes11.dex",
+    "disassembly": [
+      "0x0040832c pc=    0 6e 20 df 5b ba 00              invoke-virtual            {v10,v11},Lcom/tencent/mm/storage/f9;->Za(Ljava/lang/String;)Ljava/lang/String;",
+      "0x00408332 pc=    3 0c 0b                          move-result-object        v11",
+      "0x00408334 pc=    4 6e 20 0e 5c ba 00              invoke-virtual            {v10,v11},Lcom/tencent/mm/storage/f9;->uc(Ljava/lang/String;)Z",
+      "0x0040833a pc=    7 0a 00                          move-result               v0",
+      "0x0040833c pc=    8 38 00 17 00                    if-eqz                    v0,pc31",
+      "0x00408340 pc=   10 71 00 f4 95 00 00              invoke-static             {},Ldx0/e3;->l()Ldx0/e3;",
+      "0x00408346 pc=   13 0c 00                          move-result-object        v0",
+      "0x00408348 pc=   14 22 01 75 1e                    new-instance              v1,Lcom/tencent/mm/storage/f9$$m1;",
+      "0x0040834c pc=   16 70 5d f5 5a a1 cb              invoke-direct             {v1,v10,v11,v12,v13},Lcom/tencent/mm/storage/f9$$m1;-><init>(Lcom/tencent/mm/storage/f9;Ljava/lang/String;J)V",
+      "0x00408352 pc=   19 22 02 7e 1e                    new-instance              v2,Lcom/tencent/mm/storage/f9$$n1;",
+      "0x00408356 pc=   21 70 5d 04 5b a2 cb              invoke-direct             {v2,v10,v11,v12,v13},Lcom/tencent/mm/storage/f9$$n1;-><init>(Lcom/tencent/mm/storage/f9;Ljava/lang/String;J)V",
+      "0x0040835c pc=   24 1a 0b eb e2                    const-string              v11,'getBySvrId'",
+      "0x00408360 pc=   26 6e 40 ef 95 b0 21              invoke-virtual            {v0,v11,v1,v2},Ldx0/e3;->g(Ljava/lang/String;Lr96/a;Lr96/a;)Lcom/tencent/mm/storage/e9;",
+      "0x00408366 pc=   29 0c 0b                          move-result-object        v11",
+      "0x00408368 pc=   30 11 0b                          return-object             v11",
+      "0x0040836a pc=   31 6e 20 d2 5b ba 00              invoke-virtual            {v10,v11},Lcom/tencent/mm/storage/f9;->Ud(Ljava/lang/String;)Z",
+      "0x00408370 pc=   34 0a 00                          move-result               v0",
+      "0x00408372 pc=   35 38 00 0e 00                    if-eqz                    v0,pc49",
+      "0x00408376 pc=   37 62 00 42 54                    0x62                      v0,Ldx0/b3;->a:Ldx0/b3;",
+      "0x0040837a pc=   39 54 a1 5a 35                    0x54                      v1,v10,Lcom/tencent/mm/storage/f9;->r:Lqf5/k0;",
+      "0x0040837e pc=   41 12 03                          const/4                   v3,0",
+      "0x00408380 pc=   42 07 b2                          move-object               v2,v11",
+      "0x00408382 pc=   43 04 c4                          move-wide                 v4,v12",
+      "0x00408384 pc=   44 74 06 61 95 00 00              invoke-virtual/range      {v0,v1,v2,v3,v4,v5},Ldx0/b3;->C(Lqf5/k0;Ljava/lang/String;Ljava/lang/String;J)Lcom/tencent/mm/storage/e9;",
+      "0x0040838a pc=   47 0c 0b                          move-result-object        v11",
+      "0x0040838c pc=   48 11 0b                          return-object             v11",
+      "0x0040838e pc=   49 22 09 05 1e                    new-instance              v9,Lcom/tencent/mm/storage/e9;",
+      "0x00408392 pc=   51 70 10 d4 59 09 00              invoke-direct             {v9},Lcom/tencent/mm/storage/e9;-><init>()V",
+      "0x00408398 pc=   54 54 a0 5a 35                    0x54                      v0,v10,Lcom/tencent/mm/storage/f9;->r:Lqf5/k0;",
+      "0x0040839c pc=   56 12 02                          const/4                   v2,0",
+      "0x0040839e pc=   57 1b 03 99 00 01 00              const-string/jumbo        v3,'msgSvrId=?'",
+      "0x004083a4 pc=   60 22 01 29 35                    new-instance              v1,Ljava/lang/StringBuilder;",
+      "0x004083a8 pc=   62 1a 04 00 00                    const-string              v4,''",
+      "0x004083ac pc=   64 70 20 96 a9 41 00              invoke-direct             {v1,v4},Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V",
+      "0x004083b2 pc=   67 6e 30 9b a9 c1 0d              invoke-virtual            {v1,v12,v13},Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;",
+      "0x004083b8 pc=   70 6e 10 ae a9 01 00              invoke-virtual            {v1},Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+      "0x004083be pc=   73 0c 0c                          move-result-object        v12",
+      "0x004083c0 pc=   74 24 10 4d 59 0c 00              0x24                      ",
+      "0x004083c6 pc=   77 0c 04                          move-result-object        v4",
+      "0x004083c8 pc=   78 12 05                          const/4                   v5,0",
+      "0x004083ca pc=   79 12 06                          const/4                   v6,0",
+      "0x004083cc pc=   80 12 07                          const/4                   v7,0",
+      "0x004083ce pc=   81 12 28                          const/4                   v8,2",
+      "0x004083d0 pc=   82 07 b1                          move-object               v1,v11",
+      "0x004083d2 pc=   83 78 09 e7 d4 00 00              invoke-interface/range    {v0,v1,v2,v3,v4,v5,v6,v7,v8},Lqf5/k0;->D(Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Landroid/database/Cursor;",
+      "0x004083d8 pc=   86 0c 0b                          move-result-object        v11",
+      "0x004083da pc=   87 72 10 a0 04 0b 00              invoke-interface          {v11},Landroid/database/Cursor;->moveToFirst()Z",
+      "0x004083e0 pc=   90 0a 0c                          move-result               v12",
+      "0x004083e2 pc=   91 38 0c 05 00                    if-eqz                    v12,pc96",
+      "0x004083e6 pc=   93 6e 20 0c 5a b9 00              invoke-virtual            {v9,v11},Lcom/tencent/mm/storage/e9;->convertFrom(Landroid/database/Cursor;)V",
+      "0x004083ec pc=   96 72 10 86 04 0b 00              invoke-interface          {v11},Landroid/database/Cursor;->close()V",
+      "0x004083f2 pc=   99 11 09                          return-object             v9"
+    ]
+  },
+  {
+    "signature": "Lcom/tencent/mm/storage/f9;->Z0(Lvn3/l0;)V",
+    "method_idx": 23518,
+    "access": "0x1",
+    "code_off": "0x40e9e4",
+    "registers": 3,
+    "ins": 2,
+    "insns_size": 12,
+    "code_sha256": "cabc88c41a80e9790c25bac76a8efb9c74fad89a2886b77e7a0fb6682e0354df",
+    "strings": [],
+    "invokes": [
+      {
+        "pc_units": 2,
+        "dex_off": "0x40e9f8",
+        "op": "0x6e",
+        "target": "Lqf5/v0;->d(Ljava/lang/Object;)Z"
+      },
+      {
+        "pc_units": 8,
+        "dex_off": "0x40ea04",
+        "op": "0x6e",
+        "target": "Lqf5/v0;->c()V"
+      }
+    ],
+    "fields": [
+      {
+        "pc_units": 0,
+        "dex_off": "0x40e9f4",
+        "op": "0x54",
+        "target": "Lcom/tencent/mm/storage/f9;->u:Lqf5/v0;"
+      }
+    ],
+    "numbers": [],
+    "dex": "classes11.dex",
+    "disassembly": [
+      "0x0040e9f4 pc=    0 54 10 5d 35                    0x54                      v0,v1,Lcom/tencent/mm/storage/f9;->u:Lqf5/v0;",
+      "0x0040e9f8 pc=    2 6e 20 3e d5 20 00              invoke-virtual            {v0,v2},Lqf5/v0;->d(Ljava/lang/Object;)Z",
+      "0x0040e9fe pc=    5 0a 02                          move-result               v2",
+      "0x0040ea00 pc=    6 38 02 05 00                    if-eqz                    v2,pc11",
+      "0x0040ea04 pc=    8 6e 10 3d d5 00 00              invoke-virtual            {v0},Lqf5/v0;->c()V",
+      "0x0040ea0a pc=   11 0e 00                          return-void               "
+    ]
+  }
+]

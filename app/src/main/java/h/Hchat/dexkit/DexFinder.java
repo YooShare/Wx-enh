@@ -44,6 +44,9 @@ public class DexFinder {
     private static final String CACHE_KEY = "cache.key";
     private static final String CACHE_SNAPSHOT_VERSION_KEY = "cache.snapshot.version";
     private static final String CACHE_SNAPSHOT_VERSION = "2";
+    private static final String LOCAL_MESSAGE_LOCATOR_VERSION_KEY = "local.message.locator.version";
+    private static final String LOCAL_MESSAGE_LOCATOR_VERSION = "wx8078-native-notice-1";
+    private boolean localMessageLocatorResolved;
     private static final String SEND_TEXT_LOCATOR_VERSION_KEY = "send.text.locator.version";
     private static final String SEND_TEXT_LOCATOR_VERSION = "1";
     private static final String CACHE_SEND_TEXT_LOCATOR_RESOLVED = "locator.send.text.resolved";
@@ -149,6 +152,9 @@ public class DexFinder {
     public Method localSystemMessageMethod;
     public Method localMessageInsertMethod;
     public Method localMessageCreateTimeMethod;
+    public Class<?> localMessageServiceClass;
+    public Method localMessageServiceGetterMethod;
+    public Method localMessageStorageGetterMethod;
     // 视频发送高层入口
     public Method sendVideoMethod;
     public Class<?> sendVideoTaskClass;
@@ -2988,94 +2994,64 @@ public class DexFinder {
                 && method.getDeclaringClass().isAssignableFrom(build.getReturnType());
     }
 
-    public void resolveLocalMessageApi() {
-        if (ensureSnapshotLoaded()) return;
+    public synchronized void resolveLocalMessageApi() {
+        // Load shared descriptors once, but a globally complete snapshot may still contain
+        // an old/missing local-message capability. Never let resolvedAll suppress this repair.
+        ensureSnapshotLoaded();
+        if (localMessageLocatorResolved && hasLocalMessageApi()) return;
         try {
-            if (hasLocalMessageApi() && localMessageCreateTimeMethod != null) return;
-            int candidateCount = resolveLocalMessageApiBySignature();
-            logDetail("本地消息API: insert=" + methodName(localMessageInsertMethod)
-                    + " system=" + methodName(localSystemMessageMethod)
-                    + " createTime=" + methodName(localMessageCreateTimeMethod)
-                    + " msg=" + (localMessageClass != null ? localMessageClass.getName() : "null")
-                    + " ctor=" + (localMessageCtor != null ? localMessageCtor.getParameterTypes().length : -1));
-            if (!hasLocalMessageApi()) {
-                h.Hchat.utils.HLog.e(TAG + " 本地消息API未找到: candidates=" + candidateCount
-                        + " key=" + shortKey(runtimeCacheKey));
+            // Verified in APK 8.0.78 (3180), see WECHAT_8078_NOTICE_FIX.md.
+            // Only reflection is used here; no shared DexKit query runs in a recall callback.
+            Class<?> message = KavaReflector.loadClass("com.tencent.mm.storage.e9", classLoader);
+            Class<?> storage = KavaReflector.loadClass("com.tencent.mm.storage.f9", classLoader);
+            Class<?> service = KavaReflector.loadClass("tn3.c4", classLoader);
+            Class<?> serviceOwner = KavaReflector.loadClass("com.tencent.mm.plugin.messenger.foundation.h2", classLoader);
+            Class<?> registry = KavaReflector.loadClass("gp0.j1", classLoader);
+            Class<?> clock = KavaReflector.loadClass("b41.aa", classLoader);
+            if (message == null || storage == null || service == null || serviceOwner == null
+                    || registry == null) throw new ClassNotFoundException("8.0.78 native local-message classes");
+            Method insert = KavaReflector.findDeclaredMethod(storage, "yb", message);
+            Method getService = KavaReflector.findDeclaredMethod(registry, "v", Class.class);
+            Method getStorage = KavaReflector.findDeclaredMethod(serviceOwner, "lj");
+            Constructor<?> ctor = KavaReflector.findConstructor(message);
+            if (!isLocalMessageInsertMethod(insert) || getService == null
+                    || !KavaReflector.isStatic(getService) || getStorage == null
+                    || KavaReflector.isStatic(getStorage) || getStorage.getReturnType() != storage
+                    || ctor == null) throw new NoSuchMethodException("8.0.78 native local-message signatures");
+            localMessageClass = message;
+            localMessageCtor = ctor;
+            localMessageInsertMethod = insert;
+            localMessageServiceClass = service;
+            localMessageServiceGetterMethod = getService;
+            localMessageStorageGetterMethod = getStorage;
+            localMessageCreateTimeMethod = clock == null ? null
+                    : KavaReflector.findDeclaredMethod(clock, "n", String.class, long.class);
+            if (!isLocalMessageCreateTimeMethod(localMessageCreateTimeMethod)) {
+                localMessageCreateTimeMethod = null;
             }
-        } catch (Throwable e) {
-            h.Hchat.utils.HLog.e(TAG + " resolveLocalMessageApi 失败: " + e.getMessage(), e);
+            // The void PocketMoney wrapper offers no insertion acknowledgement and is unused.
+            localSystemMessageMethod = null;
+            localMessageLocatorResolved = hasLocalMessageApi();
+            saveLocalMessageCapability();
+        } catch (Throwable failure) {
+            localMessageLocatorResolved = false;
+            h.Hchat.utils.HLog.e(TAG + " 8.0.78 本地系统提示能力绑定失败", failure);
         }
     }
 
-    private int resolveLocalMessageApiBySignature() {
-        int count = 0;
-        resolveLocalSystemMessageMethod();
-        try {
-            if (localMessageInsertMethod != null && localMessageCreateTimeMethod == null) {
-                localMessageCreateTimeMethod = findLocalMessageCreateTimeMethod(localMessageInsertMethod.getDeclaringClass());
-            }
-            if (localMessageInsertMethod != null && localMessageCreateTimeMethod != null) {
-                return count;
-            }
-            FindMethod fm = new FindMethod();
-            MethodMatcher mm = new MethodMatcher();
-            mm.name("x");
-            mm.returnType(long.class);
-            mm.paramCount(1);
-            fm.matcher(mm);
-            List<MethodData> methods = dexKit.findMethod(fm);
-            count = methods != null ? methods.size() : 0;
-            if (methods == null) return 0;
-            for (MethodData methodData : methods) {
-                try {
-                    Method method = methodData.getMethodInstance(classLoader);
-                    if (!isLocalMessageInsertMethod(method)) continue;
-                    setLocalMessageApi(method);
-                    break;
-                } catch (Throwable ignored) {}
-            }
-        } catch (Throwable ignored) {}
-        return count;
-    }
-
-    private void resolveLocalSystemMessageMethod() {
-        if (localSystemMessageMethod != null) return;
-        try {
-            List<MethodData> methods = dexKit.findMethod(
-                    mkMethodUsingStrings(
-                            "will insert sysmsg from:",
-                            "content null, cannot to insert sysmsg!",
-                            "failed to insert sysmsg",
-                            "sysmsg inserted"));
-            for (MethodData methodData : methods) {
-                try {
-                    Method method = methodData.getMethodInstance(classLoader);
-                    if (!isLocalSystemMessageMethod(method)) continue;
-                    localSystemMessageMethod = KavaReflector.accessible(method);
-                    break;
-                } catch (Throwable ignored) {}
-            }
-        } catch (Throwable e) {
-            h.Hchat.utils.HLog.e(TAG + " resolveLocalSystemMessageMethod 失败: " + e.getMessage(), e);
-        }
-    }
-
-    private boolean isLocalSystemMessageMethod(Method method) {
-        if (method == null || method.getReturnType() != void.class) return false;
-        if (KavaReflector.isStatic(method)) return false;
-        Class<?>[] params = method.getParameterTypes();
-        return params.length == 3
-                && params[0] == String.class
-                && params[1] == String.class
-                && params[2] == String.class;
-    }
-
-    private void setLocalMessageApi(Method method) {
-        KavaReflector.accessible(method);
-        localMessageInsertMethod = method;
-        localMessageClass = method.getParameterTypes()[0];
-        localMessageCtor = findLocalMessageConstructor(localMessageClass);
-        localMessageCreateTimeMethod = findLocalMessageCreateTimeMethod(method.getDeclaringClass());
+    private void saveLocalMessageCapability() {
+        if (cachePrefs == null || !localMessageLocatorResolved) return;
+        // Updating this capability must not mark an incomplete global snapshot complete.
+        SharedPreferences.Editor editor = cachePrefs.edit();
+        editor.putString(LOCAL_MESSAGE_LOCATOR_VERSION_KEY, LOCAL_MESSAGE_LOCATOR_VERSION);
+        editor.remove("localSystemMessageMethod");
+        putClass(editor, "localMessageClass", localMessageClass);
+        putMethod(editor, "localMessageInsertMethod", localMessageInsertMethod);
+        putMethod(editor, "localMessageCreateTimeMethod", localMessageCreateTimeMethod);
+        putClass(editor, "localMessageServiceClass", localMessageServiceClass);
+        putMethod(editor, "localMessageServiceGetterMethod", localMessageServiceGetterMethod);
+        putMethod(editor, "localMessageStorageGetterMethod", localMessageStorageGetterMethod);
+        editor.apply();
     }
 
     public void resolveGroupMemberDisplayName() {
@@ -3650,6 +3626,9 @@ public class DexFinder {
             localMessageInsertMethod = loadMethod("localMessageInsertMethod");
             localMessageCreateTimeMethod = loadMethod("localMessageCreateTimeMethod");
             localMessageClass = loadClass("localMessageClass");
+            localMessageServiceClass = loadClass("localMessageServiceClass");
+            localMessageServiceGetterMethod = loadMethod("localMessageServiceGetterMethod");
+            localMessageStorageGetterMethod = loadMethod("localMessageStorageGetterMethod");
             sendVideoMethod = loadMethod("sendVideoMethod");
             sendVideoTaskClass = loadClass("sendVideoTaskClass");
             videoPathMethod = loadMethod("videoPathMethod");
@@ -3735,9 +3714,8 @@ public class DexFinder {
                 localMessageClass = localMessageInsertMethod.getParameterTypes()[0];
             }
             localMessageCtor = findLocalMessageConstructor(localMessageClass);
-            if (localMessageCreateTimeMethod == null && localMessageInsertMethod != null) {
-                localMessageCreateTimeMethod = findLocalMessageCreateTimeMethod(localMessageInsertMethod.getDeclaringClass());
-            }
+            localMessageLocatorResolved = LOCAL_MESSAGE_LOCATOR_VERSION.equals(
+                    cachePrefs.getString(LOCAL_MESSAGE_LOCATOR_VERSION_KEY, "")) && hasLocalMessageApi();
             voiceUploadCtor = findCtorByExactTypes(voiceUploadClass, String.class, int.class);
             voiceUploadCdnCtor = findCtorByExactTypes(voiceUploadClass, String.class, boolean.class);
             sendPatSceneCtor = findSendPatSceneCtor(sendPatSceneClass);
@@ -4822,11 +4800,13 @@ public class DexFinder {
     }
 
     public boolean hasLocalMessageApi() {
-        return localSystemMessageMethod != null
-                || (localMessageInsertMethod != null
-                && localMessageCreateTimeMethod != null
+        return isLocalMessageInsertMethod(localMessageInsertMethod)
                 && localMessageClass != null
-                && localMessageCtor != null);
+                && localMessageInsertMethod.getParameterTypes()[0] == localMessageClass
+                && localMessageCtor != null && localMessageCtor.getParameterTypes().length == 0
+                && localMessageServiceClass != null
+                && localMessageServiceGetterMethod != null
+                && localMessageStorageGetterMethod != null;
     }
 
     public boolean hasGroupSolitaireApi() {
@@ -4904,6 +4884,11 @@ public class DexFinder {
             putClass(editor, "localMessageClass", localMessageClass);
             putMethod(editor, "localMessageInsertMethod", localMessageInsertMethod);
             putMethod(editor, "localMessageCreateTimeMethod", localMessageCreateTimeMethod);
+            putClass(editor, "localMessageServiceClass", localMessageServiceClass);
+            putMethod(editor, "localMessageServiceGetterMethod", localMessageServiceGetterMethod);
+            putMethod(editor, "localMessageStorageGetterMethod", localMessageStorageGetterMethod);
+            editor.putString(LOCAL_MESSAGE_LOCATOR_VERSION_KEY,
+                    localMessageLocatorResolved ? LOCAL_MESSAGE_LOCATOR_VERSION : "");
             putMethod(editor, "sendVideoMethod", sendVideoMethod);
             putClass(editor, "sendVideoTaskClass", sendVideoTaskClass);
             putMethod(editor, "videoPathMethod", videoPathMethod);
@@ -5287,14 +5272,11 @@ public class DexFinder {
     }
 
     private boolean isLocalMessageInsertMethod(Method method) {
-        if (method == null || method.getReturnType() != long.class) return false;
-        if (!KavaReflector.isStatic(method)) return false;
+        if (method == null || method.getReturnType() != long.class || KavaReflector.isStatic(method)) return false;
         Class<?>[] params = method.getParameterTypes();
-        if (params.length != 1) return false;
-        Class<?> msgClass = params[0];
-        if (msgClass == null || !msgClass.getName().startsWith("com.tencent.mm.storage.")) return false;
-        return KavaReflector.findConstructor(msgClass) != null
-                || KavaReflector.findConstructor(msgClass, String.class) != null;
+        return "com.tencent.mm.storage.f9".equals(method.getDeclaringClass().getName())
+                && "yb".equals(method.getName()) && params.length == 1
+                && "com.tencent.mm.storage.e9".equals(params[0].getName());
     }
 
     public void resolveGroupSolitaireApi() {
@@ -5343,21 +5325,6 @@ public class DexFinder {
             return KavaReflector.accessible(method);
         }
         return null;
-    }
-
-    private Method findLocalMessageCreateTimeMethod(Class<?> owner) {
-        if (owner == null) return null;
-        Method fallback = null;
-        for (Method method : KavaReflector.declaredMethods(owner)) {
-            if (!isLocalMessageCreateTimeMethod(method)) continue;
-            if ("m".equals(method.getName())) {
-                return KavaReflector.accessible(method);
-            }
-            if (fallback == null) {
-                fallback = KavaReflector.accessible(method);
-            }
-        }
-        return fallback;
     }
 
     private boolean isLocalMessageCreateTimeMethod(Method method) {
