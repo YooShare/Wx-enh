@@ -7,6 +7,9 @@ import h.Hchat.hooks.api.message.WeChatMessageApi
 import h.Hchat.hooks.api.runtime.WeChatTaskApi
 import h.Hchat.hooks.core.BaseFeature
 import h.Hchat.hooks.core.FeatureContext
+import h.Hchat.hooks.core.DexInstallScheduler
+import h.Hchat.event.Events
+import h.Hchat.hooks.items.selectedmessages.ScheduledTaskSendSupport
 import h.Hchat.hooks.items.selectedmessages.SelectedMessageSendHandle
 import h.Hchat.hooks.items.selectedmessages.SelectedMessageSnapshot
 import h.Hchat.hooks.items.selectedmessages.SelectedMessagesRuntimeCoordinator
@@ -30,16 +33,31 @@ class ScheduledTaskFeature : BaseFeature() {
     }
 
     override fun onFeatureInstall(context: FeatureContext) {
+        ScheduledTaskSendSupport.attach(context, ::logFeatureError)
         runtime = ScheduledTaskRuntime(context, ::logFeatureError).also {
             ScheduledTaskRuntimeCoordinator.attach(it)
-            it.start()
         }
+        scheduleSendSupport()
+        subscribe(Events.DexReady::class.java) { scheduleSendSupport() }
     }
 
     override fun onFeatureDestroy(context: FeatureContext) {
         ScheduledTaskRuntimeCoordinator.detach(runtime)
         runtime?.shutdown()
         runtime = null
+        ScheduledTaskSendSupport.detach()
+    }
+
+    private fun scheduleSendSupport() {
+        DexInstallScheduler.schedule(
+            "scheduled_task:send_support", "定时任务发送通道", stage = DexInstallScheduler.Stage.WARMUP
+        ) {
+            val installed = ScheduledTaskSendSupport.install()
+            // Restore persisted/overdue plans only after shared API warmup. Otherwise a
+            // cold-start catch-up can fail against empty sender bindings and be consumed.
+            runtime?.start()
+            installed
+        }
     }
 
     private fun logFeatureError(message: String, throwable: Throwable?) {
@@ -100,6 +118,10 @@ class ScheduledTaskRuntime(
         val nextTasks = ArrayList<ScheduledTaskItem>()
         var changed = false
         settings.tasks().forEach { stored ->
+            if (!ScheduledTaskSettings.isSupportedChatTask(stored)) {
+                changed = true
+                return@forEach
+            }
             var task = withPlanTimes(stored, ScheduledTaskSettings.normalizedPlanTimes(stored))
             if (task != stored) changed = true
             if (task.status == ScheduledTaskSettings.STATUS_RUNNING) {
@@ -164,9 +186,10 @@ class ScheduledTaskRuntime(
 
     @Synchronized
     fun executeNow(taskId: String): Boolean {
-        if (!settings.isEnabled()) return false
+        if (!started || !settings.isEnabled()) return false
         val task = settings.findTask(taskId) ?: return false
-        if (task.status == ScheduledTaskSettings.STATUS_RUNNING) return false
+        if (!ScheduledTaskSettings.isSupportedChatTask(task) ||
+            task.status == ScheduledTaskSettings.STATUS_RUNNING) return false
         cancel(taskId)
         val running = ScheduledTaskSettings.normalizeForSave(task)
             .copy(status = ScheduledTaskSettings.STATUS_RUNNING)
@@ -186,6 +209,7 @@ class ScheduledTaskRuntime(
     }
 
     private fun schedule(task: ScheduledTaskItem, delayMs: Long) {
+        if (!started || !ScheduledTaskSettings.isSupportedChatTask(task)) return
         val taskApi = taskApi() ?: run {
             logger("定时任务公共调度不可用", null)
             return
@@ -205,19 +229,23 @@ class ScheduledTaskRuntime(
     }
 
     private fun execute(taskId: String, expectedPlanTime: Long) {
-        if (!settings.isEnabled()) return
+        if (!started || !settings.isEnabled()) return
         val task = settings.findTask(taskId) ?: return
-        if (task.planTime != expectedPlanTime || task.status == ScheduledTaskSettings.STATUS_RUNNING) return
         val now = System.currentTimeMillis()
-        if (now < task.planTime) {
-            schedule(task, task.planTime - now)
-            return
+        when (ScheduledTaskSchedulePolicy.evaluate(task, expectedPlanTime, now)) {
+            ScheduledTaskSchedulePolicy.Decision.STALE -> return
+            ScheduledTaskSchedulePolicy.Decision.EARLY -> {
+                schedule(task, task.planTime - now)
+                return
+            }
+            ScheduledTaskSchedulePolicy.Decision.SKIP_MISSED -> {
+                cancel(taskId)
+                finishTask(task, 0, 0)
+                return
+            }
+            ScheduledTaskSchedulePolicy.Decision.DUE -> Unit
         }
         cancel(taskId)
-        if (!shouldExecuteOccurrence(task, now)) {
-            finishTask(task, 0, 0)
-            return
-        }
         val running = task.copy(status = ScheduledTaskSettings.STATUS_RUNNING)
         settings.saveTask(running)
         val wakeLock = acquireExecutionWakeLock()
@@ -239,8 +267,9 @@ class ScheduledTaskRuntime(
     }
 
     private fun sendTask(task: ScheduledTaskItem): Pair<Int, Int> {
-        if (task.targetType == ScheduledTaskSettings.TARGET_MOMENTS) {
-            return if (sendMomentsTask(task)) 1 to 0 else 0 to 1
+        if (!started || !settings.isEnabled() || !ScheduledTaskSettings.isSupportedChatTask(task)) {
+            logger("定时任务已停用或目标类型无效，跳过发送", null)
+            return 0 to expectedTargetCount(task)
         }
         val items = ScheduledTaskSettings.normalizedItems(task)
         if (items.any { it.type == ScheduledTaskSettings.TYPE_SELECTED_MESSAGE }) {
@@ -388,31 +417,6 @@ class ScheduledTaskRuntime(
             .coerceAtMost(MAX_CHANNEL_SEND_TIMEOUT_MINUTES)
     }
 
-    private fun sendMomentsTask(task: ScheduledTaskItem): Boolean {
-        ScheduledTaskSettings.momentsValidationError(task)?.let {
-            logger("朋友圈定时任务配置无效: $it", null)
-            return false
-        }
-        val snsApi = WeChatApis.snsApi()
-        if (snsApi == null || !snsApi.isAvailable) {
-            logger("朋友圈定时任务公共 API 不可用", null)
-            return false
-        }
-        val items = ScheduledTaskSettings.normalizedMomentsItems(task)
-        val content = items.firstOrNull { it.type == ScheduledTaskSettings.TYPE_TEXT }
-            ?.value.orEmpty()
-        val images = items.filter { it.type == ScheduledTaskSettings.TYPE_IMAGE }.map { it.value }
-        val video = items.firstOrNull { it.type == ScheduledTaskSettings.TYPE_VIDEO }?.value.orEmpty()
-        return when (task.momentsType) {
-            ScheduledTaskSettings.MOMENTS_TEXT -> snsApi.uploadText(content)
-            ScheduledTaskSettings.MOMENTS_TEXT_IMAGE -> snsApi.uploadTextAndPicList(content, images)
-            ScheduledTaskSettings.MOMENTS_TEXT_VIDEO -> snsApi.uploadTextAndVideo(content, video)
-            ScheduledTaskSettings.MOMENTS_IMAGE -> snsApi.uploadTextAndPicList("", images)
-            ScheduledTaskSettings.MOMENTS_VIDEO -> snsApi.uploadVideo(video)
-            else -> false
-        }
-    }
-
     private fun sendToTalker(
         task: ScheduledTaskItem,
         talker: String,
@@ -557,13 +561,7 @@ class ScheduledTaskRuntime(
         }.getOrNull().orEmpty().ifBlank { talker }
     }
 
-    private fun expectedTargetCount(task: ScheduledTaskItem): Int {
-        return if (task.targetType == ScheduledTaskSettings.TARGET_MOMENTS) {
-            1
-        } else {
-            task.targetIds.size.coerceAtLeast(1)
-        }
-    }
+    private fun expectedTargetCount(task: ScheduledTaskItem): Int = task.targetIds.size.coerceAtLeast(1)
 
     private fun cancelAll() {
         scheduled.keys.toList().forEach { cancelScheduledKey(it) }
@@ -580,14 +578,6 @@ class ScheduledTaskRuntime(
 
     private fun taskApi(): WeChatTaskApi? {
         return WeChatApis.runtime().tasks() ?: WeChatApis.tasks()
-    }
-
-    private fun shouldExecuteOccurrence(task: ScheduledTaskItem, now: Long): Boolean {
-        val lateness = (now - task.planTime).coerceAtLeast(0L)
-        if (lateness <= ON_TIME_GRACE_MS) return true
-        if (!task.sendOnTimeout) return false
-        return task.repeatType != ScheduledTaskSettings.REPEAT_NONE ||
-            lateness < SINGLE_TIMEOUT_WINDOW_MS
     }
 
     private fun acquireExecutionWakeLock(): PowerManager.WakeLock? {
@@ -630,12 +620,11 @@ class ScheduledTaskRuntime(
     }
 
     companion object {
-        private const val SINGLE_TIMEOUT_WINDOW_MS = 10 * 60 * 1000L
+        private const val SINGLE_TIMEOUT_WINDOW_MS = ScheduledTaskSchedulePolicy.SINGLE_TIMEOUT_WINDOW_MS
         private const val MAX_SLEEP_MS = 60L * 60L * 1000L
         private const val CHANNEL_SEND_TIMEOUT_MINUTES = 30L
         private const val MAX_CHANNEL_SEND_TIMEOUT_MINUTES = 43_200L
         private const val EXECUTION_WAKE_LOCK_TIMEOUT_MS = 30L * 60L * 1000L
         private const val EXECUTION_WAKE_LOCK_TAG = "Hchat:ScheduledTask"
-        private const val ON_TIME_GRACE_MS = 60L * 1000L
     }
 }

@@ -10,8 +10,8 @@ android {
     namespace = "h.Hchat"
     compileSdk = 37
 
-    val autoVersionCode = System.getenv("HCAT_VERSION_CODE")?.toIntOrNull() ?: 2
-    val autoVersionName = System.getenv("HCAT_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.1-wx8078-api102"
+    val autoVersionCode = System.getenv("HCAT_VERSION_CODE")?.toIntOrNull() ?: 3
+    val autoVersionName = System.getenv("HCAT_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.1.0-wx8078-api102"
 
     defaultConfig {
         applicationId = "h.Hchat.wx8078"
@@ -120,6 +120,7 @@ dependencies {
     implementation(compose.runtime)
     implementation(compose.foundation)
     implementation(compose.ui)
+    implementation("io.github.kyant0:backdrop:2.0.1")
     implementation("androidx.compose.material3:material3:1.5.0-alpha26")
     implementation("androidx.lifecycle:lifecycle-runtime:2.11.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel:2.11.0")

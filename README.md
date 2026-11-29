@@ -1,4 +1,17 @@
-# Hchat 8.0.78 专版（API 102）
+# Wx-enh
+
+当前版本：**1.1.0-wx8078-api102（Code 3）**，基于 Hchat 复用并增量定制，面向微信 **8.0.78（3180）ARM64** 与 **libxposed API102**。
+
+- 保留聊天防撤回、朋友圈/评论防撤回和用户接口 QQ 点歌，沿用 1.0.1 的撤回提示修复。
+- 新增完整聊天定时任务、快捷终止、本地插件；排除朋友圈定时任务、插件 Agent 与在线市场。
+- 直接接入用户指定的 AndroidLiquidGlass / Backdrop 2.0.1，统一公共页面、卡片、开关和操作胶囊；首页只保留六项功能，移除模块版本、点歌用法与致谢区块。
+- 配置入口：微信 → 我 → 设置 → **Wx-enh**；快捷终止位于主页右上角“＋”菜单（由其功能开关控制）。
+- 包名仍为 `h.Hchat.wx8078`，沿用原证书、`Hchat8078/` 配置和本地插件目录，可覆盖更新。
+- 聊天定时、插件执行与发送均由用户启用和配置；开发验证不操作用户真实任务或脚本。
+
+本轮交付与验证：[Wx-enh 1.1.0](docs/WXENH_RELEASE.md) · [聊天定时](docs/WXENH_SCHEDULED_TASKS.md) · [本地插件](docs/WXENH_LOCAL_PLUGINS.md) · [液态玻璃](docs/WXENH_LIQUID_GLASS.md)。
+
+## 1.0.x 历史定制记录
 
 本地定制版本基于 Hchat-alt-entry 提交 `596d8fe`，严格限定微信 `com.tencent.mm` / `8.0.78` / `versionCode 3180` / ARM64 主进程，使用真实 `libxposed API 102`，应用包名为 `h.Hchat.wx8078`。
 

@@ -97,6 +97,7 @@ object PluginMarketInstaller {
         overwrite: Boolean = false,
         localPluginId: String? = null
     ): Result<PluginMarketInstallResult> = runCatching {
+        h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.requireOnlinePlugins()
         val remoteId = plugin.remotePluginId.trim()
         require(remoteId.isNotBlank()) { "远程插件 ID 不能为空" }
         validateFiles(plugin.files, requireMain = true, requireHashes = true)

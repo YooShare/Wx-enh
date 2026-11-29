@@ -54,21 +54,21 @@ public class SettingsInjector {
 
     private static final String TAG = "[Hchat:SettingsInjector]";
     private static final String PREFS_KEY = "Hchat8078_settings";
-    private static final String PREFS_TITLE = "Hchat 8.0.78 专版";
+    private static final String PREFS_TITLE = "Wx-enh";
     private static final String MODULE_TAG = "Hchat";
     private static final boolean VERBOSE = false;
 
     // 新版 SettingItem 的 nameResId，用 Context.getString 拦截时判断。
     // 必须使用 Hchat 独有值，避免和 WeKitFork 等同源模块的伪资源 ID 串台。
-    private static final int HCHAT_SETTING_ITEM_NAME_RES_ID = -1212373076;
-    private static final String SETTING_ITEM_ID = "SettingGroup_Main_Other_Hchat";
-    private static final int HCHAT_PLUS_MENU_ID = -1212373075;
-    private static final int HCHAT_PLUS_LONG_PRESS_TAG = -1212373074;
-    private static final int QUICK_READ_PLUS_MENU_ID = -1212373073;
+    private static final int HCHAT_SETTING_ITEM_NAME_RES_ID = -1464350001;
+    private static final String SETTING_ITEM_ID = "SettingGroup_Main_Other_WxEnh";
+    private static final int HCHAT_PLUS_MENU_ID = -1464350002;
+    private static final int HCHAT_PLUS_LONG_PRESS_TAG = -1464350003;
+    private static final int QUICK_READ_PLUS_MENU_ID = -1464350004;
     private static final String QUICK_READ_PLUS_MENU_TITLE = "全部已读";
-    private static final int QUICK_TERMINATE_PLUS_MENU_ID = -1212373072;
+    private static final int QUICK_TERMINATE_PLUS_MENU_ID = 0x57584551; // Wx-enh-specific menu identity
     private static final String QUICK_TERMINATE_PLUS_MENU_TITLE = "快捷终止";
-    private static final int PLUGIN_AGENT_PLUS_MENU_ID = -1212373071;
+    private static final int PLUGIN_AGENT_PLUS_MENU_ID = -1464350005;
     private static final String PLUGIN_AGENT_PLUS_MENU_TITLE = "插件 Agent";
 
     private final Context hostContext;
@@ -89,7 +89,7 @@ public class SettingsInjector {
         this.classLoader = classLoader;
         this.dex = dex;
         this.entrySettings = entrySettings;
-        this.dexCacheDir = new File(context.getCacheDir(), "Hchat_proxy_classes");
+        this.dexCacheDir = new File(context.getCacheDir(), "WxEnh_proxy_classes");
         this.dexCacheDir.mkdirs();
     }
 
@@ -100,16 +100,17 @@ public class SettingsInjector {
         logDetail("hookSettings start");
         injectLegacy();         // 旧版 SettingsUI
         injectModernMethod2();  // 新版 MainSettingsUI (>= 8.0.49)
-        // The 8.0.78 build intentionally exposes only the native Settings entry.
+        // Module configuration stays in native Settings; the plus menu only adds QuickTerminate.
+        hookLauncherPlusMenu();
         logDetail("hookSettings end");
     }
 
     private boolean isPlusMenuEnabled() {
-        return entrySettings != null && entrySettings.plusMenuEnabled();
+        return false; // Wx-enh configuration is only in native WeChat Settings.
     }
 
     private boolean isQuickReadPlusMenuEnabled() {
-        return QuickMarkReadRuntime.isPlusMenuEnabled(hostContext);
+        return false; // Keep the unrelated global read-all menu absent.
     }
 
     private boolean isQuickTerminatePlusMenuEnabled() {
@@ -117,7 +118,7 @@ public class SettingsInjector {
     }
 
     private boolean isPluginAgentPlusMenuEnabled() {
-        return entrySettings != null && entrySettings.pluginAgentPlusMenuEnabled();
+        return false; // Agent is excluded even when an old preference exists.
     }
 
     private boolean isPlusMenuHookRequired() {
@@ -128,7 +129,7 @@ public class SettingsInjector {
     }
 
     private boolean isPlusLongPressEnabled() {
-        return entrySettings != null && entrySettings.plusLongPressEnabled();
+        return false;
     }
 
     // ========================================================================

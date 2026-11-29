@@ -24,13 +24,18 @@ object CodexWebGuard {
     @Volatile
     private var timer: ScheduledExecutorService? = null
 
-    fun isEnabled(context: Context): Boolean = runCatching {
-        prefs(context).getBoolean(KEY_AUTO_KEEP, false)
-    }.getOrDefault(false)
+    fun isEnabled(context: Context): Boolean =
+        h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.AGENT_ENABLED && runCatching {
+            prefs(context).getBoolean(KEY_AUTO_KEEP, false)
+        }.getOrDefault(false)
 
     fun restartCount(): Int = restarts.get()
 
     fun enable(context: Context) {
+        if (!h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.AGENT_ENABLED) {
+            stopTimer()
+            return
+        }
         val ctx = app(context)
         runCatching { prefs(ctx).edit().putBoolean(KEY_AUTO_KEEP, true).apply() }
         schedule(ctx)
@@ -46,6 +51,10 @@ object CodexWebGuard {
 
     // 模块随微信进程启动时调用：上次开着就自动把服务拉回来
     fun restore(context: Context) {
+        if (!h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.AGENT_ENABLED) {
+            stopTimer()
+            return
+        }
         val ctx = app(context)
         if (!isEnabled(ctx)) return
         schedule(ctx)

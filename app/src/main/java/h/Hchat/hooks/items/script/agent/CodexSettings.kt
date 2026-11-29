@@ -163,6 +163,7 @@ object CodexSettings {
     }
 
     fun fetchModels(baseUrl: String, apiKey: String): Result<List<String>> = runCatching {
+        h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
         require(baseUrl.isNotBlank()) { "请先填写 API 地址" }
         var lastError: Throwable? = null
         var fetched: List<String>? = null
@@ -185,6 +186,7 @@ object CodexSettings {
     }
 
     fun testConnection(baseUrl: String, apiKey: String): Result<String> = runCatching {
+        h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
         require(baseUrl.isNotBlank()) { "请先填写 API 地址" }
         require(apiKey.isNotBlank()) { "请先填写模型密钥" }
         var lastError: Throwable? = null

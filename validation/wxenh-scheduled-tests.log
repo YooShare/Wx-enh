@@ -1,0 +1,9 @@
+Static scope PASS: chat editor/channels/plans preserved; SNS publishing/editor removed.
+warning: [options] system modules path not set in conjunction with -source 17
+1 warning
+..........................
+Time: 0.257
+
+OK (26 tests)
+
+Scheduled-task contracts fully executed: 26 tests; skipped=0

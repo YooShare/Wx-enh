@@ -28,7 +28,7 @@ public final class ModernEntry extends XposedModule {
 
     @Override public void onModuleLoaded(ModuleLoadedParam param) {
         processName = param.getProcessName();
-        targetProcess = !param.isSystemServer() && TARGET_PACKAGE.equals(processName)
+        targetProcess = !param.isSystemServer() && WxEnhHostScope.isSupportedProcess(processName)
                 && Process.is64Bit();
         if (targetProcess) {
             XposedBridge.initialize(this);

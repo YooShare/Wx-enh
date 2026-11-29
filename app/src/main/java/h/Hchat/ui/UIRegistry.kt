@@ -10,8 +10,11 @@ object UIRegistry {
 
     fun registerProvider(provider: FeatureSettingsProvider?) {
         if (provider == null) return
-        // This single-version build exposes exactly the requested three features.
-        if (provider.featureId() !in setOf("anti_recall", "sns_anti_recall", "qq_music_order")) return
+        // Keep the visible scope explicit: no Agent, market, SNS scheduling or extra features.
+        if (provider.featureId() !in setOf(
+                "anti_recall", "sns_anti_recall", "qq_music_order",
+                "scheduled_task", "quick_terminate", "script_plugin"
+            )) return
         unregisterProvider(provider.featureId())
         providers.add(provider)
     }

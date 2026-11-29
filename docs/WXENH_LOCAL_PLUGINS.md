@@ -1,0 +1,129 @@
+# Wx-enh 本地插件恢复与在线能力关闭
+
+## 1. 范围与实现原则
+
+本轮基于现有微信 `8.0.78 (3180)` / API102 代码继续修改，保留已完成的桥接和 `1.0.1` 防撤回提示修复。插件功能直接复用 Hchat 原本地插件运行时、解释器、文件事务和配置界面，并非替换成文件列表。
+
+保留本地插件的执行能力；排除的是模块内置的插件 Agent、在线插件市场及在线模块/Agent环境更新，而非用户本地插件自己的通用网络 API。
+
+## 2. 保留的本地能力
+
+### 运行时与生命周期
+
+- `ScriptPluginFeature` 原有注册与初始化；`ScriptPluginRuntime.install` 的 Bridge 初始化、目录创建、导入/删除事务恢复和文件观察器。
+- BeanShell-Rust 解释器和原 WA 风格 Java/Kotlin 桥接、原回调检测与动态载入后的回调刷新，不另造解释器或回退引擎。
+- 总开关、每插件开关、启动时加载已启用插件、显式手动重载、文件修改后的防抖热重载，以及关闭/重载时的 `onUnload` 与资源清理。
+- 自动加载仍等待公共 Dex 阶段和联系人数据库就绪；手动启用/重载在依赖未就绪时返回真实错误，不伪报为加载成功。
+- `onLoad`、`onUnload`、`openSettings`、`onHandleMsg`、发送键单击/长按、好友申请、成员变化、Protobuf 包和图片/视频/视频号下载等源码已有回调；原菜单分发、回调别名、模块设置对话框与插件配置 API 保留。
+- 原 `eval/loadJava/loadDex/loadSo/compileSnapshot/evalSnapshot` 等已公开能力继续由真实运行时处理；本轮编辑/导入操作本身不调用这些执行入口。
+- `ScriptWaBridge` 原 `get/post/download` 和原 HTTP 客户端语义保持原样；不会因为排除插件市场而统一关闭所有脚本网络。
+
+### 插件与配置目录
+
+机器包名、已有模块配置目录 `Hchat8078/`、插件稳定 ID 和原 `ScriptPluginRuntime.scriptDir(context)` 路径保持原样。插件路径通常位于微信媒体目录下的 `Hchat/脚本插件/<插件ID>/`，不为品牌显示改名而移动目录。每个插件仍以 `main.java` 为入口，`info.prop`、`README.md` 和插件运行数据按原方式保存。
+
+`info.prop` 的 `process=main/appbrand/all` 解析保留。主代理恢复了目标 APK Manifest 声明的小程序进程入口：仅匹配目标版本、已接受首次使用流程、总开关开启且存在已启用并声明 appbrand 的插件时，小程序进程才安装本地运行时；小程序进程不初始化全功能注册表或共享 DexKit。修改小程序插件代码、启用状态或 process 后仍需重新打开对应小程序进程。
+
+### 本地管理与交互
+
+- 首页直接复用原插件总开关、独立插件开关、README Markdown 查看器与 `openSettings()` 图标。
+- “本地插件管理”复用原 `ScriptPluginManagerPage`：搜索、置顶、重命名显示名、分组内排序、全选/反选、单个及批量导出/删除。
+- ZIP 导入继续由 Android 系统文件选择器执行；保留冲突检查、逐项跳过/覆盖、导入后关闭、路径与符号链接检查、重复路径和条目/大小限制。
+- 导出继续使用原 manifest 格式，保留插件目录稳定 ID、展示排序和置顶状态；删除和覆盖继续先停插件并通过既有事务锁/日志恢复。
+- 原“单击标题查看 README”和“插件配置面板”没有改成占位页面。
+
+## 3. 新增本地源码编辑与显式重载
+
+本地插件行的管理菜单新增“编辑源码”和“重新加载”。
+
+### 编辑
+
+`WxEnhLocalPluginFiles` 对 `main.java` 执行纯文件读写：
+
+1. 使用既有 `ScriptPluginTransactionCoordinator` 与插件管理操作协调。
+2. 检查稳定插件 ID、真实父目录、目录/主文件符号链接、文件存在性和 UTF-8 解码；内置编辑器以 2 MiB 为上限，较大的源码仍可通过本地文件编辑器管理。
+3. 打开时记录真实路径和 SHA-256；保存前和停止插件后再次核对，外部发生变化时保留现有文件并报告冲突。
+4. 保存前调用真实 `setPluginEnabled(..., false)` 停止插件；原子重命名落盘后保持关闭，不自动启用新代码。
+5. 使用同目录临时文件、`fd.sync()` 与 `Os.rename` 写回；退出未保存编辑时有放弃确认，保存失败显示错误并保留当前编辑内容。
+6. 源码文本在本轮工作与测试里始终作为数据处理，没有运行用户插件。
+
+源码编辑只处理 `main.java`；附属文件继续通过原目录/本地 ZIP 管理。保存后的新源码由用户之后显式启用。已声明小程序作用域的插件还需重启对应小程序进程以应用新代码。
+
+### 重载
+
+“重新加载”先检查总开关与插件开关，再调用真实 `ScriptPluginRuntime.reloadPlugin`。插件关闭时显示先开启提示，不把原运行时“关闭状态无需操作”的成功返回伪装成已经运行重载。失败继续走 HLog 和原页面错误提示。
+
+## 4. UI 挂载
+
+新增独立 Compose 入口：
+
+```kotlin
+@Composable
+internal fun WxEnhLocalPluginPage(
+    context: Context,
+    provider: FeatureSettingsProvider,
+    onBack: () -> Unit
+)
+```
+
+文件位于 `ui/miuix/WxEnhLocalPluginPage.kt`。主代理在功能详情按 `ScriptPluginFeature.ID` 调用该入口即可。内部复用原首页、本地管理页和 README 弹窗，并增加本地源码编辑路由；子页切换使用已有 `SettingsRouteTransition`，回退可返回本地页。
+
+`ScriptPluginSettingsProvider` 展示名改为“本地插件”。`ScriptPluginSettingsContent` 为兼容旧调用保留 `onOpenMarket/onOpenAgent` 参数，但既不显示对应按钮，也不调用这两个回调；新增可选 `onEditSource` 参数。原 `ScriptPluginActionDialog` 只添加带默认值的本地编辑/重载回调，其它原调用保持兼容。
+
+本子任务仅精准修改 `MiuixSettingsPagePages.kt` 的插件内容块与本地插件管理菜单，未覆盖主代理在同文件其它区域的 UI 改动。
+
+## 5. Agent、市场及后台服务真实闭合
+
+`WxEnhLocalPluginPolicy` 为构建固定策略，不取决于导入偏好或遗留开关：
+
+- `LOCAL_PLUGINS_ENABLED = true`
+- `AGENT_ENABLED = false`
+- `ONLINE_PLUGINS_ENABLED = false`
+- `MODULE_UPDATES_ENABLED = false`
+
+关闭点：
+
+| 组件 | 关闭位置与效果 |
+| --- | --- |
+| 插件市场 / 模块更新 | `PluginMarketClient.request` 在 URL、安装标识和真实 HTTP 请求创建前检查策略；`v1/module/*` 也关闭。 |
+| 远程插件安装 | `PluginMarketInstaller.install` 在校验/写入远程插件包前检查策略；本地 ZIP 管理器独立保留。 |
+| Agent 生成 / 模型 / 测试 / 压缩 | `ScriptPluginAgentClient` 的公开工作入口与共享 `modelHttpClient` 均检查策略；生成在创建或恢复工作区前结束。 |
+| Agent 工作区 / 写入 | `ScriptPluginAgentWorkspaceTools.open/restore` 与 `ScriptPluginAgentWriter.save/delete` 检查策略；原本地管理器借用的纯文件权限 helper `ensureLegacyWriteAccess` 保留，不触发 Agent 请求。 |
+| MCP | Agent MCP 客户端共用 `post` 在建立请求前检查策略。 |
+| Agent 搜索 / 页面 / DoH | `fetchText` 和 `resolvePublicAddresses` 在请求或 DNS-over-HTTPS 前检查策略。 |
+| Codex 网页守卫 | `isEnabled` 永远为关闭；`enable/restore` 停止 timer 并返回，不排队服务拉起或保活。 |
+| Codex 网页服务 | `start` 检查策略；`isRunning` 直接返回关闭状态，不探测本地端口。 |
+| Codex / 网页更新器 | `check/update` 检查策略，`start` 在分配后台工作前返回；不下载清单或安装包。 |
+| Agent Proot 终端 | `install`、`interactiveShell`、`startBackground`、`exec` 检查/短路，不安装环境或启动命令。 |
+| 终端模型 / 字体 | Codex 模型列表和测试连接、终端字体下载均在请求/后台工作前检查策略。 |
+
+主代理同时关闭了总 UI 的 Agent/市场详情路由、`showScriptPluginAgent` 和 Agent 悬浮打开入口。因此排除并非只隐藏主页两个按钮。保留这些类的源码是为了共享纯本地 helper 和现有编译引用；它们的排除能力有实际代码门。
+
+## 6. Native 与注册整合
+
+`RustScriptLibrary.prepare(context)` 只向 `BshEngine` 注册一个惰性库加载函数，实际解释器首次需要时才调用 `NativeLibraryLoader.loadRustBsh(owner,moduleClassLoader)`。API102 入口已登记真实模块 APK `sourceDir`，库加载器可以从本模块提取 ARM64 Rust 库。本轮保持该惰性机制；没有插件启用时不为插件功能提前加载 Rust native。
+
+主代理负责：恢复 `ScriptPluginFeature` 的注册、总 UI/provider 路由、小程序进程入口，以及保留 JNI/反射/R8 规则。本子任务未修改 `FeatureRegistry/UIRegistry/ModuleEntry/SettingsInjector/build.gradle.kts/MiuixSettingsPage.kt/MiuixSettingsPageSections.kt` 或兼容 Hook 桥包。
+
+## 7. 验证与边界
+
+子会话固定 workspace-write 且无可用 bash 沙箱后端，首次 `git status` 返回真实工具错误后没有升级或重试。修改通过 read/grep/glob/edit/write 完成，git 状态/差异检查与 Gradle 整合由主代理统一执行。
+
+主代理已回传：本地插件 UI/策略首轮 Kotlin+Java 整合编译成功；以下专属离线回归已执行通过：
+
+```sh
+python3 scripts/run_wxenh_local_plugin_tests.py \
+  --junit-jar /root/workspace/toolchain/junit-4.13.2.jar \
+  --hamcrest-jar /root/workspace/toolchain/hamcrest-core-1.3.jar
+```
+
+结果：
+
+```text
+Static boundary checks PASS: closed module services; retained script HTTP.
+Wx-enh local-plugin contracts PASS: 8 tests; skipped=0; plugin evaluation=absent
+```
+
+测试编译真实 `WxEnhLocalPluginPolicy`、`WxEnhLocalPluginFiles` 与 `ScriptPluginSettings`。宿主 Context、Os.rename、日志、偏好、运行时与事务边界使用临时 JVM 夹具，没有解释器。八项覆盖：固定能力策略、准确 UTF-8 读取、保存只关闭不执行、外部修改冲突、停止失败、越界/符号链接、大小限制、显式重载开关条件。静态检查覆盖被关闭组件的代码门及本地 UI 去入口，保留脚本 HTTP。
+
+这些验证证明源文件编辑和构建策略契约，不等于微信 ART、JNI Rust 解释器、真实插件回调、ZIP 导入事务、跨进程热重载或界面效果已经实机运行。测试只在自建临时目录中处理夹具文本，没有安装新插件、执行用户插件、读取真实聊天数据或发送消息。最终 Release 编译、签名及安装后的用户启用回归由主代理单独汇报。

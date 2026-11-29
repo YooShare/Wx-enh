@@ -223,6 +223,7 @@ object ScriptPluginAgentWorkspaceTools {
 
     @JvmStatic
     fun open(context: Context, requestedId: String): Workspace {
+        h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
         cleanupOldWorkspaces(context)
         val pluginRoot = ScriptPluginRuntime.ensureDirs(context).canonicalFile
         repairAccessEntry(pluginRoot)
@@ -274,6 +275,7 @@ object ScriptPluginAgentWorkspaceTools {
 
     @JvmStatic
     fun restore(context: Context, checkpoint: ScriptPluginAgentWorkspaceCheckpoint): Workspace {
+        h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
         cleanupOldWorkspaces(context)
         require(checkpoint.updatedAt >= System.currentTimeMillis() - WORKSPACE_MAX_AGE_MS) {
             "插件工作区恢复点已过期"

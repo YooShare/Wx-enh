@@ -5,8 +5,11 @@ import h.Hchat.hooks.items.antirecall.AntiRecallFeature
 import h.Hchat.hooks.items.musicorder.QQMusicOrderFeature
 import h.Hchat.hooks.items.moments.SnsAntiRecallFeature
 import h.Hchat.hooks.items.settings.SettingsFeature
+import h.Hchat.hooks.items.scheduledtask.ScheduledTaskFeature
+import h.Hchat.hooks.items.quickterminate.QuickTerminateFeature
+import h.Hchat.hooks.items.script.ScriptPluginFeature
 
-/** 微信 8.0.78 API102 专版：仅安装下列五项能力。 */
+/** Wx-enh: scoped WeChat 8.0.78 components and the six requested user-facing features. */
 object FeatureRegistry {
     @JvmStatic
     fun createDefaultManager(): FeatureManager = FeatureManager()
@@ -15,4 +18,7 @@ object FeatureRegistry {
         .register(AntiRecallFeature())
         .register(QQMusicOrderFeature())
         .register(SnsAntiRecallFeature())
+        .register(ScheduledTaskFeature())
+        .register(QuickTerminateFeature())
+        .register(ScriptPluginFeature())
 }

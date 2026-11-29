@@ -592,7 +592,8 @@ fun ScriptPluginSettingsContent(
     onOpenReadme: (ScriptPluginRuntime.ScriptPlugin) -> Unit,
     onOpenMarket: () -> Unit,
     onOpenAgent: () -> Unit,
-    onOpenManager: () -> Unit
+    onOpenManager: () -> Unit,
+    onEditSource: ((ScriptPluginRuntime.ScriptPlugin) -> Unit)? = null
 ) {
     val scope = rememberCoroutineScope()
     val sp = remember { HchatStorage.preferences(context, ScriptPluginSettings.PREFS_NAME) }
@@ -663,16 +664,8 @@ fun ScriptPluginSettingsContent(
                 onClose = { showPluginRootDialog = false }
             )
         }
-        SettingsCard(modifier = Modifier.padding(top = 10.dp)) {
-            ActionRow("插件 Agent", "按需求生成或修改脚本插件") {
-                onOpenAgent()
-            }
-        }
-        SettingsCard(modifier = Modifier.padding(top = 10.dp)) {
-            ActionRow("在线插件", "浏览、安装或上传社区脚本插件") {
-                onOpenMarket()
-            }
-        }
+        // onOpenAgent/onOpenMarket remain source-compatible arguments only.
+        // This build has no route or network capability for either service.
         SettingsCard(modifier = Modifier.padding(top = 10.dp)) {
             ActionRow("本地插件管理", "排序、置顶、导入、导出或批量管理插件") {
                 onOpenManager()
@@ -784,6 +777,25 @@ fun ScriptPluginSettingsContent(
                 onDelete = {
                     actionPlugin = null
                     showAfterDialogDismiss(context) { deletePlugin = plugin }
+                },
+                onEditSource = onEditSource?.let { edit ->
+                    {
+                        actionPlugin = null
+                        showAfterDialogDismiss(context) { edit(plugin) }
+                    }
+                },
+                onReload = {
+                    actionPlugin = null
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            h.Hchat.hooks.items.script.WxEnhLocalPluginFiles.reloadEnabledPlugin(context, plugin.id)
+                        }
+                        pluginListVersion++
+                        result.fold(
+                            onSuccess = { Toast.makeText(context, "插件已重新加载", Toast.LENGTH_SHORT).show() },
+                            onFailure = { showScriptPluginManagerError(context, it) }
+                        )
+                    }
                 }
             )
         }
@@ -1545,7 +1557,9 @@ internal fun ScriptPluginActionDialog(
     onPinChanged: (Boolean) -> Unit,
     onRename: () -> Unit,
     onExport: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onEditSource: (() -> Unit)? = null,
+    onReload: (() -> Unit)? = null
 ) {
     WindowDialog(
         show = true,
@@ -1558,6 +1572,12 @@ internal fun ScriptPluginActionDialog(
                     text = if (pinned) "取消置顶" else "置顶",
                     onClick = { onPinChanged(!pinned) }
                 )
+                onEditSource?.let { edit ->
+                    ScriptPluginDialogActionRow(NavIcons.Edit, "编辑源码", onClick = edit)
+                }
+                onReload?.let { reload ->
+                    ScriptPluginDialogActionRow(NavIcons.Refresh, "重新加载", onClick = reload)
+                }
                 ScriptPluginDialogActionRow(NavIcons.Edit, "重命名", onClick = onRename)
                 ScriptPluginDialogActionRow(NavIcons.Export, "导出", onClick = onExport)
                 ScriptPluginDialogActionRow(NavIcons.Delete, "删除", destructive = true, onClick = onDelete)
@@ -5202,68 +5222,15 @@ internal fun PageScaffold(
     bottomBar: @Composable ((Backdrop) -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit
 ) {
-    RegisterSettingsBackHandler(onBack)
-    val graphicsLayer = rememberGraphicsLayer()
-    val backdrop = rememberLayerBackdrop(graphicsLayer)
-    val navigationInset = navigationButtonBottomInset()
-    val navigationGap = if (navigationInset > 0.dp) NAVIGATION_BUTTON_EXTRA_GAP else 0.dp
-    val bottomAvoidance = navigationInset + navigationGap
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MiuixTheme.colorScheme.background)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .layerBackdrop(backdrop)
-        ) {
-            top.yukonga.miuix.kmp.basic.Scaffold(
-                topBar = {
-                    TopAppBar(
-                        title = title,
-                        largeTitle = largeTitle,
-                        scrollBehavior = scrollBehavior,
-                        navigationIcon = {
-                            onBack?.let { back ->
-                                Box(
-                                    modifier = Modifier.size(40.dp).responsiveTap(onClick = back),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Image(
-                                        imageVector = NavIcons.Back,
-                                        contentDescription = "返回",
-                                        colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onSurface),
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-                            }
-                        },
-                        actions = topBarActions,
-                        defaultWindowInsetsPadding = true
-                    )
-                },
-                bottomBar = {},
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                content = { padding ->
-                    content(
-                        PaddingValues(
-                            top = padding.calculateTopPadding(),
-                            bottom = padding.calculateBottomPadding() + bottomAvoidance
-                        )
-                    )
-                }
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = bottomAvoidance)
-                .align(Alignment.BottomCenter)
-        ) {
-            bottomBar?.invoke(backdrop)
-        }
-    }
+    WxEnhGlassPageScaffold(
+        title = title,
+        largeTitle = largeTitle,
+        scrollBehavior = scrollBehavior,
+        onBack = onBack,
+        topBarActions = topBarActions,
+        bottomBar = bottomBar,
+        content = content
+    )
 }
 
 @Composable
@@ -5271,9 +5238,9 @@ internal fun SettingsCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp),
-        cornerRadius = 18.dp
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp)
+            .wxEnhGlassSurface(radius = 24.dp)
     ) {
         content()
     }
@@ -5287,28 +5254,17 @@ internal fun SwitchRow(
     summary: String,
     defaultValue: Boolean
 ) {
-    var checked by remember { mutableStateOf(sp.getBoolean(key, defaultValue)) }
-    Row(
-        modifier = Modifier.fillMaxWidth().clickable {
-            checked = !checked
-            sp.edit().putBoolean(key, checked).apply()
-        }.padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
-            if (summary.isNotBlank()) {
-                Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
-            }
+    var checked by remember(sp, key) { mutableStateOf(sp.getBoolean(key, defaultValue)) }
+    WxEnhGlassSwitchRow(
+        checked = checked,
+        title = title,
+        summary = summary,
+        enabled = true,
+        onCheckedChange = {
+            checked = it
+            sp.edit().putBoolean(key, it).apply()
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = {
-                checked = it
-                sp.edit().putBoolean(key, it).apply()
-            }
-        )
-    }
+    )
 }
 
 @Composable
@@ -5319,25 +5275,13 @@ internal fun SwitchRow(
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().then(
-            if (enabled) {
-                Modifier.clickable { onCheckedChange(!checked) }
-            } else {
-                Modifier
-            }
-        ).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
-            Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = { if (enabled) onCheckedChange(it) }
-        )
-    }
+    WxEnhGlassSwitchRow(
+        checked = checked,
+        title = title,
+        summary = summary,
+        enabled = enabled,
+        onCheckedChange = { if (enabled) onCheckedChange(it) }
+    )
 }
 
 @Composable
@@ -5415,8 +5359,7 @@ internal fun InputRow(
             ),
             minLines = minLines,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MiuixTheme.colorScheme.secondaryVariant)
+                .wxEnhGlassSurface(radius = 16.dp, frosted = true)
                 .padding(horizontal = 12.dp, vertical = 10.dp)
         )
     }
@@ -7418,7 +7361,6 @@ internal fun BottomActionBar(
     RegisterSettingsBackHandler(backAction)
     Row(
         modifier = Modifier.fillMaxWidth()
-            .background(MiuixTheme.colorScheme.background.copy(alpha = 0.92f))
             .padding(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -7488,18 +7430,7 @@ internal fun isGestureNavigationMode(context: Context): Boolean {
 
 @Composable
 internal fun BottomBarButton(text: String, modifier: Modifier, filled: Boolean, onClick: () -> Unit) {
-    val bg = if (filled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.secondaryVariant
-    val fg = if (filled) Color.White else MiuixTheme.colorScheme.onSecondaryVariant
-    Text(
-        modifier = modifier.clip(RoundedCornerShape(14.dp))
-            .background(bg)
-            .clickable(onClick = onClick)
-            .padding(vertical = 13.dp),
-        text = text,
-        color = fg,
-        fontWeight = FontWeight.Medium,
-        textAlign = TextAlign.Center
-    )
+    WxEnhGlassActionButton(text = text, modifier = modifier, filled = filled, onClick = onClick)
 }
 
 @Composable

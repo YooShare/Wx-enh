@@ -113,6 +113,7 @@ class ScriptPluginAgentMcpClient(
     }
 
     private fun post(payload: JSONObject, expectedId: Long?): JSONObject? {
+        h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
         cancellation?.throwIfCancelled()
         val body = payload.toString().toRequestBody("application/json".toMediaType())
         val request = Request.Builder()

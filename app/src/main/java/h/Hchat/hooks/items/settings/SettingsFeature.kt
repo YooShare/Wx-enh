@@ -39,7 +39,8 @@ class SettingsFeature : Feature {
                 context.hostContext()
             )
             val entrySettings = SettingsEntrySettings(context.hostContext())
-            settingsDexFinder.resolveAll(false)
+            // Install the shared plus-menu hook once; only QuickTerminate is exposed.
+            settingsDexFinder.resolveAll(true)
 
             val injector = SettingsInjector(
                 context.hostContext(),

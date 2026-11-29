@@ -1019,7 +1019,7 @@ object MiuixSettingsPage {
     @OptIn(ExperimentalAnimationApi::class)
     @JvmStatic
     fun showScriptPluginAgent(context: Context) {
-        show(context, DetailPage.ScriptPluginAgent(), floatingAgent = false)
+        // Agent UI is excluded from Wx-enh, including calls from retained shared code.
     }
 
     @JvmStatic
@@ -1032,18 +1032,7 @@ object MiuixSettingsPage {
     }
 
     @JvmStatic
-    fun toggleFloatingScriptPluginAgent(context: Context): Boolean {
-        val activity = context as? Activity ?: return false
-        val decor = activity.window?.decorView as? ViewGroup ?: return false
-        val existing = findExistingPage(decor)
-        val tag = existing?.getTag(R.id.hchat_settings_page_host) as? SettingsPageHostTag
-        if (tag?.floatingAgent == true) {
-            (tag.collapseAgent ?: tag.close)?.invoke()
-            return true
-        }
-        show(activity, DetailPage.ScriptPluginAgent(), floatingAgent = true)
-        return true
-    }
+    fun toggleFloatingScriptPluginAgent(context: Context): Boolean = false
 
     @JvmStatic
     fun collapseFloatingScriptPluginAgent(context: Context): Boolean {
@@ -1058,6 +1047,8 @@ object MiuixSettingsPage {
 
     @OptIn(ExperimentalAnimationApi::class)
     private fun show(context: Context, initialPage: DetailPage?, floatingAgent: Boolean) {
+        if (floatingAgent || initialPage is DetailPage.ScriptPluginAgent ||
+            initialPage is DetailPage.ScriptPluginMarket) return
         val activity = context as? Activity ?: return
         val decor = activity.window?.decorView as? ViewGroup ?: return
         removeExistingPage(decor)
@@ -1067,6 +1058,7 @@ object MiuixSettingsPage {
         val detailBackStack = navBackStackOf(SettingsNavKey(initialPage))
         fun currentDetail(): DetailPage? = (detailBackStack.lastOrNull() as? SettingsNavKey)?.page
         fun openDetail(page: DetailPage?) {
+            if (page is DetailPage.ScriptPluginAgent || page is DetailPage.ScriptPluginMarket) return
             detailBackStack.add(SettingsNavKey(page))
         }
         fun popDetail() {
@@ -2903,12 +2895,14 @@ internal fun MainSettingsPage(
     onConfigImported: () -> Unit
 ) {
     val scrollBehavior = MiuixScrollBehavior()
-    val featureOrder = listOf(AntiRecallFeature.ID, SnsAntiRecallFeature.ID, QQMusicOrderFeature.ID)
-    val requestedProviders = providers.filter { it.featureId() in featureOrder }
-        .sortedBy { featureOrder.indexOf(it.featureId()) }
+    val groups = listOf(
+        "聊天" to listOf(AntiRecallFeature.ID, QQMusicOrderFeature.ID, ScheduledTaskFeature.ID),
+        "朋友圈" to listOf(SnsAntiRecallFeature.ID),
+        "扩展" to listOf(QuickTerminateFeature.ID, ScriptPluginFeature.ID)
+    )
     PageScaffold(
-        title = "Hchat 8.0.78 专版",
-        largeTitle = "Hchat 8.0.78 专版",
+        title = "Wx-enh",
+        largeTitle = "Wx-enh",
         scrollBehavior = scrollBehavior
     ) { padding ->
         LazyColumn(
@@ -2919,35 +2913,20 @@ internal fun MainSettingsPage(
                 bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
-            item { SmallTitle(text = "功能") }
-            item { FeatureListCard(requestedProviders, "功能正在初始化，请稍后重新进入", onOpenProvider) }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "版本") }
-            item {
-                SettingsCard {
-                    InfoRow("模块", BuildConfig.VERSION_NAME)
-                    InsetDivider()
-                    InfoRow("适配微信", "8.0.78 · 3180 · ARM64")
-                    InsetDivider()
-                    InfoRow("框架接口", "libxposed API 102")
+            groups.forEach { (title, ids) ->
+                val items = providers.filter { it.featureId() in ids }
+                    .sortedBy { ids.indexOf(it.featureId()) }
+                if (items.isNotEmpty()) {
+                    item(key = "section:$title") {
+                        SmallTitle(modifier = Modifier.padding(top = 8.dp), text = title)
+                    }
+                    item(key = "features:$title") {
+                        FeatureListCard(items, "功能正在初始化，请稍后重新进入", onOpenProvider)
+                    }
                 }
             }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "点歌用法") }
-            item {
-                SettingsCard {
-                    InfoRow("指令", "点歌 歌名")
-                    InsetDivider()
-                    InfoRow("当前聊天", "开启点歌 / 关闭点歌")
-                    InsetDivider()
-                    InfoRow("好友 / 群聊", "在 QQ 点歌页选择允许他人点歌的聊天")
-                }
-            }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "致谢") }
-            item {
-                SettingsCard {
-                    InfoRow("功能与界面基础", "Hchat-alt-entry")
-                    InsetDivider()
-                    InfoRow("组件", "libxposed · DexKit · KavaRef · FastKV · Miuix")
-                }
+            if (providers.isEmpty()) {
+                item { SmallTitle(text = "功能正在初始化，请稍后重新进入") }
             }
         }
     }
@@ -3753,7 +3732,7 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
         FakeLocationFeature.ID -> listOf("虚拟定位", "模拟定位", "小程序定位", "微信地图", "地图选点", "搜索地点", "经纬度", "GPS")
         GameEmojiFeature.ID -> listOf("指定骰子猜拳", "自定义骰子", "骰子点数", "猜拳结果", "剪刀", "石头", "布", "发送时选择")
         VoiceForwardFeature.ID -> listOf("语音转发", "语音保存", "合并语音", "合并MP3", "转发弹窗", "好友列表", "群聊列表", "语音列表", "批量转发")
-        ScheduledTaskFeature.ID -> listOf("定时任务", "定时发送", "群发任务", "计划发送", "循环发送", "每日发送", "每周发送", "朋友圈", "图文", "视文")
+        ScheduledTaskFeature.ID -> listOf("定时任务", "定时发送", "聊天发送", "计划发送", "循环发送", "每日发送", "每周发送", "定时转发")
         AutoRedPacketFeature.ID -> listOf(
             "自动抢红包", "红包关键词", "红包规则", "规则模板", "回复步骤", "私聊红包回复", "群红包回复", "延迟抢红包", "仅群聊", "仅私聊", "排除名单", "领取后回复"
         )
@@ -3839,7 +3818,7 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
         RealNameTailFeature.ID -> listOf("实名尾巴", "群聊尾巴", "实名后缀", "尾巴格式", "群成员实名")
         GroupNicknameColorSettings.FEATURE_ID -> listOf("群昵称自定义颜色", "群昵称颜色", "群内昵称颜色", "昵称渐变", "昵称粗细", "颜色取色器")
         MemberTitleFeature.ID -> listOf("群成员头衔", "头衔颜色", "自定义头衔", "头衔模板", "群昵称头衔", "颜色取色器")
-        ScriptPluginFeature.ID -> listOf("脚本插件", "插件列表", "插件 Agent", "AI 生成插件", "插件 README", "插件配置", "启用插件", "禁用插件")
+        ScriptPluginFeature.ID -> listOf("本地插件", "插件列表", "插件导入", "插件编辑", "插件重载", "插件 README", "插件配置", "启用插件", "禁用插件")
         else -> emptyList()
     }
 }
@@ -4609,14 +4588,7 @@ internal fun FeatureSettingsPage(
         ProtobufPacketFeature.ID -> ProtobufPacketMiuixPage(context, provider, onBack)
         CrashReportSettingsProvider.ID -> CrashReportMiuixPage(context, provider, onBack)
         StatusTextLimitFeature.ID -> StatusTextLimitMiuixPage(context, provider, onBack)
-        ScriptPluginFeature.ID -> ScriptPluginMiuixPage(
-            context,
-            provider,
-            onBack,
-            onOpenScriptPluginMarket,
-            onOpenScriptPluginAgent,
-            onOpenScriptPluginManager
-        )
+        ScriptPluginFeature.ID -> WxEnhLocalPluginPage(context, provider, onBack)
         WeChatTabletFeature.ID -> WeChatTabletMiuixPage(context, provider, onBack)
         else -> UnsupportedFeaturePage(provider, onBack)
     }

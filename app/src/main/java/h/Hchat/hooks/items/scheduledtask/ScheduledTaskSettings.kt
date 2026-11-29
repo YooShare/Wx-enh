@@ -4,7 +4,6 @@ import android.content.Context
 import h.Hchat.preferences.HchatStorage
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
 import java.util.Calendar
 import kotlin.random.Random
 
@@ -56,6 +55,7 @@ class ScheduledTaskSettings(context: Context?) {
     }
 
     fun saveTask(task: ScheduledTaskItem) {
+        require(isSupportedChatTask(task)) { "此版本仅支持有效的聊天定时任务" }
         val next = tasks().filterNot { it.id == task.id } + task
         saveTasks(next)
     }
@@ -145,18 +145,29 @@ class ScheduledTaskSettings(context: Context?) {
                         val obj = array.optJSONObject(index) ?: continue
                         val id = obj.optString("id").trim()
                         if (id.isBlank()) continue
+                        // Missing targetType is the legacy chat format. An explicit SNS,
+                        // unknown or malformed discriminator is never reinterpreted as chat.
+                        val targetType = strictInt(obj, "targetType", TARGET_CHAT) ?: continue
+                        val type = strictInt(obj, "type", TYPE_TEXT) ?: continue
+                        val channel = strictInt(obj, "sendChannel", SEND_CHANNEL_MODULE) ?: continue
+                        val repeatType = strictInt(obj, "repeatType", REPEAT_NONE) ?: continue
+                        if (!targetTypeIsValid(targetType) || !scheduledTypeIsValid(type) ||
+                            !sendChannelIsValid(channel) || !repeatTypeIsValid(repeatType)) continue
+                        val rawItems = obj.optJSONArray("items")
+                        if (obj.has("items") && rawItems == null) continue
+                        val items = parseContentItems(rawItems) ?: continue
                         val planTimes = parsePlanTimes(obj)
                         add(
                             ScheduledTaskItem(
                                 id = id,
                                 remark = obj.optString("remark", ""),
-                                type = obj.optInt("type", TYPE_TEXT),
+                                type = type,
                                 content = obj.optString("content", ""),
                                 contentItems = parseStringArray(obj.optJSONArray("contentItems")),
                                 mediaPaths = parseStringArray(obj.optJSONArray("mediaPaths")),
                                 targetIds = parseStringArray(obj.optJSONArray("targetIds")),
                                 planTime = planTimes.firstOrNull() ?: 0L,
-                                repeatType = obj.optInt("repeatType", REPEAT_NONE),
+                                repeatType = repeatType,
                                 repeatDays = parseIntSet(obj.optJSONArray("repeatDays")),
                                 intervalSeconds = obj.optInt("intervalSeconds", DEFAULT_INTERVAL_SECONDS).coerceIn(0, 3600),
                                 mediaIntervalSeconds = obj.optInt("mediaIntervalSeconds", DEFAULT_MEDIA_INTERVAL_SECONDS).coerceIn(0, 3600),
@@ -165,13 +176,11 @@ class ScheduledTaskSettings(context: Context?) {
                                 lastExecutedTime = obj.optLong("lastExecutedTime", 0L),
                                 lastSuccessCount = obj.optInt("lastSuccessCount", 0).coerceAtLeast(0),
                                 lastFailCount = obj.optInt("lastFailCount", 0).coerceAtLeast(0),
-                                targetType = obj.optInt("targetType", TARGET_CHAT)
-                                    .takeIf { targetTypeIsValid(it) } ?: TARGET_CHAT,
-                                momentsType = obj.optInt("momentsType", MOMENTS_TEXT)
-                                    .takeIf { momentsTypeIsValid(it) } ?: MOMENTS_TEXT,
-                                items = parseContentItems(obj.optJSONArray("items")),
-                                sendChannel = obj.optInt("sendChannel", SEND_CHANNEL_MODULE)
-                                    .takeIf { sendChannelIsValid(it) } ?: SEND_CHANNEL_MODULE,
+                                targetType = targetType,
+                                // Legacy field retained for decoding compatibility only.
+                                momentsType = MOMENTS_TEXT,
+                                items = items,
+                                sendChannel = channel,
                                 planTimes = planTimes
                             )
                         )
@@ -182,7 +191,9 @@ class ScheduledTaskSettings(context: Context?) {
 
         fun encodeTasks(tasks: List<ScheduledTaskItem>): String {
             val array = JSONArray()
-            tasks.sortedBy { it.planTime }.forEach { task ->
+            // Backups/imports and callers can carry old DTOs. Exclude unsupported targets
+            // without replacing their discriminator with TARGET_CHAT.
+            tasks.filter(::isSupportedChatTask).sortedBy { it.planTime }.forEach { task ->
                 val obj = JSONObject()
                 val items = normalizedItems(task)
                 val firstType = items.firstOrNull()?.type
@@ -227,34 +238,16 @@ class ScheduledTaskSettings(context: Context?) {
                 obj.put("lastExecutedTime", task.lastExecutedTime.coerceAtLeast(0L))
                 obj.put("lastSuccessCount", task.lastSuccessCount.coerceAtLeast(0))
                 obj.put("lastFailCount", task.lastFailCount.coerceAtLeast(0))
-                obj.put("targetType", task.targetType.takeIf { targetTypeIsValid(it) } ?: TARGET_CHAT)
-                obj.put("momentsType", task.momentsType.takeIf { momentsTypeIsValid(it) } ?: MOMENTS_TEXT)
-                obj.put(
-                    "sendChannel",
-                    if (task.targetType == TARGET_CHAT) {
-                        task.sendChannel.takeIf { sendChannelIsValid(it) } ?: SEND_CHANNEL_MODULE
-                    } else {
-                        SEND_CHANNEL_MODULE
-                    }
-                )
+                obj.put("targetType", TARGET_CHAT)
+                obj.put("sendChannel", task.sendChannel)
                 array.put(obj)
             }
             return array.toString()
         }
 
         fun normalizeForSave(task: ScheduledTaskItem): ScheduledTaskItem {
-            val targetType = task.targetType.takeIf { targetTypeIsValid(it) } ?: TARGET_CHAT
-            val momentsType = task.momentsType.takeIf { momentsTypeIsValid(it) } ?: MOMENTS_TEXT
-            val sendChannel = if (targetType == TARGET_CHAT) {
-                task.sendChannel.takeIf { sendChannelIsValid(it) } ?: SEND_CHANNEL_MODULE
-            } else {
-                SEND_CHANNEL_MODULE
-            }
-            val items = if (targetType == TARGET_MOMENTS) {
-                normalizedMomentsItems(task.copy(momentsType = momentsType))
-            } else {
-                normalizedItems(task)
-            }
+            require(isSupportedChatTask(task)) { "此版本仅支持有效的聊天定时任务" }
+            val items = normalizedItems(task)
             val firstType = items.firstOrNull()?.type
                 ?: task.type.takeIf { scheduledTypeIsValid(it) }
                 ?: TYPE_TEXT
@@ -276,14 +269,10 @@ class ScheduledTaskSettings(context: Context?) {
                 contentItems = contents,
                 mediaPaths = mediaPaths,
                 items = items,
-                targetType = targetType,
-                momentsType = momentsType,
-                sendChannel = sendChannel,
-                targetIds = if (targetType == TARGET_CHAT) {
-                    task.targetIds.map { it.trim() }.filter { it.isNotBlank() }.distinct()
-                } else {
-                    emptyList()
-                },
+                targetType = TARGET_CHAT,
+                momentsType = MOMENTS_TEXT,
+                sendChannel = task.sendChannel,
+                targetIds = task.targetIds.map { it.trim() }.filter { it.isNotBlank() }.distinct(),
                 repeatDays = task.repeatDays.filter { it in validRepeatDays() }.toSet(),
                 intervalSeconds = task.intervalSeconds.coerceIn(0, 3600),
                 mediaIntervalSeconds = task.mediaIntervalSeconds.coerceIn(0, 3600),
@@ -387,6 +376,7 @@ class ScheduledTaskSettings(context: Context?) {
         }
 
         fun normalizedItems(task: ScheduledTaskItem): List<ScheduledTaskContentItem> {
+            if (!isSupportedChatTask(task)) return emptyList()
             val rawItems = task.items.ifEmpty {
                 if (scheduledTypeUsesText(task.type)) {
                     normalizedContentItems(task).map { ScheduledTaskContentItem(task.type, it) }
@@ -395,9 +385,8 @@ class ScheduledTaskSettings(context: Context?) {
                 }
             }
             return rawItems.mapNotNull { item ->
-                val type = item.type.takeIf { scheduledTypeIsValid(it) } ?: TYPE_TEXT
                 val value = item.value.trim()
-                if (value.isBlank()) null else ScheduledTaskContentItem(type, value)
+                if (value.isBlank()) null else ScheduledTaskContentItem(item.type, value)
             }
         }
 
@@ -420,81 +409,39 @@ class ScheduledTaskSettings(context: Context?) {
             return type in TYPE_TEXT..TYPE_SELECTED_MESSAGE
         }
 
-        fun targetTypeIsValid(type: Int): Boolean {
-            return type == TARGET_CHAT || type == TARGET_MOMENTS
-        }
+        fun targetTypeIsValid(type: Int): Boolean = type == TARGET_CHAT
+
+        fun repeatTypeIsValid(type: Int): Boolean = type in REPEAT_NONE..REPEAT_WEEKLY
+
+        /** Shared model/import/runtime gate. Unknown discriminators never become chat/text. */
+        fun isSupportedChatTask(task: ScheduledTaskItem): Boolean =
+            targetTypeIsValid(task.targetType) && scheduledTypeIsValid(task.type) &&
+                sendChannelIsValid(task.sendChannel) && repeatTypeIsValid(task.repeatType) &&
+                task.items.all { scheduledTypeIsValid(it.type) }
 
         fun sendChannelIsValid(channel: Int): Boolean {
             return channel == SEND_CHANNEL_MODULE || channel == SEND_CHANNEL_OFFICIAL
         }
 
-        fun momentsTypeIsValid(type: Int): Boolean {
-            return type in MOMENTS_TEXT..MOMENTS_VIDEO
-        }
-
-        fun normalizedMomentsItems(task: ScheduledTaskItem): List<ScheduledTaskContentItem> {
-            val rawItems = task.items.ifEmpty { normalizedItems(task) }
-            val text = rawItems.firstOrNull { it.type == TYPE_TEXT }
-                ?.value?.trim().orEmpty()
-            val images = rawItems.asSequence()
-                .filter { it.type == TYPE_IMAGE }
-                .map { it.value.trim() }
-                .filter { it.isNotBlank() && File(it).isFile }
-                .distinct()
-                .take(9)
-                .map { ScheduledTaskContentItem(TYPE_IMAGE, it) }
-                .toList()
-            val video = rawItems.firstOrNull { it.type == TYPE_VIDEO }
-                ?.value?.trim().orEmpty()
-                .takeIf { it.isNotBlank() && File(it).isFile }
-                ?.let { ScheduledTaskContentItem(TYPE_VIDEO, it) }
-            val textItem = text.takeIf { it.isNotBlank() }
-                ?.let { ScheduledTaskContentItem(TYPE_TEXT, it) }
-            return when (task.momentsType) {
-                MOMENTS_TEXT -> listOfNotNull(textItem)
-                MOMENTS_TEXT_IMAGE -> listOfNotNull(textItem) + images
-                MOMENTS_TEXT_VIDEO -> listOfNotNull(textItem, video)
-                MOMENTS_IMAGE -> images
-                MOMENTS_VIDEO -> listOfNotNull(video)
-                else -> emptyList()
-            }
-        }
-
-        fun momentsValidationError(task: ScheduledTaskItem): String? {
-            if (task.targetType != TARGET_MOMENTS) return null
-            val items = normalizedMomentsItems(task)
-            val hasText = items.any { it.type == TYPE_TEXT && it.value.isNotBlank() }
-            val imageCount = items.count { it.type == TYPE_IMAGE }
-            val videoCount = items.count { it.type == TYPE_VIDEO }
-            return when (task.momentsType) {
-                MOMENTS_TEXT -> if (hasText) null else "请输入朋友圈文字"
-                MOMENTS_TEXT_IMAGE -> when {
-                    !hasText -> "请输入朋友圈文字"
-                    imageCount !in 1..9 -> "请选择 1-9 张朋友圈图片"
-                    else -> null
-                }
-                MOMENTS_TEXT_VIDEO -> when {
-                    !hasText -> "请输入朋友圈文字"
-                    videoCount != 1 -> "请选择 1 个朋友圈视频"
-                    else -> null
-                }
-                MOMENTS_IMAGE -> if (imageCount in 1..9) null else "请选择 1-9 张朋友圈图片"
-                MOMENTS_VIDEO -> if (videoCount == 1) null else "请选择 1 个朋友圈视频"
-                else -> "请选择朋友圈类型"
-            }
-        }
-
-        private fun parseContentItems(array: JSONArray?): List<ScheduledTaskContentItem> {
+        private fun parseContentItems(array: JSONArray?): List<ScheduledTaskContentItem>? {
             if (array == null) return emptyList()
-            return buildList {
-                for (index in 0 until array.length()) {
-                    val obj = array.optJSONObject(index) ?: continue
-                    val type = obj.optInt("type", TYPE_TEXT)
-                    val value = obj.optString("value").trim()
-                    if (scheduledTypeIsValid(type) && value.isNotBlank()) {
-                        add(ScheduledTaskContentItem(type, value))
-                    }
-                }
+            val items = ArrayList<ScheduledTaskContentItem>()
+            for (index in 0 until array.length()) {
+                val obj = array.optJSONObject(index) ?: return null
+                val type = strictInt(obj, "type", TYPE_TEXT) ?: return null
+                if (!scheduledTypeIsValid(type)) return null
+                val value = obj.optString("value").trim()
+                if (value.isNotBlank()) items += ScheduledTaskContentItem(type, value)
+            }
+            return items
+        }
+
+        private fun strictInt(obj: JSONObject, key: String, missing: Int): Int? {
+            if (!obj.has(key)) return missing
+            return when (val raw = obj.opt(key)) {
+                is Number -> raw.toInt().takeIf { raw.toDouble() == it.toDouble() }
+                is String -> raw.toIntOrNull()
+                else -> null
             }
         }
 

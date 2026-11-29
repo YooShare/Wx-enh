@@ -210,6 +210,7 @@ object ProotEnvironment {
         force: Boolean = false,
         onProgress: ((Int, String) -> Unit)? = null,
     ): Result<Unit> = runCatching {
+        h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
         val upgrade = !force && isReady(context) && rootfsOutdated(context)
         if (!force && !upgrade && isReady(context)) {
             setStatus(Status(State.READY, "终端环境就绪"))
@@ -841,6 +842,7 @@ object ProotEnvironment {
     data class ExecResult(val exitInfo: String, val output: String)
 
     fun interactiveShell(context: Context): ShellSpec? {
+        if (!h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.AGENT_ENABLED) return null
         if (!isReady(context)) return null
         val proot = prootBinary(context)
         if (!proot.canExecute()) return null
@@ -940,6 +942,7 @@ object ProotEnvironment {
 
     // 常驻服务：不等进程结束，输出重定向到宿主侧日志；proot 进程存活期间目标程序即存活
     fun startBackground(context: Context, command: String, logFile: File): Process? {
+        if (!h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.AGENT_ENABLED) return null
         if (!isReady(context)) return null
         val procArgs = prootArgs(context, command) ?: return null
         val pb = ProcessBuilder(procArgs)
@@ -953,6 +956,9 @@ object ProotEnvironment {
     }
 
     fun exec(context: Context, command: String, timeoutSeconds: Int = 120): ExecResult {
+        if (!h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.AGENT_ENABLED) {
+            return ExecResult("退出码: -1", "Wx-enh 构建已移除插件 Agent 终端")
+        }
         if (!isReady(context)) {
             return ExecResult("退出码: -1", "Ubuntu 终端环境未安装，请先在设置里安装")
         }

@@ -31,7 +31,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * Normal initialization coordinator, called only by ModernEntry after target validation.
  * Native/DexKit/config/terms/feature initialization retain their original ordering.
- * FeatureRegistry is the only feature installer; no subprocess or hidden feature startup path.
+ * FeatureRegistry owns main-process features. Declared AppBrand processes only load enabled
+ * local plugins; they do not create shared DexKit, task senders or other feature hooks.
  */
 public final class ModuleEntry {
     private static final String TAG = "[Hchat:Entry]";
@@ -46,14 +47,17 @@ public final class ModuleEntry {
 
     public void onPackageReady(HostPackage host) {
         if (!ModernEntry.TARGET_PACKAGE.equals(host.packageName)
-                || !ModernEntry.TARGET_PACKAGE.equals(host.processName)
+                || !WxEnhHostScope.isSupportedProcess(host.processName)
                 || !ModernEntry.TARGET_VERSION.equals(host.versionName)
                 || host.versionCode != ModernEntry.TARGET_VERSION_CODE
                 || !Process.is64Bit() || !entryInstalled.compareAndSet(false, true)) return;
 
-        // Mars may be constructed before full DexKit/API initialization; this is part of WechatApi.
-        WeChatImageApi.installMarsCdnManagerHook(host.classLoader,
-                message -> HLog.e("[Hchat:WechatApi] " + message));
+        final boolean appBrandProcess = WxEnhHostScope.isAppBrandProcess(host.processName);
+        // Mars is only required by main-process media APIs, not by the AppBrand plugin bootstrap.
+        if (!appBrandProcess) {
+            WeChatImageApi.installMarsCdnManagerHook(host.classLoader,
+                    message -> HLog.e("[Hchat:WechatApi] " + message));
+        }
         String applicationName = host.appInfo.className;
         Class<?> applicationType = Application.class;
         if (applicationName != null && !applicationName.isEmpty()) {
@@ -70,7 +74,7 @@ public final class ModuleEntry {
         HookRegistry.get().add(XposedBridge.hookMethod(onCreate, new XC_MethodHook() {
                     @Override protected void beforeHookedMethod(MethodHookParam param) {
                         Application app = (Application) param.thisObject;
-                        if (ModernEntry.TARGET_PACKAGE.equals(app.getPackageName())
+                        if (!appBrandProcess && ModernEntry.TARGET_PACKAGE.equals(app.getPackageName())
                                 && TermsGate.INSTANCE.isAccepted(app)) {
                             CrashReportRuntime.prepare(app);
                         }
@@ -79,10 +83,21 @@ public final class ModuleEntry {
                         Application app = (Application) param.thisObject;
                         if (param.hasThrowable() || !ModernEntry.TARGET_PACKAGE.equals(app.getPackageName())
                                 || !initializationStarted.compareAndSet(false, true)) return;
+                        if (appBrandProcess) {
+                            if (TermsGate.INSTANCE.isAccepted(app)) {
+                                try {
+                                    h.Hchat.hooks.items.script.ScriptPluginRuntime.installAppBrandProcess(
+                                            app, resolveHostClassLoader(app, host), host.processName);
+                                } catch (Throwable failure) {
+                                    HLog.e("[Wx-enh:Entry] 本地小程序插件初始化失败", failure);
+                                }
+                            }
+                            return;
+                        }
                         if (TermsGate.INSTANCE.isAccepted(app)) {
                             CrashReportRuntime.install(app, ModuleEntry.this.getClass().getClassLoader());
                         }
-                        new Thread(() -> initModule(app, host), "Hchat-Init").start();
+                        new Thread(() -> initModule(app, host), "Wx-enh-Init").start();
                     }
                 }));
     }

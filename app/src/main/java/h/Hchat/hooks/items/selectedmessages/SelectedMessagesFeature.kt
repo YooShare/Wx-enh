@@ -69,9 +69,10 @@ class SelectedMessagesFeature : BaseFeature() {
     }
 }
 
-private class SelectedMessagesHooker(
+internal class SelectedMessagesHooker(
     private val context: FeatureContext,
-    private val logger: (String, Throwable?) -> Unit
+    private val logger: (String, Throwable?) -> Unit,
+    private val scheduleOnly: Boolean = false
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val settings = HchatStorage.preferences(context.hostContext(), SelectedMessagesSettings.PREFS_NAME)
@@ -127,7 +128,7 @@ private class SelectedMessagesHooker(
         if (!isEnabled()) return
         if (MultiSelectMessageResolver.resolve(param.thisObject).isEmpty()) return
         val menu = param.args?.getOrNull(0) ?: return
-        addMenuItem(menu, MENU_MASS_SEND_ID, MENU_MASS_SEND_TITLE)
+        if (!scheduleOnly) addMenuItem(menu, MENU_MASS_SEND_ID, MENU_MASS_SEND_TITLE)
         addMenuItem(menu, MENU_SCHEDULE_ID, MENU_SCHEDULE_TITLE)
     }
 
@@ -142,6 +143,7 @@ private class SelectedMessagesHooker(
     private fun handleMenuClick(param: XC_MethodHook.MethodHookParam, exitMethod: Method) {
         if (!isEnabled()) return
         val item = param.args?.getOrNull(0) as? MenuItem ?: return
+        if (scheduleOnly && item.itemId != MENU_SCHEDULE_ID) return
         val action = when (item.itemId) {
             MENU_MASS_SEND_ID -> MenuAction.MASS_SEND
             MENU_SCHEDULE_ID -> MenuAction.SCHEDULE
@@ -606,14 +608,18 @@ private class SelectedMessagesHooker(
     }
 
     private fun isEnabled(): Boolean {
-        return settings.getBoolean(SelectedMessagesSettings.KEY_ENABLE, SelectedMessagesSettings.DEFAULT_ENABLE)
+        return if (scheduleOnly) {
+            ScheduledTaskSettings(context.hostContext()).isEnabled()
+        } else {
+            settings.getBoolean(SelectedMessagesSettings.KEY_ENABLE, SelectedMessagesSettings.DEFAULT_ENABLE)
+        }
     }
 
     companion object {
         private const val PREFS_NAME = "Hchat_selected_message_method_cache"
         private const val CACHE_RETRANSMIT_DONE = "retransmit_done_v1"
         private const val MENU_MASS_SEND_ID = 0x4843534d
-        private const val MENU_SCHEDULE_ID = 0x48435354
+        private const val MENU_SCHEDULE_ID = 0x57584554
         private const val MENU_MASS_SEND_TITLE = "群发助手[H]"
         private const val MENU_SCHEDULE_TITLE = "定时转发[H]"
     }

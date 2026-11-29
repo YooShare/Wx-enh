@@ -575,6 +575,7 @@ object ScriptPluginAgentWebSearch {
         maxBytes: Int,
         requireText: Boolean = true
     ): FetchResult {
+        h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
         val parsed = url.toHttpUrlOrNullSafe()
             ?: return FetchResult(error = "URL 无效")
         val hostError = validatePublicHost(parsed)
@@ -660,6 +661,7 @@ object ScriptPluginAgentWebSearch {
     }
 
     private fun resolvePublicAddresses(hostname: String): List<InetAddress> {
+        h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
         val host = hostname.trimEnd('.').lowercase(Locale.US)
         val now = System.currentTimeMillis()
         resolvedAddressCache[host]?.takeIf { it.expiresAt > now }?.let { return it.addresses }

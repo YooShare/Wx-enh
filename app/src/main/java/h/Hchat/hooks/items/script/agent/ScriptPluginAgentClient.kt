@@ -87,8 +87,10 @@ object ScriptPluginAgentClient {
 
     private val noRedirectHttpClient by lazy { httpClient.newBuilder().followRedirects(false).build() }
 
-    private fun modelHttpClient(config: ScriptPluginAgentConfig): OkHttpClient =
-        if (config.customHeaders.isEmpty()) httpClient else noRedirectHttpClient
+    private fun modelHttpClient(config: ScriptPluginAgentConfig): OkHttpClient {
+        h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
+        return if (config.customHeaders.isEmpty()) httpClient else noRedirectHttpClient
+    }
 
     fun generate(
         context: Context,
@@ -118,6 +120,7 @@ object ScriptPluginAgentClient {
         var workspaceTransferred = false
         var workspaceWriteApprovalMode = config.workspaceWriteApprovalMode
         return runCatching<ScriptPluginAgentTurn> {
+            h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
             cancellation.throwIfCancelled()
             require(config.apiBaseUrl.isNotBlank()) { "请填写 API 地址" }
             require(config.model.isNotBlank()) { "请填写模型" }
@@ -3305,6 +3308,7 @@ object ScriptPluginAgentClient {
 
     fun fetchModels(config: ScriptPluginAgentConfig): Result<List<String>> {
         return runCatching {
+            h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
             require(config.apiBaseUrl.isNotBlank()) { "请填写 API 地址" }
             val urls = ScriptPluginAgentProviderAdapter.modelRequestUrl(config)?.let(::listOf)
                 ?: candidateModelUrls(ScriptPluginAgentSettings.requestUrl(config, stream = false))
@@ -3335,6 +3339,7 @@ object ScriptPluginAgentClient {
 
     fun testConnection(config: ScriptPluginAgentConfig): Result<String> {
         return runCatching {
+            h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
             require(config.apiBaseUrl.isNotBlank()) { "请填写 API 地址" }
             require(config.model.isNotBlank()) { "请填写模型" }
             val body = JSONObject().apply {
@@ -3365,6 +3370,7 @@ object ScriptPluginAgentClient {
         taskGoal: String = ""
     ): Result<String> {
         return runCatching {
+            h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
             val chunks = ScriptPluginAgentCompaction.chunks(
                 messages, protocolTranscript,
                 maxChars = (config.compactTokenThreshold / 2).coerceIn(4_000, 48_000)

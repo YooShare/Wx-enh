@@ -424,6 +424,11 @@ context: Context,
         ownerToken: String?,
         query: Map<String, String> = emptyMap()
     ): JSONObject {
+        if (path.take(2) == listOf("v1", "module")) {
+            h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.requireModuleUpdates()
+        } else {
+            h.Hchat.hooks.items.script.WxEnhLocalPluginPolicy.requireOnlinePlugins()
+        }
         val url = buildUrl(context, path, query)
         val builder = Request.Builder()
             .url(url)

@@ -1,0 +1,10 @@
+Testing real WeChatLocalMessageApi + RecallNoticeDelivery; DexFinder is a field-binding stub.
+Offline fixtures do not prove the production locator/cache, ART or persistent native insertion.
+warning: [options] system modules path not set in conjunction with -source 17
+1 warning
+......................
+Time: 0.136
+
+OK (22 tests)
+
+Notice-fix contracts fully executed: 22 tests; skipped=0
