@@ -425,9 +425,9 @@ context: Context,
         query: Map<String, String> = emptyMap()
     ): JSONObject {
         if (path.take(2) == listOf("v1", "module")) {
-            dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.requireModuleUpdates()
+            dev.yoo.hooks.items.script.YooLocalPluginPolicy.requireModuleUpdates()
         } else {
-            dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.requireOnlinePlugins()
+            dev.yoo.hooks.items.script.YooLocalPluginPolicy.requireOnlinePlugins()
         }
         val url = buildUrl(context, path, query)
         val builder = Request.Builder()

@@ -1,18 +1,15 @@
 package dev.yoo.hooks.items.settings
 
-import dev.yoo.crash.CrashReportSettingsProvider
 import dev.yoo.dexkit.SettingsDexFinder
 import dev.yoo.hooks.api.ui.SettingsInjector
 import dev.yoo.hooks.core.DexInstallScheduler
 import dev.yoo.hooks.core.Feature
 import dev.yoo.hooks.core.FeatureContext
-import dev.yoo.hooks.items.quickread.QuickMarkReadRuntime
-import dev.wxenh.feature.terminate.QuickTerminateRuntime
 import dev.yoo.ui.FeatureSettingsProvider
 import dev.yoo.utils.HLog
 
 /**
- * 微信内设置入口注入功能。
+ * 微信 8.0.78 的现代设置入口；与快捷终止共用加号菜单 Hook。
  */
 class SettingsFeature : Feature {
     override fun featureId(): String = ID

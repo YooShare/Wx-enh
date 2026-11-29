@@ -2,7 +2,7 @@
 
 微信 **8.0.78（3180）· ARM64 · libxposed API102** 的增强模块。
 
-当前版本：**1.4.0-yoo-wx8078-api102（Code 8）**。应用身份迁为 `dev.yoo.wx8078`；Yoo界面修复行内“单击”提示、键盘滚动与右下操作区遮挡，插件默认目录为 `Yoo/脚本插件`。1.3.x UI细节见[1.3.2历史说明](docs/WXENH_132_RELEASE.md)。本README仅供源码维护，不是模块内入口。
+当前版本：**1.4.1-yoo-wx8078-api102（Code 9）**。应用身份为 `dev.yoo.wx8078`；自有生产源码统一位于 `dev.yoo.*`，微信设置入口使用 8.0.78 的现代 SettingItem/MainSettingsUI 路径。Wx-enh 显示名、功能和 UI 均保持不变。Yoo界面修复行内“单击”提示、键盘滚动与右下操作区遮挡，插件默认目录为 `Yoo/脚本插件`。1.3.x UI细节见[1.3.2历史说明](docs/WXENH_132_RELEASE.md)。本README仅供源码维护，不是模块内入口。
 
 ## 功能
 
@@ -25,24 +25,18 @@
 ## 工程结构
 
 ```text
-app/src/main/java/dev/wxenh/
-├── runtime/       框架入口与宿主初始化
-├── product/       唯一功能目录与装配
-├── feature/       产品功能实现
-├── ui/            主题、设置首页与公共组件
-├── stats/         增量统计计算
-└── scan/          扫码参数策略
-
 app/src/main/java/dev/yoo/
+├── runtime/       libxposed入口与宿主初始化
+├── product/       产品身份、功能目录与装配
+├── feature/       微信专版功能实现
 ├── hooks/api/     Yoo 微信及脚本 API
 ├── preferences/   新配置存储与旧配置按值承接
 ├── migration/     旧名称及插件目录导入边界
 ├── dexkit/        定位、缓存与共享调度
-├── product/       二次开发身份与诊断前缀
-└── ui/            页面操作、视口策略及 miuix 业务页
+└── ui/            设置首页、主题、视口策略及 miuix 业务页
 ```
 
-**1.4.0 是新安装身份，不可覆盖旧包。** 应用ID由 `h.Hchat.wx8078` 改为 `dev.yoo.wx8078`，自有API迁到 `dev.yoo.*`，崩溃库重编为 `libyoo_crash.so`。证书保持同一张，但需在模块框架中停用旧包、启用新包并选择微信作用域，随后重启微信，避免两版同时挂钩。
+**1.4.0 首次引入新安装身份。** 应用ID由 `h.Hchat.wx8078` 改为 `dev.yoo.wx8078`，自有API迁到 `dev.yoo.*`，崩溃库重编为 `libyoo_crash.so`。1.4.1沿用同一应用ID与签名，可正常覆盖更新1.4.0；从1.3.x升级仍是不同应用身份，需要在模块框架中停用旧包、启用新包并选择微信作用域，避免新旧同时挂钩。
 
 新配置写入 `Yoo8078/`，插件默认位于微信媒体根下的 `Yoo/脚本插件/`。同一微信宿主内可读取旧目录时，配置按类型导入缺失键；插件文件缺失复制且保留旧文件、不覆盖新文件。旧源码插件的常见导入可在加载时转换，旧预编译DEX、加密AST及以字符串反射旧类名的插件应改成新名后重新编译；不宣称旧二进制ABI兼容。旧字样只在迁移读取、历史验证、真实上游地址与许可来源中保留。
 
@@ -50,6 +44,7 @@ app/src/main/java/dev/yoo/
 
 先阅读 `AGENTS.md`、`skills/hchat-project/SKILL.md` 和对应功能文档。目标版本内部结构以静态证据和既有接口为依据。
 
+- [1.4.1 自有命名统一与微信现代设置入口](docs/YOO_141_RELEASE.md)
 - [1.4.0 迁名与滚动修复](docs/YOO_140_RELEASE.md)
 - [1.3.2 历史界面与验证](docs/WXENH_132_RELEASE.md)
 - [1.3.1 历史交付](docs/WXENH_131_RELEASE.md)

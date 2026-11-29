@@ -67,9 +67,9 @@ def main():
     parser.add_argument('--junit-jar')
     parser.add_argument('--hamcrest-jar')
     args = parser.parse_args()
-    catalog = ROOT / 'app/src/main/java/dev/wxenh/product/FeatureCatalog.java'
+    catalog = ROOT / 'app/src/main/java/dev/yoo/product/FeatureCatalog.java'
     kotlin_sources = [
-        ROOT / 'app/src/main/java/dev/wxenh/ui/FeatureUiPolicy.kt',
+        ROOT / 'app/src/main/java/dev/yoo/ui/FeatureUiPolicy.kt',
         ROOT / 'app/src/main/java/dev/yoo/ui/PageActionPolicy.kt',
         ROOT / 'app/src/main/java/dev/yoo/ui/PageViewportPolicy.kt',
         ROOT / 'app/src/test/java/dev/yoo/ui/UiInteractionPolicyTest.kt',

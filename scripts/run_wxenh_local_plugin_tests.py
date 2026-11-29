@@ -93,21 +93,21 @@ object HLog {
 
 
 def static_boundary_checks():
-    policy = (SCRIPT / 'WxEnhLocalPluginPolicy.kt').read_text()
+    policy = (SCRIPT / 'YooLocalPluginPolicy.kt').read_text()
     for value in ('AGENT_ENABLED = false', 'ONLINE_PLUGINS_ENABLED = false', 'MODULE_UPDATES_ENABLED = false'):
         assert value in policy
     checks = {
-        'market/PluginMarketClient.kt': ['WxEnhLocalPluginPolicy.requireOnlinePlugins()', 'WxEnhLocalPluginPolicy.requireModuleUpdates()'],
-        'agent/ScriptPluginAgentClient.kt': ['WxEnhLocalPluginPolicy.requireAgent()'],
-        'agent/ScriptPluginAgentMcpClient.kt': ['WxEnhLocalPluginPolicy.requireAgent()'],
-        'agent/ScriptPluginAgentWebSearch.kt': ['WxEnhLocalPluginPolicy.requireAgent()'],
-        'agent/CodexWebGuard.kt': ['WxEnhLocalPluginPolicy.AGENT_ENABLED'],
-        'agent/ProotEnvironment.kt': ['WxEnhLocalPluginPolicy.requireAgent()', 'WxEnhLocalPluginPolicy.AGENT_ENABLED'],
-        'agent/CodexUpdater.kt': ['WxEnhLocalPluginPolicy.requireAgent()', 'WxEnhLocalPluginPolicy.AGENT_ENABLED'],
-        'agent/CodexWebUpdater.kt': ['WxEnhLocalPluginPolicy.requireAgent()', 'WxEnhLocalPluginPolicy.AGENT_ENABLED'],
-        'agent/CodexWebServer.kt': ['WxEnhLocalPluginPolicy.requireAgent()'],
-        'agent/CodexSettings.kt': ['WxEnhLocalPluginPolicy.requireAgent()'],
-        'agent/TerminalFonts.kt': ['WxEnhLocalPluginPolicy.AGENT_ENABLED'],
+        'market/PluginMarketClient.kt': ['YooLocalPluginPolicy.requireOnlinePlugins()', 'YooLocalPluginPolicy.requireModuleUpdates()'],
+        'agent/ScriptPluginAgentClient.kt': ['YooLocalPluginPolicy.requireAgent()'],
+        'agent/ScriptPluginAgentMcpClient.kt': ['YooLocalPluginPolicy.requireAgent()'],
+        'agent/ScriptPluginAgentWebSearch.kt': ['YooLocalPluginPolicy.requireAgent()'],
+        'agent/CodexWebGuard.kt': ['YooLocalPluginPolicy.AGENT_ENABLED'],
+        'agent/ProotEnvironment.kt': ['YooLocalPluginPolicy.requireAgent()', 'YooLocalPluginPolicy.AGENT_ENABLED'],
+        'agent/CodexUpdater.kt': ['YooLocalPluginPolicy.requireAgent()', 'YooLocalPluginPolicy.AGENT_ENABLED'],
+        'agent/CodexWebUpdater.kt': ['YooLocalPluginPolicy.requireAgent()', 'YooLocalPluginPolicy.AGENT_ENABLED'],
+        'agent/CodexWebServer.kt': ['YooLocalPluginPolicy.requireAgent()'],
+        'agent/CodexSettings.kt': ['YooLocalPluginPolicy.requireAgent()'],
+        'agent/TerminalFonts.kt': ['YooLocalPluginPolicy.AGENT_ENABLED'],
     }
     for name, values in checks.items():
         source = (SCRIPT / name).read_text()
@@ -120,7 +120,7 @@ def static_boundary_checks():
     assert 'onEditSource' in content and 'reloadEnabledPlugin' in content
     # Keep user plugins' own public HTTP capabilities rather than switching off all networking.
     http = (SCRIPT / 'ScriptWaBridge.kt').read_text()
-    assert 'WxEnhLocalPluginPolicy' not in http
+    assert 'YooLocalPluginPolicy' not in http
     assert 'fun get(' in http and 'fun post(' in http and 'fun download(' in http
     print('Static boundary checks PASS: closed module services; retained script HTTP.', flush=True)
 
@@ -160,15 +160,15 @@ def main():
             path=temp/name;path.write_text(text);kotlin_sources.append(path)
         cp=os.pathsep.join(map(str,[classes]+runtime))
         subprocess.run(javac+['-encoding','UTF-8','-cp',cp,'-d',str(classes)]+list(map(str,java_sources)),check=True)
-        kotlin_sources += [SCRIPT/'WxEnhLocalPluginPolicy.kt', SCRIPT/'WxEnhLocalPluginFiles.kt',
+        kotlin_sources += [SCRIPT/'YooLocalPluginPolicy.kt', SCRIPT/'YooLocalPluginFiles.kt',
                            SCRIPT/'ScriptPluginSettings.kt',
-                           ROOT/'scripts/tests/localplugins/WxEnhLocalPluginFilesContractTest.kt']
+                           ROOT/'scripts/tests/localplugins/YooLocalPluginFilesContractTest.kt']
         subprocess.run(java+['-Xmx512m','-cp',os.pathsep.join(map(str,compiler)),
                             'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler','-no-stdlib','-no-reflect',
                             '-jvm-target','17','-classpath',cp,'-d',str(classes)]
                        +list(map(str,kotlin_sources)),check=True)
         subprocess.run(java+['-cp',cp,'wxenh.LocalPluginSuite',
-                            'dev.yoo.hooks.items.script.WxEnhLocalPluginFilesContractTest'],check=True)
+                            'dev.yoo.hooks.items.script.YooLocalPluginFilesContractTest'],check=True)
 
 
 if __name__=='__main__':

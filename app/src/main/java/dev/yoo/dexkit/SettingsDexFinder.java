@@ -27,20 +27,18 @@ import java.util.List;
 import dev.yoo.compat.xposed.XposedBridge;
 
 /**
- * SettingsDexFinder - 使用 DexKit 解析微信设置页相关类和方法
+ * SettingsDexFinder - 使用 DexKit 解析微信现代设置页相关类和方法。
  *
- * 逐项对应 WeKit 的 WeSettingsInjector.resolveDex()：
- * - Preference.setKey / setTitle / getKey / addPreference
- * - SettingItemClassesProvider / BaseSettingItem / SettingLocation
- * - SettingsUI (旧版) / MainSettingsUI (新版)
- * - SettingGroupAccountInfo 方法（返回 1 的那个）
+ * 定位链为 SettingItemClassesProvider / BaseSettingItem / SettingLocation /
+ * MainSettingsUI，并单独解析加号菜单 helper。目标版本仅使用现代设置框架，
+ * 不再保留旧版 Preference 框架的定位或缓存描述符。
  */
 public class SettingsDexFinder {
 
     private static final String TAG = "[Yoo:SettingsDex]";
-    private static final String PREF_CLASS = "com.tencent.mm.ui.base.preference.Preference";
     private static final String CACHE_PREFS = "Yoo_settings_dex_cache";
     private static final String CACHE_COMPLETE = "cache.complete";
+    private static final String CACHE_SCHEMA_VERSION = "modern-settings-v2";
     private static final String CACHE_KEY = "cache.key";
     private static final String CACHE_CORE_COMPLETE = "cache.core.complete";
     private static final String CACHE_PLUS_COMPLETE = "cache.plus.complete";
@@ -53,26 +51,16 @@ public class SettingsDexFinder {
     private boolean resolutionFailed;
 
     private static final String[] CORE_CACHE_FIELDS = {
-            "preferenceClass", "iconPreferenceClass", "methodSetKey", "methodSetTitle",
-            "methodGetKey", "methodAddPref", "settingItemClassesProviderClass",
-            "baseSettingItemClass", "settingLocationClass", "settingGroupMainClass",
-            "settingGroupAccountInfoClass", "settingGroupPersonalInfoClass",
-            "settingAdditionHeaderSearchClass", "baseSettingPrefUIClass",
-            "baseSettingUIClass", "mainSettingsUIClass", "methodAccountInfoReturns1",
-            "methodAccountInfoSettingKey", "settingsUIClass"
+            "settingItemClassesProviderClass", "baseSettingItemClass", "settingLocationClass",
+            "settingGroupMainClass", "settingGroupAccountInfoClass",
+            "settingGroupPersonalInfoClass", "settingAdditionHeaderSearchClass",
+            "baseSettingPrefUIClass", "baseSettingUIClass", "mainSettingsUIClass",
+            "methodAccountInfoReturns1", "methodAccountInfoSettingKey"
     };
     private static final String[] PLUS_CACHE_FIELDS = {
             "plusSubMenuHelperClass", "plusSubMenuAdapterMethod",
             "plusSubMenuOnItemClickMethod"
     };
-
-    // ===== 旧版 Preference 框架 =====
-    public Class<?> preferenceClass;
-    public Class<?> iconPreferenceClass;
-    public Method methodSetKey;
-    public Method methodSetTitle;
-    public Method methodGetKey;
-    public Method methodAddPref;
 
     // ===== 新版 SettingItem 框架 (>= 8.0.49) =====
     public Class<?> settingItemClassesProviderClass;  // 用 "Repairer_Setting" 定位
@@ -93,9 +81,6 @@ public class SettingsDexFinder {
     public Method plusSubMenuAdapterMethod;              // 返回 BaseAdapter 的菜单适配器方法
     public Method plusSubMenuOnItemClickMethod;          // onItemClick(AdapterView, View, int, long)
 
-    // ===== 旧版 SettingsUI =====
-    public Class<?> settingsUIClass;
-
     public SettingsDexFinder(DexKitBridge dexKit, ClassLoader classLoader) {
         this(dexKit, classLoader, null);
     }
@@ -115,7 +100,7 @@ public class SettingsDexFinder {
         boolean coreReady = loadCache(false);
         if (!coreReady) {
             resolutionFailed = false;
-            resolveMissingTargets(false);
+            resolveMissingTargets();
             if (!resolutionFailed) saveCache(false);
         }
         if (includePlusMenu && !loadCache(true)) {
@@ -126,230 +111,16 @@ public class SettingsDexFinder {
         logDetail("设置Dex 缓存处理完成: " + shortKey(runtimeCacheKey));
     }
 
-    private void resolveMissingTargets(boolean includePlusMenu) {
-        resolvePreferenceClass();
-        resolveIconPreference();
-        resolveSetKey();
-        resolveSetTitle();
-        resolveGetKey();
-        resolveAddPreference();
-        resolveSettingsActivity();
+    private void resolveMissingTargets() {
         resolveModernFramework();
-        if (includePlusMenu) {
-            resolvePlusSubMenuHelper();
-        }
     }
 
-    // ===== Preference 基类 =====
-    private void resolvePreferenceClass() {
-        if (preferenceClass != null) return;
-        try {
-            preferenceClass = KavaReflector.loadClass(PREF_CLASS, classLoader);
-            logDetail("Preference: " + PREF_CLASS);
-        } catch (Throwable e) {
-            logDetail("Preference 未找到: " + e.getMessage());
-        }
-    }
-
-    // ===== IconPreference =====
-    private void resolveIconPreference() {
-        if (iconPreferenceClass != null) return;
-        try {
-            iconPreferenceClass = KavaReflector.loadClass(
-                    "com.tencent.mm.ui.base.preference.IconPreference", classLoader);
-            logDetail("IconPreference: OK");
-        } catch (Throwable e) {
-            logDetail("IconPreference 未找到: " + e.getMessage());
-        }
-    }
-
-    // ===== Preference.setKey(String) void =====
-    private void resolveSetKey() {
-        if (methodSetKey != null) return;
-        if (preferenceClass == null) return;
-        try {
-            FindMethod fm = new FindMethod();
-            MethodMatcher mm = new MethodMatcher();
-            mm.declaredClass(PREF_CLASS);
-            mm.returnType("void");
-            mm.paramTypes("java.lang.String");
-            mm.usingStrings(Arrays.asList("Preference"));
-            fm.matcher(mm);
-            List<MethodData> results = dexKit.findMethod(fm);
-            for (MethodData md : results) {
-                Class<?> cl = KavaReflector.loadClass(md.getClassName(), classLoader);
-                methodSetKey = KavaReflector.findMethod(cl, md.getName(), String.class);
-                logDetail("setKey: " + md.getName());
-                break;
-            }
-        } catch (Throwable e) {
-            resolutionFailed = true;
-            dev.yoo.utils.HLog.e(TAG + " setKey 失败: " + e.getMessage(), e);
-        }
-    }
-
-    // ===== Preference.setTitle(CharSequence) void =====
-    private void resolveSetTitle() {
-        if (methodSetTitle != null) return;
-        if (preferenceClass == null) return;
-        try {
-            FindClass fc = new FindClass();
-            ClassMatcher cm = new ClassMatcher();
-            cm.className(PREF_CLASS);
-            fc.matcher(cm);
-            List<ClassData> classes = dexKit.findClass(fc);
-            for (ClassData cd : classes) {
-                FindMethod fm2 = new FindMethod();
-                MethodMatcher mm2 = new MethodMatcher();
-                mm2.returnType("void");
-                mm2.paramTypes("java.lang.CharSequence");
-                fm2.matcher(mm2);
-                List<MethodData> candidates = dexKit.findMethod(fm2);
-                // 过滤只保留声明在 Preference 中的
-                List<MethodData> filtered = new java.util.ArrayList<>();
-                for (MethodData md : candidates) {
-                    if (PREF_CLASS.equals(md.getClassName())) {
-                        filtered.add(md);
-                    }
-                }
-                if (!filtered.isEmpty()) {
-                    MethodData last = filtered.get(filtered.size() - 1);
-                    Class<?> cl = KavaReflector.loadClass(last.getClassName(), classLoader);
-                    methodSetTitle = KavaReflector.findMethod(cl, last.getName(), CharSequence.class);
-                    logDetail("setTitle: " + last.getName());
-                }
-            }
-        } catch (Throwable e) {
-            resolutionFailed = true;
-            dev.yoo.utils.HLog.e(TAG + " setTitle 失败: " + e.getMessage(), e);
-        }
-    }
-
-    // ===== Preference.getKey() String =====
-    private void resolveGetKey() {
-        if (methodGetKey != null) return;
-        if (preferenceClass == null) return;
-        try {
-            FindMethod fm = new FindMethod();
-            MethodMatcher mm = new MethodMatcher();
-            mm.declaredClass(PREF_CLASS);
-            mm.paramCount(0);
-            mm.returnType("java.lang.String");
-            fm.matcher(mm);
-            List<MethodData> candidates = dexKit.findMethod(fm);
-            for (MethodData md : candidates) {
-                if (!"toString".equals(md.getName())) {
-                    Class<?> cl = KavaReflector.loadClass(md.getClassName(), classLoader);
-                    methodGetKey = KavaReflector.findMethod(cl, md.getName());
-                    logDetail("getKey: " + md.getName());
-                    break;
-                }
-            }
-        } catch (Throwable e) {
-            resolutionFailed = true;
-            dev.yoo.utils.HLog.e(TAG + " getKey 失败: " + e.getMessage(), e);
-        }
-    }
-
-    // ===== Adapter.addPreference(Preference, int) =====
-    private void resolveAddPreference() {
-        if (methodAddPref != null) return;
-        if (preferenceClass == null) return;
-        try {
-            // 找 PreferenceAdapter: 继承 BaseAdapter, 在 com.tencent.mm.ui.base.preference 包下
-            FindClass fc2 = new FindClass();
-            ClassMatcher cm2 = new ClassMatcher();
-            cm2.superClass("android.widget.BaseAdapter");
-            fc2.searchPackages("com.tencent.mm.ui.base.preference");
-            fc2.matcher(cm2);
-            List<ClassData> allClasses = dexKit.findClass(fc2);
-            String adapterClassName = null;
-            for (ClassData cd : allClasses) {
-                try {
-                    Class<?> cl = KavaReflector.loadClass(cd.getName(), classLoader);
-                    // 验证: 有 public getView(3 params) 和 <init>(3 params)
-                    boolean hasGetView = false;
-                    boolean hasInit = false;
-                    for (Method m : KavaReflector.declaredMethods(cl)) {
-                        if ("getView".equals(m.getName())
-                                && KavaReflector.isPublic(m)
-                                && m.getParameterCount() == 3) {
-                            hasGetView = true;
-                        }
-                    }
-                    for (java.lang.reflect.Constructor<?> c : KavaReflector.declaredConstructors(cl)) {
-                        if (c.getParameterCount() == 3) {
-                            hasInit = true;
-                        }
-                    }
-                    if (hasGetView && hasInit) {
-                        adapterClassName = cd.getName();
-                        break;
-                    }
-                } catch (Throwable ignored) {}
-            }
-
-            if (adapterClassName == null) {
-                logDetail("addPreference: Adapter 未找到");
-                return;
-            }
-
-            // 在该 Adapter 中搜索 addPreference(Preference, int)
-            FindMethod fm3 = new FindMethod();
-            MethodMatcher mm3 = new MethodMatcher();
-            mm3.declaredClass(adapterClassName);
-            mm3.paramCount(2);
-            mm3.returnType("void");
-            fm3.searchPackages("com.tencent.mm.ui.base.preference");
-            fm3.matcher(mm3);
-            List<MethodData> results = dexKit.findMethod(fm3);
-            for (MethodData md : results) {
-                try {
-                    Class<?> cl = KavaReflector.loadClass(md.getClassName(), classLoader);
-                    methodAddPref = KavaReflector.findMethod(cl, md.getName(), preferenceClass, int.class);
-                    if (methodAddPref == null) {
-                        for (Method m : KavaReflector.declaredMethods(cl)) {
-                            if (md.getName().equals(m.getName())
-                                    && m.getParameterCount() == 2
-                                    && m.getReturnType() == void.class) {
-                                methodAddPref = m;
-                                break;
-                            }
-                        }
-                    }
-                    if (methodAddPref != null) {
-                        logDetail("addPreference: " + md.getClassName() + "." + md.getName());
-                    }
-                    if (methodAddPref != null) break;
-                } catch (Throwable ignored) {}
-            }
-        } catch (Throwable e) {
-            resolutionFailed = true;
-            dev.yoo.utils.HLog.e(TAG + " addPreference 失败: " + e.getMessage(), e);
-        }
-    }
-
-    // ===== SettingsUI / MainSettingsUI =====
-    private void resolveSettingsActivity() {
-        if (settingsUIClass != null && mainSettingsUIClass != null) return;
-        try {
-            settingsUIClass = KavaReflector.loadClass(
-                    "com.tencent.mm.plugin.setting.ui.setting.SettingsUI", classLoader);
-            logDetail("SettingsUI: OK");
-        } catch (Throwable e) {
-            logDetail("SettingsUI: 未找到");
-        }
-        try {
-            mainSettingsUIClass = KavaReflector.loadClass(
-                    "com.tencent.mm.plugin.setting.ui.setting_new.MainSettingsUI", classLoader);
-            logDetail("MainSettingsUI: OK");
-        } catch (Throwable e) {
-            logDetail("MainSettingsUI: 未找到");
-        }
-    }
-
-    // ===== 新版框架类 (WeKit injectModernMethod2 需要) =====
+    // ===== 新版框架类 (现代设置入口需要) =====
     private void resolveModernFramework() {
+        mainSettingsUIClass = forNameOrNull(
+                "com.tencent.mm.plugin.setting.ui.setting_new.MainSettingsUI");
+        if (mainSettingsUIClass != null) logDetail("MainSettingsUI: OK");
+
         // SettingGroupMain
         settingGroupMainClass = forNameOrNull(
                 "com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingGroupMain");
@@ -698,10 +469,21 @@ public class SettingsDexFinder {
                 resetCacheForRuntimeKey();
                 return false;
             }
-            boolean coreComplete = cachePrefs.getBoolean(CACHE_CORE_COMPLETE,
-                    cachePrefs.getBoolean(CACHE_COMPLETE, false));
-            boolean plusComplete = cachePrefs.getBoolean(CACHE_PLUS_COMPLETE,
-                    cachePrefs.getBoolean(CACHE_COMPLETE, false));
+            // The completion marker is versioned. A pre-schema cache either has a
+            // boolean here or no marker at all; both cases must be discarded once.
+            String completedSchema;
+            try {
+                completedSchema = cachePrefs.getString(CACHE_COMPLETE, "");
+            } catch (ClassCastException e) {
+                resetCacheForRuntimeKey();
+                return false;
+            }
+            if (!CACHE_SCHEMA_VERSION.equals(completedSchema)) {
+                resetCacheForRuntimeKey();
+                return false;
+            }
+            boolean coreComplete = cachePrefs.getBoolean(CACHE_CORE_COMPLETE, false);
+            boolean plusComplete = cachePrefs.getBoolean(CACHE_PLUS_COMPLETE, false);
             loadAllCachedTargets();
             if (!coreComplete || !cacheFieldsValid(CORE_CACHE_FIELDS)) return false;
             return !includePlusMenu || (plusComplete && cacheFieldsValid(PLUS_CACHE_FIELDS));
@@ -712,12 +494,6 @@ public class SettingsDexFinder {
     }
 
     private void loadAllCachedTargets() {
-        preferenceClass = loadClass("preferenceClass");
-        iconPreferenceClass = loadClass("iconPreferenceClass");
-        methodSetKey = loadMethod("methodSetKey");
-        methodSetTitle = loadMethod("methodSetTitle");
-        methodGetKey = loadMethod("methodGetKey");
-        methodAddPref = loadMethod("methodAddPref");
         settingItemClassesProviderClass = loadClass("settingItemClassesProviderClass");
         baseSettingItemClass = loadClass("baseSettingItemClass");
         settingLocationClass = loadClass("settingLocationClass");
@@ -733,7 +509,6 @@ public class SettingsDexFinder {
         plusSubMenuHelperClass = loadClass("plusSubMenuHelperClass");
         plusSubMenuAdapterMethod = loadMethod("plusSubMenuAdapterMethod");
         plusSubMenuOnItemClickMethod = loadMethod("plusSubMenuOnItemClickMethod");
-        settingsUIClass = loadClass("settingsUIClass");
     }
 
     private boolean cacheFieldsValid(String[] fields) {
@@ -746,12 +521,6 @@ public class SettingsDexFinder {
     }
 
     private Object cachedTarget(String key) {
-        if ("preferenceClass".equals(key)) return preferenceClass;
-        if ("iconPreferenceClass".equals(key)) return iconPreferenceClass;
-        if ("methodSetKey".equals(key)) return methodSetKey;
-        if ("methodSetTitle".equals(key)) return methodSetTitle;
-        if ("methodGetKey".equals(key)) return methodGetKey;
-        if ("methodAddPref".equals(key)) return methodAddPref;
         if ("settingItemClassesProviderClass".equals(key)) return settingItemClassesProviderClass;
         if ("baseSettingItemClass".equals(key)) return baseSettingItemClass;
         if ("settingLocationClass".equals(key)) return settingLocationClass;
@@ -767,7 +536,6 @@ public class SettingsDexFinder {
         if ("plusSubMenuHelperClass".equals(key)) return plusSubMenuHelperClass;
         if ("plusSubMenuAdapterMethod".equals(key)) return plusSubMenuAdapterMethod;
         if ("plusSubMenuOnItemClickMethod".equals(key)) return plusSubMenuOnItemClickMethod;
-        if ("settingsUIClass".equals(key)) return settingsUIClass;
         return null;
     }
 
@@ -790,12 +558,6 @@ public class SettingsDexFinder {
                 editor.putString(CACHE_KEY, runtimeCacheKey);
             }
             if (!plusOnly) {
-                putClass(editor, "preferenceClass", preferenceClass);
-                putClass(editor, "iconPreferenceClass", iconPreferenceClass);
-                putMethod(editor, "methodSetKey", methodSetKey);
-                putMethod(editor, "methodSetTitle", methodSetTitle);
-                putMethod(editor, "methodGetKey", methodGetKey);
-                putMethod(editor, "methodAddPref", methodAddPref);
                 putClass(editor, "settingItemClassesProviderClass", settingItemClassesProviderClass);
                 putClass(editor, "baseSettingItemClass", baseSettingItemClass);
                 putClass(editor, "settingLocationClass", settingLocationClass);
@@ -808,21 +570,14 @@ public class SettingsDexFinder {
                 putClass(editor, "mainSettingsUIClass", mainSettingsUIClass);
                 putMethod(editor, "methodAccountInfoReturns1", methodAccountInfoReturns1);
                 putMethod(editor, "methodAccountInfoSettingKey", methodAccountInfoSettingKey);
-                putClass(editor, "settingsUIClass", settingsUIClass);
             }
             if (plusOnly) {
                 putClass(editor, "plusSubMenuHelperClass", plusSubMenuHelperClass);
                 putMethod(editor, "plusSubMenuAdapterMethod", plusSubMenuAdapterMethod);
                 putMethod(editor, "plusSubMenuOnItemClickMethod", plusSubMenuOnItemClickMethod);
             }
-            boolean coreComplete = plusOnly
-                    ? cachePrefs.getBoolean(CACHE_CORE_COMPLETE, false)
-                    : true;
-            boolean plusComplete = plusOnly
-                    ? true
-                    : cachePrefs.getBoolean(CACHE_PLUS_COMPLETE, false);
             editor.putBoolean(plusOnly ? CACHE_PLUS_COMPLETE : CACHE_CORE_COMPLETE, true);
-            editor.putBoolean(CACHE_COMPLETE, coreComplete && plusComplete);
+            editor.putString(CACHE_COMPLETE, CACHE_SCHEMA_VERSION);
             editor.apply();
         } catch (Throwable e) {
             logDetail("保存设置Dex缓存失败: " + e.getMessage());

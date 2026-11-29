@@ -35,25 +35,20 @@ import dev.yoo.compat.xposed.XposedHelpers;
 import dev.yoo.dexkit.SettingsDexFinder;
 import dev.yoo.hooks.core.HookRegistry;
 import dev.yoo.hooks.items.quickread.QuickMarkReadRuntime;
-import dev.wxenh.feature.terminate.QuickTerminateRuntime;
+import dev.yoo.feature.terminate.QuickTerminateRuntime;
 import dev.yoo.hooks.items.settings.SettingsEntrySettings;
 import dev.yoo.ui.SettingsUI;
 import dev.yoo.utils.KavaReflector;
 
 /**
- * SettingsInjector - 完整翻译 WeKit 的 WeSettingsInjector
+ * SettingsInjector - 微信 8.0.78 的现代设置页入口。
  *
- * 三条注入路径（与 WeKit 一一对应）：
- * 1. injectLegacy(): 旧版 SettingsUI，用 Preference 框架
- * 2. injectModernMethod2(): 新版 MainSettingsUI，用 ProxyBuilder 动态代理 SettingItem
- * 3. hookLauncherUi(): LauncherUI Intent extra 打开设置
- * 4. hookLauncherPlusMenu(): LauncherUI 右上角加号菜单入口
- * 5. hookLauncherPlusLongPress(): LauncherUI 右上角加号长按入口
+ * injectModernMethod2() 用 ProxyBuilder 动态代理 SettingItem 并接入
+ * MainSettingsUI 的原生排序链；加号菜单沿用共享 Hook，仅展示快捷终止。
  */
 public class SettingsInjector {
 
     private static final String TAG = "[Yoo:SettingsInjector]";
-    private static final String PREFS_KEY = "Yoo8078_settings";
     private static final String PREFS_TITLE = "Wx-enh";
     private static final String MODULE_TAG = "Yoo";
     private static final boolean VERBOSE = false;
@@ -89,7 +84,7 @@ public class SettingsInjector {
         this.classLoader = classLoader;
         this.dex = dex;
         this.entrySettings = entrySettings;
-        this.dexCacheDir = new File(context.getCacheDir(), "WxEnh_proxy_classes");
+        this.dexCacheDir = new File(context.getCacheDir(), "Yoo_proxy_classes");
         this.dexCacheDir.mkdirs();
     }
 
@@ -98,8 +93,7 @@ public class SettingsInjector {
      */
     public void hookSettings() {
         logDetail("hookSettings start");
-        injectLegacy();         // 旧版 SettingsUI
-        injectModernMethod2();  // 新版 MainSettingsUI (>= 8.0.49)
+        injectModernMethod2();  // 8.0.78 MainSettingsUI
         // Module configuration stays in native Settings; the plus menu only adds QuickTerminate.
         hookLauncherPlusMenu();
         logDetail("hookSettings end");
@@ -133,101 +127,11 @@ public class SettingsInjector {
     }
 
     // ========================================================================
-    // injectLegacy — 对应 WeKit injectLegacy()
-    // ========================================================================
-
-    /**
-     * 旧版微信 (< 8.0.49) 注入。
-     * Hook SettingsUI.initView → 创建 IconPreference → addPreference(pref, 0)
-     * Hook onPreferenceTreeClick → 拦截 PREFS_KEY 的点击
-     */
-    private void injectLegacy() {
-        if (dex.settingsUIClass == null) {
-            logDetail("[Legacy] SettingsUI 不存在，跳过");
-            return;
-        }
-        if (dex.iconPreferenceClass == null) {
-            logDetail("[Legacy] IconPreference 不存在，跳过");
-            return;
-        }
-        if (dex.methodSetKey == null || dex.methodSetTitle == null
-                || dex.methodGetKey == null || dex.methodAddPref == null) {
-            logDetail("[Legacy] Preference 方法未全部解析，跳过");
-            return;
-        }
-
-        try {
-            // Hook SettingsUI.initView()
-            HookRegistry.get().add(XposedHelpers.findAndHookMethod(dex.settingsUIClass, "initView",
-                    new XC_MethodHook() {
-                        @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            Activity activity = (Activity) param.thisObject;
-                            try {
-                                Constructor<?> ctor = KavaReflector.findConstructor(
-                                        dex.iconPreferenceClass, Context.class);
-                                Object prefInstance = KavaReflector.newInstance(ctor, activity);
-
-                                KavaReflector.invoke(dex.methodSetKey, prefInstance, PREFS_KEY);
-                                KavaReflector.invoke(dex.methodSetTitle, prefInstance, PREFS_TITLE);
-
-                                Object prefScreen = KavaReflector.invokeMethod(activity, "getPreferenceScreen");
-                                KavaReflector.invoke(dex.methodAddPref, prefScreen, prefInstance, 0);
-
-                                logDetail("[Legacy] 设置条目已插入");
-                            } catch (Throwable e) {
-                                dev.yoo.utils.HLog.e(TAG + " [Legacy] 插入失败: " + e.getMessage(), e);
-                            }
-                        }
-                    }));
-
-            // Hook onPreferenceTreeClick
-            // WeKit 用 resolve().firstMethod { name = "onPreferenceTreeClick" }
-            // 不依赖参数签名，直接按方法名搜索所有重载
-            Method targetTreeClick = null;
-            for (Method m : KavaReflector.declaredMethods(dex.settingsUIClass)) {
-                if ("onPreferenceTreeClick".equals(m.getName())) {
-                    targetTreeClick = m;
-                    break;
-                }
-            }
-            if (targetTreeClick != null) {
-                final Method finalTarget = targetTreeClick;
-                HookRegistry.get().hook(finalTarget, new XC_MethodHook() {
-                    @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
-                        try {
-                            // WeKit: if (args.size < 2) return; val preference = args[1]
-                            if (param.args.length < 2) return;
-                            Object preference = param.args[1];
-                            if (preference == null) return;
-
-                            String key = (String) KavaReflector.invoke(dex.methodGetKey, preference);
-                            if (PREFS_KEY.equals(key)) {
-                                Activity activity = (Activity) param.thisObject;
-                                showModuleSettingsPage(activity);
-                                param.setResult(true);
-                            }
-                        } catch (Throwable ignored) {}
-                    }
-                });
-                logDetail("[Legacy] onPreferenceTreeClick Hook 已安装: " + finalTarget);
-            } else {
-                logDetail("[Legacy] onPreferenceTreeClick 方法未找到");
-            }
-
-            logDetail("[Legacy] 已安装");
-        } catch (Throwable e) {
-            dev.yoo.utils.HLog.e(TAG + " [Legacy] Hook 失败: " + e.getMessage(), e);
-        }
-    }
-
-    // ========================================================================
     // injectModernMethod2 — 对应 WeKit injectModernMethod2()
     // ========================================================================
 
     /**
-     * 新版微信 (>= 8.0.49) 注入。
+     * 微信 8.0.78 现代设置框架注入。
      * 用 ProxyBuilder 动态代理创建自定义 SettingItem，注入到 MainSettingsUI。
      *
      * WeKit 原文：

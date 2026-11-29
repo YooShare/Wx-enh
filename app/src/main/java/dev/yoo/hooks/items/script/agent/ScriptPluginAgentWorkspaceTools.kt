@@ -223,7 +223,7 @@ object ScriptPluginAgentWorkspaceTools {
 
     @JvmStatic
     fun open(context: Context, requestedId: String): Workspace {
-        dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
+        dev.yoo.hooks.items.script.YooLocalPluginPolicy.requireAgent()
         cleanupOldWorkspaces(context)
         val pluginRoot = ScriptPluginRuntime.ensureDirs(context).canonicalFile
         repairAccessEntry(pluginRoot)
@@ -275,7 +275,7 @@ object ScriptPluginAgentWorkspaceTools {
 
     @JvmStatic
     fun restore(context: Context, checkpoint: ScriptPluginAgentWorkspaceCheckpoint): Workspace {
-        dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
+        dev.yoo.hooks.items.script.YooLocalPluginPolicy.requireAgent()
         cleanupOldWorkspaces(context)
         require(checkpoint.updatedAt >= System.currentTimeMillis() - WORKSPACE_MAX_AGE_MS) {
             "插件工作区恢复点已过期"

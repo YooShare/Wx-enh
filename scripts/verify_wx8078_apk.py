@@ -48,7 +48,7 @@ def main():
         for name in ('java_init.list', 'scope.list', 'module.prop'):
             metadata[name] = archive.read('META-INF/xposed/' + name).decode().strip()
         entry = metadata['java_init.list']
-        assert entry in ('dev.yoo.ModernEntry', 'dev.wxenh.runtime.WxEnhModule'), entry
+        assert entry == 'dev.yoo.runtime.YooModule', f'Unexpected module entry: {entry}'
         assert metadata['scope.list'] == 'com.tencent.mm'
         props = dict(line.split('=', 1) for line in metadata['module.prop'].splitlines()
                      if line.strip() and not line.lstrip().startswith('#') and '=' in line)
@@ -65,9 +65,11 @@ def main():
                 classes.update(current_classes)
                 dex_files.append(name)
         entry_descriptor = 'L' + entry.replace('.', '/') + ';'
-        assert classes.get(entry_descriptor) == 'Lio/github/libxposed/api/XposedModule;'
-        if entry.startswith('dev.wxenh.'):
-            assert classes.get('Ldev/yoo/ModernEntry;') == entry_descriptor, 'Compatibility entry alias drifted'
+        assert classes.get(entry_descriptor) == 'Lio/github/libxposed/api/XposedModule;', 'YooModule must directly extend XposedModule'
+        assert classes.get('Ldev/yoo/ModernEntry;') == entry_descriptor, 'Compatibility entry alias drifted'
+        old_owned_types = sorted(t for t in types
+                                 if t.lstrip('[').startswith(('Ldev/wxenh/', 'Lh/Hchat/')))
+        assert not old_owned_types, f'Old owned type namespace remains: {old_owned_types[:10]}'
         for required in ('Ldev/yoo/ModuleEntry;', 'Ldev/yoo/dexkit/DexFinder;',
                          'Ldev/yoo/utils/KavaReflector;', 'Lorg/luckypray/dexkit/DexKitBridge;',
                          'Ldev/yoo/loader/utils/NativeLibraryLoader;'):
@@ -79,7 +81,7 @@ def main():
         assert libraries and all(name.startswith('lib/arm64-v8a/') for name in libraries)
         report.update(dex_files=dex_files, defined_class_count=len(classes),
                       abis=['arm64-v8a'], native_libraries=libraries,
-                      checks='PASS: ZIP, modern entry/metadata, scope, API102, no legacy refs, compileOnly boundary, ARM64')
+                      checks='PASS: ZIP, YooModule entry/ModernEntry alias, scope, API102, no old owned type namespaces or legacy API refs, compileOnly boundary, ARM64')
     text = json.dumps(report, ensure_ascii=False, indent=2)
     if args.out:
         args.out.write_text(text + '\n', encoding='utf-8')

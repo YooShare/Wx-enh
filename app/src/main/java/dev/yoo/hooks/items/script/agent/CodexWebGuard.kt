@@ -25,14 +25,14 @@ object CodexWebGuard {
     private var timer: ScheduledExecutorService? = null
 
     fun isEnabled(context: Context): Boolean =
-        dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.AGENT_ENABLED && runCatching {
+        dev.yoo.hooks.items.script.YooLocalPluginPolicy.AGENT_ENABLED && runCatching {
             prefs(context).getBoolean(KEY_AUTO_KEEP, false)
         }.getOrDefault(false)
 
     fun restartCount(): Int = restarts.get()
 
     fun enable(context: Context) {
-        if (!dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.AGENT_ENABLED) {
+        if (!dev.yoo.hooks.items.script.YooLocalPluginPolicy.AGENT_ENABLED) {
             stopTimer()
             return
         }
@@ -51,7 +51,7 @@ object CodexWebGuard {
 
     // 模块随微信进程启动时调用：上次开着就自动把服务拉回来
     fun restore(context: Context) {
-        if (!dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.AGENT_ENABLED) {
+        if (!dev.yoo.hooks.items.script.YooLocalPluginPolicy.AGENT_ENABLED) {
             stopTimer()
             return
         }

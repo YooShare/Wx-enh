@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets
 object ScriptPluginAgentWriter {
     fun save(context: Context, draft: ScriptPluginAgentDraft, overwrite: Boolean): Result<File> {
         return runCatching {
-            dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
+            dev.yoo.hooks.items.script.YooLocalPluginPolicy.requireAgent()
             val normalized = ScriptPluginAgentValidator.normalize(draft)
             val validation = ScriptPluginAgentValidator.validate(normalized)
             check(validation.canSave) { validation.errors.joinToString("\n") { it.message } }
@@ -39,7 +39,7 @@ object ScriptPluginAgentWriter {
 
     fun delete(context: Context, pluginId: String): Result<Unit> {
         return runCatching {
-            dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
+            dev.yoo.hooks.items.script.YooLocalPluginPolicy.requireAgent()
             val id = pluginId.trim()
             check(id.isNotBlank() && id != "." && id != "..") { "插件目录名不能为空" }
             check(id == ScriptPluginAgentValidator.safePluginId(id) && !id.contains("..")) {

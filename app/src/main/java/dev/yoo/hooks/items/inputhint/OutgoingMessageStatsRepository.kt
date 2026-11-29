@@ -2,7 +2,7 @@ package dev.yoo.hooks.items.inputhint
 
 import android.os.Handler
 import android.os.Looper
-import dev.wxenh.stats.OutgoingMessageStatsAccumulator
+import dev.yoo.stats.OutgoingMessageStatsAccumulator
 import dev.yoo.hooks.api.core.WeChatApis
 import dev.yoo.hooks.api.model.DatabaseChange
 import dev.yoo.hooks.api.model.WeChatMessage
@@ -23,7 +23,7 @@ object OutgoingMessageStatsRepository {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor { task ->
-        Thread(task, "WxEnh-Stats").apply { isDaemon = true }
+        Thread(task, "Yoo-Stats").apply { isDaemon = true }
     }
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
     private val refreshLock = Any()

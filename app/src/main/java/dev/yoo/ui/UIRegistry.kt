@@ -11,7 +11,7 @@ object UIRegistry {
     fun registerProvider(provider: FeatureSettingsProvider?) {
         if (provider == null) return
         // One immutable product catalog avoids divergent UI/assembly allowlists.
-        if (!dev.wxenh.product.FeatureCatalog.contains(provider.featureId())) return
+        if (!dev.yoo.product.FeatureCatalog.contains(provider.featureId())) return
         unregisterProvider(provider.featureId())
         providers.add(provider)
     }

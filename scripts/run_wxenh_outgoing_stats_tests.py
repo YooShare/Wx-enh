@@ -106,13 +106,13 @@ def main():
     if annotations:
         runtime.append(annotations)
     sources = [
-        ROOT / 'app/src/main/java/dev/wxenh/stats/OutgoingMessageStatsAccumulator.kt',
+        ROOT / 'app/src/main/java/dev/yoo/stats/OutgoingMessageStatsAccumulator.kt',
         ROOT / 'app/src/main/java/dev/yoo/hooks/items/inputhint/OutgoingMessageStatsRepository.kt',
         ROOT / 'app/src/main/java/dev/yoo/hooks/items/inputhint/InputHintSettings.kt',
         ROOT / 'app/src/main/java/dev/yoo/hooks/api/model/WeChatMessage.kt',
         ROOT / 'app/src/main/java/dev/yoo/hooks/api/model/WeChatMessageTypes.kt',
         ROOT / 'app/src/main/java/dev/yoo/hooks/api/model/DatabaseChange.kt',
-        ROOT / 'app/src/test/java/dev/wxenh/stats/OutgoingMessageStatsAccumulatorTest.kt',
+        ROOT / 'app/src/test/java/dev/yoo/stats/OutgoingMessageStatsAccumulatorTest.kt',
     ]
     fixture_sources = sorted(FIXTURES.glob('*.kt'))
     if not fixture_sources:
@@ -141,7 +141,7 @@ def main():
                                '-classpath', cp, '-d', str(classes)]
                        + list(map(str, sources + fixture_sources)), check=True)
         subprocess.run(java + ['-cp', cp, 'fixtures.OutgoingStatsSuite',
-                               'dev.wxenh.stats.OutgoingMessageStatsAccumulatorTest',
+                               'dev.yoo.stats.OutgoingMessageStatsAccumulatorTest',
                                'dev.yoo.hooks.items.inputhint.OutgoingMessageStatsRepositoryContractTest'], check=True)
 
 

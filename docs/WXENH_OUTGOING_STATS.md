@@ -2,16 +2,16 @@
 
 ## 目标与接线
 
-[OutgoingMessageStatsRepository](<../app/src/main/java/h/Hchat/hooks/items/inputhint/OutgoingMessageStatsRepository.kt>) 原先在每次消息新增、更新或删除之后，遍历当日缓存并通过 `fold(InputHintStats())` 为每条消息创建新的公开统计对象。本轮仅将内部汇总算法改为按消息键维护贡献索引，保持公开 `InputHintStats` 与仓库 API 原样。
+[OutgoingMessageStatsRepository](<../app/src/main/java/dev/yoo/hooks/items/inputhint/OutgoingMessageStatsRepository.kt>) 原先在每次消息新增、更新或删除之后，遍历当日缓存并通过 `fold(InputHintStats())` 为每条消息创建新的公开统计对象。本轮仅将内部汇总算法改为按消息键维护贡献索引，保持公开 `InputHintStats` 与仓库 API 原样。
 
-纯 Kotlin [OutgoingMessageStatsAccumulator](<../app/src/main/java/dev/wxenh/stats/OutgoingMessageStatsAccumulator.kt>) 位于 `dev.wxenh.stats`：
+纯 Kotlin [OutgoingMessageStatsAccumulator](<../app/src/main/java/dev/yoo/stats/OutgoingMessageStatsAccumulator.kt>) 位于 `dev.yoo.stats`（1.4.1统一内部命名，算法不变）：
 
 - 每个 key 仅保留文字条数、Unicode 字数、表情、转账、红包、文件的紧凑贡献；正文和 `WeChatMessage` 对象在接线阶段转换后释放。
 - 新增贡献使总条数加一；更新先扣旧贡献再加新贡献；贡献完全相同的重复更新保持幂等。
 - 删除仅扣除该 key 最后一次保存的贡献；不存在的 key 保持原值。
 - 七个总数均使用 `Long`。文字仍按 `bodyContent().codePointCount(...)` 计数；类型与内容分类继续调用生产 `WeChatMessage` 的各个判断接口，各类别保持独立可重叠。
 - 单条变更的索引/加减与快照构造为平均 O(1)，另加该条消息自身分类和正文计数的成本；其成本随这条消息的长度增长，而非随当日消息条数增长。
-- 全量替换仍为 O(N)，同 key 保留最后一条记录；全量重建和全部增量操作继续只在同一个串行 executor 内执行，线程名为 `WxEnh-Stats`。没有新增 worker、锁模型、调度策略或 UI 开关。
+- 全量替换仍为 O(N)，同 key 保留最后一条记录；全量重建和全部增量操作继续只在同一个串行 executor 内执行，线程名自1.4.1统一为 `Yoo-Stats`（仅标识变更）。没有新增 worker、锁模型、调度策略或 UI 开关。
 - 增量路径仅在贡献变化时构造公开统计对象；全量刷新构造一次快照。原 `publish` 的自然日/相等性去重与主 Handler 通知继续生效。
 
 ## 保持的查询与刷新语义
@@ -35,7 +35,7 @@ python3 scripts/run_wxenh_outgoing_stats_tests.py \
 
 测试共 24 项：
 
-- [12 项纯 accumulator 测试](<../app/src/test/java/dev/wxenh/stats/OutgoingMessageStatsAccumulatorTest.kt>)：插入、重复更新、变正文、变类型、内容驱动的多类别变化、更新后删除、不存在/重复删除、全量/空替换、全量重复 key、Unicode code point、日切换重建，以及 4,000 步固定种子的混合变更对独立全量参考汇总逐步核对。
+- [12 项纯 accumulator 测试](<../app/src/test/java/dev/yoo/stats/OutgoingMessageStatsAccumulatorTest.kt>)：插入、重复更新、变正文、变类型、内容驱动的多类别变化、更新后删除、不存在/重复删除、全量/空替换、全量重复 key、Unicode code point、日切换重建，以及 4,000 步固定种子的混合变更对独立全量参考汇总逐步核对。
 - [12 项真实仓库契约](<../scripts/tests/outgoing_stats/OutgoingMessageStatsRepositoryContractTest.kt>)：12,345 条完整日查询与范围、重复状态更新/发布去重、真实消息类型和群正文 Unicode、删除、出站与日期资格/秒级时间、未知 ID 与回读缺失、非消息表/明确入站忽略、无 ID 回退键、失败查询保留、刷新晚到事件、pending 重载、过期自然日重建。
 - 真实仓库契约仅替换 [数据库与公共 API 边界](<../scripts/tests/outgoing_stats/WeChatApis.kt>)、[数据库 listener 边界](<../scripts/tests/outgoing_stats/WeChatDatabaseListenerApi.kt>) 及 runner 内最小 Android Handler/ContentValues/偏好链接对象；没有复制生产计数逻辑。
 - 使用既有真实串行 executor 的 FIFO 屏障等待，设置有界 Future 超时；UI 通知由受控 Handler 队列交付。没有 sleep、忙轮询或依赖 GC。

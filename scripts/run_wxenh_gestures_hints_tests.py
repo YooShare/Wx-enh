@@ -69,9 +69,9 @@ def main():
     annotations = cached('org.jetbrains', 'annotations', required=False)
     if annotations:
         runtime.append(annotations)
-    sources = [ROOT/'app/src/main/java/dev/wxenh/feature/gesture/SwipeQuoteWorkScope.kt',
+    sources = [ROOT/'app/src/main/java/dev/yoo/feature/gesture/SwipeQuoteWorkScope.kt',
                ROOT/'app/src/main/java/dev/yoo/hooks/items/inputhint/InputHintSettings.kt',
-               ROOT/'app/src/test/java/dev/wxenh/feature/gesture/SwipeQuoteWorkScopeTest.kt',
+               ROOT/'app/src/test/java/dev/yoo/feature/gesture/SwipeQuoteWorkScopeTest.kt',
                ROOT/'app/src/test/java/dev/yoo/hooks/items/inputhint/InputHintSettingsContractTest.kt']
     for source in sources:
         if not source.is_file():
@@ -101,7 +101,7 @@ object OutgoingMessageStatsRepository {
                              '-jvm-target','17','-classpath',cp,'-d',str(classes)]
                        +list(map(str,sources+[stats])),check=True)
         subprocess.run(java+['-cp',cp,'fixtures.GesturesHintsSuite',
-                             'dev.wxenh.feature.gesture.SwipeQuoteWorkScopeTest',
+                             'dev.yoo.feature.gesture.SwipeQuoteWorkScopeTest',
                              'dev.yoo.hooks.items.inputhint.InputHintSettingsContractTest'],check=True)
 
 

@@ -1,6 +1,6 @@
 package dev.yoo.hooks.core
 
-import dev.wxenh.product.FeatureAssembly
+import dev.yoo.product.FeatureAssembly
 
 /** Stable facade retained for existing module and script integrations. */
 object FeatureRegistry {

@@ -24,11 +24,12 @@ def jar(group, name, version):
 def run(args):
     return subprocess.run([str(x) for x in args], cwd=ROOT, check=True, capture_output=True, text=True).stdout
 
-stdlib = jar('org.jetbrains.kotlin', 'kotlin-stdlib', '2.4.0')
+compiler_version = os.environ.get('DEXKIT_KOTLIN_VERSION', '2.4.20')
+stdlib = jar('org.jetbrains.kotlin', 'kotlin-stdlib', compiler_version)
 annotations = jar('org.jetbrains', 'annotations', '13.0')
-compiler = [jar('org.jetbrains.kotlin', 'kotlin-compiler-embeddable', '2.4.0'), stdlib,
+compiler = [jar('org.jetbrains.kotlin', 'kotlin-compiler-embeddable', compiler_version), stdlib,
             jar('org.jetbrains.kotlin', 'kotlin-reflect', '2.3.20'),
-            jar('org.jetbrains.kotlin', 'kotlin-script-runtime', '2.4.0'),
+            jar('org.jetbrains.kotlin', 'kotlin-script-runtime', compiler_version),
             jar('org.jetbrains.kotlinx', 'kotlinx-coroutines-core-jvm', '1.8.0'), annotations]
 flatbuffers = jar('com.google.flatbuffers', 'flatbuffers-java', '23.5.26')
 with zipfile.ZipFile(SOURCE) as archive:
@@ -79,6 +80,6 @@ assert original_native == current_native, 'native 库不应被修改'
 temporary.replace(TARGET)
 result = {'source': str(SOURCE), 'output': str(TARGET), 'source_sha256': hashlib.sha256(SOURCE.read_bytes()).hexdigest(),
           'sha256': hashlib.sha256(TARGET.read_bytes()).hexdigest(), 'native_unchanged': True,
-          'original_public_api_preserved': True, 'work': str(WORK)}
+          'original_public_api_preserved': True, 'compiler_version': compiler_version, 'work': str(WORK)}
 (WORK / 'verified.json').write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
 print(json.dumps(result, ensure_ascii=False))

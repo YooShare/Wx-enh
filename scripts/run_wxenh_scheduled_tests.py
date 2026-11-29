@@ -131,7 +131,7 @@ def main():
                jar(args.json_jar, 'JSON_JAR', 'json-20240303.jar', 'org.json', 'json', '20240303')]
     sources = [ROOT / 'app/src/main/java/dev/yoo/hooks/items/scheduledtask/ScheduledTaskSettings.kt',
                ROOT / 'app/src/main/java/dev/yoo/hooks/items/scheduledtask/ScheduledTaskSchedulePolicy.kt',
-               ROOT / 'app/src/test/java/dev/yoo/hooks/items/scheduledtask/WxEnhScheduledTaskContractTest.kt']
+               ROOT / 'app/src/test/java/dev/yoo/hooks/items/scheduledtask/YooScheduledTaskContractTest.kt']
     java = shlex.split(os.environ.get('JAVA', 'java'))
     javac = shlex.split(os.environ.get('JAVAC', 'javac'))
     with tempfile.TemporaryDirectory(prefix='wxenh-scheduled-tests-') as temporary:
@@ -149,7 +149,7 @@ def main():
                                 '-jvm-target', '17', '-module-name', 'wxenh_scheduled_contracts',
                                 '-classpath', cp, '-d', str(classes)] + list(map(str, sources)), check=True)
         subprocess.run(java + ['-cp', cp, 'wxenh.scheduled.ScheduledSuite',
-                                'dev.yoo.hooks.items.scheduledtask.WxEnhScheduledTaskContractTest'], check=True)
+                                'dev.yoo.hooks.items.scheduledtask.YooScheduledTaskContractTest'], check=True)
 
 
 if __name__ == '__main__':

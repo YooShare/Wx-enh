@@ -12,9 +12,9 @@ public final class NamespaceSuite {
   for(java.lang.reflect.Method m:type.getDeclaredMethods()) if(m.isAnnotationPresent(Test.class)) discovered++;
   org.junit.runner.Result result=org.junit.runner.JUnitCore.runClasses(type);
   for(org.junit.runner.notification.Failure f:result.getFailures()) System.err.println(f.getTrace());
-  if(discovered!=14 || !result.wasSuccessful() || result.getRunCount()!=discovered || result.getIgnoreCount()!=0 || result.getAssumptionFailureCount()!=0)
+  if(discovered!=23 || !result.wasSuccessful() || result.getRunCount()!=discovered || result.getIgnoreCount()!=0 || result.getAssumptionFailureCount()!=0)
    throw new AssertionError("namespace suite incomplete");
-  System.out.println("Yoo source namespace PASS: discovered=14; ran=14; ignored=0; assumptions=0");
+  System.out.println("Yoo source namespace PASS: discovered=23; ran=23; ignored=0; assumptions=0");
  }
 }'''
 def main():

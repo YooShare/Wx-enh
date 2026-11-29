@@ -113,7 +113,7 @@ class ScriptPluginAgentMcpClient(
     }
 
     private fun post(payload: JSONObject, expectedId: Long?): JSONObject? {
-        dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
+        dev.yoo.hooks.items.script.YooLocalPluginPolicy.requireAgent()
         cancellation?.throwIfCancelled()
         val body = payload.toString().toRequestBody("application/json".toMediaType())
         val request = Request.Builder()

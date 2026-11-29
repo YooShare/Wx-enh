@@ -56,11 +56,11 @@ def main():
     parser.add_argument('--junit-jar')
     parser.add_argument('--hamcrest-jar')
     args = parser.parse_args()
-    catalog = ROOT / 'app/src/main/java/dev/wxenh/product/FeatureCatalog.java'
+    catalog = ROOT / 'app/src/main/java/dev/yoo/product/FeatureCatalog.java'
     kotlin_sources = [
         ROOT / 'app/src/main/java/dev/yoo/ui/FeatureSettingsProvider.kt',
-        ROOT / 'app/src/main/java/dev/wxenh/ui/HomeFeatureIndex.kt',
-        ROOT / 'app/src/test/java/dev/wxenh/ui/HomeFeatureIndexTest.kt',
+        ROOT / 'app/src/main/java/dev/yoo/ui/HomeFeatureIndex.kt',
+        ROOT / 'app/src/test/java/dev/yoo/ui/HomeFeatureIndexTest.kt',
     ]
     for source in [catalog] + kotlin_sources:
         if not source.is_file():
@@ -105,7 +105,7 @@ def main():
                                '-classpath', cp, '-d', str(classes)]
                        + list(map(str, kotlin_sources)), check=True)
         subprocess.run(java + ['-cp', cp, 'fixtures.HomeIndexSuite',
-                               'dev.wxenh.ui.HomeFeatureIndexTest'], check=True)
+                               'dev.yoo.ui.HomeFeatureIndexTest'], check=True)
 
 
 if __name__ == '__main__':

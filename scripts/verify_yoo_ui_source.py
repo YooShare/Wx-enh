@@ -5,7 +5,7 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / 'app/src/main/java/dev/yoo/ui'
-PRODUCT = ROOT / 'app/src/main/java/dev/wxenh/ui'
+PRODUCT = ROOT / 'app/src/main/java/dev/yoo/ui'
 
 def mask(text):
     pattern = r'"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|/\*[\s\S]*?\*/|//[^\n]*'

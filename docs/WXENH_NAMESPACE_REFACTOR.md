@@ -1,24 +1,34 @@
-# Wx-enh / Yoo 命名空间与迁移边界（1.4.0）
+# Wx-enh / Yoo 命名空间与迁移边界（1.4.0–1.4.1）
+
+## 1.4.1 当前内部命名
+
+1.4.1 将本项目自有生产实现、框架入口、UI/业务辅助类及其测试统一到 `dev.yoo.*`；不改变应用ID、对外脚本API、功能ID、配置basename、设置页显示名、布局或功能回调。核心界面仍显示 **Wx-enh**。公开脚本API仍以 `dev.yoo.hooks.api.*` 为准，历史 `1.4.0` APK/源码及其映射记录不回写。
+
+框架元数据 `java_init.list` 现注册 `dev.yoo.runtime.YooModule`，该类直接继承 API102 `XposedModule`，微信 `8.0.78（3180）` 版本门、进程门及初始化时序不变。微信设置页入口限定本专版目标：只通过现代 `SettingItem` / `MainSettingsUI` 动态定位、排序和点击链；移除目标 APK 不存在的旧 `SettingsUI` / Preference 探测分支。现代入口仍显示 `Wx-enh`，仍挂入原设置项链并调用原 Miuix 页面，QuickTerminate 加号菜单独立且保持。
+
+脚本源码预处理器增加精确的旧 `dev.wxenh.*` 到 `dev.yoo.*` 包 token 与已重命名自有符号映射；只作用于解析中的源码token，不改用户文件、字符串、字符或注释。这个读时迁移不承诺旧反射字符串、DEX 或加密 AST 兼容。
 
 ## 当前身份
 
 用户明确要求更换安装包名和自有源码/API命名空间。本版不再沿用1.3.x的旧包二进制身份：
 
-| 项目 | 1.3.x | 1.4.0 |
-| --- | --- | --- |
-| 应用ID | `h.Hchat.wx8078` | `dev.yoo.wx8078` |
-| Android namespace | `h.Hchat` | `dev.yoo` |
-| 自有公共API | `h.Hchat.hooks.api.*` | `dev.yoo.hooks.api.*` |
-| 配置根 | `Hchat8078` | `Yoo8078` |
-| 插件目录 | `Hchat/脚本插件` | `Yoo/脚本插件` |
-| Native crash库 | `libhchat_crash.so` | `libyoo_crash.so` |
-| crash JNI导出 | `Java_h_Hchat_crash_NativeCrashBridge_nativeInstall` | `Java_dev_yoo_crash_NativeCrashBridge_nativeInstall` |
+| 项目 | 1.3.x | 1.4.0 | 1.4.1 |
+| --- | --- | --- | --- |
+| 应用ID | `h.Hchat.wx8078` | `dev.yoo.wx8078` | `dev.yoo.wx8078`（可更新1.4.0） |
+| Android namespace | `h.Hchat` | `dev.yoo` | `dev.yoo` |
+| 自有公共API | `h.Hchat.hooks.api.*` | `dev.yoo.hooks.api.*` | `dev.yoo.hooks.api.*` |
+| 自有实现包 | `h.Hchat.*` | `dev.wxenh.*` 与 `dev.yoo.*` | `dev.yoo.*` |
+| 框架加载入口 | `h.Hchat.ModernEntry` | `dev.wxenh.runtime.WxEnhModule` | `dev.yoo.runtime.YooModule` |
+| 配置根 | `Hchat8078` | `Yoo8078` | `Yoo8078` |
+| 插件目录 | `Hchat/脚本插件` | `Yoo/脚本插件` | `Yoo/脚本插件` |
+| Native crash库 | `libhchat_crash.so` | `libyoo_crash.so` | `libyoo_crash.so` |
+| crash JNI导出 | `Java_h_Hchat_crash_NativeCrashBridge_nativeInstall` | `Java_dev_yoo_crash_NativeCrashBridge_nativeInstall` | `Java_dev_yoo_crash_NativeCrashBridge_nativeInstall` |
 
-产品装配、微信8.0.78专用功能和UI实现仍在已有 `dev.wxenh.*`，它们本身没有Hchat名称，不为改名再做无关迁移。第三方 `me.yun.*`、`bshrs.*`、`me.hd.wauxv.*`、`com.highcapable.*` 和微信目标类保持真实全名。
+第三方 `me.yun.*`、`bshrs.*`、`me.hd.wauxv.*`、`com.highcapable.*`、`org.luckypray.*` 和微信目标类保持真实全名。
 
 ## 安装与签名
 
-同一证书不代表不同applicationId可覆盖安装。1.4.0为新应用身份；应停用旧模块，启用新包并选择微信作用域，然后重启微信。不要同时启用新旧模块。旧包私有目录的Android权限不会因同签名自动开放给新包。
+1.4.0首次引入新应用身份 `dev.yoo.wx8078`；与1.3.x的旧applicationId不同，不能覆盖安装，需在模块框架中停用旧包、启用新包并选择微信作用域。1.4.1保持1.4.0的applicationId和签名，可覆盖更新1.4.0。不要同时启用不同applicationId的旧模块。旧包私有目录的Android权限不会因同签名自动开放给新包。
 
 ## 配置与插件文件
 
@@ -46,8 +56,8 @@ crash库已从C源码重新构建，Java包、SONAME、加载器库名和JNI导�
 - `app/compat/public-api-1.1.0.map` 是不可变历史签名基线。
 - `scripts/generate_yoo_public_mapping.py` 从它生成独立 `public-api-yoo-1.4.0.map`，只转换自有owner和类型描述符；ProGuard引用新映射。
 - `scripts/verify_yoo_abi.py` 对比真实旧/新APK，按迁名后的owner、参数/返回/字段类型与static/instance身份检查原45类、1,322成员。它拒绝空库存和新包残留旧owner；严格库存沿用历史三个例外，其余原始差异保留。
-- `scripts/verify_yoo_declared_api.py` 单独审计优化器差异，只有精确mapping条目标明为`$r8$lambda`且实际DEX具备ACC_SYNTHETIC/非bridge标志时才分类。严格比较的92个名称差异均属于这些包装方法；45类、1,207个非包装成员全部匹配。它不是把任意短名字或synthetic成员通配忽略，`$default`、`access$`和真实bridge成员仍检查。
+- `scripts/verify_yoo_declared_api.py` 单独审计优化器差异，只有精确mapping条目标明为`$r8$lambda`且实际DEX具备ACC_SYNTHETIC/非bridge标志时才分类。1.4.0严格比较的92个名称差异均属于这些包装方法；当时45类、1,207个非包装成员全部匹配。1.4.1实际库存和逐项结论记录在本版交付证据，不能照抄旧构建的优化器方法名。它不是把任意短名字或synthetic成员通配忽略，`$default`、`access$`和真实bridge成员仍检查。
 - 该结果是“迁名后的声明契约保留”，不是旧二进制ABI兼容声明。
 - 历史验证脚本、1.3.x交付记录、真实上游URL和许可保留原名。旧名称也保留在明确的legacy导入常量及其测试样本中，不把这些读边界混同于当前安装身份。
 
-源码迁移工具先备份、再检查目标冲突及源字节；迁移后的业务源码与最终APK另行回读。所有功能、构建、签名与设备验收结果以1.4.0交付报告为准；改名不代表性能提升，也不代表真实设备行为已自动验证。
+源码迁移工具先备份、再检查目标冲突及源字节；迁移后的业务源码与最终APK另行回读。1.4.0历史验证结论保持原样；1.4.1功能、构建、签名与设备验收范围以本轮交付报告为准。改名不代表性能提升，也不代表真实设备行为已自动验证。

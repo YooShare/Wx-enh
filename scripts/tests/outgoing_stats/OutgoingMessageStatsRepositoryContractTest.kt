@@ -56,7 +56,7 @@ class OutgoingMessageStatsRepositoryContractTest {
         val expectedStart = start.timeInMillis
         start.add(Calendar.DAY_OF_MONTH, 1)
         assertEquals(listOf(expectedStart to start.timeInMillis), store.fullRanges.toList())
-        assertTrue(store.readThreads.all { it == "WxEnh-Stats" })
+        assertTrue(store.readThreads.all { it == "Yoo-Stats" })
     }
 
     @Test fun insertAndDuplicateStatusUpdatesKeepOneRowAndSuppressUnchangedPublications() {
@@ -73,7 +73,7 @@ class OutgoingMessageStatsRepositoryContractTest {
         assertEquals(1, changed.get())
         assertTrue(store.fullRanges.isEmpty())
         assertEquals(11, store.rowLookups.get())
-        assertTrue(store.readThreads.all { it == "WxEnh-Stats" })
+        assertTrue(store.readThreads.all { it == "Yoo-Stats" })
         subscriptions.single().unsubscribe()
         subscriptions.single().unsubscribe()
         emit(DatabaseChange.DELETE, id = 42)

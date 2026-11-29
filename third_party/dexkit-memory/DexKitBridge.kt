@@ -57,7 +57,7 @@ class DexKitBridge : Closeable {
 
     private val lifecycleLock = ReentrantReadWriteLock()
 
-    // Hchat 本地补丁：保持原有桥接对象和结果类型，只让 native 解析资源按需驻留。
+    // Yoo 本地补丁：保持原有桥接对象和结果类型，只让 native 解析资源按需驻留。
     private var idleNative: IdleNativeHandle? = null
     private var rememberedThreadNum: Int? = null
     private var rememberedMaxQueries: Int? = null
@@ -644,7 +644,7 @@ class DexKitBridge : Closeable {
     }
 
     companion object {
-        /** Hchat 托管入口：保持原 API 可用；真正查询时才加载，空闲后自动释放。 */
+        /** Yoo 托管入口：保持原 API 可用；真正查询时才加载，空闲后自动释放。 */
         @JvmStatic
         @JvmOverloads
         fun createManaged(apkPath: String, idleTimeoutMillis: Long, onIdleRelease: Runnable? = null): DexKitBridge {

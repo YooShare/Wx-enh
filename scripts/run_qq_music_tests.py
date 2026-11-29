@@ -80,13 +80,13 @@ public final class MusicSuite {
 }
 ''', encoding='utf-8')
         subprocess.run(['javac', '-cp', os.pathsep.join(map(str, runtime)), '-d', str(classes), str(suite)], check=True)
-        sources = [ROOT / 'app/src/main/java/dev/wxenh/feature/music/QQMusicClient.kt',
-                   ROOT / 'app/src/main/java/dev/wxenh/feature/music/QQMusicSongMatcher.kt',
-                   ROOT / 'app/src/test/java/dev/wxenh/feature/music/QQMusicClientTest.kt',
-                   ROOT / 'app/src/test/java/dev/wxenh/feature/music/QQMusicSongMatcherTest.kt']
+        sources = [ROOT / 'app/src/main/java/dev/yoo/feature/music/QQMusicClient.kt',
+                   ROOT / 'app/src/main/java/dev/yoo/feature/music/QQMusicSongMatcher.kt',
+                   ROOT / 'app/src/test/java/dev/yoo/feature/music/QQMusicClientTest.kt',
+                   ROOT / 'app/src/test/java/dev/yoo/feature/music/QQMusicSongMatcherTest.kt']
         if args.live:
             live = tmp / 'QQMusicLiveSmoke.kt'
-            live.write_text('''package dev.wxenh.feature.music
+            live.write_text('''package dev.yoo.feature.music
 object QQMusicLiveSmoke {
     @JvmStatic fun main(args: Array<String>) {
         val client = QQMusicClient(logError = { message, error -> System.err.println("$message: ${error.message}") })
@@ -106,10 +106,10 @@ object QQMusicLiveSmoke {
                         'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-stdlib', '-no-reflect',
                         '-jvm-target', '17', '-classpath', cp, '-d', str(classes)] + list(map(str, sources)), check=True)
         subprocess.run(['java', '-cp', cp, 'MusicSuite',
-                        'dev.wxenh.feature.music.QQMusicClientTest',
-                        'dev.wxenh.feature.music.QQMusicSongMatcherTest'], check=True)
+                        'dev.yoo.feature.music.QQMusicClientTest',
+                        'dev.yoo.feature.music.QQMusicSongMatcherTest'], check=True)
         if args.live:
-            subprocess.run(['java', '-cp', cp, 'dev.wxenh.feature.music.QQMusicLiveSmoke'], check=True)
+            subprocess.run(['java', '-cp', cp, 'dev.yoo.feature.music.QQMusicLiveSmoke'], check=True)
 
 
 if __name__ == '__main__':

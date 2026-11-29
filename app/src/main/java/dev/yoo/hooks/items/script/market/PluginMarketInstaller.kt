@@ -97,7 +97,7 @@ object PluginMarketInstaller {
         overwrite: Boolean = false,
         localPluginId: String? = null
     ): Result<PluginMarketInstallResult> = runCatching {
-        dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.requireOnlinePlugins()
+        dev.yoo.hooks.items.script.YooLocalPluginPolicy.requireOnlinePlugins()
         val remoteId = plugin.remotePluginId.trim()
         require(remoteId.isNotBlank()) { "远程插件 ID 不能为空" }
         validateFiles(plugin.files, requireMain = true, requireHashes = true)

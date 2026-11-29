@@ -23,7 +23,7 @@ object CodexWebServer {
 
     // proot 与宿主共享网络命名空间，直接探测端口即可判断服务状态
     fun isRunning(): Boolean =
-        dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.AGENT_ENABLED && runCatching {
+        dev.yoo.hooks.items.script.YooLocalPluginPolicy.AGENT_ENABLED && runCatching {
             Socket().use { socket ->
                 socket.connect(InetSocketAddress("127.0.0.1", PORT), 1200)
                 true
@@ -33,7 +33,7 @@ object CodexWebServer {
     fun logFile(context: Context): File = File(ProotEnvironment.homeDir(context), LOG_NAME)
 
     fun start(context: Context): Result<Unit> = runCatching {
-        dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
+        dev.yoo.hooks.items.script.YooLocalPluginPolicy.requireAgent()
         check(ProotEnvironment.isReady(context)) { "Ubuntu 终端环境未安装" }
         check(CodexWebUpdater.isInstalled(context)) { "网页版运行环境未安装" }
         if (isRunning()) return@runCatching

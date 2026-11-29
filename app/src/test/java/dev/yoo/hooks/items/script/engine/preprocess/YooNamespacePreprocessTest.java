@@ -64,4 +64,57 @@ public final class YooNamespacePreprocessTest {
         assertEquals("String s=\"\"\"\nh.Hchat.Test\n\"\"\"; import dev.yoo.Test;", rewrite(text));
         assertEquals("", rewrite(""));
     }
+    @Test public void productNamespaceImports() {
+        assertEquals("import dev.yoo.product.*; import static dev.yoo.product.FeatureCatalog.*;",
+                rewrite("import dev.wxenh.product.*; import static dev.wxenh.product.FeatureCatalog.*;"));
+    }
+    @Test public void qualifiedProductReferences() {
+        assertEquals("dev.yoo.feature.music.QQMusicClient c; dev.yoo.ui.FeatureUiPolicy.hasDetails(id);",
+                rewrite("dev.wxenh.feature.music.QQMusicClient c; dev.wxenh.ui.FeatureUiPolicy.hasDetails(id);"));
+    }
+    @Test public void formerYooProductTypeNames() {
+        assertEquals("import dev.yoo.YooHostScope; dev.yoo.hooks.items.script.YooLocalPluginFiles.readSource(c,id);",
+                rewrite("import dev.yoo.WxEnhHostScope; dev.yoo.hooks.items.script.WxEnhLocalPluginFiles.readSource(c,id);"));
+    }
+    @Test public void lowerCamelGlassExtensionName() {
+        assertEquals("Modifier.yooGlassSurface()", rewrite("Modifier.wxEnhGlassSurface()"));
+    }
+    @Test public void exactProductSymbols() {
+        String old = "WxEnhModule WxEnhHostScope WxEnhTheme WxEnhSettingsHome WxEnhSettingsTheme "
+                + "WxEnhUiOwnerLifecycle WxEnhLocalPluginPolicy WxEnhLocalPluginFiles WxEnhLocalPluginPage "
+                + "WxEnhLocalPluginRoute WxEnhLocalPluginEditor WxEnhGlassPageScaffold WxEnhGlassSwitchRow "
+                + "WxEnhGlassActionButton wxEnhFeatureGroups";
+        String current = "YooModule YooHostScope YooTheme YooSettingsHome YooSettingsTheme "
+                + "YooUiOwnerLifecycle YooLocalPluginPolicy YooLocalPluginFiles YooLocalPluginPage "
+                + "YooLocalPluginRoute YooLocalPluginEditor YooGlassPageScaffold YooGlassSwitchRow "
+                + "YooGlassActionButton yooFeatureGroups";
+        assertEquals(current, rewrite(old));
+    }
+    @Test public void unrelatedProductIdentifiersStayOriginal() {
+        String text = "other.dev.wxenh.Type; mydev.wxenh.Type; dev.wxenhance.Type; "
+                + "dev.wxenh_extra.Type; WxEnhUserPlugin WxEnhModuleExtra MyWxEnhModule;";
+        assertEquals(text, rewrite(text));
+    }
+    @Test public void productUserTextCommentsAndReflectionStayOriginal() {
+        String text = "// dev.wxenh.runtime.WxEnhModule\r\n"
+                + "/* WxEnhTheme dev.wxenh.ui */\r\n"
+                + "Class.forName(\"dev.wxenh.runtime.WxEnhModule\"); "
+                + "String user=\"WxEnhLocalPluginFiles\"; char c='W';";
+        assertEquals(text, rewrite(text));
+    }
+    @Test public void productTextBlocksStayOriginal() {
+        String text = "String s=\"\"\"\ndev.wxenh.ui.WxEnhTheme\n\"\"\"; import dev.wxenh.runtime.WxEnhModule;";
+        assertEquals("String s=\"\"\"\ndev.wxenh.ui.WxEnhTheme\n\"\"\"; import dev.yoo.runtime.YooModule;", rewrite(text));
+    }
+    @Test public void mixedNamespacesRemainIdempotentAndKeepLines() {
+        String source = "import h.Hchat.preferences.HchatStorage;\r\n"
+                + "import dev.wxenh.runtime.WxEnhModule;\r\n"
+                + "import dev.yoo.WxEnhHostScope;\r\nString user=\"Hchat/Wx-enh/Yoo\";\r\n";
+        String once = rewrite(source);
+        assertEquals(once, rewrite(once));
+        assertEquals(source.chars().filter(c -> c == '\n').count(), once.chars().filter(c -> c == '\n').count());
+        assertEquals(source.chars().filter(c -> c == '\r').count(), once.chars().filter(c -> c == '\r').count());
+        assertTrue(once.contains("import dev.yoo.runtime.YooModule;"));
+        assertTrue(once.contains("\"Hchat/Wx-enh/Yoo\""));
+    }
 }

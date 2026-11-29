@@ -56,7 +56,7 @@
 -keep class me.yun.silk.utils.** { *; }
 
 # Wx-enh runtime metadata resolves the entry by its exact binary name.
--keep class dev.wxenh.runtime.WxEnhModule { *; }
+-keep class dev.yoo.runtime.YooModule { *; }
 
 # Module-owned script-visible compatibility APIs retain their binary names.
 -keep class dev.yoo.ModernEntry { *; }

@@ -575,7 +575,7 @@ object ScriptPluginAgentWebSearch {
         maxBytes: Int,
         requireText: Boolean = true
     ): FetchResult {
-        dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
+        dev.yoo.hooks.items.script.YooLocalPluginPolicy.requireAgent()
         val parsed = url.toHttpUrlOrNullSafe()
             ?: return FetchResult(error = "URL 无效")
         val hostError = validatePublicHost(parsed)
@@ -661,7 +661,7 @@ object ScriptPluginAgentWebSearch {
     }
 
     private fun resolvePublicAddresses(hostname: String): List<InetAddress> {
-        dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
+        dev.yoo.hooks.items.script.YooLocalPluginPolicy.requireAgent()
         val host = hostname.trimEnd('.').lowercase(Locale.US)
         val now = System.currentTimeMillis()
         resolvedAddressCache[host]?.takeIf { it.expiresAt > now }?.let { return it.addresses }

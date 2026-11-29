@@ -91,7 +91,7 @@ internal class IdleNativeHandle(
 /** 所有实例共用一个回收线程；任务只弱引用入口，取消的任务立即出队。 */
 private object SharedIdleScheduler : IdleTaskScheduler {
     private val executor = ScheduledThreadPoolExecutor(1) { task ->
-        Thread(task, "Hchat-DexIdle").apply { isDaemon = true }
+        Thread(task, "Yoo-DexIdle").apply { isDaemon = true }
     }.apply {
         removeOnCancelPolicy = true
         setKeepAliveTime(30, TimeUnit.SECONDS)

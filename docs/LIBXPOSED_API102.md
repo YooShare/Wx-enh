@@ -2,8 +2,8 @@
 
 ## 范围与生命周期
 
-- 1.2.0 唯一注册的 Java 框架入口为 `dev.wxenh.runtime.WxEnhModule extends XposedModule`；注册文件为 `app/src/main/resources/META-INF/xposed/java_init.list`。原 `h.Hchat.ModernEntry` 是继承该类的薄二进制兼容别名，不再单独注册。普通启动协调器已提取为 `dev.wxenh.runtime.HostRuntime`，旧 `ModuleEntry` 仅代理调用；版本、进程和实际 Application.onCreate 时序保持不变。
-- Wx-enh 1.1.0 的 `onModuleLoaded` 只接受 64 位 `com.tencent.mm` 主进程，以及目标 APK manifest 实际声明的 `com.tencent.mm:appbrand0` 至 `:appbrand4`。`WxEnhHostScope` 使用精确名称而非前缀匹配；`:push`、`:tools`、其它包和相似前缀进程均跳过。`onPackageReady` 仍校验包名、首包及 ApplicationInfo 包/默认进程身份。AppBrand 分支只加载用户已启用且声明适用进程的本地插件，不安装其它增强功能或创建共享 DexKit。
+- 1.4.1 唯一注册的 Java 框架入口为 `dev.yoo.runtime.YooModule extends XposedModule`；注册文件为 `app/src/main/resources/META-INF/xposed/java_init.list`，ProGuard keep与实际类型同步。`dev.yoo.ModernEntry` 是继承该类的已有集成别名，不单独注册；普通启动协调器是 `dev.yoo.runtime.HostRuntime`，`dev.yoo.ModuleEntry` 仅代理调用。1.2.0–1.4.0的 `dev.wxenh.runtime.WxEnhModule` 是历史名字；新包不再定义旧包壳，但源码插件有token级迁名兼容。版本、进程和实际 Application.onCreate 时序保持不变。
+- `onModuleLoaded` 只接受 64 位 `com.tencent.mm` 主进程，以及目标 APK manifest 实际声明的 `com.tencent.mm:appbrand0` 至 `:appbrand4`。`YooHostScope` 使用精确名称而非前缀匹配；`:push`、`:tools`、其它包和相似前缀进程均跳过。`onPackageReady` 仍校验包名、首包及 ApplicationInfo 包/默认进程身份。AppBrand 分支只加载用户已启用且声明适用进程的本地插件，不安装其它增强功能或创建共享 DexKit。
 - `PackageReady` 发生在 Application 实例创建前。入口先安装一次性 `Application.attach(Context)` 校验器，在基础 Context 可用且 Tinker attach 尚未执行时查询 PackageManager；仅 `versionName == 8.0.78` 且 `versionCode == 3180` 才调用普通初始化协调器 `ModuleEntry`。查询失败按未通过处理，不安装功能 Hook。版本门完成后卸载自身。
 - `HostPackage` 是自有不可变宿主数据，不继承框架旧回调参数。`ModuleEntry` 不再实现任何旧入口接口。
 - 初始化保留宿主 Application.onCreate、TermsGate、崩溃报告、Native 库、受串行门管理的 DexKit、运行时 ClassLoader、配置、FeatureContext 与 FeatureManager 的基础流程。onCreate 目标从 `ApplicationInfo.className` 经 KavaReflector 解析，Hook 实际 override 或其继承实现，确保 after 在整个宿主/Tinker onCreate 完成后启动后台初始化；仅宿主未声明 Application 类型时使用系统 Application。模块自身 Context 使用 `BuildConfig.APPLICATION_ID`，与 namespace 解耦。
@@ -11,7 +11,7 @@
 
 ## 自有兼容层
 
-所有应用源码及内置脚本导入使用 `h.Hchat.compat.xposed`，运行时不链接或调用旧框架 API。类名相近仅用于降低既有功能迁移成本，底层全部由现代 `XposedInterface` 完成。
+自有兼容层使用 `dev.yoo.compat.xposed`，运行时不链接或调用旧框架 API。历史 `h.Hchat.compat.xposed` 仅在旧插件源码token兼容与来源记录中保留。类名相近仅用于降低既有功能迁移成本，底层全部由现代 `XposedInterface` 完成。
 
 - `XposedBridge.initialize` 仅从现代入口的 `onModuleLoaded` 绑定当前模块实例。
 - 每个 executable/priority 对应一个现代 interceptor，调用 `hook(...).setPriority(...).setExceptionMode(PASSTHROUGH).intercept(...)`。因此不同 priority 仍能与其它现代模块按框架优先级交错，同优先级的本模块回调按创建顺序执行 before、逆序执行 after。

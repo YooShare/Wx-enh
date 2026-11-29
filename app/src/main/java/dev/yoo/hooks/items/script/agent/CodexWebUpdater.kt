@@ -62,7 +62,7 @@ object CodexWebUpdater {
 
     // 立即返回，任务在后台线程跑；已有任务时返回 false
     fun start(context: Context, release: Release): Boolean {
-        if (!dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.AGENT_ENABLED) return false
+        if (!dev.yoo.hooks.items.script.YooLocalPluginPolicy.AGENT_ENABLED) return false
         if (busy) return false
         busy = true
         progressPercent = 0
@@ -121,7 +121,7 @@ object CodexWebUpdater {
     }
 
     fun check(context: Context): Result<Release> = runCatching {
-        dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
+        dev.yoo.hooks.items.script.YooLocalPluginPolicy.requireAgent()
         val base = PluginMarketSettings.serviceUrl(context).trim().trimEnd('/')
         check(base.isNotBlank()) { "请先在设置里配置插件仓库地址" }
         val request = Request.Builder()
@@ -152,7 +152,7 @@ object CodexWebUpdater {
         release: Release,
         onProgress: ((Int, String) -> Unit)? = null,
     ): Result<Installed> = runCatching {
-        dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.requireAgent()
+        dev.yoo.hooks.items.script.YooLocalPluginPolicy.requireAgent()
         val home = ProotEnvironment.homeDir(context)
         val cache = File(home, CACHE_DIR).apply { mkdirs() }
         val tarball = File(cache, PKG_NAME)

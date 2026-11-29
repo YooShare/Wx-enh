@@ -1,7 +1,7 @@
 package dev.yoo.ui
 
-import dev.wxenh.product.FeatureCatalog
-import dev.wxenh.ui.FeatureUiPolicy
+import dev.yoo.product.FeatureCatalog
+import dev.yoo.ui.FeatureUiPolicy
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -83,7 +83,7 @@ object TerminalFonts {
 
     // 后台下载字体到 Yoo/fonts/<文件名>-<字节数>，清掉同名旧副本；成功回调在主线程
     fun download(context: Context, font: Font, onSuccess: () -> Unit, onError: (String) -> Unit) {
-        if (!dev.yoo.hooks.items.script.WxEnhLocalPluginPolicy.AGENT_ENABLED) {
+        if (!dev.yoo.hooks.items.script.YooLocalPluginPolicy.AGENT_ENABLED) {
             onError("Wx-enh 构建已移除 Agent 终端字体下载")
             return
         }

@@ -215,7 +215,7 @@ import dev.yoo.hooks.items.audiotransform.AudioTransformFeature
 import dev.yoo.hooks.items.audiotransform.AudioTransformCancelledException
 import dev.yoo.hooks.items.audiotransform.AudioTransformSegmenter
 import dev.yoo.hooks.items.audiotransform.AudioTransformSettings
-import dev.wxenh.feature.antirecall.AntiRecallFeature
+import dev.yoo.feature.antirecall.AntiRecallFeature
 import dev.yoo.hooks.items.antirecall.AntiRecallSettings
 import dev.yoo.hooks.items.autoreply.AutoReplyFeature
 import dev.yoo.hooks.items.autoreply.AutoReplyRule
@@ -266,7 +266,7 @@ import dev.yoo.hooks.items.emojisave.EmojiSaveFeature
 import dev.yoo.hooks.items.emojisave.EmojiSaveSettings
 import dev.yoo.hooks.items.fakelocation.FakeLocationFeature
 import dev.yoo.hooks.items.fakelocation.FakeLocationSettings
-import dev.wxenh.feature.scan.FakeScanCameraFeature
+import dev.yoo.feature.scan.FakeScanCameraFeature
 import dev.yoo.hooks.items.fakescancamera.FakeScanCameraSettings
 import dev.yoo.hooks.items.fakevoiceduration.FakeVoiceDurationFeature
 import dev.yoo.hooks.items.fakevoiceduration.FakeVoiceDurationSettings
@@ -297,7 +297,7 @@ import dev.yoo.hooks.items.hotupdate.DisableHotUpdateFeature
 import dev.yoo.hooks.items.hotupdate.DisableHotUpdateSettings
 import dev.yoo.hooks.items.hometextcolor.HomeTextColorFeature
 import dev.yoo.hooks.items.hometextcolor.HomeTextColorSettings
-import dev.wxenh.feature.input.InputHintFeature
+import dev.yoo.feature.input.InputHintFeature
 import dev.yoo.hooks.items.inputhint.InputHintSettings
 import dev.yoo.hooks.items.inputhint.InputHintStats
 import dev.yoo.hooks.items.inputhint.OutgoingMessageStatsRepository
@@ -340,7 +340,7 @@ import dev.yoo.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsFea
 import dev.yoo.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsSettings
 import dev.yoo.hooks.items.miniprogramvideoad.SkipMiniProgramVideoAdsFeature
 import dev.yoo.hooks.items.miniprogramvideoad.SkipMiniProgramVideoAdsSettings
-import dev.wxenh.feature.music.QQMusicOrderFeature
+import dev.yoo.feature.music.QQMusicOrderFeature
 import dev.yoo.hooks.items.musicorder.QQMusicOrderSettings
 import dev.yoo.hooks.items.moments.OriginalMomentsUploadFeature
 import dev.yoo.hooks.items.moments.OriginalMomentsUploadSettings
@@ -408,7 +408,7 @@ import dev.yoo.hooks.items.quickmoments.QuickMomentsFeature
 import dev.yoo.hooks.items.quickmoments.QuickMomentsSettings
 import dev.yoo.hooks.items.quickread.QuickMarkReadFeature
 import dev.yoo.hooks.items.quickread.QuickMarkReadSettings
-import dev.wxenh.feature.terminate.QuickTerminateFeature
+import dev.yoo.feature.terminate.QuickTerminateFeature
 import dev.yoo.hooks.items.quickterminate.QuickTerminateSettings
 import dev.yoo.hooks.items.realtail.RealNameTailFeature
 import dev.yoo.hooks.items.realtail.RealNameTailSettings
@@ -475,8 +475,8 @@ import dev.yoo.hooks.items.shortvideo.FinderMediaDownloadFeature
 import dev.yoo.hooks.items.shortvideo.FinderMediaDownloadSettings
 import dev.yoo.hooks.items.statuslimit.StatusTextLimitFeature
 import dev.yoo.hooks.items.statuslimit.StatusTextLimitSettings
-import dev.wxenh.feature.gesture.SwipeQuoteFeature
-import dev.wxenh.ui.settingsClick
+import dev.yoo.feature.gesture.SwipeQuoteFeature
+import dev.yoo.ui.settingsClick
 import dev.yoo.hooks.items.swipequote.SwipeQuoteSettings
 import dev.yoo.hooks.items.tablet.WeChatTabletFeature
 import dev.yoo.hooks.items.tablet.WeChatTabletSettings
@@ -790,7 +790,7 @@ fun ScriptPluginSettingsContent(
                     actionPlugin = null
                     scope.launch {
                         val result = withContext(Dispatchers.IO) {
-                            dev.yoo.hooks.items.script.WxEnhLocalPluginFiles.reloadEnabledPlugin(context, plugin.id)
+                            dev.yoo.hooks.items.script.YooLocalPluginFiles.reloadEnabledPlugin(context, plugin.id)
                         }
                         pluginListVersion++
                         result.fold(
@@ -1877,11 +1877,11 @@ internal fun PathSwitchRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, color = MiuixTheme.colorScheme.onSurface, fontSize = 15.sp,
                     fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f, fill = false))
-                dev.wxenh.ui.InteractionHint("路径")
+                dev.yoo.ui.InteractionHint("路径")
             }
             if (summary.isNotBlank()) Text(summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
         }
-        dev.wxenh.ui.SettingsSwitch(checked, title, onCheckedChange = onCheckedChange)
+        dev.yoo.ui.SettingsSwitch(checked, title, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -1909,7 +1909,7 @@ internal fun ScriptPluginRow(
         }
         Text("管理", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp,
             modifier = Modifier.settingsClick(onClick = onOpenManager).padding(horizontal = 6.dp, vertical = 10.dp))
-        dev.wxenh.ui.SettingsSwitch(checked, title, onCheckedChange = onCheckedChange)
+        dev.yoo.ui.SettingsSwitch(checked, title, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -5100,7 +5100,7 @@ internal fun PageScaffold(
     floatingActions: @Composable (() -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit
 ) {
-    WxEnhGlassPageScaffold(
+    YooGlassPageScaffold(
         title = title,
         largeTitle = largeTitle,
         scrollBehavior = scrollBehavior,
@@ -5119,7 +5119,7 @@ internal fun SettingsCard(
 ) {
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp)
-            .wxEnhGlassSurface(radius = 24.dp)
+            .yooGlassSurface(radius = 24.dp)
     ) {
         content()
     }
@@ -5134,7 +5134,7 @@ internal fun SwitchRow(
     defaultValue: Boolean
 ) {
     var checked by remember(sp, key) { mutableStateOf(sp.getBoolean(key, defaultValue)) }
-    WxEnhGlassSwitchRow(
+    YooGlassSwitchRow(
         checked = checked,
         title = title,
         summary = summary,
@@ -5154,7 +5154,7 @@ internal fun SwitchRow(
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    WxEnhGlassSwitchRow(
+    YooGlassSwitchRow(
         checked = checked,
         title = title,
         summary = summary,
@@ -5252,7 +5252,7 @@ internal fun InputRow(
             ),
             minLines = minLines,
             modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.padding(top = 8.dp)
-                .wxEnhGlassSurface(radius = 16.dp, frosted = true)
+                .yooGlassSurface(radius = 16.dp, frosted = true)
                 .padding(horizontal = 12.dp, vertical = 10.dp)
         )
     }
@@ -6786,7 +6786,7 @@ internal fun SelectRow(title: String, summary: String, onClick: () -> Unit) {
                     color = MiuixTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Medium
                 )
-                dev.wxenh.ui.InteractionHint()
+                dev.yoo.ui.InteractionHint()
             }
             if (summary.isNotBlank()) {
                 Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 13.sp)
@@ -6837,7 +6837,7 @@ internal fun MessageBlockLabelListCard(
                     fontSize = 12.sp
                 )
             }
-            dev.wxenh.ui.InteractionHint()
+            dev.yoo.ui.InteractionHint()
         }
     }
 }
@@ -7327,7 +7327,7 @@ internal fun isGestureNavigationMode(context: Context): Boolean {
 
 @Composable
 internal fun BottomBarButton(text: String, modifier: Modifier, filled: Boolean, onClick: () -> Unit) {
-    WxEnhGlassActionButton(text = text, modifier = modifier, filled = filled, onClick = onClick)
+    YooGlassActionButton(text = text, modifier = modifier, filled = filled, onClick = onClick)
 }
 
 @Composable
@@ -7648,7 +7648,7 @@ internal fun InfoRow(label: String, value: String, onClick: (() -> Unit)? = null
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(text = value, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, textAlign = TextAlign.End)
-            if (onClick != null) dev.wxenh.ui.InteractionHint()
+            if (onClick != null) dev.yoo.ui.InteractionHint()
         }
     }
 }

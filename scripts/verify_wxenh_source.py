@@ -11,7 +11,7 @@ def read(relative):
     return (JAVA/relative).read_text(encoding='utf-8')
 
 def main():
-    product=ROOT/'app/src/main/java/dev/wxenh'
+    product=ROOT/'app/src/main/java/dev/yoo'
     registry=(product/'product/FeatureAssembly.kt').read_text()
     registered=re.findall(r'\.register\((\w+)\(\)\)',registry)
     expected=['SettingsFeature','WechatApiFeature','AntiRecallFeature','QQMusicOrderFeature',
@@ -26,7 +26,7 @@ def main():
                  'quick_terminate','script_plugin','swipe_quote','remove_moments_ads','input_hint','fake_scan_camera'}
     page=read('ui/miuix/MiuixSettingsPage.kt')
     home=page.split('internal fun MainSettingsPage(',1)[1].split('internal fun List<FeatureSettingsProvider>.filterByIds',1)[0]
-    assert 'dev.wxenh.ui.WxEnhSettingsHome(context, providers, listState, onOpenProvider, onOpenScriptPluginManager)' in home
+    assert 'dev.yoo.ui.YooSettingsHome(context, providers, listState, onOpenProvider, onOpenScriptPluginManager)' in home
     home=(product/'ui/SettingsHome.kt').read_text()
     assert 'title = "Wx-enh"' in home
     assert home.index('InlineHomeSearch(query)') < home.index('HostInfoCard(context)') < home.index('sections.forEach')
@@ -63,7 +63,7 @@ def main():
     assert 'min = 106.dp' in card
     pages=read('ui/miuix/MiuixSettingsPagePages.kt')
     sections=read('ui/miuix/MiuixSettingsPageSections.kt')
-    local=read('ui/miuix/WxEnhLocalPluginPage.kt')
+    local=read('ui/miuix/YooLocalPluginPage.kt')
     def function_body(source, name):
         match=re.search(r'(?m)^(?:internal |private )?fun '+re.escape(name)+r'\(', source)
         assert match,name
@@ -95,7 +95,7 @@ def main():
         assert token in pages,token
     for name,end in (('PathSwitchRow','ScriptPluginRow'),('ScriptPluginRow','ScriptPluginPathDialog')):
         row=pages.split('internal fun '+name+'(',1)[1].split('internal fun '+end+'(',1)[0]
-        assert 'dev.wxenh.ui.SettingsSwitch(checked, title' in row
+        assert 'dev.yoo.ui.SettingsSwitch(checked, title' in row
         assert 'imageVector' not in row and 'rememberPressFeedbackColor' not in row
         assert not re.search(r'(?<![\w.])Switch\(',row)
 
@@ -115,8 +115,8 @@ def main():
     for removed in ('"版本"','"点歌用法"','"致谢"','PluginMarketClient.moduleUpdate'):
         assert removed not in home,removed
     screens=(product/'ui/FeatureScreens.kt').read_text()
-    assert 'FeatureCatalog.LOCAL_PLUGINS -> WxEnhLocalPluginPage(context, provider, onBack)' in screens
-    assert 'dev.wxenh.ui.FeatureScreen(context, provider, onBack)' in page
+    assert 'FeatureCatalog.LOCAL_PLUGINS -> YooLocalPluginPage(context, provider, onBack)' in screens
+    assert 'dev.yoo.ui.FeatureScreen(context, provider, onBack)' in page
     assert len(re.findall(r'FeatureCatalog\.\w+ ->',screens))==7
     for direct in ('MOMENTS_ADS', 'TERMINATE', 'SCAN_CAMERA'):
         assert f'FeatureCatalog.{direct} ->' not in screens
@@ -132,7 +132,7 @@ def main():
     build=(ROOT/'app/build.gradle.kts').read_text()
     assert 'applicationId = "dev.yoo.wx8078"' in build
     assert 'io.github.kyant0:backdrop' not in build
-    glass=read('ui/miuix/WxEnhGlass.kt')
+    glass=read('ui/miuix/YooGlass.kt')
     scaffold=(product/'ui/SettingsScaffold.kt').read_text()
     components=(product/'ui/SettingsComponents.kt').read_text()
     assert 'settingsSurface(accent = accent, radius = radius)' in glass
@@ -173,16 +173,16 @@ def main():
     assert 'QuickTerminateRuntime.terminateCurrentProcess();' in injector
     support=read('hooks/items/selectedmessages/ScheduledTaskSendSupport.kt')
     assert 'scheduleOnly = true' in support
-    scope=read('WxEnhHostScope.java')
+    scope=read('YooHostScope.java')
     assert 'index <= 4' in scope and 'isSupportedProcess' in scope
     entry=(product/'runtime/HostRuntime.java').read_text()
     metadata=(ROOT/'app/src/main/resources/META-INF/xposed/java_init.list').read_text().strip()
-    assert metadata=='dev.wxenh.runtime.WxEnhModule'
+    assert metadata=='dev.yoo.runtime.YooModule'
     assert 'FeatureAssembly.create()' in read('hooks/core/FeatureRegistry.kt')
     assert 'ScriptPluginRuntime.installAppBrandProcess(' in entry
     assert 'if (appBrandProcess)' in entry
     assert 'initModule(app, host)' in entry
-    policy=read('hooks/items/script/WxEnhLocalPluginPolicy.kt')
+    policy=read('hooks/items/script/YooLocalPluginPolicy.kt')
     for capability in ('AGENT_ENABLED','ONLINE_PLUGINS_ENABLED','MODULE_UPDATES_ENABLED'):
         assert f'const val {capability} = false' in policy
     license_path=ROOT/'app/src/main/assets/third_party/AndroidLiquidGlass/LICENSE'

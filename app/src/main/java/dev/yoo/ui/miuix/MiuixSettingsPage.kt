@@ -212,7 +212,7 @@ import dev.yoo.hooks.items.audiotransform.AudioTransformFeature
 import dev.yoo.hooks.items.audiotransform.AudioTransformCancelledException
 import dev.yoo.hooks.items.audiotransform.AudioTransformSegmenter
 import dev.yoo.hooks.items.audiotransform.AudioTransformSettings
-import dev.wxenh.feature.antirecall.AntiRecallFeature
+import dev.yoo.feature.antirecall.AntiRecallFeature
 import dev.yoo.hooks.items.antirecall.AntiRecallSettings
 import dev.yoo.hooks.items.autoreply.AutoReplyFeature
 import dev.yoo.hooks.items.autoreply.AutoReplyRule
@@ -264,7 +264,7 @@ import dev.yoo.hooks.items.emojisave.EmojiSaveFeature
 import dev.yoo.hooks.items.emojisave.EmojiSaveSettings
 import dev.yoo.hooks.items.fakelocation.FakeLocationFeature
 import dev.yoo.hooks.items.fakelocation.FakeLocationSettings
-import dev.wxenh.feature.scan.FakeScanCameraFeature
+import dev.yoo.feature.scan.FakeScanCameraFeature
 import dev.yoo.hooks.items.fakescancamera.FakeScanCameraSettings
 import dev.yoo.hooks.items.fakevoiceduration.FakeVoiceDurationFeature
 import dev.yoo.hooks.items.fakevoiceduration.FakeVoiceDurationSettings
@@ -295,7 +295,7 @@ import dev.yoo.hooks.items.hotupdate.DisableHotUpdateFeature
 import dev.yoo.hooks.items.hotupdate.DisableHotUpdateSettings
 import dev.yoo.hooks.items.hometextcolor.HomeTextColorFeature
 import dev.yoo.hooks.items.hometextcolor.HomeTextColorSettings
-import dev.wxenh.feature.input.InputHintFeature
+import dev.yoo.feature.input.InputHintFeature
 import dev.yoo.hooks.items.inputhint.InputHintSettings
 import dev.yoo.hooks.items.inputhint.InputHintStats
 import dev.yoo.hooks.items.legacychatinput.LegacyChatInputFeature
@@ -342,7 +342,7 @@ import dev.yoo.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsFea
 import dev.yoo.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsSettings
 import dev.yoo.hooks.items.miniprogramvideoad.SkipMiniProgramVideoAdsFeature
 import dev.yoo.hooks.items.miniprogramvideoad.SkipMiniProgramVideoAdsSettings
-import dev.wxenh.feature.music.QQMusicOrderFeature
+import dev.yoo.feature.music.QQMusicOrderFeature
 import dev.yoo.hooks.items.musicorder.QQMusicOrderSettings
 import dev.yoo.hooks.items.moments.OriginalMomentsUploadFeature
 import dev.yoo.hooks.items.moments.OriginalMomentsUploadSettings
@@ -410,7 +410,7 @@ import dev.yoo.hooks.items.quickmoments.QuickMomentsFeature
 import dev.yoo.hooks.items.quickmoments.QuickMomentsSettings
 import dev.yoo.hooks.items.quickread.QuickMarkReadFeature
 import dev.yoo.hooks.items.quickread.QuickMarkReadSettings
-import dev.wxenh.feature.terminate.QuickTerminateFeature
+import dev.yoo.feature.terminate.QuickTerminateFeature
 import dev.yoo.hooks.items.quickterminate.QuickTerminateSettings
 import dev.yoo.hooks.items.realtail.RealNameTailFeature
 import dev.yoo.hooks.items.realtail.RealNameTailSettings
@@ -477,7 +477,7 @@ import dev.yoo.hooks.items.shortvideo.FinderMediaDownloadFeature
 import dev.yoo.hooks.items.shortvideo.FinderMediaDownloadSettings
 import dev.yoo.hooks.items.statuslimit.StatusTextLimitFeature
 import dev.yoo.hooks.items.statuslimit.StatusTextLimitSettings
-import dev.wxenh.feature.gesture.SwipeQuoteFeature
+import dev.yoo.feature.gesture.SwipeQuoteFeature
 import dev.yoo.hooks.items.swipequote.SwipeQuoteSettings
 import dev.yoo.hooks.items.tablet.WeChatTabletFeature
 import dev.yoo.hooks.items.tablet.WeChatTabletSettings
@@ -1027,7 +1027,7 @@ object MiuixSettingsPage {
         val provider = UIRegistry.get().getAllProviders()
             .firstOrNull { it.featureId() == featureId }
             ?: return false
-        val initialPage = if (dev.wxenh.ui.FeatureUiPolicy.hasDetails(provider.featureId())) {
+        val initialPage = if (dev.yoo.ui.FeatureUiPolicy.hasDetails(provider.featureId())) {
             DetailPage.Feature(provider)
         } else {
             null
@@ -1072,7 +1072,7 @@ object MiuixSettingsPage {
         fun currentDetail(): DetailPage? = (detailBackStack.lastOrNull() as? SettingsNavKey)?.page
         fun openDetail(page: DetailPage?) {
             if (page is DetailPage.ScriptPluginAgent || page is DetailPage.ScriptPluginMarket) return
-            if (page is DetailPage.Feature && !dev.wxenh.ui.FeatureUiPolicy.hasDetails(page.provider.featureId())) return
+            if (page is DetailPage.Feature && !dev.yoo.ui.FeatureUiPolicy.hasDetails(page.provider.featureId())) return
             detailBackStack.add(SettingsNavKey(page))
         }
         fun popDetail() {
@@ -1099,10 +1099,10 @@ object MiuixSettingsPage {
             closed = true
             ownerLifecycleCallback?.let { callback ->
                 runCatching { activity.application.unregisterActivityLifecycleCallbacks(callback) }
-                    .onFailure { dev.yoo.utils.HLog.e("[Wx-enh:Lifecycle] 注销页面生命周期失败", it) }
+                    .onFailure { dev.yoo.utils.HLog.e("[Yoo:Lifecycle] 注销页面生命周期失败", it) }
             }
             ownerLifecycleCallback = null
-            WxEnhUiOwnerLifecycle.clearOwner(activity)
+            YooUiOwnerLifecycle.clearOwner(activity)
             hostTag.close = null
             hostTag.collapseAgent = null
             agentExitHandler = null
@@ -1234,7 +1234,7 @@ object MiuixSettingsPage {
             owner.attach()
         } catch (failure: Throwable) {
             closePage()
-            dev.yoo.utils.HLog.e("[Wx-enh:Lifecycle] 页面Owner安装失败", failure)
+            dev.yoo.utils.HLog.e("[Yoo:Lifecycle] 页面Owner安装失败", failure)
             return
         }
         val termsAccepted = mutableStateOf(TermsGate.isAccepted(activity))
@@ -1250,7 +1250,7 @@ object MiuixSettingsPage {
                     LocalNavigationEventDispatcherOwner provides owner,
                     LocalSettingsBackHandlerRegistry provides settingsBackHandlers
                 ) {
-                    WxEnhSettingsTheme(activity) {
+                    YooSettingsTheme(activity) {
                         if (!termsAccepted.value) {
                             ScriptPluginSettingsMiuixContent.FirstUseAgreementDialog(
                                 context = activity,
@@ -2186,7 +2186,7 @@ internal object ScheduledTaskFilePickerBridge {
     @Synchronized
     fun launch(activity: Activity, taskType: Int, onResult: (List<String>) -> Unit) {
         if (activity.isFinishing || activity.isDestroyed) return
-        WxEnhUiOwnerLifecycle.ensure(activity)
+        YooUiOwnerLifecycle.ensure(activity)
         if (pending.hasPending()) {
             Toast.makeText(activity, "已有文件选择正在进行", Toast.LENGTH_SHORT).show()
             return
@@ -2217,7 +2217,7 @@ internal object ScheduledTaskFilePickerBridge {
                 )
             } catch (failure: Throwable) {
                 pending.cancel(ticket)
-                dev.yoo.utils.HLog.e("[Wx-enh:ScheduledPicker] 文件选择器启动失败", failure)
+                dev.yoo.utils.HLog.e("[Yoo:ScheduledPicker] 文件选择器启动失败", failure)
                 Toast.makeText(activity, "当前系统不支持选择文件", Toast.LENGTH_SHORT).show()
             }
         }
@@ -2249,7 +2249,7 @@ internal object ScheduledTaskFilePickerBridge {
                     } catch (failure: Throwable) {
                         pending.cancel(ticket)
                         createdFiles.forEach { it.delete() }
-                        dev.yoo.utils.HLog.e("[Wx-enh:ScheduledPicker] 读取文件选择结果失败", failure)
+                        dev.yoo.utils.HLog.e("[Yoo:ScheduledPicker] 读取文件选择结果失败", failure)
                         return
                     }
                     if (paths.isEmpty() || activity.isFinishing || activity.isDestroyed) {
@@ -2477,7 +2477,7 @@ internal object ScriptPluginDocumentBridge {
             Toast.makeText(activity, "已有导出文件选择正在进行", Toast.LENGTH_SHORT).show()
             return
         }
-        WxEnhUiOwnerLifecycle.ensure(activity)
+        YooUiOwnerLifecycle.ensure(activity)
         val ticket = exports.begin(activity) { onPicked(it) }
         hookActivityResult(activity.javaClass)
         hookActivityResult(Activity::class.java)
@@ -2502,7 +2502,7 @@ internal object ScriptPluginDocumentBridge {
             Toast.makeText(activity, "已有导入文件选择正在进行", Toast.LENGTH_SHORT).show()
             return
         }
-        WxEnhUiOwnerLifecycle.ensure(activity)
+        YooUiOwnerLifecycle.ensure(activity)
         val ticket = imports.begin(activity) { onPicked(it) }
         hookActivityResult(activity.javaClass)
         hookActivityResult(Activity::class.java)
@@ -2592,7 +2592,7 @@ internal object ConfigImportExportBridge {
     @Synchronized
     fun launchExport(activity: Activity) {
         if (activity.isFinishing || activity.isDestroyed || exports.hasPending()) return
-        WxEnhUiOwnerLifecycle.ensure(activity)
+        YooUiOwnerLifecycle.ensure(activity)
         val ticket = exports.begin(activity) { uri ->
             val count = YooConfigBackup.exportToUri(activity, uri)
             Toast.makeText(activity, if (count > 0) "已导出 $count 项配置" else "导出失败", Toast.LENGTH_SHORT).show()
@@ -2617,7 +2617,7 @@ internal object ConfigImportExportBridge {
     @Synchronized
     fun launchImport(activity: Activity, onDone: () -> Unit) {
         if (activity.isFinishing || activity.isDestroyed || imports.hasPending()) return
-        WxEnhUiOwnerLifecycle.ensure(activity)
+        YooUiOwnerLifecycle.ensure(activity)
         val ticket = imports.begin(activity) { uri ->
             val count = YooConfigBackup.importFromUri(activity, uri)
             if (count > 0) {
@@ -2926,8 +2926,8 @@ internal fun rememberPressFeedbackColor(pressed: Boolean): Color {
 }
 
 @Composable
-internal fun WxEnhSettingsTheme(context: Context, content: @Composable () -> Unit) {
-    dev.wxenh.ui.WxEnhTheme(context, content)
+internal fun YooSettingsTheme(context: Context, content: @Composable () -> Unit) {
+    dev.yoo.ui.YooTheme(context, content)
 }
 
 @OptIn(ExperimentalAnimationApi::class)
@@ -2939,7 +2939,7 @@ internal fun MainSettingsPage(
     onOpenProvider: (FeatureSettingsProvider) -> Unit,
     onOpenScriptPluginManager: () -> Unit
 ) {
-    dev.wxenh.ui.WxEnhSettingsHome(context, providers, listState, onOpenProvider, onOpenScriptPluginManager)
+    dev.yoo.ui.YooSettingsHome(context, providers, listState, onOpenProvider, onOpenScriptPluginManager)
 }
 
 internal fun List<FeatureSettingsProvider>.filterByIds(vararg ids: String): List<FeatureSettingsProvider> {
@@ -3260,7 +3260,7 @@ internal fun FeatureSearchResultRow(result: FeatureSearchResult, onClick: () -> 
                 fontSize = 12.sp
             )
         }
-        dev.wxenh.ui.InteractionHint()
+        dev.yoo.ui.InteractionHint()
     }
 }
 
@@ -3313,7 +3313,7 @@ internal fun FeatureGroupSettingsPage(
                 SettingsCard {
                     group.providers.forEachIndexed { index, provider ->
                         key(provider.featureId()) {
-                            dev.wxenh.ui.FeatureControlRow(context, provider) { onOpenProvider(provider) }
+                            dev.yoo.ui.FeatureControlRow(context, provider) { onOpenProvider(provider) }
                         }
                         if (index < group.providers.lastIndex) InsetDivider()
                     }
@@ -4248,7 +4248,7 @@ internal fun FeatureSettingsPage(
     onOpenScriptPluginMarket: () -> Unit = {},
     onOpenScriptPluginManager: () -> Unit = {}
 ) {
-    dev.wxenh.ui.FeatureScreen(context, provider, onBack)
+    dev.yoo.ui.FeatureScreen(context, provider, onBack)
 }
 
 @Composable
