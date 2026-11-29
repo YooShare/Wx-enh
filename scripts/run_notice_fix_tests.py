@@ -75,9 +75,9 @@ def main():
     sources = [
         ROOT / 'app/src/main/java/h/Hchat/hooks/api/message/WeChatLocalMessageApi.kt',
         ROOT / 'app/src/main/java/h/Hchat/hooks/api/model/WeChatMessageTypes.kt',
-        ROOT / 'app/src/main/java/h/Hchat/hooks/items/antirecall/RecallNoticeDelivery.kt',
+        ROOT / 'app/src/main/java/dev/wxenh/feature/antirecall/RecallNoticeDelivery.kt',
         ROOT / 'app/src/test/java/h/Hchat/hooks/api/message/WeChatLocalMessageApiTest.kt',
-        ROOT / 'app/src/test/java/h/Hchat/hooks/items/antirecall/RecallNoticeDeliveryTest.kt',
+        ROOT / 'app/src/test/java/dev/wxenh/feature/antirecall/RecallNoticeDeliveryTest.kt',
     ]
     fixture_sources = sorted(FIXTURES.rglob('*.java'))
     if not fixture_sources:
@@ -102,7 +102,7 @@ def main():
                        + list(map(str, sources)), check=True)
         subprocess.run(java + ['-cp', runtime_cp, 'noticefix.NoticeFixSuite',
                                'h.Hchat.hooks.api.message.WeChatLocalMessageApiTest',
-                               'h.Hchat.hooks.items.antirecall.RecallNoticeDeliveryTest'], check=True)
+                               'dev.wxenh.feature.antirecall.RecallNoticeDeliveryTest'], check=True)
 
 
 if __name__ == '__main__':

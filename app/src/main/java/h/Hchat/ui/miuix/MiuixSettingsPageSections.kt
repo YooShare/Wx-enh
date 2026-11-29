@@ -212,7 +212,7 @@ import h.Hchat.hooks.items.audiotransform.AudioTransformFeature
 import h.Hchat.hooks.items.audiotransform.AudioTransformCancelledException
 import h.Hchat.hooks.items.audiotransform.AudioTransformSegmenter
 import h.Hchat.hooks.items.audiotransform.AudioTransformSettings
-import h.Hchat.hooks.items.antirecall.AntiRecallFeature
+import dev.wxenh.feature.antirecall.AntiRecallFeature
 import h.Hchat.hooks.items.antirecall.AntiRecallSettings
 import h.Hchat.hooks.items.autoreply.AutoReplyFeature
 import h.Hchat.hooks.items.autoreply.AutoReplyRule
@@ -263,7 +263,7 @@ import h.Hchat.hooks.items.emojisave.EmojiSaveFeature
 import h.Hchat.hooks.items.emojisave.EmojiSaveSettings
 import h.Hchat.hooks.items.fakelocation.FakeLocationFeature
 import h.Hchat.hooks.items.fakelocation.FakeLocationSettings
-import h.Hchat.hooks.items.fakescancamera.FakeScanCameraFeature
+import dev.wxenh.feature.scan.FakeScanCameraFeature
 import h.Hchat.hooks.items.fakescancamera.FakeScanCameraSettings
 import h.Hchat.hooks.items.fakevoiceduration.FakeVoiceDurationFeature
 import h.Hchat.hooks.items.fakevoiceduration.FakeVoiceDurationSettings
@@ -294,7 +294,7 @@ import h.Hchat.hooks.items.hotupdate.DisableHotUpdateFeature
 import h.Hchat.hooks.items.hotupdate.DisableHotUpdateSettings
 import h.Hchat.hooks.items.hometextcolor.HomeTextColorFeature
 import h.Hchat.hooks.items.hometextcolor.HomeTextColorSettings
-import h.Hchat.hooks.items.inputhint.InputHintFeature
+import dev.wxenh.feature.input.InputHintFeature
 import h.Hchat.hooks.items.inputhint.InputHintSettings
 import h.Hchat.hooks.items.inputhint.InputHintStats
 import h.Hchat.hooks.items.inputhint.OutgoingMessageStatsRepository
@@ -337,7 +337,7 @@ import h.Hchat.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsFea
 import h.Hchat.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsSettings
 import h.Hchat.hooks.items.miniprogramvideoad.SkipMiniProgramVideoAdsFeature
 import h.Hchat.hooks.items.miniprogramvideoad.SkipMiniProgramVideoAdsSettings
-import h.Hchat.hooks.items.musicorder.QQMusicOrderFeature
+import dev.wxenh.feature.music.QQMusicOrderFeature
 import h.Hchat.hooks.items.musicorder.QQMusicOrderSettings
 import h.Hchat.hooks.items.moments.OriginalMomentsUploadFeature
 import h.Hchat.hooks.items.moments.OriginalMomentsUploadSettings
@@ -405,7 +405,7 @@ import h.Hchat.hooks.items.quickmoments.QuickMomentsFeature
 import h.Hchat.hooks.items.quickmoments.QuickMomentsSettings
 import h.Hchat.hooks.items.quickread.QuickMarkReadFeature
 import h.Hchat.hooks.items.quickread.QuickMarkReadSettings
-import h.Hchat.hooks.items.quickterminate.QuickTerminateFeature
+import dev.wxenh.feature.terminate.QuickTerminateFeature
 import h.Hchat.hooks.items.quickterminate.QuickTerminateSettings
 import h.Hchat.hooks.items.realtail.RealNameTailFeature
 import h.Hchat.hooks.items.realtail.RealNameTailSettings
@@ -472,7 +472,7 @@ import h.Hchat.hooks.items.shortvideo.FinderMediaDownloadFeature
 import h.Hchat.hooks.items.shortvideo.FinderMediaDownloadSettings
 import h.Hchat.hooks.items.statuslimit.StatusTextLimitFeature
 import h.Hchat.hooks.items.statuslimit.StatusTextLimitSettings
-import h.Hchat.hooks.items.swipequote.SwipeQuoteFeature
+import dev.wxenh.feature.gesture.SwipeQuoteFeature
 import h.Hchat.hooks.items.swipequote.SwipeQuoteSettings
 import h.Hchat.hooks.items.tablet.WeChatTabletFeature
 import h.Hchat.hooks.items.tablet.WeChatTabletSettings
@@ -2749,7 +2749,7 @@ internal fun CustomFriendAvatarRow(
             Text(option.label, color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
             Text("点击更换或恢复微信头像", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
         }
-        Text(text = "›", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 22.sp)
+        dev.wxenh.ui.InteractionHint()
     }
 }
 
@@ -9799,7 +9799,7 @@ internal fun FeatureGroupRow(group: FeatureGroupEntry, onClick: () -> Unit) {
                 fontSize = 12.sp
             )
         }
-        Text(text = "›", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 22.sp)
+        dev.wxenh.ui.InteractionHint()
     }
 }
 
@@ -9822,7 +9822,7 @@ internal fun FeatureRow(provider: FeatureSettingsProvider, onClick: () -> Unit) 
             Text(text = provider.title(), color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
             Text(text = provider.subtitle(), color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
         }
-        Text(text = "›", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 22.sp)
+        dev.wxenh.ui.InteractionHint()
     }
 }
 
@@ -13822,12 +13822,7 @@ internal fun PluginMarketListRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Text(
-            text = "›",
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            fontSize = 22.sp,
-            modifier = Modifier.padding(start = 8.dp)
-        )
+        dev.wxenh.ui.InteractionHint()
     }
 }
 

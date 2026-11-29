@@ -2,12 +2,12 @@ package h.Hchat.hooks.items.inputhint
 
 import android.os.Handler
 import android.os.Looper
+import dev.wxenh.stats.OutgoingMessageStatsAccumulator
 import h.Hchat.hooks.api.core.WeChatApis
 import h.Hchat.hooks.api.model.DatabaseChange
 import h.Hchat.hooks.api.model.WeChatMessage
 import h.Hchat.hooks.api.runtime.WeChatDatabaseListenerApi
 import java.util.Calendar
-import java.util.LinkedHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 
@@ -23,7 +23,7 @@ object OutgoingMessageStatsRepository {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor { task ->
-        Thread(task, "HchatOutgoingStats").apply { isDaemon = true }
+        Thread(task, "WxEnh-Stats").apply { isDaemon = true }
     }
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
     private val refreshLock = Any()
@@ -46,7 +46,7 @@ object OutgoingMessageStatsRepository {
     @Volatile
     private var logger: ((String, Throwable?) -> Unit)? = null
 
-    private val outgoingMessages = LinkedHashMap<String, WeChatMessage>()
+    private val outgoingMessages = OutgoingMessageStatsAccumulator()
     private var cachedDay = ""
     private var changeSubscription: WeChatDatabaseListenerApi.Subscription? = null
 
@@ -99,11 +99,10 @@ object OutgoingMessageStatsRepository {
                     .getOrNull()
                 if (loaded != null) {
                     cachedDay = loaded.first
-                    outgoingMessages.clear()
-                    loaded.second.forEach { message ->
-                        outgoingMessages[messageKey(message)] = message
-                    }
-                    publish(cachedDay, summarize())
+                    outgoingMessages.replaceAll(loaded.second.asSequence().map { message ->
+                        messageContribution(messageKey(message), message)
+                    }.asIterable())
+                    publish(cachedDay, accumulatedStats())
                 }
                 val rerun = synchronized(refreshLock) {
                     if (refreshPending) {
@@ -127,8 +126,8 @@ object OutgoingMessageStatsRepository {
                 refreshAsync()
             } else {
                 executor.execute {
-                    if (outgoingMessages.remove("id:$msgId") != null) {
-                        publish(cachedDay, summarize())
+                    if (outgoingMessages.remove("id:$msgId")) {
+                        publish(cachedDay, accumulatedStats())
                     }
                 }
             }
@@ -154,12 +153,12 @@ object OutgoingMessageStatsRepository {
             return
         }
         val key = "id:$msgId"
-        if (message.isOutgoing() && isToday(message.createTime)) {
-            outgoingMessages[key] = message
+        val changed = if (message.isOutgoing() && isToday(message.createTime)) {
+            outgoingMessages.upsert(messageContribution(key, message))
         } else {
             outgoingMessages.remove(key)
         }
-        publish(cachedDay, summarize())
+        if (changed) publish(cachedDay, accumulatedStats())
     }
 
     private fun loadTodayMessages(): Pair<String, List<WeChatMessage>>? {
@@ -189,8 +188,18 @@ object OutgoingMessageStatsRepository {
         }
     }
 
-    private fun summarize(): InputHintStats = outgoingMessages.values
-        .fold(InputHintStats()) { current, message -> current.plus(message) }
+    private fun accumulatedStats(): InputHintStats {
+        val totals = outgoingMessages.snapshot()
+        return InputHintStats(
+            totalMessages = totals.totalMessages,
+            textMessages = totals.textMessages,
+            textCharacters = totals.textCharacters,
+            emojiMessages = totals.emojiMessages,
+            transferMessages = totals.transferMessages,
+            redPacketMessages = totals.redPacketMessages,
+            fileMessages = totals.fileMessages
+        )
+    }
 
     private fun messageKey(message: WeChatMessage): String {
         if (message.msgId > 0L) return "id:${message.msgId}"
@@ -225,21 +234,19 @@ object OutgoingMessageStatsRepository {
         return InputHintSettings.dayKey(millis) == InputHintSettings.dayKey(System.currentTimeMillis())
     }
 
-    private fun InputHintStats.plus(message: WeChatMessage): InputHintStats {
+    private fun messageContribution(
+        key: String,
+        message: WeChatMessage
+    ): OutgoingMessageStatsAccumulator.Entry {
         val text = message.isText()
-        return copy(
-            totalMessages = totalMessages + 1L,
-            textMessages = textMessages + if (text) 1L else 0L,
-            textCharacters = textCharacters + if (text) {
-                val content = message.bodyContent()
-                content.codePointCount(0, content.length).toLong()
-            } else {
-                0L
-            },
-            emojiMessages = emojiMessages + if (message.isEmoji()) 1L else 0L,
-            transferMessages = transferMessages + if (message.isTransfer()) 1L else 0L,
-            redPacketMessages = redPacketMessages + if (message.isRedPacket()) 1L else 0L,
-            fileMessages = fileMessages + if (message.isFile()) 1L else 0L
+        return OutgoingMessageStatsAccumulator.Entry(
+            key = key,
+            isText = text,
+            bodyContent = if (text) message.bodyContent() else "",
+            isEmoji = message.isEmoji(),
+            isTransfer = message.isTransfer(),
+            isRedPacket = message.isRedPacket(),
+            isFile = message.isFile()
         )
     }
 }

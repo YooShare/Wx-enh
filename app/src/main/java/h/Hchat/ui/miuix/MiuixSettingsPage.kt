@@ -212,7 +212,7 @@ import h.Hchat.hooks.items.audiotransform.AudioTransformFeature
 import h.Hchat.hooks.items.audiotransform.AudioTransformCancelledException
 import h.Hchat.hooks.items.audiotransform.AudioTransformSegmenter
 import h.Hchat.hooks.items.audiotransform.AudioTransformSettings
-import h.Hchat.hooks.items.antirecall.AntiRecallFeature
+import dev.wxenh.feature.antirecall.AntiRecallFeature
 import h.Hchat.hooks.items.antirecall.AntiRecallSettings
 import h.Hchat.hooks.items.autoreply.AutoReplyFeature
 import h.Hchat.hooks.items.autoreply.AutoReplyRule
@@ -264,7 +264,7 @@ import h.Hchat.hooks.items.emojisave.EmojiSaveFeature
 import h.Hchat.hooks.items.emojisave.EmojiSaveSettings
 import h.Hchat.hooks.items.fakelocation.FakeLocationFeature
 import h.Hchat.hooks.items.fakelocation.FakeLocationSettings
-import h.Hchat.hooks.items.fakescancamera.FakeScanCameraFeature
+import dev.wxenh.feature.scan.FakeScanCameraFeature
 import h.Hchat.hooks.items.fakescancamera.FakeScanCameraSettings
 import h.Hchat.hooks.items.fakevoiceduration.FakeVoiceDurationFeature
 import h.Hchat.hooks.items.fakevoiceduration.FakeVoiceDurationSettings
@@ -295,7 +295,7 @@ import h.Hchat.hooks.items.hotupdate.DisableHotUpdateFeature
 import h.Hchat.hooks.items.hotupdate.DisableHotUpdateSettings
 import h.Hchat.hooks.items.hometextcolor.HomeTextColorFeature
 import h.Hchat.hooks.items.hometextcolor.HomeTextColorSettings
-import h.Hchat.hooks.items.inputhint.InputHintFeature
+import dev.wxenh.feature.input.InputHintFeature
 import h.Hchat.hooks.items.inputhint.InputHintSettings
 import h.Hchat.hooks.items.inputhint.InputHintStats
 import h.Hchat.hooks.items.legacychatinput.LegacyChatInputFeature
@@ -342,7 +342,7 @@ import h.Hchat.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsFea
 import h.Hchat.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsSettings
 import h.Hchat.hooks.items.miniprogramvideoad.SkipMiniProgramVideoAdsFeature
 import h.Hchat.hooks.items.miniprogramvideoad.SkipMiniProgramVideoAdsSettings
-import h.Hchat.hooks.items.musicorder.QQMusicOrderFeature
+import dev.wxenh.feature.music.QQMusicOrderFeature
 import h.Hchat.hooks.items.musicorder.QQMusicOrderSettings
 import h.Hchat.hooks.items.moments.OriginalMomentsUploadFeature
 import h.Hchat.hooks.items.moments.OriginalMomentsUploadSettings
@@ -410,7 +410,7 @@ import h.Hchat.hooks.items.quickmoments.QuickMomentsFeature
 import h.Hchat.hooks.items.quickmoments.QuickMomentsSettings
 import h.Hchat.hooks.items.quickread.QuickMarkReadFeature
 import h.Hchat.hooks.items.quickread.QuickMarkReadSettings
-import h.Hchat.hooks.items.quickterminate.QuickTerminateFeature
+import dev.wxenh.feature.terminate.QuickTerminateFeature
 import h.Hchat.hooks.items.quickterminate.QuickTerminateSettings
 import h.Hchat.hooks.items.realtail.RealNameTailFeature
 import h.Hchat.hooks.items.realtail.RealNameTailSettings
@@ -477,7 +477,7 @@ import h.Hchat.hooks.items.shortvideo.FinderMediaDownloadFeature
 import h.Hchat.hooks.items.shortvideo.FinderMediaDownloadSettings
 import h.Hchat.hooks.items.statuslimit.StatusTextLimitFeature
 import h.Hchat.hooks.items.statuslimit.StatusTextLimitSettings
-import h.Hchat.hooks.items.swipequote.SwipeQuoteFeature
+import dev.wxenh.feature.gesture.SwipeQuoteFeature
 import h.Hchat.hooks.items.swipequote.SwipeQuoteSettings
 import h.Hchat.hooks.items.tablet.WeChatTabletFeature
 import h.Hchat.hooks.items.tablet.WeChatTabletSettings
@@ -1234,7 +1234,7 @@ object MiuixSettingsPage {
                     LocalNavigationEventDispatcherOwner provides owner,
                     LocalSettingsBackHandlerRegistry provides settingsBackHandlers
                 ) {
-                    HchatMiuixTheme(activity) {
+                    WxEnhSettingsTheme(activity) {
                         readmeDialogPlugin.value?.let { plugin ->
                             ScriptPluginSettingsMiuixContent.ScriptPluginReadmeDialog(
                                 context = activity,
@@ -2622,7 +2622,7 @@ internal object ConfigImportExportBridge {
         }
         hookActivityResult(activity.javaClass)
         hookActivityResult(Activity::class.java)
-        val fileName = "Hchat_config_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".json"
+        val fileName = "Wx-enh_config_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".json"
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/json"
@@ -2947,7 +2947,7 @@ internal fun rememberPressFeedbackColor(pressed: Boolean): Color {
 }
 
 @Composable
-internal fun HchatMiuixTheme(context: Context, content: @Composable () -> Unit) {
+internal fun WxEnhSettingsTheme(context: Context, content: @Composable () -> Unit) {
     dev.wxenh.ui.WxEnhTheme(context, content)
 }
 
@@ -2969,42 +2969,7 @@ internal fun MainSettingsPage(
     onOpenScriptPluginManager: () -> Unit,
     onConfigImported: () -> Unit
 ) {
-    val scrollBehavior = MiuixScrollBehavior()
-    val groups = listOf(
-        "聊天" to listOf(AntiRecallFeature.ID, QQMusicOrderFeature.ID, ScheduledTaskFeature.ID, SwipeQuoteFeature.ID, InputHintFeature.ID),
-        "朋友圈" to listOf(SnsAntiRecallFeature.ID, RemoveMomentsAdsFeature.ID),
-        "扩展" to listOf(QuickTerminateFeature.ID, FakeScanCameraFeature.ID, ScriptPluginFeature.ID)
-    )
-    PageScaffold(
-        title = "Wx-enh",
-        largeTitle = "Wx-enh",
-        scrollBehavior = scrollBehavior
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            state = listState,
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp
-            )
-        ) {
-            groups.forEach { (title, ids) ->
-                val items = providers.filter { it.featureId() in ids }
-                    .sortedBy { ids.indexOf(it.featureId()) }
-                if (items.isNotEmpty()) {
-                    item(key = "section:$title") {
-                        SmallTitle(modifier = Modifier.padding(top = 8.dp), text = title)
-                    }
-                    item(key = "features:$title") {
-                        FeatureListCard(items, "功能正在初始化，请稍后重新进入", onOpenProvider)
-                    }
-                }
-            }
-            if (providers.isEmpty()) {
-                item { SmallTitle(text = "功能正在初始化，请稍后重新进入") }
-            }
-        }
-    }
+    dev.wxenh.ui.WxEnhSettingsHome(providers, listState, onOpenSearch, onOpenGroup)
 }
 
 internal fun List<FeatureSettingsProvider>.filterByIds(vararg ids: String): List<FeatureSettingsProvider> {
@@ -3201,21 +3166,17 @@ internal fun SettingsSearchPage(
     var pluginListVersion by remember { mutableStateOf(0) }
     val uiPrefs = remember { HchatStorage.preferences(context, UI_PREFS_NAME) }
     var searchHistory by remember { mutableStateOf(readSearchHistory(uiPrefs)) }
-    val practicalProviders = providers.filter { it.category() == FeatureSettingsProvider.CATEGORY_PRACTICAL }
-    val entertainmentProviders = providers.filter { it.category() == FeatureSettingsProvider.CATEGORY_ENTERTAINMENT }
-    val enhanceProviders = providers.filter {
-        it.category() == FeatureSettingsProvider.CATEGORY_ENHANCE &&
-            it.featureId() != ScriptPluginFeature.ID
-    }
-    val groups = remember(practicalProviders, enhanceProviders, entertainmentProviders) {
-        practicalFeatureGroups(practicalProviders, enhanceProviders) +
-            entertainmentFeatureGroups(entertainmentProviders)
-    }
+    val groups = remember(providers) { dev.wxenh.ui.wxEnhFeatureGroups(providers) }
     val featureResults = remember(query, groups, providers) {
         filterFeatureSearchResults(query, groups, providers)
     }
-    val plugins = remember(pluginListVersion) {
-        ScriptPluginManager.listForDisplay(context).map { it.plugin }
+    var plugins by remember(context) { mutableStateOf<List<ScriptPluginRuntime.ScriptPlugin>>(emptyList()) }
+    LaunchedEffect(context, pluginListVersion) {
+        plugins = withContext(Dispatchers.IO) {
+            runCatching { ScriptPluginManager.listForDisplay(context).map { it.plugin } }
+                .onFailure { h.Hchat.utils.HLog.e("[Wx-enh:Search] 插件目录读取失败", it) }
+                .getOrDefault(emptyList())
+        }
     }
     val pluginResults = remember(query, plugins) { filterPluginSearchResults(query, plugins) }
     val listState = rememberLazyListState()
@@ -3475,7 +3436,7 @@ internal fun FeatureSearchResultRow(result: FeatureSearchResult, onClick: () -> 
                 fontSize = 12.sp
             )
         }
-        Text(text = "›", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 22.sp)
+        dev.wxenh.ui.InteractionHint()
     }
 }
 
@@ -3550,7 +3511,7 @@ internal fun PluginSearchResultRow(plugin: ScriptPluginRuntime.ScriptPlugin, onC
                 fontSize = 12.sp
             )
         }
-        Text(text = "›", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 22.sp)
+        dev.wxenh.ui.InteractionHint()
     }
 }
 
@@ -3588,20 +3549,27 @@ internal fun FeatureGroupSettingsPage(
         title = group.title,
         largeTitle = group.title,
         scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar("返回", onBack)
-        }
+        onBack = onBack
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
             state = listState,
             contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
+                top = padding.calculateTopPadding() + 12.dp,
+                bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
-            item { SmallTitle(text = "功能") }
-            item { FeatureListCard(group.providers, "暂无功能", onOpenProvider) }
+            item(key = "group:features") {
+                val context = LocalContext.current
+                SettingsCard {
+                    group.providers.forEachIndexed { index, provider ->
+                        key(provider.featureId()) {
+                            dev.wxenh.ui.FeatureControlRow(context, provider) { onOpenProvider(provider) }
+                        }
+                        if (index < group.providers.lastIndex) InsetDivider()
+                    }
+                }
+            }
         }
     }
 }

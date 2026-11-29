@@ -35,7 +35,7 @@ import h.Hchat.compat.xposed.XposedHelpers;
 import h.Hchat.dexkit.SettingsDexFinder;
 import h.Hchat.hooks.core.HookRegistry;
 import h.Hchat.hooks.items.quickread.QuickMarkReadRuntime;
-import h.Hchat.hooks.items.quickterminate.QuickTerminateRuntime;
+import dev.wxenh.feature.terminate.QuickTerminateRuntime;
 import h.Hchat.hooks.items.settings.SettingsEntrySettings;
 import h.Hchat.ui.SettingsUI;
 import h.Hchat.utils.KavaReflector;

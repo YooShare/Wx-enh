@@ -59,7 +59,7 @@ public final class HostRuntime {
         // Mars is only required by main-process media APIs, not by the AppBrand plugin bootstrap.
         if (!appBrandProcess) {
             WeChatImageApi.installMarsCdnManagerHook(host.classLoader,
-                    message -> HLog.e("[Hchat:WechatApi] " + message));
+                    message -> HLog.e("[Wx-enh:WechatApi] " + message));
         }
         String applicationName = host.appInfo.className;
         Class<?> applicationType = Application.class;
@@ -119,7 +119,7 @@ public final class HostRuntime {
                 DexKitBridge dexKit = createDexKitBridge(apkPath);
                 DexFinder finder = new DexFinder(dexKit, hostClassLoader, hostContext);
                 WeChatImageApi.installMarsCdnManagerHook(finder.marsCdnManagerClass,
-                        message -> HLog.e("[Hchat:WechatApi] " + message));
+                        message -> HLog.e("[Wx-enh:WechatApi] " + message));
                 DexBridgeHolder dexBridgeHolder = new DexBridgeHolder(
                         dexKit, finder, hostClassLoader, apkPath);
                 featureContext = new FeatureContext(hostContext,

@@ -3,7 +3,6 @@ package dev.wxenh.ui
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import h.Hchat.ui.miuix.WxEnhGlassPalette
 import h.Hchat.ui.miuix.isDarkMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.darkColorScheme
@@ -13,16 +12,16 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
 @Composable
 internal fun WxEnhTheme(context: Context, content: @Composable () -> Unit) {
     val dark = isDarkMode(context)
-    val accent = if (dark) WxEnhGlassPalette.DarkAccent else WxEnhGlassPalette.LightAccent
+    val accent = if (dark) SettingsPalette.DarkAccent else SettingsPalette.LightAccent
     val background = if (dark) Color(0xFF17191B) else Color(0xFFF7F8FA)
     val surface = if (dark) Color(0xFF24272A) else Color.White
     val colors = (if (dark) darkColorScheme() else lightColorScheme()).copy(
-        primary = accent,
+        primary = if (dark) SettingsPalette.DarkAccent else Color(0xFF087D91),
         primaryVariant = accent.copy(alpha = if (dark) 0.24f else 0.12f),
-        onPrimary = if (dark) Color(0xFF10271E) else Color.White,
-        onPrimaryVariant = if (dark) Color(0xFFB4DCCF) else Color(0xFF285E4F),
+        onPrimary = if (dark) Color(0xFF10292E) else Color.White,
+        onPrimaryVariant = if (dark) Color(0xFFCCF0F6) else Color(0xFF086B7D),
         primaryContainer = accent.copy(alpha = if (dark) 0.20f else 0.10f),
-        onPrimaryContainer = if (dark) Color(0xFFB4DCCF) else Color(0xFF285E4F),
+        onPrimaryContainer = if (dark) Color(0xFFCCF0F6) else Color(0xFF086B7D),
         background = background,
         surface = surface,
         surfaceVariant = if (dark) Color(0xFF2C3033) else Color(0xFFF0F2F3),

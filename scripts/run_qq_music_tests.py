@@ -61,11 +61,32 @@ def main():
         stub = tmp / 'HLog.java'
         stub.write_text('package h.Hchat.utils; public final class HLog { public static void e(String message, Throwable error) {} }\n')
         subprocess.run(['javac', '-d', str(classes), str(stub)], check=True)
-        sources = [ROOT / 'app/src/main/java/h/Hchat/hooks/items/musicorder/QQMusicClient.kt',
-                   ROOT / 'app/src/test/java/h/Hchat/hooks/items/musicorder/QQMusicClientTest.kt']
+        suite = tmp / 'MusicSuite.java'
+        suite.write_text('''import org.junit.runner.JUnitCore;
+import org.junit.runner.Result;
+public final class MusicSuite {
+ public static void main(String[] names) throws Exception {
+  Class<?>[] types = new Class<?>[names.length]; int expected = 0;
+  for(int i=0;i<names.length;i++) {
+   types[i]=Class.forName(names[i]);
+   for(java.lang.reflect.Method m:types[i].getMethods()) if(m.isAnnotationPresent(org.junit.Test.class)) expected++;
+  }
+  Result r=JUnitCore.runClasses(types);
+  for(org.junit.runner.notification.Failure f:r.getFailures()) System.err.println(f.getTrace());
+  if(expected!=20 || !r.wasSuccessful() || r.getRunCount()!=expected || r.getIgnoreCount()!=0 || r.getAssumptionFailureCount()!=0)
+   throw new AssertionError("Music suite incomplete: ran="+r.getRunCount()+", expected="+expected);
+  System.out.println("QQ music client/matcher fully executed: 20 tests; skipped=0");
+ }
+}
+''', encoding='utf-8')
+        subprocess.run(['javac', '-cp', os.pathsep.join(map(str, runtime)), '-d', str(classes), str(suite)], check=True)
+        sources = [ROOT / 'app/src/main/java/dev/wxenh/feature/music/QQMusicClient.kt',
+                   ROOT / 'app/src/main/java/dev/wxenh/feature/music/QQMusicSongMatcher.kt',
+                   ROOT / 'app/src/test/java/dev/wxenh/feature/music/QQMusicClientTest.kt',
+                   ROOT / 'app/src/test/java/dev/wxenh/feature/music/QQMusicSongMatcherTest.kt']
         if args.live:
             live = tmp / 'QQMusicLiveSmoke.kt'
-            live.write_text('''package h.Hchat.hooks.items.musicorder
+            live.write_text('''package dev.wxenh.feature.music
 object QQMusicLiveSmoke {
     @JvmStatic fun main(args: Array<String>) {
         val client = QQMusicClient(logError = { message, error -> System.err.println("$message: ${error.message}") })
@@ -84,10 +105,11 @@ object QQMusicLiveSmoke {
         subprocess.run(['java', '-Xmx1024m', '-cp', os.pathsep.join(map(str, compiler)),
                         'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-stdlib', '-no-reflect',
                         '-jvm-target', '17', '-classpath', cp, '-d', str(classes)] + list(map(str, sources)), check=True)
-        subprocess.run(['java', '-cp', cp, 'org.junit.runner.JUnitCore',
-                        'h.Hchat.hooks.items.musicorder.QQMusicClientTest'], check=True)
+        subprocess.run(['java', '-cp', cp, 'MusicSuite',
+                        'dev.wxenh.feature.music.QQMusicClientTest',
+                        'dev.wxenh.feature.music.QQMusicSongMatcherTest'], check=True)
         if args.live:
-            subprocess.run(['java', '-cp', cp, 'h.Hchat.hooks.items.musicorder.QQMusicLiveSmoke'], check=True)
+            subprocess.run(['java', '-cp', cp, 'dev.wxenh.feature.music.QQMusicLiveSmoke'], check=True)
 
 
 if __name__ == '__main__':

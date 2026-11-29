@@ -212,7 +212,7 @@ import h.Hchat.hooks.items.audiotransform.AudioTransformFeature
 import h.Hchat.hooks.items.audiotransform.AudioTransformCancelledException
 import h.Hchat.hooks.items.audiotransform.AudioTransformSegmenter
 import h.Hchat.hooks.items.audiotransform.AudioTransformSettings
-import h.Hchat.hooks.items.antirecall.AntiRecallFeature
+import dev.wxenh.feature.antirecall.AntiRecallFeature
 import h.Hchat.hooks.items.antirecall.AntiRecallSettings
 import h.Hchat.hooks.items.autoreply.AutoReplyFeature
 import h.Hchat.hooks.items.autoreply.AutoReplyRule
@@ -263,7 +263,7 @@ import h.Hchat.hooks.items.emojisave.EmojiSaveFeature
 import h.Hchat.hooks.items.emojisave.EmojiSaveSettings
 import h.Hchat.hooks.items.fakelocation.FakeLocationFeature
 import h.Hchat.hooks.items.fakelocation.FakeLocationSettings
-import h.Hchat.hooks.items.fakescancamera.FakeScanCameraFeature
+import dev.wxenh.feature.scan.FakeScanCameraFeature
 import h.Hchat.hooks.items.fakescancamera.FakeScanCameraSettings
 import h.Hchat.hooks.items.fakevoiceduration.FakeVoiceDurationFeature
 import h.Hchat.hooks.items.fakevoiceduration.FakeVoiceDurationSettings
@@ -294,7 +294,7 @@ import h.Hchat.hooks.items.hotupdate.DisableHotUpdateFeature
 import h.Hchat.hooks.items.hotupdate.DisableHotUpdateSettings
 import h.Hchat.hooks.items.hometextcolor.HomeTextColorFeature
 import h.Hchat.hooks.items.hometextcolor.HomeTextColorSettings
-import h.Hchat.hooks.items.inputhint.InputHintFeature
+import dev.wxenh.feature.input.InputHintFeature
 import h.Hchat.hooks.items.inputhint.InputHintSettings
 import h.Hchat.hooks.items.inputhint.InputHintStats
 import h.Hchat.hooks.items.inputhint.OutgoingMessageStatsRepository
@@ -337,7 +337,7 @@ import h.Hchat.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsFea
 import h.Hchat.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsSettings
 import h.Hchat.hooks.items.miniprogramvideoad.SkipMiniProgramVideoAdsFeature
 import h.Hchat.hooks.items.miniprogramvideoad.SkipMiniProgramVideoAdsSettings
-import h.Hchat.hooks.items.musicorder.QQMusicOrderFeature
+import dev.wxenh.feature.music.QQMusicOrderFeature
 import h.Hchat.hooks.items.musicorder.QQMusicOrderSettings
 import h.Hchat.hooks.items.moments.OriginalMomentsUploadFeature
 import h.Hchat.hooks.items.moments.OriginalMomentsUploadSettings
@@ -405,7 +405,7 @@ import h.Hchat.hooks.items.quickmoments.QuickMomentsFeature
 import h.Hchat.hooks.items.quickmoments.QuickMomentsSettings
 import h.Hchat.hooks.items.quickread.QuickMarkReadFeature
 import h.Hchat.hooks.items.quickread.QuickMarkReadSettings
-import h.Hchat.hooks.items.quickterminate.QuickTerminateFeature
+import dev.wxenh.feature.terminate.QuickTerminateFeature
 import h.Hchat.hooks.items.quickterminate.QuickTerminateSettings
 import h.Hchat.hooks.items.realtail.RealNameTailFeature
 import h.Hchat.hooks.items.realtail.RealNameTailSettings
@@ -472,7 +472,7 @@ import h.Hchat.hooks.items.shortvideo.FinderMediaDownloadFeature
 import h.Hchat.hooks.items.shortvideo.FinderMediaDownloadSettings
 import h.Hchat.hooks.items.statuslimit.StatusTextLimitFeature
 import h.Hchat.hooks.items.statuslimit.StatusTextLimitSettings
-import h.Hchat.hooks.items.swipequote.SwipeQuoteFeature
+import dev.wxenh.feature.gesture.SwipeQuoteFeature
 import h.Hchat.hooks.items.swipequote.SwipeQuoteSettings
 import h.Hchat.hooks.items.tablet.WeChatTabletFeature
 import h.Hchat.hooks.items.tablet.WeChatTabletSettings
@@ -1842,12 +1842,12 @@ internal fun scriptPluginExportFileName(plugins: List<ScriptPluginRuntime.Script
     val base = if (plugins.size == 1) {
         plugins.first().displayName ?: plugins.first().name.ifBlank { plugins.first().id }
     } else {
-        "Hchat_脚本插件_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}"
+        "Wx-enh_脚本插件_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}"
     }
     val safe = base.removeSuffix(".zip")
         .replace(Regex("""[\\/:*?\"<>|]"""), "_")
         .trim()
-        .ifBlank { "Hchat_脚本插件" }
+        .ifBlank { "Wx-enh_脚本插件" }
     return "$safe.zip"
 }
 
@@ -6875,26 +6875,19 @@ internal fun ActionRow(title: String, summary: String, onClick: () -> Unit) {
 
 @Composable
 internal fun SelectRow(title: String, summary: String, onClick: () -> Unit) {
-    var pressed by remember { mutableStateOf(false) }
-    val pressFeedbackColor = rememberPressFeedbackColor(pressed)
     Row(
         modifier = Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(pressFeedbackColor)
-            .responsiveTap(
-                onClick = onClick,
-                onPressedChange = { pressed = it }
-            )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(text = title, color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
             if (summary.isNotBlank()) {
-                Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
+                Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 13.sp)
             }
         }
-        Text(text = "›", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 22.sp)
+        dev.wxenh.ui.InteractionHint()
     }
 }
 
@@ -6940,7 +6933,7 @@ internal fun MessageBlockLabelListCard(
                     fontSize = 12.sp
                 )
             }
-            Text(text = "›", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 22.sp)
+            dev.wxenh.ui.InteractionHint()
         }
     }
 }
@@ -7751,21 +7744,7 @@ internal fun InfoRow(label: String, value: String, onClick: (() -> Unit)? = null
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(text = value, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, textAlign = TextAlign.End)
-            if (onClick != null) {
-                Box(
-                    modifier = Modifier
-                        .padding(start = 6.dp)
-                        .size(width = 16.dp, height = 20.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "›",
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        fontSize = 18.sp,
-                        lineHeight = 20.sp
-                    )
-                }
-            }
+            if (onClick != null) dev.wxenh.ui.InteractionHint()
         }
     }
 }

@@ -7,7 +7,7 @@ import h.Hchat.hooks.core.DexInstallScheduler
 import h.Hchat.hooks.core.Feature
 import h.Hchat.hooks.core.FeatureContext
 import h.Hchat.hooks.items.quickread.QuickMarkReadRuntime
-import h.Hchat.hooks.items.quickterminate.QuickTerminateRuntime
+import dev.wxenh.feature.terminate.QuickTerminateRuntime
 import h.Hchat.ui.FeatureSettingsProvider
 import h.Hchat.utils.HLog
 

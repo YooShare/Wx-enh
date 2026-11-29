@@ -10,8 +10,8 @@ android {
     namespace = "h.Hchat"
     compileSdk = 37
 
-    val autoVersionCode = System.getenv("HCAT_VERSION_CODE")?.toIntOrNull() ?: 4
-    val autoVersionName = System.getenv("HCAT_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.2.0-wx8078-api102"
+    val autoVersionCode = System.getenv("HCAT_VERSION_CODE")?.toIntOrNull() ?: 5
+    val autoVersionName = System.getenv("HCAT_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.3.0-wx8078-api102"
 
     defaultConfig {
         applicationId = "h.Hchat.wx8078"
@@ -121,7 +121,6 @@ dependencies {
     implementation(compose.runtime)
     implementation(compose.foundation)
     implementation(compose.ui)
-    implementation("io.github.kyant0:backdrop:2.0.1")
     implementation("androidx.compose.material3:material3:1.5.0-alpha26")
     implementation("androidx.lifecycle:lifecycle-runtime:2.11.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel:2.11.0")
@@ -148,7 +147,9 @@ dependencies {
 tasks.register<Copy>("copyToDist") {
     from(layout.buildDirectory.file("outputs/apk/release/app-release.apk"))
     into(rootProject.layout.projectDirectory.dir("dist"))
-    rename { providers.environmentVariable("HCAT_APK_NAME").orElse("Hchat-release-signed.apk").get() }
+    rename { providers.environmentVariable("WXENH_APK_NAME")
+        .orElse(providers.environmentVariable("HCAT_APK_NAME"))
+        .orElse("Wx-enh-${android.defaultConfig.versionName}.apk").get() }
 }
 
 tasks.matching { it.name == "assembleRelease" }.configureEach {
