@@ -33,6 +33,7 @@ public final class Bridge {
     private static final class EngineContext {
         final long id;
         volatile boolean closed;
+        volatile boolean pluginCompatibility;
         volatile java.util.function.BiConsumer<String, Throwable> callbackErrorHandler;
         final java.util.concurrent.locks.ReentrantReadWriteLock execution = new java.util.concurrent.locks.ReentrantReadWriteLock();
         ClassLoader[] loaders = new ClassLoader[0];
@@ -112,6 +113,11 @@ public final class Bridge {
         engine(engine).add(loader);
     }
 
+    /** Opt-in per interpreter; raw JVM consumers keep their original reflection semantics. */
+    public static void enablePluginCompatibility(long engine) {
+        engine(engine).pluginCompatibility = true;
+    }
+
     public static void addScriptLoader(ClassLoader loader) {
         current().add(loader);
     }
@@ -183,6 +189,7 @@ public final class Bridge {
 
     static Class<?> resolve(String name) throws ClassNotFoundException {
         EngineContext context = current();
+        if (context.pluginCompatibility) name = PluginCompatibility.className(name);
         switch (name) {
             case "boolean": return boolean.class;
             case "byte": return byte.class;
@@ -303,7 +310,11 @@ public final class Bridge {
         if (target == null) {
             throw new NullPointerException("Cannot invoke " + name + "() on null");
         }
+        target = compatibleReceiver(target, name, args.length);
         Class<?> c = target.getClass();
+        if (current().pluginCompatibility) {
+            args = PluginCompatibility.reflectionArguments(c, target, name, args);
+        }
         Method m = selectMethod(c, name, args, false);
         if (m == null) {
             String cap = Character.toUpperCase(name.charAt(0)) + name.substring(1);
@@ -327,6 +338,28 @@ public final class Bridge {
                 throw ite.getCause();
             }
         }
+    }
+
+    private static Object compatibleReceiver(Object target, String name, int argc) {
+        if (!current().pluginCompatibility || !(target instanceof String) || name.isEmpty()) return target;
+        // Never steal a String operation (including length, equals, getClass and toString).
+        if (hasPublicInstanceMethod(String.class, name, argc)) return target;
+        String cap = Character.toUpperCase(name.charAt(0)) + name.substring(1);
+        if (hasPublicInstanceMethod(String.class, "get" + cap, argc)
+                || hasPublicInstanceMethod(String.class, "is" + cap, argc)) return target;
+        java.io.File file = PluginCompatibility.fileReceiver(target);
+        if (file != null && (hasPublicInstanceMethod(java.io.File.class, name, argc)
+                || hasPublicInstanceMethod(java.io.File.class, "get" + cap, argc)
+                || hasPublicInstanceMethod(java.io.File.class, "is" + cap, argc))) return file;
+        return target;
+    }
+
+    private static boolean hasPublicInstanceMethod(Class<?> type, String name, int argc) {
+        for (Method method : type.getMethods()) {
+            if (method.getName().equals(name) && !Modifier.isStatic(method.getModifiers())
+                    && matchesArity(method.isVarArgs(), method.getParameterCount(), argc)) return true;
+        }
+        return false;
     }
 
     static Method interfaceMethod(Class<?> c, String name, int argc) {
@@ -355,6 +388,9 @@ public final class Bridge {
 
     static Object callStatic(String cn, String name, Object[] args) throws Throwable {
         Class<?> c = resolve(cn);
+        if (current().pluginCompatibility) {
+            args = PluginCompatibility.reflectionArguments(c, null, name, args);
+        }
         Method m = selectMethod(c, name, args, true);
         if (m == null) {
             throw new NoSuchMethodException(cn + "." + name + "/" + args.length);
@@ -369,7 +405,8 @@ public final class Bridge {
 
     static Object get(Object target, String name) throws Throwable {
         if (target == null) throw new NullPointerException("field " + name + " of null");
-        return getFieldValue(target.getClass(), target, name);
+        Object receiver = compatibleReceiver(target, name, 0);
+        return getFieldValue(receiver.getClass(), receiver, name);
     }
 
     static void set(Object target, String name, Object value) throws Throwable {
@@ -630,6 +667,7 @@ public final class Bridge {
     }
     static String[] methodParams(Object target, String className, String name, int argc, boolean isStatic)
             throws Throwable {
+        if (target != null) target = compatibleReceiver(target, name, argc);
         Class<?> c = target == null ? resolve(className) : target.getClass();
         Method m = selectMethod(c, name, new Object[argc], isStatic);
         if (m == null) return null;
@@ -969,6 +1007,7 @@ public final class Bridge {
     static String[][] methodOverloadsEngine(long runtime, Object target, String cn, String name, int argc, boolean isStatic) throws Throwable {
         Long previous = enter(runtime);
         try {
+            if (target != null) target = compatibleReceiver(target, name, argc);
             Class<?> type = target == null ? resolve(cn) : target.getClass();
             List<Method> methods = new ArrayList<Method>();
             java.util.Collections.addAll(methods, type.getMethods());

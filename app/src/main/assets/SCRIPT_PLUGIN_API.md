@@ -1,6 +1,6 @@
 # Yoo 脚本插件接口
 
-1.4.1 自有生产实现统一到 `dev.yoo.*`，公开脚本API保持 `dev.yoo.hooks.api.*`。旧 `h.Hchat.*` / `dev.wxenh.*` 源码的import/FQN及明确自有符号在加载预处理时迁名，不改磁盘源码、字符串、字符和注释；旧反射字符串、DEX或加密AST需更新后重编。当前产品不提供下文保留的Agent、在线市场和终端入口，十功能范围以当前发布说明为准。
+1.4.3 自有生产实现统一到 `dev.yoo.*`，公开脚本API保持 `dev.yoo.hooks.api.*`。常见旧源码token在加载时迁名，插件解释器对绝对路径目录变量、已知旧类名反射/AST和经典Xposed五类owner提供受控兼容；旧DEX/JAR仅对已知外部API类型引用在私有只读副本中结构重定位，不改插件源文件、一般字符串或原DEX。模块旧命名空间自定义类、未知经典API、JNI符号和自校验不作无条件兼容，细节见 `docs/YOO_PLUGIN_COMPATIBILITY.md`。当前产品不提供下文保留的Agent、在线市场和终端入口，十功能范围以当前发布说明为准。
 
 本文档给插件作者使用。Yoo 脚本插件采用 WA 风格，脚本文件是 BeanShell 写法，文件名固定为 `main.java`。解释器仅使用 BeanShell-Rust，模块不附带 Java BeanShell 引擎，也不在 Rust 加载失败时回退；失败会报告原始错误。插件 API 的 Java/Kotlin 桥接对象仍由模块提供，这些对象不是另一套解释器。少量接口会比 WA 多返回 `boolean`；脚本不接收返回值时仍可直接调用。
 
@@ -234,7 +234,7 @@ useOnHandleMsg("iqfkOnHandleMsg");
 
 | 代码 | 说明 |
 | --- | --- |
-| `pluginDir` | 当前插件目录路径，字符串类型，例如 `/storage/.../Yoo/脚本插件/测试插件`。 |
+| `pluginDir` | 当前插件目录字符串路径；在插件解释器内，绝对路径缺少的File成员可受控转发，如getAbsolutePath()，String已有方法优先。另有pluginDirPath明确字符串别名。 |
 | `pluginDirFile` | 当前插件目录 `File` 对象，适合创建插件自己的文件。 |
 | `cacheDir` | 全局缓存目录路径，字符串类型，例如 `/storage/.../Yoo/Cache`。 |
 | `cacheDirFile` | 全局缓存目录 `File` 对象，适合保存临时文件。 |
@@ -1722,7 +1722,7 @@ void downloadFinderMedia(Object finderFeedOrMessage, int mediaIndex, String save
 - 如果加载进来的方法不是标准回调名，可以在顶层用 `useCallback(...)` 或 `useOnHandleMsg(...)` 这类别名接口绑定。
 - `loadJava` 支持绝对路径；相对路径从当前插件目录开始找。
 - `delay()` 按每次插件加载实例管理。实例卸载、重载或加载失败会取消尚未开始的任务，并阻止旧实例继续排队；已经执行的回调不能强制终止。主进程回调在主线程，小程序回调在共享的两个后台调度线程执行。每实例最多等待 128 项、每进程最多等待 512 项，超限跳过新任务并限频记录错误；插件间的延迟任务互不覆盖。小程序进程的启用状态仍按本文前述规则，在该进程重新启动时应用。
-- `loadDex` 会先把 dex/jar/apk 复制到微信私有 `code_cache` 并设为只读后加载，返回的 `ClassLoader` 也会加入当前 BeanShell 解释器。
+- `loadDex` 校验DEX/ZIP后仅在私有副本迁移已知旧外部API引用，按源内容/schema/API缓存，完整回读、只读和原子发布后加载；原插件不改。损坏、超限或旧模块类定义拒绝加载，返回的ClassLoader加入当前解释器。
 - `loadSo` 仅支持 64 位微信进程，会校验 ELF 为 `arm64-v8a`，再按内容哈希复制到微信私有 `code_cache/yoo_plugin_native/<pluginId>/`，设为只读后加载。ARM32 SO 和 32 位微信进程均不支持。
 - 不要在脚本顶层声明 `native void method();`。BeanShell 顶层函数不是 Java 类成员，无法匹配 JNI 类名。可以在脚本内声明包含 `native` 方法的类，并把 `NativeClass.class.getClassLoader()` 传给 `loadSo`；也可以使用 `loadDex` 加载编译好的 JNI 包装类。类全名和方法名必须与 SO 导出的 JNI 符号或 `RegisterNatives` 目标一致。
 - Native 库不能随插件关闭或重载而卸载。同一路径、相同内容和同一 `ClassLoader` 会直接复用；替换 SO 内容后，重新加载插件并把新 BeanShell JNI 类的 `ClassLoader` 传给双参数 `loadSo`，模块会生成独立只读副本并加载新版本，不需要重启微信。单参数 `loadSo` 使用固定宿主 `ClassLoader`，或者插件继续复用旧 JNI 类的 `ClassLoader` 时不能可靠热更新。旧版本仍驻留到微信进程结束，开发时连续热更新很多次后可主动重启微信释放 Native 内存。依赖其它插件 SO 时，应按依赖顺序逐个调用 `loadSo`。
@@ -1990,7 +1990,7 @@ startTransform(7, pluginDir + "/a.mp3", cacheDir + "/a.aac", 44100, new java.uti
 | --- | --- |
 | `className` | 完整类名，例如 `com.tencent.mm.ui.LauncherUI`。 |
 | `member` | `Method` 或 `Constructor`。 |
-| `callback` | 回调对象。Hook 参数运行时实际对象是 `XC_MethodHook.MethodHookParam`。脚本加载前会把 `MethodHookParam` 类型声明兼容为 `Object`，运行时回调参数仍是原始 `XC_MethodHook.MethodHookParam`。 |
+| `callback` | 回调对象。实际Hook参数为 `XC_MethodHook.MethodHookParam`；匿名Consumer使用泛型擦除入口 `accept(Object value)`，Hook子类覆盖方法保留实际MethodHookParam签名，不将覆盖参数改为Object。 |
 | `handle` | `hookBefore/hookAfter/hookReplace` 返回的 Hook 句柄。 |
 
 通过这些接口注册的 Hook 会在插件关闭、重载或加载失败时自动清理，并同步从模块全局 Hook 注册表释放句柄。插件自行保存的句柄、对象以及直接调用 Xposed API 注册的 Hook 仍需插件自行管理。

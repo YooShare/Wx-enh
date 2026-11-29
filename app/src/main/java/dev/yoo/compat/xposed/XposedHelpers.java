@@ -14,6 +14,7 @@ public final class XposedHelpers {
     private XposedHelpers() {}
 
     public static Class<?> findClass(String name, ClassLoader loader) {
+        name = bshrs.PluginCompatibility.className(name);
         switch (name) {
             case "boolean": return boolean.class;
             case "byte": return byte.class;

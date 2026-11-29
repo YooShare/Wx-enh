@@ -349,11 +349,11 @@ impl Jvm {
             return Ok(());
         }
         let throwable = unsafe { exception_occurred(env) };
+        // JNI forbids NewGlobalRef while an exception is pending. Keep the local
+        // throwable, clear the pending slot, then promote it for script error delivery.
+        unsafe { exception_clear(env); }
         let global = unsafe { new_global_ref(env, throwable) };
-        unsafe {
-            delete_local_ref(env, throwable);
-            exception_clear(env);
-        }
+        unsafe { delete_local_ref(env, throwable); }
         let class_name = self
             .bridge_string(env, "className", &[JValue { l: global }])
             .unwrap_or_else(|_| "java.lang.Throwable".to_string());

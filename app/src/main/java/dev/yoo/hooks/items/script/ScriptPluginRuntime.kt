@@ -677,12 +677,9 @@ object ScriptPluginRuntime {
         val dexRoot = processScopedCacheRoot(context, "yoo_plugin_dex")
         val pluginDexDir = File(dexRoot, safeFileName(pluginId)).apply { mkdirs() }
         val optimizedDir = File(pluginDexDir, "opt").apply { mkdirs() }
-        val digest = sha256(sourceFile).take(16)
-        val copiedDex = File(pluginDexDir, "${sourceFile.nameWithoutExtension}_$digest.${sourceFile.extension.ifBlank { "dex" }}")
-        if (!copiedDex.isFile || copiedDex.length() != sourceFile.length()) {
-            sourceFile.copyTo(copiedDex, overwrite = true)
-        }
-        copiedDex.setWritable(false, false)
+        val copiedDex = dev.yoo.hooks.items.script.engine.LegacyPluginDexCache.prepare(
+            sourceFile, pluginDexDir, "api102:${BuildConfig.VERSION_CODE}"
+        )
         val classLoader = DexClassLoader(
             copiedDex.absolutePath,
             optimizedDir.absolutePath,
@@ -1694,12 +1691,9 @@ object ScriptPluginRuntime {
             set("context", currentBridge.hostContext)
             set("hostContext", currentBridge.hostContext)
             set("classLoader", currentBridge.classLoader)
-            set("scriptDir", currentBridge.scriptDir.absolutePath)
-            set("scriptDirFile", currentBridge.scriptDir)
-            set("pluginDir", pluginDir.absolutePath)
-            set("pluginDirFile", pluginDir)
-            set("cacheDir", cacheDir.absolutePath)
-            set("cacheDirFile", cacheDir)
+            dev.yoo.hooks.items.script.engine.ScriptPluginEnvironment.bindDirectories(
+                this, currentBridge.scriptDir, pluginDir, cacheDir
+            )
             set("pluginId", plugin.id)
             set("pluginName", plugin.name)
             set("pluginAuthor", plugin.author)

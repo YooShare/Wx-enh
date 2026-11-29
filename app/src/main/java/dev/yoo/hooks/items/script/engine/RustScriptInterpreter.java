@@ -35,7 +35,8 @@ public final class RustScriptInterpreter implements Closeable {
     public RustScriptInterpreter() {
         engine = new BshEngine();
         try {
-            engine.setVariable("__yoo_interpreter", this);
+            engine.enablePluginCompatibility();
+            set("__yoo_interpreter", this);
             engine.setVariable("bsh", environment);
             eval(DEFAULT_IMPORTS);
             String sourceBridge = "__yoo_source_" + java.util.UUID.randomUUID().toString().replace('-', '_');
@@ -55,7 +56,11 @@ public final class RustScriptInterpreter implements Closeable {
     public void set(String name, Object value) {
         requireOpen();
         if ("bsh.cwd".equals(name)) environment.cwd = Objects.toString(value, ".");
-        else engine.setVariable(name, value);
+        else {
+            engine.setVariable(name, value);
+            String alias = legacyBinding(name);
+            if (alias != null) engine.setVariable(alias, value);
+        }
     }
 
     public Object get(String name) {
@@ -66,6 +71,15 @@ public final class RustScriptInterpreter implements Closeable {
     public void unset(String name) {
         requireOpen();
         engine.unsetVariable(name);
+        String alias = legacyBinding(name);
+        if (alias != null) engine.unsetVariable(alias);
+    }
+
+    private static String legacyBinding(String name) {
+        // These are reserved host bindings, not a rewrite of user variables or AST bytes.
+        if (name.startsWith("__yoo_")) return "__hchat_" + name.substring(6);
+        if (name.startsWith("__hchat_")) return "__yoo_" + name.substring(8);
+        return null;
     }
 
     public Object source(String filename) throws IOException {

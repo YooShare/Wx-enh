@@ -255,8 +255,11 @@ impl ClassBuilder {
         code.push(0xbd);
         write_u16(&mut code, object_class);
         let mut slot = 1u16;
-        for p in params {
+        for (index, p) in params.iter().enumerate() {
             code.push(0x59); // dup
+            // aastore requires arrayref, int index, boxed value. The array
+            // index is a parameter ordinal, not its JVM local-variable slot.
+            emit_iconst(&mut code, index as i32);
             emit_load(&mut code, p, slot);
             self.emit_box(&mut code, p);
             code.push(0x53); // aastore
@@ -536,4 +539,51 @@ pub fn method_descriptor(params: &[String], ret: &str) -> String {
     out.push(')');
     out.push_str(&type_descriptor(ret));
     out
+}
+
+#[cfg(test)]
+mod dispatch_argument_tests {
+    use super::ClassBuilder;
+
+    #[test]
+    fn single_reference_dispatch_pushes_zero_index_before_value() {
+        let mut builder = ClassBuilder::new("fixture/Generated", "java/lang/Object");
+        builder.add_dispatch_method(
+            "accept", "(Ljava/lang/Object;)V", &["Ljava/lang/Object;".to_string()], "V",
+        );
+        let code = &builder.methods[0].code;
+        // dup; iconst_0; aload_1; aastore
+        assert!(code.windows(4).any(|bytes| bytes == [0x59, 0x03, 0x2b, 0x53]));
+    }
+
+    #[test]
+    fn reference_and_array_arguments_receive_distinct_ordinal_indices() {
+        let mut builder = ClassBuilder::new("fixture/Generated", "java/lang/Object");
+        builder.add_dispatch_method(
+            "accept", "(Ljava/lang/Object;[Ljava/lang/Object;Ljava/lang/Object;)V",
+            &[
+                "Ljava/lang/Object;".to_string(),
+                "[Ljava/lang/Object;".to_string(),
+                "Ljava/lang/Object;".to_string(),
+            ], "V",
+        );
+        let code = &builder.methods[0].code;
+        assert!(code.windows(4).any(|bytes| bytes == [0x59, 0x03, 0x2b, 0x53]));
+        assert!(code.windows(4).any(|bytes| bytes == [0x59, 0x04, 0x2c, 0x53]));
+        assert!(code.windows(4).any(|bytes| bytes == [0x59, 0x05, 0x2d, 0x53]));
+    }
+
+    #[test]
+    fn wide_argument_slots_do_not_change_object_array_indices() {
+        let mut builder = ClassBuilder::new("fixture/Generated", "java/lang/Object");
+        builder.add_dispatch_method(
+            "accept", "(JLjava/lang/Object;)V", &["J".to_string(), "Ljava/lang/Object;".to_string()], "V",
+        );
+        let method = &builder.methods[0];
+        // The first argument uses lload_1 then valueOf boxing.
+        assert!(method.code.windows(4).any(|bytes| bytes == [0x59, 0x03, 0x1f, 0xb8]));
+        // The second uses local slot 3 but Object[] ordinal index 1.
+        assert!(method.code.windows(4).any(|bytes| bytes == [0x59, 0x04, 0x2d, 0x53]));
+        assert_eq!(method.max_locals, 4);
+    }
 }

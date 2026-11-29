@@ -118,6 +118,7 @@ def main() -> None:
             sources.append(str(path))
         compat = ROOT / "app/src/main/java/dev/yoo/compat/xposed"
         sources.extend(str(path) for path in sorted(compat.rglob("*.java")))
+        sources.append(str(ROOT / "app/src/main/java/bshrs/PluginCompatibility.java"))
         sources.append(str(ROOT / "scripts/tests/ModernBridgeContractTest.java"))
         classes = temp / "classes"
         classes.mkdir()

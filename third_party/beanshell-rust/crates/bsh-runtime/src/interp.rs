@@ -196,30 +196,66 @@ impl Interpreter {
                 if self.missing_classes.contains(&variant) {
                     continue;
                 }
-                if !jvm.class_exists(self.runtime_id, &variant) {
-                    self.missing_classes.insert(variant);
-                    continue;
-                }
-                let object = self.find_class("java.lang.Object");
-                let class = Rc::new(ClassValue::new_builtin(variant.clone(), "java", object));
-                let simple = variant
+                let class_object = match jvm.class_ref(self.runtime_id, &variant) {
+                    Ok(class_object) => class_object,
+                    Err(_) => {
+                        self.missing_classes.insert(variant);
+                        continue;
+                    }
+                };
+                // The host may resolve a legacy plugin owner to a current
+                // facade. Generated subclasses must extend its real binary
+                // name, not the spelling stored in an older source/AST import.
+                let binary_name = match jvm.call(&class_object, "getName", &[]) {
+                    Ok(bsh_jvm::JVal::Str(binary_name)) if !binary_name.is_empty() => binary_name,
+                    _ => continue,
+                };
+                let resolved_name = if binary_name.starts_with('[') {
+                    // Class.getName uses JVM descriptors for arrays; the
+                    // interpreter/Bridge.resolve class-name convention is T[].
+                    let dimensions = binary_name.bytes().take_while(|ch| *ch == b'[').count();
+                    let component = &binary_name[dimensions..];
+                    let component_name = match component {
+                        "Z" => "boolean".to_string(),
+                        "B" => "byte".to_string(),
+                        "C" => "char".to_string(),
+                        "S" => "short".to_string(),
+                        "I" => "int".to_string(),
+                        "J" => "long".to_string(),
+                        "F" => "float".to_string(),
+                        "D" => "double".to_string(),
+                        value if value.starts_with('L') && value.ends_with(';') => {
+                            value[1..value.len() - 1].replace('/', ".")
+                        }
+                        _ => continue,
+                    };
+                    format!("{}{}", component_name, "[]".repeat(dimensions))
+                } else {
+                    binary_name
+                };
+                let class = self.find_class(&resolved_name).unwrap_or_else(|| {
+                    let object = self.find_class("java.lang.Object");
+                    Rc::new(ClassValue::new_builtin(resolved_name.clone(), "java", object))
+                });
+                let requested_simple = variant
                     .rsplit(['.', '$'])
                     .next()
                     .unwrap_or(&variant)
                     .to_string();
-                self.missing_classes.remove(name);
-                self.classes.insert(name.to_string(), class.clone());
-                self.classes.insert(variant.clone(), class.clone());
-                self.classes.insert(simple.clone(), class.clone());
-                self.global
-                    .borrow_mut()
-                    .classes
-                    .insert(simple, class.clone());
-                self.global
-                    .borrow_mut()
-                    .classes
-                    .insert(variant, class.clone());
-                return Some(class.clone());
+                let resolved_simple = resolved_name
+                    .rsplit(['.', '$'])
+                    .next()
+                    .unwrap_or(&resolved_name)
+                    .to_string();
+                for alias in [
+                    name.to_string(), candidate.clone(), variant.clone(),
+                    resolved_name, requested_simple, resolved_simple,
+                ] {
+                    self.missing_classes.remove(&alias);
+                    self.classes.entry(alias.clone()).or_insert_with(|| class.clone());
+                    self.global.borrow_mut().classes.entry(alias).or_insert_with(|| class.clone());
+                }
+                return Some(class);
             }
         }
         None

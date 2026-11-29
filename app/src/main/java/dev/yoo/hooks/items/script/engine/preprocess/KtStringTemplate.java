@@ -88,6 +88,12 @@ public final class KtStringTemplate {
         if (content.indexOf('$') < 0) {
             return quoteString(content, fromLongString);
         }
+        if (isBinaryClassName(content)) {
+            // The native parser also supports $name templates. Escape literal
+            // binary separators for that second parser, without changing values.
+            String quoted = quoteString(content, fromLongString);
+            return quoted.replace("$", "\\$");
+        }
 
         final int len = content.length();
         List<String> pieces = new ArrayList<>();
@@ -164,6 +170,21 @@ public final class KtStringTemplate {
             return "\"\"";
         }
         return "(" + joinWithPlus(pieces) + ")";
+    }
+
+    private static boolean isBinaryClassName(String content) {
+        // Java binary nested-class names are data, not Kotlin $name interpolation.
+        // Keep an exact qualified name (or JVM object-array descriptor) intact.
+        // Expressions with ${...}, prose, URLs and ordinary templates still follow the old path.
+        String name = content;
+        if (name.startsWith("[")) {
+            int start = name.lastIndexOf('[') + 1;
+            if (start >= name.length() || name.charAt(start) != 'L' || !name.endsWith(";")) return false;
+            name = name.substring(start + 1, name.length() - 1);
+        }
+        if (name.indexOf('$') < 0) return false;
+        return name.matches("(?:[\\p{javaJavaIdentifierStart}][\\p{javaJavaIdentifierPart}]*\\.)+"
+                + "[\\p{javaJavaIdentifierStart}][\\p{javaJavaIdentifierPart}]*\\$[\\p{javaJavaIdentifierPart}]+");
     }
 
     private static String joinWithPlus(List<String> pieces) {

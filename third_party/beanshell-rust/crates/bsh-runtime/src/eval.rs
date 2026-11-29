@@ -357,7 +357,18 @@ impl Interpreter {
                             .next()
                             .unwrap_or(&class.name)
                             .to_string();
-                        ns.borrow_mut().classes.insert(simple, class);
+                        // A host compatibility resolver may rename the owner
+                        // (e.g. HchatStorage -> YooStorage). Preserve the
+                        // original import's short spelling for older ASTs too.
+                        // Class aliases never replace script variable bindings.
+                        let imported_simple = name
+                            .rsplit(['.', '$'])
+                            .next()
+                            .unwrap_or(&name)
+                            .to_string();
+                        let mut scope = ns.borrow_mut();
+                        scope.classes.insert(simple, class.clone());
+                        scope.classes.insert(imported_simple, class);
                     }
                 }
                 Ok(Flow::Normal)
@@ -1313,6 +1324,17 @@ impl Interpreter {
             Value::Str(s) => {
                 if name == "length" {
                     return Ok(Value::Int(s.chars().count() as i32));
+                }
+                // Keep String semantics in Rust, but let the per-engine Java
+                // bridge decide whether a registered plugin path supports a
+                // legacy File-style property. Strict/raw engines still reject
+                // those properties in Bridge.get; there is no global File cast.
+                if let Some(jvm) = self.jvm() {
+                    let object = jvm.new_string_object(s).map_err(crate::java::error)?;
+                    return jvm
+                        .get_field(&object, name)
+                        .map(crate::java::from_jval)
+                        .map_err(crate::java::error);
                 }
                 Err(Error::eval(format!("No such field: {}", name)))
             }
@@ -2965,6 +2987,14 @@ impl Interpreter {
         if name == "getClass" && args.is_empty() {
             if let Some(jvm) = self.jvm() {
                 let candidates: Vec<String> = match base {
+                    Value::Bool(_) => vec!["java.lang.Boolean".to_string()],
+                    Value::Byte(_) => vec!["java.lang.Byte".to_string()],
+                    Value::Short(_) => vec!["java.lang.Short".to_string()],
+                    Value::Char(_) => vec!["java.lang.Character".to_string()],
+                    Value::Int(_) => vec!["java.lang.Integer".to_string()],
+                    Value::Long(_) => vec!["java.lang.Long".to_string()],
+                    Value::Float(_) => vec!["java.lang.Float".to_string()],
+                    Value::Double(_) => vec!["java.lang.Double".to_string()],
                     Value::Str(_) => vec!["java.lang.String".to_string()],
                     Value::Builtin(builtin) => {
                         let simple = builtin.borrow().class_name().to_string();
@@ -3177,6 +3207,25 @@ impl Interpreter {
             Value::MethodRef(m) => {
                 let m = m.clone();
                 self.invoke_method_ref(&m, args, ns)
+            }
+            other if matches!(other,
+                Value::Bool(_) | Value::Byte(_) | Value::Short(_) | Value::Char(_)
+                | Value::Int(_) | Value::Long(_) | Value::Float(_) | Value::Double(_))
+                && ((name == "equals" && args.len() == 1)
+                    || (matches!(name, "hashCode" | "toString") && args.is_empty())) => {
+                // JNI converts these primitive JVals to the actual wrapper
+                // objects. Objects delegates to that wrapper's method, retaining
+                // Boolean.equals and type-strict numeric/NaN/signed-zero rules.
+                // Existing primitive accessors above keep their original path.
+                let jvm = self.jvm().ok_or_else(|| Error::eval(format!(
+                    "No such method: {}() on {}", name, other.type_name()
+                )))?;
+                let mut values = Vec::with_capacity(args.len() + 1);
+                values.push(crate::java::to_jval(self, other)?);
+                values.extend(self.jval_args(&args)?);
+                jvm.call_static(self.runtime_id, "java.util.Objects", name, &values)
+                    .map(crate::java::from_jval)
+                    .map_err(crate::java::error)
             }
             other => Err(Error::eval(format!(
                 "No such method: {}() on {}",
