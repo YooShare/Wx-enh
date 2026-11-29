@@ -39,11 +39,13 @@ class QQMusicClientTest {
         assertEquals(MUSICU_URL, harness.requests[0].request.url.toString().substringBefore('?'))
         assertEquals(MUSICU_URL, harness.requests[1].request.url.toString())
         assertEquals(MUSICU_URL, harness.requests[3].request.url.toString())
-        for (index in listOf(0, 2)) {
-            val request = harness.requests[index].request
-            assertEquals("http://aqqmusic.tc.qq.com/", request.header("referer"))
-            assertEquals("Mozilla/5.0 Chrome/92.0.4515.105 Safari/537.36", request.header("user-agent"))
-        }
+        assertEquals(0, harness.requests[0].request.headers.size)
+        assertEquals(0, harness.requests[1].request.headers.size)
+        assertEquals(0, harness.requests[3].request.headers.size)
+        val lyricHeaders = harness.requests[2].request.headers
+        assertEquals(2, lyricHeaders.size)
+        assertEquals("https://y.qq.com/", lyricHeaders["referer"])
+        assertEquals(FULL_LYRIC_USER_AGENT, lyricHeaders["user-agent"])
         val search = JSONObject(harness.requests[0].request.url.queryParameter("data")!!)
         val comm = search.getJSONObject("comm")
         assertEquals("19", comm.getString("ct"))
@@ -54,17 +56,19 @@ class QQMusicClientTest {
         assertEquals("DoSearchForQQMusicDesktop", searchCall.getString("method"))
         assertEquals("music.search.SearchCgiService", searchCall.getString("module"))
         val searchParam = searchCall.getJSONObject("param")
-        assertEquals(1, searchParam.getInt("grp"))
-        assertEquals(1, searchParam.getInt("num_per_page"))
-        assertEquals(1, searchParam.getInt("page_num"))
-        assertEquals(0, searchParam.getInt("search_type"))
+        for ((key, value) in mapOf("grp" to "1", "num_per_page" to "1", "page_num" to "1", "search_type" to "0")) {
+            assertTrue("$key must be a JSON string", searchParam.get(key) is String)
+            assertEquals(value, searchParam.getString(key))
+        }
         assertEquals("测试歌曲", searchParam.getString("query"))
         val obtain = harness.requests[1].payload!!
         assertLiteComm(obtain)
         val obtainCall = obtain.getJSONObject("request")
         assertEquals("music.qqmusiclite.MtLimitFreeSvr", obtainCall.getString("module"))
         assertEquals("Obtain", obtainCall.getString("method"))
-        assertEquals(123L, obtainCall.getJSONObject("param").getJSONArray("songid").getLong(0))
+        val songId = obtainCall.getJSONObject("param").getJSONArray("songid").get(0)
+        assertTrue("Obtain songid must be a JSON Integer", songId is Int)
+        assertEquals(123, songId)
         assertTrue(obtainCall.getJSONObject("param").getBoolean("need_ppurl"))
         assertEquals("application/json; charset=utf-8", harness.requests[1].request.body!!.contentType().toString())
         val lyricRequest = harness.requests[2].request
@@ -78,27 +82,27 @@ class QQMusicClientTest {
         assertEquals("music.vkey.GetVkey", tempCall.getString("module"))
         assertEquals("CgiGetTempVkey", tempCall.getString("method"))
         val tempParam = tempCall.getJSONObject("param")
-        assertEquals("test-guid", tempParam.getString("guid"))
+        assertEquals("Yun", tempParam.getString("guid"))
         val song = tempParam.getJSONArray("songlist").getJSONObject(0)
-        assertEquals("yun", song.getString("mediamid"))
+        assertEquals("Yun", song.getString("mediamid"))
         assertEquals(ppurl, song.getString("tempVkey"))
         assertEquals("song-mid", song.getString("songMID"))
         harness.assertConsumedAndClosed()
     }
 
-    @Test fun emptyPpurlUsesOrdinaryVkeyAndSourceBaseHost() {
+    @Test fun emptyPpurlUsesOrdinaryVkeyAndLiteralStreamPrefix() {
         val harness = FixtureClient(*ordinaryResponses("M500media-mid.mp3?vkey=a%2Bb&from=fixture"))
 
         val track = success(harness.subject.search("测试歌曲"))
 
-        assertEquals("http://aqqmusic.tc.qq.com/M500media-mid.mp3?vkey=a%2Bb&from=fixture", track.playUrl)
+        assertEquals("http://sjy.stream.qqmusic.qq.com/M500media-mid.mp3?vkey=a%2Bb&from=fixture", track.playUrl)
         val payload = harness.requests[3].payload!!
         assertLiteComm(payload)
         val call = payload.getJSONObject("request")
         assertEquals("music.vkey.GetVkey", call.getString("module"))
         assertEquals("UrlGetVkey", call.getString("method"))
         val param = call.getJSONObject("param")
-        assertEquals("test-guid", param.getString("guid"))
+        assertEquals("Yun", param.getString("guid"))
         assertEquals("song-mid", param.getJSONArray("songmid").getString(0))
         assertEquals("M500media-mid.mp3", param.getJSONArray("filename").getString(0))
         assertFalse(param.has("songlist"))
@@ -114,19 +118,24 @@ class QQMusicClientTest {
         harness.assertConsumedAndClosed()
     }
 
-    @Test fun chineseQuotesBackslashesAndQuerySeparatorsRoundTripExactlyOnce() {
+    @Test fun specialCharactersUseScriptRawJsonUrlCanonicalizationNotInventedEscaping() {
         val keyword = "中文 \"引号\" \\路径 &+=? #\n🎵"
         val harness = FixtureClient(fixture(searchResponse(songs = JSONArray())))
 
         assertSame(QQMusicSearchResult.NotFound, harness.subject.search(keyword))
 
+        val sourcePayload = JSONObject()
+            .put("comm", JSONObject().put("ct", "19").put("cv", "1882").put("uin", "3449496653"))
+            .put("searchMusic", JSONObject()
+                .put("method", "DoSearchForQQMusicDesktop")
+                .put("module", "music.search.SearchCgiService")
+                .put("param", JSONObject().put("grp", "1").put("num_per_page", "1")
+                    .put("page_num", "1").put("query", keyword).put("search_type", "0")))
+        val expected = Request.Builder().url("$MUSICU_URL?data=$sourcePayload").get().build()
         val request = harness.requests.single().request
-        val payload = JSONObject(request.url.queryParameter("data")!!)
-        assertEquals(keyword, payload.getJSONObject("searchMusic").getJSONObject("param").getString("query"))
-        assertEquals(setOf("data"), request.url.queryParameterNames)
-        assertTrue(request.url.encodedQuery!!.contains("%2B"))
-        assertTrue(request.url.encodedQuery!!.contains("%26"))
-        assertFalse(request.url.encodedQuery!!.contains("中文"))
+        assertEquals(expected.url, request.url)
+        assertEquals(0, request.headers.size)
+        // Raw &/+/# retain the source URL semantics; this is not a query-value round-trip promise.
         harness.assertConsumedAndClosed()
     }
 
@@ -153,7 +162,6 @@ class QQMusicClientTest {
             assertEquals(stage + 1, harness.requests.size)
             if (stage == 3) {
                 val logged = harness.loggedErrors.joinToString(" ")
-                assertFalse(logged.contains("test-guid"))
                 assertFalse(logged.contains("temp-token"))
                 assertFalse(logged.contains(TEMP_URL))
             }
@@ -212,7 +220,7 @@ class QQMusicClientTest {
             tempResponse("file:///tmp/song.mp3"),
             tempResponse("javascript:alert(1)"),
             "{",
-            rpcResponse(JSONObject().put("data", JSONObject().put("Yun", JSONObject().put("purl", TEMP_URL))))
+            rpcResponse(JSONObject().put("data", JSONObject().put("yun", JSONObject().put("purl", TEMP_URL))))
         )
         for (body in invalid) {
             val responses = tempResponses()
@@ -225,20 +233,23 @@ class QQMusicClientTest {
         }
     }
 
-    @Test fun absoluteHttpAndHttpsFlowurlsArePreservedAndOtherSchemesRejected() {
-        for (url in listOf("http://cdn.example/song.mp3?vkey=a%2Bb", "https://cdn.example/song.mp3?vkey=a%2Bb")) {
-            val harness = FixtureClient(*ordinaryResponses(url))
-            assertEquals(url, success(harness.subject.search("测试歌曲")).playUrl)
+    @Test fun ordinaryFlowurlAlwaysUsesLiteralScriptPrefixWhileTempUrlIsDirect() {
+        for (flowurl in listOf("M500media.mp3?vkey=a%2Bb", "http://cdn.example/song.mp3", "https://cdn.example/song.mp3", "ftp://cdn.example/song.mp3", " ")) {
+            val harness = FixtureClient(*ordinaryResponses(flowurl))
+            assertEquals("http://sjy.stream.qqmusic.qq.com/$flowurl", success(harness.subject.search("测试歌曲")).playUrl)
             harness.assertConsumedAndClosed()
         }
-        for (url in listOf("", "ftp://cdn.example/song.mp3", "javascript:alert(1)")) {
-            val harness = FixtureClient(*ordinaryResponses(url))
-            assertSame(QQMusicSearchResult.Unavailable, harness.subject.search("测试歌曲"))
-            harness.assertConsumedAndClosed()
-        }
+        val empty = FixtureClient(*ordinaryResponses(""))
+        assertSame(QQMusicSearchResult.Unavailable, empty.subject.search("测试歌曲"))
+        empty.assertConsumedAndClosed()
         val tempHttp = FixtureClient(*tempResponses(url = "http://cdn.example/song.mp3?vkey=a%2Bb"))
         assertEquals("http://cdn.example/song.mp3?vkey=a%2Bb", success(tempHttp.subject.search("测试歌曲")).playUrl)
         tempHttp.assertConsumedAndClosed()
+        val whitespacePpurl = FixtureClient(*tempResponses(ppurl = " "))
+        assertEquals(TEMP_URL, success(whitespacePpurl.subject.search("测试歌曲")).playUrl)
+        assertEquals("CgiGetTempVkey", whitespacePpurl.requests[3].payload!!.getJSONObject("request").getString("method"))
+        assertEquals(" ", whitespacePpurl.requests[3].payload!!.getJSONObject("request").getJSONObject("param").getJSONArray("songlist").getJSONObject(0).getString("tempVkey"))
+        whitespacePpurl.assertConsumedAndClosed()
     }
 
     @Test fun emptyBodyAndIoFailureReturnUnavailableAndReleaseResponse() {
@@ -293,7 +304,7 @@ class QQMusicClientTest {
     )
 
     private fun tempResponse(url: String): String = rpcResponse(
-        JSONObject().put("data", JSONObject().put("yun", JSONObject().put("purl", url)))
+        JSONObject().put("data", JSONObject().put("Yun", JSONObject().put("purl", url)))
     )
 
     private fun rpcResponse(data: JSONObject, code: Int = 0): String = JSONObject()
@@ -330,8 +341,7 @@ class QQMusicClientTest {
                     .body(fixture.body)
                     .build()
             }.build(),
-            logError = { message, error -> loggedErrors += "$message ${error.message.orEmpty()}" },
-            guidFactory = { "test-guid" }
+            logError = { message, error -> loggedErrors += "$message ${error.message.orEmpty()}" }
         )
 
         fun assertConsumedAndClosed() {
@@ -372,6 +382,7 @@ class QQMusicClientTest {
     }
 
     companion object {
+        private const val FULL_LYRIC_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.4515.105 Safari/537.36"
         private const val RESPONSE_LIMIT = 1024 * 1024
         private const val MUSICU_URL = "http://u.y.qq.com/cgi-bin/musicu.fcg"
         private const val TEMP_URL = "https://cdn.example/song.mp3?vkey=fixture"

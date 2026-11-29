@@ -30,7 +30,7 @@ WeChatApis.payment()
 
 ## Settings UI Boundary
 
-当前 **Wx-enh/Yoo 1.4.5、alt-entry 微信8.0.78专版** 保留原生顶栏文本按钮、Adapter/旧插件兼容及协议移除；本版修复异步脚本回调调度并将群列表改为同次快照批量查询，设置Hook行为不变。朋友圈生产逻辑仍与用户实测正常的1.4.1逐字节相同；目标严格限定 `8.0.78（3180）` / ARM64。旧插件边界见 `YOO_PLUGIN_COMPATIBILITY.md`，顶栏依据见 `WECHAT_8078_TOPBAR_EVIDENCE.md`。
+当前 **Wx-enh/Yoo 1.4.6、alt-entry 微信8.0.78专版** 以已交付1.4.5为基线，只替换内置QQ客户端为用户提供的完整请求合同；设置Hook、异步回调、群列表批量查询、Adapter及协议移除保持原样。朋友圈生产逻辑仍与用户实测正常的1.4.1逐字节相同；目标严格限定 `8.0.78（3180）` / ARM64。旧插件边界见 `YOO_PLUGIN_COMPATIBILITY.md`，顶栏依据见 `WECHAT_8078_TOPBAR_EVIDENCE.md`。
 
 本专版只保留微信设置页配置入口；LauncherUI 加号菜单只按原开关显示快捷终止，模块配置、全部已读、Plugin Agent 和长按加号入口保持关闭。设置 Hook 在 `Yoo-Init` 功能安装阶段通过 `DexInstallScheduler.runDexKitTask(...)` 串行门安装，不能新增并发 DexKit 查询或每次无条件重定位。
 

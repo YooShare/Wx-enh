@@ -1,0 +1,43 @@
+package dev.yoo.feature.music;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import okhttp3.MediaType;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Generated only in a temporary directory; never loads or executes the plugin. */
+public final class ScriptOracle {
+@@JSON_METHODS@@
+
+@@SAFE_GET@@
+
+@@SAFE_POST@@
+
+@@SAFE_HEADERS@@
+
+    public static List<Request> requests(String song, String id, String mid,
+                                          String mediamid, String ppurl) throws Exception {
+        ScriptOracle source = new ScriptOracle();
+        List<Request> requests = new ArrayList<>();
+        JSONObject searchRequest = source.CreateQQSearchRequest(song);
+        requests.add(source.get(@@SEARCH_ARGS@@));
+        JSONObject ppurlRequest = source.CreateQQPpurlRequest(id);
+        requests.add(source.post(@@OBTAIN_ARGS@@));
+        Map header = new HashMap();
+@@LYRIC_HEADERS@@
+        requests.add(source.get(@@LYRIC_ARGS@@));
+        if (!ppurl.equals("")) {
+            JSONObject vkeyRequest = source.CreateQQVkeyRequest(mid, ppurl);
+            requests.add(source.post(@@TEMP_ARGS@@));
+        } else {
+            JSONObject GetVkeyObj = source.CreateGetVkeyRequest(mediamid, mid);
+            requests.add(source.post(@@ORDINARY_ARGS@@));
+        }
+        return requests;
+    }
+}

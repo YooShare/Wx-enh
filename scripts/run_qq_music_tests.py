@@ -10,7 +10,7 @@ import argparse
 import os
 import subprocess
 import tempfile
-import urllib.request
+from run_notice_fix_tests import local_test_jar
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = Path.home() / '.gradle/caches/modules-2/files-2.1'
@@ -44,18 +44,10 @@ def main():
                cached('com.squareup.okio', 'okio-jvm', '3.6.0')]
     with tempfile.TemporaryDirectory(prefix='yoo-music-test-') as tmp:
         tmp = Path(tmp)
-        for group, artifact, version in [('junit', 'junit', '4.13.2'),
-                                          ('org.hamcrest', 'hamcrest-core', '1.3'),
-                                          ('org.json', 'json', '20240303')]:
-            jars = list((CACHE / group / artifact / version).glob('**/*.jar'))
-            if jars:
-                runtime.append(jars[0])
-            else:
-                dest = tmp / f'{artifact}-{version}.jar'
-                url = f'https://repo.maven.apache.org/maven2/{group.replace(".", "/")}/{artifact}/{version}/{dest.name}'
-                with urllib.request.urlopen(url, timeout=30) as response:
-                    dest.write_bytes(response.read())
-                runtime.append(dest)
+        for environment, group, artifact, version in [('JUNIT_JAR', 'junit', 'junit', '4.13.2'),
+                                                       ('HAMCREST_JAR', 'org.hamcrest', 'hamcrest-core', '1.3'),
+                                                       ('JSON_JAR', 'org.json', 'json', '20240303')]:
+            runtime.append(local_test_jar(None, environment, group, artifact, version))
         classes = tmp / 'classes'
         classes.mkdir()
         stub = tmp / 'HLog.java'

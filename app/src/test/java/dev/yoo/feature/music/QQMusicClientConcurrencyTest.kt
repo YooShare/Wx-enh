@@ -21,17 +21,15 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 class QQMusicClientConcurrencyTest {
-    @Test fun independentClientsKeepConcurrentTemporaryVkeyFlowsIsolated() {
+    @Test fun independentClientsKeepLocalInputsAndResponsesSeparateWithScriptFixedGuid() {
         val server = ConcurrentMusicServer(barrierParticipants = 2)
         val first = QQMusicClient(
             client = server.newClient(),
-            logError = { _, error -> throw AssertionError("Unexpected fixture error", error) },
-            guidFactory = { "request-guid-alpha" }
+            logError = { _, error -> throw AssertionError("Unexpected fixture error", error) }
         )
         val second = QQMusicClient(
             client = server.newClient(),
-            logError = { _, error -> throw AssertionError("Unexpected fixture error", error) },
-            guidFactory = { "request-guid-beta" }
+            logError = { _, error -> throw AssertionError("Unexpected fixture error", error) }
         )
         val executor = Executors.newFixedThreadPool(2)
         try {
@@ -44,12 +42,12 @@ class QQMusicClientConcurrencyTest {
             assertEquals("https://cdn.example/mid-beta.mp3", beta.playUrl)
             val bySongMid = server.vkeyRequests.associateBy { it.songMid }
             assertEquals(setOf("mid-alpha", "mid-beta"), bySongMid.keys)
-            assertEquals("request-guid-alpha", bySongMid.getValue("mid-alpha").guid)
-            assertEquals("request-guid-beta", bySongMid.getValue("mid-beta").guid)
+            assertEquals("Yun", bySongMid.getValue("mid-alpha").guid)
+            assertEquals("Yun", bySongMid.getValue("mid-beta").guid)
             assertEquals("ppurl-101", bySongMid.getValue("mid-alpha").ppurl)
             assertEquals("ppurl-202", bySongMid.getValue("mid-beta").ppurl)
-            assertEquals(setOf("request-guid-alpha", "request-guid-beta"), server.vkeyRequests.map { it.guid }.toSet())
-            assertTrue(server.vkeyRequests.all { it.mediaId == "yun" })
+            assertEquals(setOf("Yun"), server.vkeyRequests.map { it.guid }.toSet())
+            assertTrue(server.vkeyRequests.all { it.mediaId == "Yun" })
             assertEquals(setOf("nouid"), server.obtainRequests.map { it.openUdid }.toSet())
             assertEquals(setOf("3449496653"), server.obtainRequests.map { it.uid }.toSet())
         } finally {
@@ -57,7 +55,7 @@ class QQMusicClientConcurrencyTest {
         }
     }
 
-    @Test fun repeatedConcurrentAndLaterSearchesOnOneClientGetFreshGuids() {
+    @Test fun oneClientKeepsLocalInputsAndResponsesSeparateWithScriptFixedGuid() {
         val server = ConcurrentMusicServer(barrierParticipants = 2)
         val client = QQMusicClient(
             client = server.newClient(),
@@ -76,12 +74,11 @@ class QQMusicClientConcurrencyTest {
             assertEquals("https://cdn.example/mid-gamma.mp3", gamma.playUrl)
             val guidsBySongMid = server.vkeyRequests.associate { it.songMid to it.guid }
             assertEquals(setOf("mid-alpha", "mid-beta", "mid-gamma"), guidsBySongMid.keys)
-            assertEquals(3, guidsBySongMid.values.toSet().size)
+            assertEquals(setOf("Yun"), guidsBySongMid.values.toSet())
             assertEquals("ppurl-101", server.vkeyRequests.single { it.songMid == "mid-alpha" }.ppurl)
             assertEquals("ppurl-202", server.vkeyRequests.single { it.songMid == "mid-beta" }.ppurl)
             assertEquals("ppurl-303", server.vkeyRequests.single { it.songMid == "mid-gamma" }.ppurl)
-            assertTrue(guidsBySongMid.values.all { it.matches(Regex("[0-9a-f]{32}")) })
-            assertTrue(server.vkeyRequests.all { it.mediaId == "yun" })
+            assertTrue(server.vkeyRequests.all { it.mediaId == "Yun" })
             assertEquals(3, server.obtainRequests.size)
             assertTrue(server.obtainRequests.all { it.openUdid == "nouid" && it.uid == "3449496653" })
         } finally {
@@ -95,14 +92,13 @@ class QQMusicClientConcurrencyTest {
     }
 
     /**
-     * Contract mock deliberately associates temporary URLs by request GUID, then releases
-     * overlapping calls together. This verifies client-side isolation only; it does not assert
-     * that the live QQ service uses this server-side association behavior.
+     * Releases overlapping calls together, returning each request's local song URL.
+     * This checks only local parameter/response ownership while retaining the script's fixed GUID.
+     * It does not model QQ server-side GUID state or prove live service/account coexistence.
      */
     private class ConcurrentMusicServer(private val barrierParticipants: Int) {
         private val arrived = CountDownLatch(barrierParticipants)
         private val vkeyCount = java.util.concurrent.atomic.AtomicInteger()
-        private val temporaryUrlByGuid = ConcurrentHashMap<String, String>()
         val vkeyRequests = CopyOnWriteArrayList<VkeyCapture>()
         val obtainRequests = CopyOnWriteArrayList<ObtainCapture>()
         private val songsById = ConcurrentHashMap<Long, Song>()
@@ -177,7 +173,9 @@ class QQMusicClientConcurrencyTest {
                 songMid = songMid,
                 ppurl = entry.getString("tempVkey")
             )
-            temporaryUrlByGuid[guid] = url
+            if (entry.getString("tempVkey") != "ppurl-${song.id}") {
+                throw IOException("Local song/ppurl ownership mismatch")
+            }
 
             if (vkeyCount.incrementAndGet() <= barrierParticipants) {
                 arrived.countDown()
@@ -185,10 +183,8 @@ class QQMusicClientConcurrencyTest {
                     throw IOException("Fixture concurrency barrier timed out")
                 }
             }
-            val correlatedUrl = temporaryUrlByGuid[guid]
-                ?: throw IOException("No temporary URL for request GUID")
             return rpcResponse(
-                JSONObject().put("data", JSONObject().put("yun", JSONObject().put("purl", correlatedUrl)))
+                JSONObject().put("data", JSONObject().put("Yun", JSONObject().put("purl", url)))
             )
         }
 
