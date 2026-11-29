@@ -9,7 +9,7 @@ import dev.yoo.ui.FeatureSettingsProvider
 import dev.yoo.utils.HLog
 
 /**
- * 微信 8.0.78 的现代设置入口；与快捷终止共用加号菜单 Hook。
+ * 微信 8.0.78 (3180) 设置页右上角原生 Wx-enh 文字入口；保留快捷终止加号 Hook。
  */
 class SettingsFeature : Feature {
     override fun featureId(): String = ID

@@ -1,0 +1,322 @@
+package dev.yoo.feature.music
+
+import android.content.Context
+import dev.yoo.hooks.api.core.WeChatApis
+import dev.yoo.hooks.api.core.WeChatTestState
+import dev.yoo.hooks.api.message.WeChatMessageChangeApi
+import dev.yoo.hooks.api.model.WeChatMessage
+import dev.yoo.hooks.items.script.ScriptSendButtonHook
+import dev.yoo.preferences.TestStorage
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+
+private const val SELF = "self-account"
+private const val GROUP = "room@chatroom"
+
+fun main() {
+    var cases = 0
+    fun test(name: String, body: () -> Unit) {
+        body()
+        cases++
+        println("PASS $name")
+    }
+
+    test("gate aliases local-to-server and server-to-local") {
+        val localFirst = QQMusicCommandGate()
+        check(localFirst.claim(SELF, GROUP, true, 0, 11))
+        check(!localFirst.claim(SELF, GROUP, true, 101, 11))
+        check(!localFirst.claim(SELF, GROUP, true, 101, 12))
+
+        val serverFirst = QQMusicCommandGate()
+        check(serverFirst.claim(SELF, GROUP, true, 202, 21))
+        check(!serverFirst.claim(SELF, GROUP, true, 0, 21))
+        check(!serverFirst.claim(SELF, GROUP, true, 202, 22))
+    }
+
+    test("gate scopes identity and fails closed without IDs") {
+        val gate = QQMusicCommandGate()
+        check(!gate.claim(SELF, GROUP, false, 0, 0))
+        check(!gate.claim("", GROUP, false, 1, 1))
+        check(gate.claim(SELF, GROUP, false, 0, 1))
+        check(gate.claim("other-account", GROUP, false, 0, 1))
+        check(gate.claim(SELF, "other-chat", false, 0, 1))
+        check(gate.claim(SELF, GROUP, true, 0, 1))
+        val concurrentGate = QQMusicCommandGate()
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
+        val start = CountDownLatch(1)
+        try {
+            val futures = (1..8).map {
+                pool.submit<Boolean> { start.await(); concurrentGate.claim(SELF, GROUP, false, 505, 55) }
+            }
+            start.countDown()
+            check(futures.count { it.get(2, TimeUnit.SECONDS) } == 1)
+        } finally { pool.shutdownNow() }
+    }
+
+    test("gate TTL is at least 30 seconds and capacity is bounded") {
+        var now = 0L
+        val ttlGate = QQMusicCommandGate(ttlMs = 1, nowMs = { now })
+        check(ttlGate.claim(SELF, GROUP, false, 0, 1))
+        now = 29_999L
+        check(!ttlGate.claim(SELF, GROUP, false, 0, 1))
+        now = 30_000L
+        check(ttlGate.claim(SELF, GROUP, false, 0, 1))
+
+        val bounded = QQMusicCommandGate(maxEntries = 1, nowMs = { now })
+        check(bounded.claim(SELF, GROUP, false, 0, 10))
+        check(bounded.claim(SELF, GROUP, false, 0, 20))
+        check(bounded.claim(SELF, GROUP, false, 0, 10)) // the oldest cache entry was evicted
+    }
+
+    test("incoming group command strips only the exact sender prefix") {
+        val h = harness(allowed = setOf(GROUP))
+        try {
+            h.emit(message(1, 101, content = "member-a:\n点歌花海"))
+            h.awaitRequests(1)
+            check(h.keywords == listOf("花海"))
+            check(h.state.cards.get() == 1)
+            h.emit(message(2, 102, content = "$SELF:\\n点歌花海", outgoing = true))
+            h.awaitRequests(2)
+            check(h.keywords == listOf("花海", "花海"))
+        } finally { h.close() }
+    }
+
+    test("untrusted or absent incoming group prefix is ignored") {
+        val h = harness(allowed = setOf(GROUP))
+        try {
+            h.emit(message(1, 101, content = "quoted text:\n点歌花海", outgoing = true))
+            h.emit(message(2, 102, content = "点歌花海"))
+            h.emit(message(3, 103, content = "引用内容\nmember-a:\n点歌花海"))
+            check(h.searches.get() == 0)
+        } finally { h.close() }
+    }
+
+    test("duplicate insert upgrades both IDs once; same song with new IDs remains valid") {
+        val h = harness(allowed = setOf(GROUP))
+        try {
+            val content = "member-a:\n点歌花海"
+            h.emit(message(11, 0, content))
+            h.awaitRequests(1)
+            h.emit(message(11, 101, content)) // replace gains server ID
+            h.emit(message(12, 101, content)) // server alias still identifies it
+            h.emit(message(13, 102, content)) // intentional same song, new IDs
+            h.awaitRequests(2)
+            check(h.searches.get() == 2)
+            check(h.state.cards.get() == 2)
+        } finally { h.close() }
+    }
+
+    test("updates, missing IDs, voice, quote and music AppMsg do not dispatch") {
+        val h = harness(allowed = setOf(GROUP))
+        try {
+            val text = message(31, 301, "member-a:\n点歌花海")
+            h.state.changes.emit(WeChatMessageChangeApi.MessageChange(false, text))
+            h.emit(message(0, 0, "member-a:\n点歌花海"))
+            h.emit(message(32, 302, "<appmsg><type>57</type><title>点歌花海</title></appmsg>", type = 49))
+            h.emit(message(33, 303, "<appmsg><type>3</type><lyric>点歌花海</lyric></appmsg>", type = 49))
+            h.emit(message(34, 304, "点歌花海", type = 34))
+            check(h.searches.get() == 0)
+        } finally { h.close() }
+    }
+
+    test("manual outgoing group command works without interception or prefix") {
+        val h = harness(intercept = false)
+        try {
+            h.emit(message(41, 401, "点歌花海", talker = GROUP, outgoing = true))
+            h.awaitRequests(1)
+            check(h.keywords == listOf("花海"))
+            check(h.state.cards.get() == 1)
+        } finally { h.close() }
+    }
+
+    test("send-button interception remains; unknown account fails closed") {
+        val h = harness(intercept = true)
+        try {
+            val handler = checkNotNull(ScriptSendButtonHook.lastHandler)
+            check(handler.onClick("点歌花海"))
+            drainRuntime(h.runtime)
+            h.awaitRequests(1)
+            check(h.state.cards.get() == 1)
+            h.state.selfWxId = ""
+            check(!handler.onClick("点歌另一首"))
+            check(h.searches.get() == 1)
+        } finally { h.close() }
+    }
+
+    test("two runtimes each respond once; no cross-runtime leader") {
+        TestStorage.reset(allowedTalkers = setOf(GROUP))
+        val firstState = WeChatTestState()
+        val secondState = WeChatTestState()
+        val firstCalls = AtomicInteger()
+        val secondCalls = AtomicInteger()
+        val first = runtime(firstState, firstCalls)
+        val second = runtime(secondState, secondCalls)
+        try {
+            WeChatApis.bind(firstState)
+            first.install {}
+            WeChatApis.bind(secondState)
+            second.install {}
+
+            WeChatApis.bind(firstState)
+            firstState.changes.emit(WeChatMessageChangeApi.MessageChange(true, message(51, 501, "member-a:\n点歌花海")))
+            drainRuntime(first)
+            await { firstCalls.get() == 1 && firstState.cards.get() == 1 }
+            WeChatApis.bind(secondState)
+            secondState.changes.emit(WeChatMessageChangeApi.MessageChange(true, message(51, 501, "member-a:\n点歌花海")))
+            drainRuntime(second)
+            await { secondCalls.get() == 1 && secondState.cards.get() == 1 }
+            check(firstCalls.get() == 1 && secondCalls.get() == 1)
+        } finally {
+            first.destroy()
+            second.destroy()
+        }
+    }
+
+    test("destroy prevents a late search result from replying or resubmitting") {
+        TestStorage.reset()
+        val state = WeChatTestState()
+        val started = CountDownLatch(1)
+        val releaseSearch = CountDownLatch(1)
+        val finished = CountDownLatch(1)
+        val calls = AtomicInteger()
+        val runtime = QQMusicOrderRuntime(
+            Context(),
+            { _, _ -> },
+            {
+                calls.incrementAndGet()
+                started.countDown()
+                while (true) {
+                    try {
+                        releaseSearch.await()
+                        break
+                    } catch (_: InterruptedException) {
+                        // Model an HTTP call which is not interruptible by executor shutdown.
+                    }
+                }
+                finished.countDown()
+                QQMusicSearchResult.Unavailable
+            }
+        )
+        try {
+            WeChatApis.bind(state)
+            runtime.install {}
+            val event = WeChatMessageChangeApi.MessageChange(true, message(61, 601, "点歌花海", outgoing = true))
+            state.changes.emit(event)
+            check(started.await(2, TimeUnit.SECONDS))
+            runtime.destroy()
+            releaseSearch.countDown()
+            check(finished.await(2, TimeUnit.SECONDS))
+            check(executorOf(runtime).awaitTermination(2, TimeUnit.SECONDS))
+            state.changes.emit(event)
+            check(calls.get() == 1)
+            check(state.sender.quoteReplies.get() == 0 && state.sender.textReplies.get() == 0)
+            check(ScriptSendButtonHook.lastHandler?.onClick("点歌花海") == false)
+        } finally { runtime.destroy() }
+    }
+
+    check(cases == EXPECTED_CASES) { "fixture count changed: $cases != $EXPECTED_CASES" }
+    println("QQMusicOrderRuntime fixture cases passed: $cases; skipped=0")
+}
+
+private const val EXPECTED_CASES = 11
+
+private data class Harness(
+    val state: WeChatTestState,
+    val runtime: QQMusicOrderRuntime,
+    val searches: AtomicInteger,
+    val keywords: MutableList<String>,
+    val errors: MutableList<String>
+) {
+    fun emit(message: WeChatMessage) {
+        state.changes.emit(WeChatMessageChangeApi.MessageChange(true, message))
+        drainRuntime(runtime)
+    }
+    fun awaitRequests(expected: Int) = await {
+        searches.get() == expected &&
+            state.cards.get() >= expected
+    }
+    fun close() = runtime.destroy()
+}
+
+private fun harness(
+    intercept: Boolean = false,
+    allowed: Set<String> = emptySet()
+): Harness {
+    TestStorage.reset(intercept, allowed)
+    ScriptSendButtonHook.clear()
+    val state = WeChatTestState()
+    val searches = AtomicInteger()
+    val keywords = java.util.Collections.synchronizedList(mutableListOf<String>())
+    val errors = java.util.Collections.synchronizedList(mutableListOf<String>())
+    val runtime = runtime(state, searches, keywords, errors)
+    WeChatApis.bind(state)
+    runtime.install {}
+    return Harness(state, runtime, searches, keywords, errors)
+}
+
+private fun runtime(
+    state: WeChatTestState,
+    searches: AtomicInteger,
+    keywords: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf()),
+    errors: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+): QQMusicOrderRuntime = QQMusicOrderRuntime(
+    Context(),
+    { message, _ -> errors += message },
+    { keyword ->
+        searches.incrementAndGet()
+        keywords += keyword
+        QQMusicSearchResult.Success(QQMusicTrack(
+            title = "花海",
+            singer = "fixture-singer",
+            mid = "fixture-mid",
+            playUrl = "",
+            lyric = "[00:00.00]fixture lyric",
+            coverUrl = "",
+            landingUrl = ""
+        ))
+    }
+)
+
+private fun message(
+    msgId: Long,
+    msgSvrId: Long,
+    content: String,
+    talker: String = GROUP,
+    outgoing: Boolean = false,
+    type: Int = 1
+): WeChatMessage = WeChatMessage(
+    msgId = msgId,
+    msgSvrId = msgSvrId,
+    type = type,
+    status = 0,
+    isSend = if (outgoing) 1 else 0,
+    createTime = System.currentTimeMillis() / 1000L,
+    talker = talker,
+    content = content,
+    imagePath = "",
+    reserved = "",
+    translatedContent = "",
+    flag = 0,
+    msgSource = "",
+    selfWxId = SELF
+)
+
+private fun executorOf(runtime: QQMusicOrderRuntime): java.util.concurrent.ExecutorService {
+    val field = QQMusicOrderRuntime::class.java.getDeclaredField("executor")
+    field.isAccessible = true
+    return field.get(runtime) as java.util.concurrent.ExecutorService
+}
+
+private fun drainRuntime(runtime: QQMusicOrderRuntime) {
+    executorOf(runtime).submit {}.get(3, TimeUnit.SECONDS)
+}
+
+private fun await(condition: () -> Boolean) {
+    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
+    while (System.nanoTime() < deadline) {
+        if (condition()) return
+        Thread.sleep(5)
+    }
+    error("timed out waiting for runtime fixture condition")
+}

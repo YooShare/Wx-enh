@@ -13,6 +13,7 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.URLEncoder
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 internal class QQMusicClient(
@@ -22,11 +23,14 @@ internal class QQMusicClient(
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .build(),
-    private val logError: (String, Throwable) -> Unit = { message, error -> HLog.e(message, error) }
+    private val logError: (String, Throwable) -> Unit = { message, error -> HLog.e(message, error) },
+    private val guidFactory: () -> String = { UUID.randomUUID().toString().replace("-", "") }
 ) {
     fun search(keyword: String): QQMusicSearchResult {
         if (keyword.isBlank()) return QQMusicSearchResult.NotFound
         return try {
+            // One opaque, random correlation ID per search; never log or reuse it across flows.
+            val requestGuid = guidFactory()
             val detail = searchDetail(keyword) ?: return QQMusicSearchResult.NotFound
             val mid = detail.requiredString("mid")
             val songId = detail.getLong("id")
@@ -43,9 +47,9 @@ internal class QQMusicClient(
             val ppurl = requestPpurl(songId)
             val lyric = requestLyric(mid)
             val playUrl = if (ppurl.isNotBlank()) {
-                requestTempPlayUrl(mid, ppurl)
+                requestTempPlayUrl(mid, ppurl, requestGuid)
             } else {
-                requestVkeyPlayUrl(mediaMid, mid)
+                requestVkeyPlayUrl(mediaMid, mid, requestGuid)
             } ?: return QQMusicSearchResult.Unavailable
             QQMusicSearchResult.Success(
                 QQMusicTrack(
@@ -132,12 +136,12 @@ internal class QQMusicClient(
         }
     }
 
-    private fun requestTempPlayUrl(songMid: String, ppurl: String): String? {
+    private fun requestTempPlayUrl(songMid: String, ppurl: String, guid: String): String? {
         val payload = JSONObject().put("request", JSONObject().apply {
             put("module", "music.vkey.GetVkey")
             put("method", "CgiGetTempVkey")
             put("param", JSONObject().apply {
-                put("guid", "yun")
+                put("guid", guid)
                 put("songlist", JSONArray().put(JSONObject().apply {
                     put("mediamid", "yun")
                     put("tempVkey", ppurl)
@@ -155,7 +159,7 @@ internal class QQMusicClient(
         return purl.takeIf { it.toHttpUrlOrNull() != null }
     }
 
-    private fun requestVkeyPlayUrl(mediaMid: String, songMid: String): String? {
+    private fun requestVkeyPlayUrl(mediaMid: String, songMid: String, guid: String): String? {
         if (mediaMid.isBlank()) return null
         val payload = JSONObject().apply {
             put("comm", liteComm())
@@ -163,7 +167,7 @@ internal class QQMusicClient(
                 put("module", "music.vkey.GetVkey")
                 put("method", "UrlGetVkey")
                 put("param", JSONObject().apply {
-                    put("guid", "yun")
+                    put("guid", guid)
                     put("songmid", JSONArray().put(songMid))
                     put("filename", JSONArray().put("M500$mediaMid.mp3"))
                 })

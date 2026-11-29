@@ -78,7 +78,7 @@ class QQMusicClientTest {
         assertEquals("music.vkey.GetVkey", tempCall.getString("module"))
         assertEquals("CgiGetTempVkey", tempCall.getString("method"))
         val tempParam = tempCall.getJSONObject("param")
-        assertEquals("yun", tempParam.getString("guid"))
+        assertEquals("test-guid", tempParam.getString("guid"))
         val song = tempParam.getJSONArray("songlist").getJSONObject(0)
         assertEquals("yun", song.getString("mediamid"))
         assertEquals(ppurl, song.getString("tempVkey"))
@@ -98,7 +98,7 @@ class QQMusicClientTest {
         assertEquals("music.vkey.GetVkey", call.getString("module"))
         assertEquals("UrlGetVkey", call.getString("method"))
         val param = call.getJSONObject("param")
-        assertEquals("yun", param.getString("guid"))
+        assertEquals("test-guid", param.getString("guid"))
         assertEquals("song-mid", param.getJSONArray("songmid").getString(0))
         assertEquals("M500media-mid.mp3", param.getJSONArray("filename").getString(0))
         assertFalse(param.has("songlist"))
@@ -151,6 +151,12 @@ class QQMusicClientTest {
             val harness = FixtureClient(*responses.toTypedArray())
             assertSame(QQMusicSearchResult.Unavailable, harness.subject.search("测试歌曲"))
             assertEquals(stage + 1, harness.requests.size)
+            if (stage == 3) {
+                val logged = harness.loggedErrors.joinToString(" ")
+                assertFalse(logged.contains("test-guid"))
+                assertFalse(logged.contains("temp-token"))
+                assertFalse(logged.contains(TEMP_URL))
+            }
             harness.assertConsumedAndClosed()
         }
         val nestedSearch = JSONObject(searchResponse()).apply {
@@ -304,6 +310,7 @@ class QQMusicClientTest {
     private class FixtureClient(private vararg val responses: Fixture) {
         val requests = mutableListOf<CapturedRequest>()
         private var consumed = 0
+        val loggedErrors = mutableListOf<String>()
         val subject = QQMusicClient(
             client = OkHttpClient.Builder().addInterceptor { chain ->
                 val request = chain.request()
@@ -323,7 +330,8 @@ class QQMusicClientTest {
                     .body(fixture.body)
                     .build()
             }.build(),
-            logError = { _, _ -> }
+            logError = { message, error -> loggedErrors += "$message ${error.message.orEmpty()}" },
+            guidFactory = { "test-guid" }
         )
 
         fun assertConsumedAndClosed() {

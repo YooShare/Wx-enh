@@ -13,11 +13,8 @@ import dev.yoo.utils.KavaReflector;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindClass;
-import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.matchers.ClassMatcher;
-import org.luckypray.dexkit.query.matchers.MethodMatcher;
 import org.luckypray.dexkit.result.ClassData;
-import org.luckypray.dexkit.result.MethodData;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -27,18 +24,18 @@ import java.util.List;
 import dev.yoo.compat.xposed.XposedBridge;
 
 /**
- * SettingsDexFinder - 使用 DexKit 解析微信现代设置页相关类和方法。
+ * 微信 8.0.78 (3180) 设置顶栏与 LauncherUI 加号菜单的定位和缓存。
  *
- * 定位链为 SettingItemClassesProvider / BaseSettingItem / SettingLocation /
- * MainSettingsUI，并单独解析加号菜单 helper。目标版本仅使用现代设置框架，
- * 不再保留旧版 Preference 框架的定位或缓存描述符。
+ * 顶栏只需要明文 MainSettingsUI；生命周期及原生文字菜单 API 由
+ * SettingsTopBarEntry 经 KavaReflector 递归解析。不再定位或缓存列表代理结构。
+ * 加号菜单 helper 的 DexKit 定位和独立缓存保持原样。
  */
 public class SettingsDexFinder {
 
     private static final String TAG = "[Yoo:SettingsDex]";
     private static final String CACHE_PREFS = "Yoo_settings_dex_cache";
     private static final String CACHE_COMPLETE = "cache.complete";
-    private static final String CACHE_SCHEMA_VERSION = "modern-settings-v2";
+    private static final String CACHE_SCHEMA_VERSION = "settings-topbar-v3";
     private static final String CACHE_KEY = "cache.key";
     private static final String CACHE_CORE_COMPLETE = "cache.core.complete";
     private static final String CACHE_PLUS_COMPLETE = "cache.plus.complete";
@@ -51,30 +48,14 @@ public class SettingsDexFinder {
     private boolean resolutionFailed;
 
     private static final String[] CORE_CACHE_FIELDS = {
-            "settingItemClassesProviderClass", "baseSettingItemClass", "settingLocationClass",
-            "settingGroupMainClass", "settingGroupAccountInfoClass",
-            "settingGroupPersonalInfoClass", "settingAdditionHeaderSearchClass",
-            "baseSettingPrefUIClass", "baseSettingUIClass", "mainSettingsUIClass",
-            "methodAccountInfoReturns1", "methodAccountInfoSettingKey"
+            "mainSettingsUIClass"
     };
     private static final String[] PLUS_CACHE_FIELDS = {
             "plusSubMenuHelperClass", "plusSubMenuAdapterMethod",
             "plusSubMenuOnItemClickMethod"
     };
 
-    // ===== 新版 SettingItem 框架 (>= 8.0.49) =====
-    public Class<?> settingItemClassesProviderClass;  // 用 "Repairer_Setting" 定位
-    public Class<?> baseSettingItemClass;              // 用 "", "activity", "context", "intent" 定位
-    public Class<?> settingLocationClass;              // 用 "SettingLocation(parentGroup=" 定位
-    public Class<?> settingGroupMainClass;             // com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingGroupMain
-    public Class<?> settingGroupAccountInfoClass;
-    public Class<?> settingGroupPersonalInfoClass;
-    public Class<?> settingAdditionHeaderSearchClass;
-    public Class<?> baseSettingPrefUIClass;
-    public Class<?> baseSettingUIClass;
     public Class<?> mainSettingsUIClass;
-    public Method methodAccountInfoReturns1;            // SettingGroupAccountInfo 中返回 1 的方法
-    public Method methodAccountInfoSettingKey;          // SettingGroupAccountInfo.v7(): 设置项 key
 
     // ===== LauncherUI 右上角加号菜单 =====
     public Class<?> plusSubMenuHelperClass;              // MicroMsg.PlusSubMenuHelper
@@ -112,273 +93,13 @@ public class SettingsDexFinder {
     }
 
     private void resolveMissingTargets() {
-        resolveModernFramework();
-    }
-
-    // ===== 新版框架类 (现代设置入口需要) =====
-    private void resolveModernFramework() {
-        mainSettingsUIClass = forNameOrNull(
-                "com.tencent.mm.plugin.setting.ui.setting_new.MainSettingsUI");
-        if (mainSettingsUIClass != null) logDetail("MainSettingsUI: OK");
-
-        // SettingGroupMain
-        settingGroupMainClass = forNameOrNull(
-                "com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingGroupMain");
-        if (settingGroupMainClass != null) logDetail("SettingGroupMain: OK");
-
-        // SettingGroupAccountInfo
-        settingGroupAccountInfoClass = forNameOrNull(
-                "com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingGroupAccountInfo");
-
-        // SettingGroupPersonalInfo
-        settingGroupPersonalInfoClass = forNameOrNull(
-                "com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingGroupPersonalInfo");
-
-        // SettingAdditionHeaderSearch
-        settingAdditionHeaderSearchClass = forNameOrNull(
-                "com.tencent.mm.plugin.setting.ui.setting_new.settings.SettingAdditionHeaderSearch");
-
-        // BaseSettingPrefUI
-        baseSettingPrefUIClass = forNameOrNull(
-                "com.tencent.mm.plugin.setting.ui.setting_new.base.BaseSettingPrefUI");
-
-        // BaseSettingUI
-        baseSettingUIClass = forNameOrNull(
-                "com.tencent.mm.plugin.setting.ui.setting_new.base.BaseSettingUI");
-
-        // 用 DexKit 解析混淆类
-        resolveSettingItemClassesProvider();
-        resolveBaseSettingItem();
-        resolveSettingLocation();
-        resolveAccountInfoReturns1();
-        resolveAccountInfoSettingKey();
-    }
-
-    // ===== SettingItemClassesProvider (用 "Repairer_Setting" 定位) =====
-    private void resolveSettingItemClassesProvider() {
-        if (settingItemClassesProviderClass != null) return;
-        try {
-            FindClass fc = new FindClass();
-            ClassMatcher cm = new ClassMatcher();
-            cm.usingEqStrings("Repairer_Setting");
-            fc.matcher(cm);
-            List<ClassData> results = dexKit.findClass(fc);
-            Class<?> fallback = null;
-            for (ClassData cd : results) {
-                Class<?> cl = KavaReflector.loadClass(cd.getName(), classLoader);
-                if (fallback == null) fallback = cl;
-                if (hasNoArgMapReturningMethod(cl)) {
-                    settingItemClassesProviderClass = cl;
-                    break;
-                }
-            }
-            if (settingItemClassesProviderClass == null) {
-                settingItemClassesProviderClass = fallback;
-            }
-            if (settingItemClassesProviderClass != null) {
-                logDetail("SettingItemClassesProvider: "
-                        + settingItemClassesProviderClass.getName());
-            }
-        } catch (Throwable e) {
+        mainSettingsUIClass = KavaReflector.loadClass(
+                "com.tencent.mm.plugin.setting.ui.setting_new.MainSettingsUI", classLoader);
+        if (mainSettingsUIClass == null) {
             resolutionFailed = true;
-            dev.yoo.utils.HLog.e(TAG + " SettingItemClassesProvider 失败: " + e.getMessage(), e);
+            dev.yoo.utils.HLog.e(TAG + " 微信8.0.78(3180) 顶栏目标不可用: "
+                    + "com.tencent.mm.plugin.setting.ui.setting_new.MainSettingsUI");
         }
-    }
-
-    // ===== BaseSettingItem (用 "activity", "context", "intent" 定位) =====
-    private void resolveBaseSettingItem() {
-        if (baseSettingItemClass != null) return;
-        try {
-            baseSettingItemClass = resolveBaseSettingItemFromKnownItem();
-            if (baseSettingItemClass != null) {
-                logDetail("BaseSettingItem: " + baseSettingItemClass.getName());
-                return;
-            }
-
-            FindClass fc = new FindClass();
-            ClassMatcher cm = new ClassMatcher();
-            cm.usingEqStrings("", "activity", "context", "intent");
-            fc.matcher(cm);
-            List<ClassData> results = dexKit.findClass(fc);
-            Class<?> fallback = null;
-            for (ClassData cd : results) {
-                try {
-                    Class<?> cl = KavaReflector.loadClass(cd.getName(), classLoader);
-                    // 验证：构造函数接受 AppCompatActivity 参数
-                    boolean hasAppCompactCtor = false;
-                    for (java.lang.reflect.Constructor<?> c : KavaReflector.declaredConstructors(cl)) {
-                        Class<?>[] pTypes = c.getParameterTypes();
-                        if (pTypes.length == 1
-                                && pTypes[0].getName().contains("AppCompatActivity")) {
-                            hasAppCompactCtor = true;
-                            break;
-                        }
-                    }
-                    if (hasAppCompactCtor) {
-                        if (fallback == null) fallback = cl;
-                        if (implementsNewTipsInterface(cl)) {
-                            baseSettingItemClass = cl;
-                            break;
-                        }
-                    }
-                } catch (Throwable ignored) {}
-            }
-            if (baseSettingItemClass == null) {
-                baseSettingItemClass = fallback;
-            }
-            if (baseSettingItemClass != null) {
-                logDetail("BaseSettingItem: " + baseSettingItemClass.getName());
-            }
-        } catch (Throwable e) {
-            resolutionFailed = true;
-            dev.yoo.utils.HLog.e(TAG + " BaseSettingItem 失败: " + e.getMessage(), e);
-        }
-    }
-
-    private Class<?> resolveBaseSettingItemFromKnownItem() {
-        if (settingGroupAccountInfoClass == null) return null;
-        Class<?> current = settingGroupAccountInfoClass.getSuperclass();
-        Class<?> fallback = null;
-        while (current != null && current != Object.class) {
-            if (hasAppCompatActivityConstructor(current)) {
-                if (fallback == null) fallback = current;
-                if (hasSettingItemContract(current)) {
-                    return current;
-                }
-            }
-            current = current.getSuperclass();
-        }
-        return fallback;
-    }
-
-    private boolean hasAppCompatActivityConstructor(Class<?> cl) {
-        try {
-            for (java.lang.reflect.Constructor<?> c : KavaReflector.declaredConstructors(cl)) {
-                Class<?>[] pTypes = c.getParameterTypes();
-                if (pTypes.length == 1
-                        && pTypes[0].getName().contains("AppCompatActivity")) {
-                    return true;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
-    }
-
-    private boolean hasSettingItemContract(Class<?> cl) {
-        return countNoArgMethodsInHierarchy(cl, String.class) > 0
-                && countNoArgMethodsInHierarchy(cl, Class.class) > 0
-                && countNoArgMethodsInHierarchy(cl, int.class) > 0;
-    }
-
-    private int countNoArgMethodsInHierarchy(Class<?> cl, Class<?> returnType) {
-        int count = 0;
-        Class<?> current = cl;
-        while (current != null && current != Object.class) {
-            for (Method m : KavaReflector.declaredMethods(current)) {
-                if (m.getParameterCount() == 0 && m.getReturnType() == returnType) {
-                    count++;
-                }
-            }
-            current = current.getSuperclass();
-        }
-        return count;
-    }
-
-    // ===== SettingLocation (用 "SettingLocation(parentGroup=" 定位) =====
-    private void resolveSettingLocation() {
-        if (settingLocationClass != null) return;
-        try {
-            FindClass fc = new FindClass();
-            ClassMatcher cm = new ClassMatcher();
-            cm.usingEqStrings("SettingLocation(parentGroup=", ", frontItem=");
-            fc.matcher(cm);
-            List<ClassData> results = dexKit.findClass(fc);
-            for (ClassData cd : results) {
-                settingLocationClass = KavaReflector.loadClass(cd.getName(), classLoader);
-                logDetail("SettingLocation: " + cd.getName());
-                break;
-            }
-        } catch (Throwable e) {
-            resolutionFailed = true;
-            dev.yoo.utils.HLog.e(TAG + " SettingLocation 失败: " + e.getMessage(), e);
-        }
-    }
-
-    // ===== SettingGroupAccountInfo 中返回 1 的方法 =====
-    private void resolveAccountInfoReturns1() {
-        if (methodAccountInfoReturns1 != null) return;
-        if (settingGroupAccountInfoClass == null) return;
-        try {
-            FindMethod fm = new FindMethod();
-            MethodMatcher mm = new MethodMatcher();
-            mm.declaredClass(settingGroupAccountInfoClass.getName());
-            mm.usingNumbers(1);
-            mm.returnType("int");
-            fm.matcher(mm);
-            List<MethodData> results = dexKit.findMethod(fm);
-            for (MethodData md : results) {
-                methodAccountInfoReturns1 = KavaReflector.findMethod(
-                        KavaReflector.loadClass(md.getClassName(), classLoader), md.getName());
-                logDetail("AccountInfo.returns1: " + md.getName());
-                break;
-            }
-        } catch (Throwable e) {
-            resolutionFailed = true;
-            dev.yoo.utils.HLog.e(TAG + " AccountInfo.returns1 失败: " + e.getMessage(), e);
-        }
-    }
-
-    // ===== SettingGroupAccountInfo 中返回 SettingGroup_Main_AccountInfo 的 key 方法 =====
-    private void resolveAccountInfoSettingKey() {
-        if (methodAccountInfoSettingKey != null) return;
-        if (settingGroupAccountInfoClass == null) return;
-        try {
-            FindMethod fm = new FindMethod();
-            MethodMatcher mm = new MethodMatcher();
-            mm.declaredClass(settingGroupAccountInfoClass.getName());
-            mm.paramCount(0);
-            mm.returnType("java.lang.String");
-            mm.usingStrings(Arrays.asList("SettingGroup_Main_AccountInfo"));
-            fm.matcher(mm);
-            List<MethodData> results = dexKit.findMethod(fm);
-            for (MethodData md : results) {
-                methodAccountInfoSettingKey = KavaReflector.findMethod(
-                        KavaReflector.loadClass(md.getClassName(), classLoader), md.getName());
-                logDetail("AccountInfo.settingKey: " + md.getName());
-                break;
-            }
-        } catch (Throwable e) {
-            resolutionFailed = true;
-            dev.yoo.utils.HLog.e(TAG + " AccountInfo.settingKey 失败: " + e.getMessage(), e);
-        }
-    }
-
-    private Class<?> forNameOrNull(String name) {
-        try {
-            return KavaReflector.loadClass(name, classLoader);
-        } catch (Throwable e) {
-            return null;
-        }
-    }
-
-    private boolean hasNoArgMapReturningMethod(Class<?> cl) {
-        for (Method m : KavaReflector.declaredMethods(cl)) {
-            if (m.getParameterCount() == 0
-                    && java.util.Map.class.isAssignableFrom(m.getReturnType())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean implementsNewTipsInterface(Class<?> cl) {
-        for (Class<?> itf : cl.getInterfaces()) {
-            if (itf.getName().startsWith("com.tencent.mm.plugin.newtips.model")) {
-                return true;
-            }
-        }
-        return false;
     }
 
     // ===== LauncherUI 右上角加号菜单 (MicroMsg.PlusSubMenuHelper) =====
@@ -469,8 +190,7 @@ public class SettingsDexFinder {
                 resetCacheForRuntimeKey();
                 return false;
             }
-            // The completion marker is versioned. A pre-schema cache either has a
-            // boolean here or no marker at all; both cases must be discarded once.
+            // Old list-entry schemas are discarded once, before loading descriptors.
             String completedSchema;
             try {
                 completedSchema = cachePrefs.getString(CACHE_COMPLETE, "");
@@ -485,7 +205,8 @@ public class SettingsDexFinder {
             boolean coreComplete = cachePrefs.getBoolean(CACHE_CORE_COMPLETE, false);
             boolean plusComplete = cachePrefs.getBoolean(CACHE_PLUS_COMPLETE, false);
             loadAllCachedTargets();
-            if (!coreComplete || !cacheFieldsValid(CORE_CACHE_FIELDS)) return false;
+            if (!coreComplete || !cacheFieldsValid(CORE_CACHE_FIELDS)
+                    || mainSettingsUIClass == null) return false;
             return !includePlusMenu || (plusComplete && cacheFieldsValid(PLUS_CACHE_FIELDS));
         } catch (Throwable e) {
             logDetail("读取设置Dex缓存失败: " + e.getMessage());
@@ -494,18 +215,7 @@ public class SettingsDexFinder {
     }
 
     private void loadAllCachedTargets() {
-        settingItemClassesProviderClass = loadClass("settingItemClassesProviderClass");
-        baseSettingItemClass = loadClass("baseSettingItemClass");
-        settingLocationClass = loadClass("settingLocationClass");
-        settingGroupMainClass = loadClass("settingGroupMainClass");
-        settingGroupAccountInfoClass = loadClass("settingGroupAccountInfoClass");
-        settingGroupPersonalInfoClass = loadClass("settingGroupPersonalInfoClass");
-        settingAdditionHeaderSearchClass = loadClass("settingAdditionHeaderSearchClass");
-        baseSettingPrefUIClass = loadClass("baseSettingPrefUIClass");
-        baseSettingUIClass = loadClass("baseSettingUIClass");
         mainSettingsUIClass = loadClass("mainSettingsUIClass");
-        methodAccountInfoReturns1 = loadMethod("methodAccountInfoReturns1");
-        methodAccountInfoSettingKey = loadMethod("methodAccountInfoSettingKey");
         plusSubMenuHelperClass = loadClass("plusSubMenuHelperClass");
         plusSubMenuAdapterMethod = loadMethod("plusSubMenuAdapterMethod");
         plusSubMenuOnItemClickMethod = loadMethod("plusSubMenuOnItemClickMethod");
@@ -521,18 +231,7 @@ public class SettingsDexFinder {
     }
 
     private Object cachedTarget(String key) {
-        if ("settingItemClassesProviderClass".equals(key)) return settingItemClassesProviderClass;
-        if ("baseSettingItemClass".equals(key)) return baseSettingItemClass;
-        if ("settingLocationClass".equals(key)) return settingLocationClass;
-        if ("settingGroupMainClass".equals(key)) return settingGroupMainClass;
-        if ("settingGroupAccountInfoClass".equals(key)) return settingGroupAccountInfoClass;
-        if ("settingGroupPersonalInfoClass".equals(key)) return settingGroupPersonalInfoClass;
-        if ("settingAdditionHeaderSearchClass".equals(key)) return settingAdditionHeaderSearchClass;
-        if ("baseSettingPrefUIClass".equals(key)) return baseSettingPrefUIClass;
-        if ("baseSettingUIClass".equals(key)) return baseSettingUIClass;
         if ("mainSettingsUIClass".equals(key)) return mainSettingsUIClass;
-        if ("methodAccountInfoReturns1".equals(key)) return methodAccountInfoReturns1;
-        if ("methodAccountInfoSettingKey".equals(key)) return methodAccountInfoSettingKey;
         if ("plusSubMenuHelperClass".equals(key)) return plusSubMenuHelperClass;
         if ("plusSubMenuAdapterMethod".equals(key)) return plusSubMenuAdapterMethod;
         if ("plusSubMenuOnItemClickMethod".equals(key)) return plusSubMenuOnItemClickMethod;
@@ -558,18 +257,7 @@ public class SettingsDexFinder {
                 editor.putString(CACHE_KEY, runtimeCacheKey);
             }
             if (!plusOnly) {
-                putClass(editor, "settingItemClassesProviderClass", settingItemClassesProviderClass);
-                putClass(editor, "baseSettingItemClass", baseSettingItemClass);
-                putClass(editor, "settingLocationClass", settingLocationClass);
-                putClass(editor, "settingGroupMainClass", settingGroupMainClass);
-                putClass(editor, "settingGroupAccountInfoClass", settingGroupAccountInfoClass);
-                putClass(editor, "settingGroupPersonalInfoClass", settingGroupPersonalInfoClass);
-                putClass(editor, "settingAdditionHeaderSearchClass", settingAdditionHeaderSearchClass);
-                putClass(editor, "baseSettingPrefUIClass", baseSettingPrefUIClass);
-                putClass(editor, "baseSettingUIClass", baseSettingUIClass);
                 putClass(editor, "mainSettingsUIClass", mainSettingsUIClass);
-                putMethod(editor, "methodAccountInfoReturns1", methodAccountInfoReturns1);
-                putMethod(editor, "methodAccountInfoSettingKey", methodAccountInfoSettingKey);
             }
             if (plusOnly) {
                 putClass(editor, "plusSubMenuHelperClass", plusSubMenuHelperClass);
@@ -659,20 +347,6 @@ public class SettingsDexFinder {
         if ("double".equals(name)) return double.class;
         if ("void".equals(name)) return void.class;
         return KavaReflector.loadClass(name, classLoader);
-    }
-
-    private String methodSpec(Method method) {
-        StringBuilder sb = new StringBuilder("(");
-        Class<?>[] params = method.getParameterTypes();
-        sb.append(method.getDeclaringClass().getName())
-                .append('#')
-                .append(method.getName())
-                .append('(');
-        for (int i = 0; i < params.length; i++) {
-            if (i > 0) sb.append(',');
-            sb.append(params[i].getName());
-        }
-        return sb.append(')').toString();
     }
 
     private String shortKey(String key) {

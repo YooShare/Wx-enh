@@ -16,17 +16,9 @@ import android.widget.BaseAdapter;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import com.android.dx.stock.ProxyBuilder;
-
-import java.io.File;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
-import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.Map;
 
 import dev.yoo.compat.xposed.XC_MethodHook;
 import dev.yoo.compat.xposed.XposedBridge;
@@ -41,10 +33,10 @@ import dev.yoo.ui.SettingsUI;
 import dev.yoo.utils.KavaReflector;
 
 /**
- * SettingsInjector - 微信 8.0.78 的现代设置页入口。
+ * SettingsInjector - 微信 8.0.78 (3180) 设置页的原生顶栏入口。
  *
- * injectModernMethod2() 用 ProxyBuilder 动态代理 SettingItem 并接入
- * MainSettingsUI 的原生排序链；加号菜单沿用共享 Hook，仅展示快捷终止。
+ * SettingsTopBarEntry 只在 MainSettingsUI 安装 Wx-enh 文字 action；
+ * 不修改设置列表，加号菜单沿用共享 Hook，仅展示快捷终止。
  */
 public class SettingsInjector {
 
@@ -53,10 +45,6 @@ public class SettingsInjector {
     private static final String MODULE_TAG = "Yoo";
     private static final boolean VERBOSE = false;
 
-    // 新版 SettingItem 的 nameResId，用 Context.getString 拦截时判断。
-    // 必须使用 Yoo 独有值，避免和 WeKitFork 等同源模块的伪资源 ID 串台。
-    private static final int YOO_SETTING_ITEM_NAME_RES_ID = -1464350001;
-    private static final String SETTING_ITEM_ID = "SettingGroup_Main_Other_WxEnh";
     private static final int YOO_PLUS_MENU_ID = -1464350002;
     private static final int YOO_PLUS_LONG_PRESS_TAG = -1464350003;
     private static final int QUICK_READ_PLUS_MENU_ID = -1464350004;
@@ -69,12 +57,7 @@ public class SettingsInjector {
     private final Context hostContext;
     private final ClassLoader classLoader;
     private final SettingsDexFinder dex;
-    private final SettingsEntrySettings entrySettings;
-    private final File dexCacheDir;
     private final HashSet<Class<?>> plusMenuAdapterViewHookedClasses = new HashSet<>();
-    private XC_MethodHook.Unhook contextGetStringUnhook;
-    private volatile Class<?> modernLocationParentClass;
-    private volatile Class<?> modernLocationFrontClass;
 
     public SettingsInjector(Context context, ClassLoader classLoader, SettingsDexFinder dex,
                             SettingsEntrySettings entrySettings) {
@@ -83,9 +66,7 @@ public class SettingsInjector {
                 : context;
         this.classLoader = classLoader;
         this.dex = dex;
-        this.entrySettings = entrySettings;
-        this.dexCacheDir = new File(context.getCacheDir(), "Yoo_proxy_classes");
-        this.dexCacheDir.mkdirs();
+        // Keep the public constructor signature; top-bar entry has no proxy/cache directory.
     }
 
     /**
@@ -93,7 +74,7 @@ public class SettingsInjector {
      */
     public void hookSettings() {
         logDetail("hookSettings start");
-        injectModernMethod2();  // 8.0.78 MainSettingsUI
+        SettingsTopBarEntry.hook(dex.mainSettingsUIClass);
         // Module configuration stays in native Settings; the plus menu only adds QuickTerminate.
         hookLauncherPlusMenu();
         logDetail("hookSettings end");
@@ -123,450 +104,6 @@ public class SettingsInjector {
     }
 
     private boolean isPlusLongPressEnabled() {
-        return false;
-    }
-
-    // ========================================================================
-    // injectModernMethod2 — 对应 WeKit injectModernMethod2()
-    // ========================================================================
-
-    /**
-     * 微信 8.0.78 现代设置框架注入。
-     * 用 ProxyBuilder 动态代理创建自定义 SettingItem，注入到 MainSettingsUI。
-     *
-     * WeKit 原文：
-     * 1. 创建 customSettingItemClass（ProxyBuilder 代理 BaseSettingItem）
-     * 2. hook SettingGroupPersonalInfo 返回 SettingLocation
-     * 3. hook SettingItemClassesProvider 注入自定义类
-     * 4. hook BaseSettingPrefUI.superImportUIComponents 注入到 HashSet
-     * 5. hook Context.getString 拦截自定义 resId 返回标题文本
-     * 6. hook BaseSettingUI.onDestroy 清理 unhook
-     */
-    private void injectModernMethod2() {
-        logDetail("[Modern] start");
-
-        // 前置检查：新版框架类是否全部存在
-        if (dex.settingGroupMainClass == null) {
-            logDetail("[Modern] SettingGroupMain 不存在，跳过");
-            return;
-        }
-        if (dex.baseSettingItemClass == null) {
-            logDetail("[Modern] BaseSettingItem 不存在，跳过");
-            return;
-        }
-        if (dex.settingLocationClass == null) {
-            logDetail("[Modern] SettingLocation 不存在，跳过");
-            return;
-        }
-        if (dex.settingItemClassesProviderClass == null) {
-            logDetail("[Modern] SettingItemClassesProvider 不存在，跳过");
-            return;
-        }
-
-        try {
-            // 需要的组类
-            Class<?> groupSettingItemClass = dex.settingGroupMainClass;
-            Class<?> parentSettingItemClass = dex.settingAdditionHeaderSearchClass;
-            Class<?> childSettingItemClass = dex.settingGroupPersonalInfoClass;
-            if (parentSettingItemClass == null || childSettingItemClass == null) {
-                logDetail("[Modern] SettingAdditionHeaderSearch 或 SettingGroupPersonalInfo 不存在，跳过");
-                return;
-            }
-
-            // === Step 1: 通过反射获取 SettingGroupAccountInfo 的方法名 ===
-            String mGetGroupItemClass = null;
-            String mReturns1 = null;
-            String mOnClick = null;
-            String mGetStringId = null;
-            String mGetSettingLocation = null;
-            String mGetNameResId = null;
-
-            if (dex.settingGroupAccountInfoClass != null && dex.methodAccountInfoReturns1 != null) {
-                // mGetGroupItemClass: return Class
-                for (Method m : KavaReflector.declaredMethods(dex.settingGroupAccountInfoClass)) {
-                    if (m.getReturnType() == Class.class) {
-                        mGetGroupItemClass = m.getName();
-                        break;
-                    }
-                }
-                // mReturns1
-                mReturns1 = dex.methodAccountInfoReturns1.getName();
-                // mOnClick: paramCount == 3
-                for (Method m : KavaReflector.declaredMethods(dex.settingGroupAccountInfoClass)) {
-                    if (m.getParameterCount() == 3) {
-                        mOnClick = m.getName();
-                        break;
-                    }
-                }
-                // mGetStringId: return String
-                if (dex.methodAccountInfoSettingKey != null) {
-                    mGetStringId = dex.methodAccountInfoSettingKey.getName();
-                } else {
-                    for (Method m : KavaReflector.declaredMethods(dex.settingGroupAccountInfoClass)) {
-                        if (m.getReturnType() == String.class
-                                && m.getParameterCount() == 0
-                                && KavaReflector.isAbstract(findInheritedMethodModifiers(dex.baseSettingItemClass, m))) {
-                            mGetStringId = m.getName();
-                            break;
-                        }
-                    }
-                }
-                // mGetSettingLocation: return SettingLocation
-                for (Method m : KavaReflector.declaredMethods(dex.settingGroupAccountInfoClass)) {
-                    if (m.getReturnType() == dex.settingLocationClass) {
-                        mGetSettingLocation = m.getName();
-                    }
-                }
-                // mGetNameResId: return int, != mReturns1
-                for (Method m : KavaReflector.declaredMethods(dex.settingGroupAccountInfoClass)) {
-                    if (m.getReturnType() == int.class && !m.getName().equals(mReturns1)) {
-                        mGetNameResId = m.getName();
-                    }
-                }
-            }
-
-            final String fGroupClass = mGetGroupItemClass;
-            final String fReturns1 = mReturns1;
-            final String fOnClick = mOnClick;
-            final String fStringId = mGetStringId;
-            final String fLocation = mGetSettingLocation;
-            final String fNameResId = mGetNameResId;
-
-            logDetail("[Modern] 方法名解析: " + fGroupClass + ", " + fReturns1
-                    + ", " + fOnClick + ", " + fStringId + ", " + fLocation + ", " + fNameResId);
-
-            if (fGroupClass == null || fOnClick == null
-                    || fStringId == null || fLocation == null || fNameResId == null) {
-                logDetail("[Modern] 方法名解析不完整，跳过 ProxyBuilder 注入");
-                return;
-            }
-
-            hookTitleStringResource();
-
-            // === Step 2: 用 ProxyBuilder 创建代理类 ===
-            Class<?> activityClass = KavaReflector.loadClass(
-                    "androidx.appcompat.app.AppCompatActivity", classLoader);
-
-            InvocationHandler handler = (proxy, method, args) -> {
-                String name = method.getName();
-                Object[] safeArgs = args == null ? new Object[0] : args;
-
-                if (fGroupClass.equals(name)) {
-                    return groupSettingItemClass;
-                }
-                if (fReturns1 != null && fReturns1.equals(name)) {
-                    return 1;
-                }
-                if (fOnClick.equals(name) && args != null && args.length > 0) {
-                    Context ctx = (Context) args[0];
-                    showModuleSettingsPage(ctx);
-                    return null;
-                }
-                if (fStringId.equals(name)) {
-                    return SETTING_ITEM_ID;
-                }
-                if (fLocation.equals(name)) {
-                    Class<?> parentClass = modernLocationParentClass != null
-                            ? modernLocationParentClass
-                            : groupSettingItemClass;
-                    Class<?> frontClass = modernLocationFrontClass != null
-                            ? modernLocationFrontClass
-                            : parentSettingItemClass;
-                    return newSettingLocation(parentClass, frontClass);
-                }
-                if (fNameResId.equals(name)) {
-                    return YOO_SETTING_ITEM_NAME_RES_ID;
-                }
-
-                // 抽象方法返回默认值
-                if (KavaReflector.isAbstract(method)) {
-                    Class<?> rt = method.getReturnType();
-                    if (rt == boolean.class || rt == Boolean.class) return false;
-                    if (rt == byte.class || rt == Byte.class) return (byte) 0;
-                    if (rt == short.class || rt == Short.class) return (short) 0;
-                    if (rt == int.class || rt == Integer.class) return 0;
-                    if (rt == long.class || rt == Long.class) return 0L;
-                    if (rt == float.class || rt == Float.class) return 0.0f;
-                    if (rt == double.class || rt == Double.class) return 0.0;
-                    if (rt == char.class || rt == Character.class) return '\u0000';
-                    return ProxyBuilder.callSuper(proxy, method, safeArgs);
-                }
-
-                return ProxyBuilder.callSuper(proxy, method, safeArgs);
-            };
-
-            Class<?> proxyClass = ProxyBuilder.forClass(dex.baseSettingItemClass)
-                    .dexCache(dexCacheDir)
-                    .parentClassLoader(classLoader)
-                    .constructorArgTypes(activityClass)
-                    .handler(handler)
-                    .buildProxyClass();
-
-            // hook proxy class 构造函数，确保 handler 被设置
-            Constructor<?> proxyConstructor = KavaReflector.findConstructor(proxyClass, activityClass);
-            final Constructor<?> finalProxyConstructor = proxyConstructor;
-            HookRegistry.get().hook(proxyConstructor, new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
-                    ProxyBuilder.setInvocationHandler(param.thisObject, handler);
-                }
-            });
-
-            logDetail("[Modern] ProxyBuilder 代理类已创建: " + proxyClass.getName());
-            modernLocationParentClass = groupSettingItemClass;
-            modernLocationFrontClass = parentSettingItemClass;
-
-            // === Step 3: hook SettingGroupPersonalInfo 返回 SettingLocation ===
-            // 找到返回 SettingLocation 的方法
-            for (Method m : KavaReflector.declaredMethods(childSettingItemClass)) {
-                if (m.getReturnType() == dex.settingLocationClass) {
-                    HookRegistry.get().hook(m, new XC_MethodHook(
-                            dev.yoo.compat.xposed.callbacks.XCallback.PRIORITY_HIGHEST) {
-                        @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            try {
-                                Object oldLocation = param.getResult();
-                                Class<?> parentClass = readSettingLocationClass(oldLocation, 0, groupSettingItemClass);
-                                Class<?> frontClass = readSettingLocationClass(oldLocation, 1, parentSettingItemClass);
-                                if (frontClass == proxyClass) {
-                                    return;
-                                }
-                                modernLocationParentClass = parentClass;
-                                modernLocationFrontClass = frontClass;
-                                logDetail("[Modern] 接入设置入口链: front="
-                                        + frontClass.getName());
-                                Object location = newSettingLocation(parentClass, proxyClass);
-                                param.setResult(location);
-                            } catch (Throwable e) {
-                                dev.yoo.utils.HLog.e(TAG + " [Modern] SettingLocation 构造失败: " + e.getMessage(), e);
-                            }
-                        }
-                    });
-                    logDetail("[Modern] SettingGroupPersonalInfo.hook: " + m.getName());
-                    break;
-                }
-            }
-
-            // === Step 4: hook SettingItemClassesProvider 注入自定义类 ===
-            final Class<?> finalProxyClass = proxyClass;
-            Method providerMethod = findSettingItemClassesProviderMethod();
-            if (providerMethod == null) {
-                logDetail("[Modern] ClassesProvider 方法未找到，跳过 Provider 注入");
-            } else {
-                HookRegistry.get().hook(providerMethod, new XC_MethodHook() {
-                    @Override
-                    protected void afterHookedMethod(MethodHookParam param) {
-                        try {
-                            Map<?, ?> map = (Map<?, ?>) param.getResult();
-                            if (map == null) return;
-
-                            Map<Object, Object> patched = new LinkedHashMap<>();
-                            patched.putAll((Map<?, ?>) map);
-
-                            if (hasBaseSettingItemValue(map)) {
-                                Object activity = param.args != null && param.args.length > 0 ? param.args[0] : null;
-                                if (activity == null) return;
-                                Object item = KavaReflector.newInstance(finalProxyConstructor, activity);
-                                ProxyBuilder.setInvocationHandler(item, handler);
-                                patched.put(SETTING_ITEM_ID, item);
-                                param.setResult(patched);
-                                return;
-                            }
-
-                            Object pageKey = findSettingsPageKey(
-                                    map,
-                                    groupSettingItemClass,
-                                    parentSettingItemClass,
-                                    childSettingItemClass);
-                            if (pageKey == null) {
-                                logDetail("[Modern] 主设置页集合未找到，跳过 Provider 注入");
-                                return;
-                            }
-                            Object value = pageKey != null ? map.get(pageKey) : null;
-                            if (!(value instanceof Iterable<?>)) {
-                                logDetail("[Modern] 主设置页集合不是 Iterable，跳过 Provider 注入");
-                                return;
-                            }
-                            LinkedHashSet<Object> newSet = new LinkedHashSet<>();
-                            for (Object item : (Iterable<?>) value) {
-                                newSet.add(item);
-                            }
-                            newSet.add(finalProxyClass);
-                            patched.put(pageKey, newSet);
-                            param.setResult(patched);
-                        } catch (Throwable e) {
-                            dev.yoo.utils.HLog.e(TAG + " [Modern] ClassesProvider 注入失败: " + e.getMessage(), e);
-                        }
-                    }
-                });
-
-                logDetail("[Modern] SettingItemClassesProvider 已 Hook");
-            }
-
-            // === Step 5: hook BaseSettingPrefUI.superImportUIComponents ===
-            hookSuperImportUIComponents(dex.baseSettingPrefUIClass, finalProxyClass, true);
-            hookSuperImportUIComponents(dex.mainSettingsUIClass, finalProxyClass, false);
-
-            logDetail("[Modern] 已安装");
-        } catch (Throwable e) {
-            dev.yoo.utils.HLog.e(TAG + " [Modern] 安装失败: " + e.getMessage(), e);
-        }
-    }
-
-    private int findInheritedMethodModifiers(Class<?> startClass, Method overrideMethod) {
-        if (startClass == null || overrideMethod == null) return 0;
-        Class<?> current = startClass;
-        while (current != null) {
-            try {
-                Method inherited = KavaReflector.findDeclaredMethod(
-                        current, overrideMethod.getName(), overrideMethod.getParameterTypes());
-                if (inherited == null) throw new NoSuchMethodException(overrideMethod.getName());
-                return KavaReflector.modifiers(inherited);
-            } catch (Throwable ignored) {
-                current = current.getSuperclass();
-            }
-        }
-        return 0;
-    }
-
-    private Object newSettingLocation(Class<?> parentClass, Class<?> frontClass) {
-        return KavaReflector.newInstance(
-                KavaReflector.findConstructor(dex.settingLocationClass, Class.class, Class.class),
-                parentClass, frontClass);
-    }
-
-    private Class<?> readSettingLocationClass(Object location, int index, Class<?> fallback) {
-        if (location == null) return fallback;
-        int seen = 0;
-        for (Field field : KavaReflector.declaredFields(location.getClass())) {
-            try {
-                if (field.getType() != Class.class) continue;
-                Object value = KavaReflector.readField(field, location);
-                if (seen == index && value instanceof Class<?>) {
-                    return (Class<?>) value;
-                }
-                seen++;
-            } catch (Throwable ignored) {
-            }
-        }
-        return fallback;
-    }
-
-    private void hookSuperImportUIComponents(Class<?> ownerClass, Class<?> proxyClass, boolean mainOnly) {
-        if (ownerClass == null) return;
-
-        Method superImportMethod = null;
-        for (Method m : KavaReflector.declaredMethods(ownerClass)) {
-            if ("superImportUIComponents".equals(m.getName())
-                    && m.getParameterCount() == 1
-                    && HashSet.class.isAssignableFrom(m.getParameterTypes()[0])) {
-                superImportMethod = m;
-                break;
-            }
-        }
-        if (superImportMethod == null) {
-            logDetail("[Modern] " + ownerClass.getName()
-                    + ".superImportUIComponents 未找到");
-            return;
-        }
-
-        HookRegistry.get().hook(superImportMethod, new XC_MethodHook() {
-            @Override
-            protected void afterHookedMethod(MethodHookParam param) {
-                try {
-                    if (mainOnly
-                            && dex.mainSettingsUIClass != null
-                            && !dex.mainSettingsUIClass.isInstance(param.thisObject)) {
-                        return;
-                    }
-
-                    @SuppressWarnings("unchecked")
-                    HashSet<Class<?>> itemClasses = (HashSet<Class<?>>) param.args[0];
-                    itemClasses.add(proxyClass);
-
-                    logDetail("[Modern] superImportUIComponents 注入完成: "
-                            + ownerClass.getName());
-                } catch (Throwable e) {
-                    dev.yoo.utils.HLog.e(TAG + " [Modern] superImportUIComponents 失败: "
-                            + ownerClass.getName() + ", " + e.getMessage(), e);
-                }
-            }
-        });
-        logDetail("[Modern] superImportUIComponents Hook 已安装: "
-                + ownerClass.getName());
-    }
-
-    private void hookTitleStringResource() {
-        if (contextGetStringUnhook != null) return;
-        contextGetStringUnhook = XposedHelpers.findAndHookMethod(
-                Context.class, "getString", int.class,
-                new XC_MethodHook() {
-                    @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
-                        if ((int) param.args[0] == YOO_SETTING_ITEM_NAME_RES_ID) {
-                            param.setResult(PREFS_TITLE);
-                        }
-                    }
-                });
-        HookRegistry.get().add(contextGetStringUnhook);
-        logDetail("[Modern] Context.getString 标题资源 Hook 已安装");
-    }
-
-    private Method findSettingItemClassesProviderMethod() {
-        if (dex.settingItemClassesProviderClass == null) return null;
-
-        for (Method m : KavaReflector.declaredMethods(dex.settingItemClassesProviderClass)) {
-            if (m.getParameterCount() == 0
-                    && Map.class.isAssignableFrom(m.getReturnType())) {
-                return m;
-            }
-        }
-        return null;
-    }
-
-    private Object findSettingsPageKey(Map<?, ?> map, Class<?> pageClass, Class<?>... knownItemClasses) {
-        if (map == null || pageClass == null) return null;
-        if (map.containsKey(pageClass)) return pageClass;
-        String pageName = pageClass.getName();
-        for (Object key : map.keySet()) {
-            if (key == pageClass) return key;
-            if (key instanceof Class<?> && pageName.equals(((Class<?>) key).getName())) {
-                return key;
-            }
-            if (key instanceof String && pageName.equals(key)) {
-                return key;
-            }
-        }
-        for (Map.Entry<?, ?> entry : map.entrySet()) {
-            if (containsAnyClass(entry.getValue(), knownItemClasses)) {
-                return entry.getKey();
-            }
-        }
-        return null;
-    }
-
-    private boolean containsAnyClass(Object value, Class<?>... targetClasses) {
-        if (!(value instanceof Iterable<?>) || targetClasses == null) return false;
-        for (Object item : (Iterable<?>) value) {
-            if (!(item instanceof Class<?>)) continue;
-            String itemName = ((Class<?>) item).getName();
-            for (Class<?> targetClass : targetClasses) {
-                if (targetClass == null) continue;
-                if (item == targetClass || itemName.equals(targetClass.getName())) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private boolean hasBaseSettingItemValue(Map<?, ?> map) {
-        if (map == null || dex.baseSettingItemClass == null) return false;
-        for (Object value : map.values()) {
-            if (value != null && dex.baseSettingItemClass.isInstance(value)) {
-                return true;
-            }
-        }
         return false;
     }
 

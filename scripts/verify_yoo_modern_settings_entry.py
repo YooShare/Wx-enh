@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Check the current modern-settings source contracts (stdlib only).
+"""Check the current native settings-topbar source contracts (stdlib only).
 
 Usage: python3 scripts/verify_yoo_modern_settings_entry.py [--root CHECKOUT]
-Reads exactly the three production sources below. Comments are ignored and
-checks are scoped to token-balanced method/branch bodies, not documentation or
-saved examples. This is a deliberately narrow source regression guard, NOT a
-Java/Kotlin compiler, DexKit query, APK/ABI check, ART test or device/UI test.
-It does not import project code, build anything, or access user/plugin data.
+The historical filename is retained for callers. Reads the five production
+sources below; ignores comments and scopes checks to token-balanced bodies.
+This static source guard does NOT compile code, query DexKit, inspect an APK,
+run ART/Xposed or verify a device UI. It cannot prove native rendering, position,
+SHOW_AS_ACTION_ALWAYS, lifecycle timing or coexistence on an actual device.
 """
 import argparse
 import hashlib
@@ -20,15 +20,24 @@ FILES = {
     'finder': 'app/src/main/java/dev/yoo/dexkit/SettingsDexFinder.java',
     'injector': 'app/src/main/java/dev/yoo/hooks/api/ui/SettingsInjector.java',
     'feature': 'app/src/main/java/dev/yoo/hooks/items/settings/SettingsFeature.kt',
+    'topbar': 'app/src/main/java/dev/yoo/hooks/api/ui/SettingsTopBarEntry.java',
+    'settings_ui': 'app/src/main/java/dev/yoo/ui/SettingsUI.kt',
 }
-CORE_FIELDS = (
+CORE_FIELDS = ('mainSettingsUIClass',)
+PLUS_FIELDS = (
+    'plusSubMenuHelperClass', 'plusSubMenuAdapterMethod', 'plusSubMenuOnItemClickMethod',
+)
+REMOVED_LIST_NAMES = (
     'settingItemClassesProviderClass', 'baseSettingItemClass', 'settingLocationClass',
     'settingGroupMainClass', 'settingGroupAccountInfoClass', 'settingGroupPersonalInfoClass',
     'settingAdditionHeaderSearchClass', 'baseSettingPrefUIClass', 'baseSettingUIClass',
-    'mainSettingsUIClass', 'methodAccountInfoReturns1', 'methodAccountInfoSettingKey',
-)
-PLUS_FIELDS = (
-    'plusSubMenuHelperClass', 'plusSubMenuAdapterMethod', 'plusSubMenuOnItemClickMethod',
+    'methodAccountInfoReturns1', 'methodAccountInfoSettingKey',
+    'injectModernMethod2', 'ProxyBuilder', 'InvocationHandler', 'dexCacheDir',
+    'modernLocationParentClass', 'modernLocationFrontClass', 'contextGetStringUnhook',
+    'hookTitleStringResource', 'hookSuperImportUIComponents', 'newSettingLocation',
+    'SETTING_ITEM_ID', 'YOO_SETTING_ITEM_NAME_RES_ID',
+    'resolveSettingItemClassesProvider', 'resolveBaseSettingItem', 'resolveSettingLocation',
+    'resolveAccountInfoReturns1', 'resolveAccountInfoSettingKey',
 )
 LEGACY_NAMES = (
     'preferenceClass', 'iconPreferenceClass', 'methodSetKey', 'methodSetTitle',
@@ -37,7 +46,7 @@ LEGACY_NAMES = (
     'resolveSetTitle', 'resolveGetKey', 'resolveAddPreference',
     'resolveSettingsActivity', 'injectLegacy',
 )
-# Literals are single tokens, so braces and comment markers inside them are data.
+# Literals are single tokens, so their braces/comment markers are not structure.
 LEXER = re.compile(
     r'(?P<comment>//[^\n]*|/\*[\s\S]*?\*/)'
     r'|(?P<literal>"""[\s\S]*?"""|"(?:\\[\s\S]|[^"\\])*"'
@@ -48,7 +57,7 @@ LEXER = re.compile(
 
 
 def require(condition, message):
-    # Unlike assert, this remains active with python -O.
+    # Active under python -O as well.
     if not condition:
         raise ValueError(message)
 
@@ -97,7 +106,8 @@ class Scope:
 
 
 def verify(sources):
-    finder, injector, feature = (sources[key] for key in ('finder', 'injector', 'feature'))
+    finder, injector, feature, topbar, settings_ui = (
+        sources[key] for key in ('finder', 'injector', 'feature', 'topbar', 'settings_ui'))
     checks = []
 
     def check(name, run):
@@ -107,18 +117,14 @@ def verify(sources):
         except ValueError as error:
             checks.append({'name': name, 'status': 'FAIL', 'error': str(error)})
 
-    def no_legacy():
-        for source in (finder, injector, feature):
-            source.forbid(*LEGACY_NAMES,
-                          '"com.tencent.mm.plugin.setting.ui.setting.SettingsUI"',
-                          '"com.tencent.mm.ui.base.preference.Preference"',
-                          '"com.tencent.mm.ui.base.preference.IconPreference"',
-                          '"onPreferenceTreeClick"', '"getPreferenceScreen"')
+    def entry_wiring():
         hook = injector.body('public void hookSettings()')
-        hook.need('injectModernMethod2();', 'hookLauncherPlusMenu();')
+        hook.need('SettingsTopBarEntry.hook(dex.mainSettingsUIClass);', 'hookLauncherPlusMenu();')
         hook.forbid('hookLauncherUi();', 'hookLauncherPlusLongPress();')
-
-    def feature_wiring():
+        injector.need('public SettingsInjector(Context context, ClassLoader classLoader, SettingsDexFinder dex, SettingsEntrySettings entrySettings)')
+        finder.need('public SettingsDexFinder(DexKitBridge dexKit, ClassLoader classLoader)',
+                    'public SettingsDexFinder(DexKitBridge dexKit, ClassLoader classLoader, Context context)')
+        finder.body('public void resolveAll()').need('resolveAll(true);')
         feature.body('override fun install(context: FeatureContext)').body(
             'DexInstallScheduler.runDexKitTask').need('installSettingsHook(context)')
         install = feature.body('private fun installSettingsHook(context: FeatureContext)')
@@ -129,51 +135,91 @@ def verify(sources):
         require(install.position('settingsDexFinder.resolveAll(true)')
                 < install.position('injector.hookSettings()'), 'resolve must precede hook installation')
 
-    def dynamic_finder():
-        framework = finder.body('private void resolveModernFramework()')
-        framework.need('mainSettingsUIClass = forNameOrNull("com.tencent.mm.plugin.setting.ui.setting_new.MainSettingsUI")',
-                       'resolveSettingItemClassesProvider();', 'resolveBaseSettingItem();',
-                       'resolveSettingLocation();', 'resolveAccountInfoReturns1();',
-                       'resolveAccountInfoSettingKey();')
-        finder.body('private void resolveSettingItemClassesProvider()').need(
-            'cm.usingEqStrings("Repairer_Setting");', 'hasNoArgMapReturningMethod(cl)')
-        finder.body('private boolean hasNoArgMapReturningMethod(Class<?> cl)').need(
-            'm.getParameterCount() == 0', 'java.util.Map.class.isAssignableFrom(m.getReturnType())')
-        finder.body('private void resolveBaseSettingItem()').need(
-            'baseSettingItemClass = resolveBaseSettingItemFromKnownItem();',
-            'cm.usingEqStrings("", "activity", "context", "intent");',
-            'implementsNewTipsInterface(cl)')
-        finder.body('private Class<?> resolveBaseSettingItemFromKnownItem()').need(
-            'settingGroupAccountInfoClass.getSuperclass()', 'hasAppCompatActivityConstructor(current)',
-            'hasSettingItemContract(current)', 'current = current.getSuperclass();')
-        finder.body('private boolean hasAppCompatActivityConstructor(Class<?> cl)').need(
-            'pTypes.length == 1', 'pTypes[0].getName().contains("AppCompatActivity")')
-        contract = finder.body('private boolean hasSettingItemContract(Class<?> cl)')
-        for return_type in ('String', 'Class', 'int'):
-            contract.need('countNoArgMethodsInHierarchy(cl, ' + return_type + '.class) > 0')
-        finder.body('private int countNoArgMethodsInHierarchy(Class<?> cl, Class<?> returnType)').need(
-            'm.getParameterCount() == 0 && m.getReturnType() == returnType',
-            'current = current.getSuperclass();')
-        finder.body('private void resolveSettingLocation()').need(
-            'cm.usingEqStrings("SettingLocation(parentGroup=", ", frontItem=");')
-        finder.body('private void resolveAccountInfoReturns1()').need(
-            'mm.declaredClass(settingGroupAccountInfoClass.getName());',
-            'mm.usingNumbers(1);', 'mm.returnType("int");')
-        finder.body('private void resolveAccountInfoSettingKey()').need(
-            'mm.paramCount(0);', 'mm.returnType("java.lang.String");',
-            'mm.usingStrings(Arrays.asList("SettingGroup_Main_AccountInfo"));')
+    def old_paths_absent():
+        for source in (finder, injector, topbar):
+            source.forbid(*(REMOVED_LIST_NAMES + LEGACY_NAMES),
+                          '"com.tencent.mm.plugin.setting.ui.setting.SettingsUI"',
+                          '"com.tencent.mm.ui.base.preference.Preference"',
+                          '"com.tencent.mm.ui.base.preference.IconPreference"',
+                          '"SettingGroup_Main_Other_WxEnh"',
+                          '"Repairer_Setting"', '"SettingLocation(parentGroup="',
+                          '"superImportUIComponents"', '"onPreferenceTreeClick"',
+                          '"getPreferenceScreen"', '"getString"')
+
+    def recursive_native_resolution():
+        hook = topbar.body('static void hook(Class<?> mainSettingsUIClass)')
+        hook.need('!Activity.class.isAssignableFrom(mainSettingsUIClass)',
+                  'requireConcreteVoid(KavaReflector.findMethodRecursive(mainSettingsUIClass, "onCreate", Bundle.class), "onCreate(Bundle)")',
+                  'requireConcreteVoid(KavaReflector.findMethodRecursive(mainSettingsUIClass, "onResume"), "onResume()")',
+                  'requireConcreteVoid(KavaReflector.findMethodRecursive(mainSettingsUIClass, "addTextOptionMenu", int.class, String.class, MenuItem.OnMenuItemClickListener.class), "addTextOptionMenu(int,String,MenuItem.OnMenuItemClickListener)")',
+                  'createHook = hookLifecycle(mainSettingsUIClass, onCreate, addTextOptionMenu);',
+                  'hookLifecycle(mainSettingsUIClass, onResume, addTextOptionMenu);')
+        require(hook.position('Method addTextOptionMenu') < hook.position('createHook = hookLifecycle'),
+                'all native methods must be resolved before installing hooks')
+        topbar.body('private static Method requireConcreteVoid(Method method, String signature)').need(
+            'method == null || method.getReturnType() != void.class',
+            'KavaReflector.isStatic(method) || KavaReflector.isAbstract(method)',
+            'throw new IllegalStateException', 'return method;')
+        hook.body('catch (Throwable error)').need(
+            'if (createHook != null) HookRegistry.get().unhook(createHook);', 'HLog.e(')
+
+    def scoped_after_lifecycle():
+        lifecycle = topbar.body('private static XC_MethodHook.Unhook hookLifecycle(Class<?> mainSettingsUIClass, Method lifecycle, Method addTextOptionMenu)')
+        lifecycle.need('return HookRegistry.get().hook(lifecycle, new XC_MethodHook()')
+        after = lifecycle.body('protected void afterHookedMethod(MethodHookParam param)')
+        after.need('param.hasThrowable() || !mainSettingsUIClass.isInstance(param.thisObject)',
+                   '!(param.thisObject instanceof Activity)',
+                   'Activity activity = (Activity) param.thisObject;',
+                   'if (activity.isFinishing() || activity.isDestroyed()) return;',
+                   'addOrReplace(activity, addTextOptionMenu);',
+                   'lifecycle.toGenericString()', 'addTextOptionMenu.toGenericString()', 'HLog.e(')
+        require(after.position('param.hasThrowable()') < after.position('addOrReplace('),
+                'failed lifecycle must not install a menu')
+        require(after.position('activity.isFinishing()') < after.position('addOrReplace('),
+                'dead Activity must not install a menu')
+        lifecycle.forbid('beforeHookedMethod', 'param.setResult', 'param.setThrowable')
+
+    def native_identity_and_callback():
+        topbar.need('static final int MENU_ID = -1464350006;',
+                    'static final String TITLE = "Wx-enh";')
+        add = topbar.body('private static void addOrReplace(Activity activity, Method addTextOptionMenu) throws Exception')
+        listener = add.body('MenuItem.OnMenuItemClickListener listener = item ->')
+        require(listener.values == tokens('SettingsUI.show(activity); return true;'),
+                'native click must exclusively call existing SettingsUI.show(Activity) and consume')
+        add.need('KavaReflector.invokeOrThrow(addTextOptionMenu, activity, MENU_ID, TITLE, listener);')
+        require(topbar.values.count('MENU_ID') == 2, 'menu identity must only be declared and passed to native API')
+        require(topbar.values.count('invokeOrThrow') == 1, 'one native menu invocation path required')
+        show = injector.body('private void showModuleSettingsPage(Context context)')
+        require(show.values == tokens('SettingsUI.show(context);'), 'existing settings delegate changed')
+        require(settings_ui.body('fun show(context: Context)').values == tokens('MiuixSettingsPage.show(context)'),
+                'existing Miuix settings boundary must remain unchanged')
+
+    def no_refresh_or_ui_workarounds():
+        topbar.forbid('Thread', 'Handler', 'Looper', '.post(', '.postDelayed(', '.postOnAnimation(',
+                      '"onPrepareOptionsMenu"', '"onCreateOptionsMenu"', 'invalidateOptionsMenu',
+                      'getMenu', '"getMenu"', 'removeAllOptionMenu', 'removeOptionMenu',
+                      'Menu', 'Toolbar', 'TextView', 'ViewGroup', 'WindowManager', 'startActivity',
+                      'Proxy', 'XposedHelpers', 'XposedBridge', 'getDeclaredMethod', 'getMethod',
+                      'Class.forName', '.invoke(', 'boolean installed', 'boolean hooked',
+                      'HashSet', 'WeakHashMap', 'setResult', 'setThrowable',
+                      '"com.tencent.mm.ui.ha"', '"com.tencent.mm.ui.fb"', '"com.tencent.mm.ui.gb"')
+        require(topbar.values.count('hookLifecycle') == 3,
+                'only create/resume calls and one lifecycle helper are allowed')
 
     def cache_inventory():
         for name, expected in (('CORE_CACHE_FIELDS', CORE_FIELDS), ('PLUS_CACHE_FIELDS', PLUS_FIELDS)):
             array = finder.body('private static final String[] ' + name + ' =')
             actual = tuple(json.loads(value) for value in array.values if value != ',')
             require(actual == expected, name + ': unexpected, missing or duplicate descriptor field')
+        finder.body('private void resolveMissingTargets()').need(
+            'mainSettingsUIClass = KavaReflector.loadClass("com.tencent.mm.plugin.setting.ui.setting_new.MainSettingsUI", classLoader);')
+        finder.body('private void resolveMissingTargets()').forbid('dexKit', 'findClass', 'findMethod')
         load = finder.body('private void loadAllCachedTargets()')
         save = finder.body('private void saveCache(boolean plusOnly)')
         core_save, plus_save = save.body('if (!plusOnly)'), save.body('if (plusOnly)')
         target = finder.body('private Object cachedTarget(String key)')
         for name in CORE_FIELDS + PLUS_FIELDS:
-            is_method = name.startswith('method') or name.endswith('Method')
+            is_method = name.endswith('Method')
             kind = 'Method' if is_method else 'Class'
             finder.need('public ' + ('Method' if is_method else 'Class<?>') + ' ' + name + ';')
             load.need(name + ' = load' + kind + '("' + name + '");')
@@ -181,113 +227,36 @@ def verify(sources):
             (core_save if name in CORE_FIELDS else plus_save).need(
                 'put' + kind + '(editor, "' + name + '", ' + name + ');')
 
-    def cache_schema():
-        finder.need('private static final String CACHE_SCHEMA_VERSION = "modern-settings-v2";')
+    def versioned_cache_reuse():
+        finder.need('private static final String CACHE_SCHEMA_VERSION = "settings-topbar-v3";',
+                    'this.runtimeCacheKey = WeChatVersionApi.buildCacheKey(context, classLoader);')
         load = finder.body('private boolean loadCache(boolean includePlusMenu)')
         for branch in ('if (!DexCacheIdentity.sameRuntime(savedKey, runtimeCacheKey))',
                        'catch (ClassCastException e)',
                        'if (!CACHE_SCHEMA_VERSION.equals(completedSchema))'):
             load.body(branch).need('resetCacheForRuntimeKey();', 'return false;')
         load.need('completedSchema = cachePrefs.getString(CACHE_COMPLETE, "");',
-                  'cachePrefs.getBoolean(CACHE_CORE_COMPLETE, false)',
-                  'cachePrefs.getBoolean(CACHE_PLUS_COMPLETE, false)',
-                  'if (!coreComplete || !cacheFieldsValid(CORE_CACHE_FIELDS)) return false;',
+                  'if (!coreComplete || !cacheFieldsValid(CORE_CACHE_FIELDS) || mainSettingsUIClass == null) return false;',
                   'return !includePlusMenu || (plusComplete && cacheFieldsValid(PLUS_CACHE_FIELDS));')
         require(load.position('if (!CACHE_SCHEMA_VERSION.equals(completedSchema))')
-                < load.position('loadAllCachedTargets();'), 'schema must be checked before loading descriptors')
+                < load.position('loadAllCachedTargets();'), 'schema must precede descriptor loading')
         finder.forbid('getBoolean(CACHE_COMPLETE', 'putBoolean(CACHE_COMPLETE')
         finder.body('private void resetCacheForRuntimeKey()').need(
             'cachePrefs.edit().clear().putString(CACHE_KEY, runtimeCacheKey).commit();')
         finder.body('private void saveCache(boolean plusOnly)').need(
             'editor.putBoolean(plusOnly ? CACHE_PLUS_COMPLETE : CACHE_CORE_COMPLETE, true);',
             'editor.putString(CACHE_COMPLETE, CACHE_SCHEMA_VERSION);', 'editor.apply();')
-        finder.need('this.runtimeCacheKey = WeChatVersionApi.buildCacheKey(context, classLoader);')
         resolve = finder.body('public void resolveAll(boolean includePlusMenu)')
         resolve.need('boolean coreReady = loadCache(false);')
         resolve.body('if (!coreReady)').need('resolveMissingTargets();', 'saveCache(false);')
         resolve.body('if (includePlusMenu && !loadCache(true))').need(
             'resolvePlusSubMenuHelper();', 'saveCache(true);')
         require(resolve.values.count('resolveMissingTargets') == 1,
-                'core resolution must remain guarded by cache miss')
+                'core resolution must stay guarded by cache miss')
         require(resolve.values.count('resolvePlusSubMenuHelper') == 1,
-                'plus resolution must remain guarded by cache miss')
-        finder.body('private void resolveMissingTargets()').need('resolveModernFramework();')
+                'plus resolution must stay guarded by cache miss')
 
-    def proxy_and_click():
-        modern = injector.body('private void injectModernMethod2()')
-        modern.need('Class<?> groupSettingItemClass = dex.settingGroupMainClass;',
-                    'Class<?> parentSettingItemClass = dex.settingAdditionHeaderSearchClass;',
-                    'Class<?> childSettingItemClass = dex.settingGroupPersonalInfoClass;',
-                    'ProxyBuilder.forClass(dex.baseSettingItemClass).dexCache(dexCacheDir).parentClassLoader(classLoader).constructorArgTypes(activityClass).handler(handler).buildProxyClass()',
-                    'ProxyBuilder.setInvocationHandler(param.thisObject, handler);')
-        handler = modern.body('InvocationHandler handler = (proxy, method, args) ->')
-        handler.body('if (fOnClick.equals(name) && args != null && args.length > 0)').need(
-            'Context ctx = (Context) args[0];', 'showModuleSettingsPage(ctx);', 'return null;')
-        handler.body('if (fStringId.equals(name))').need('return SETTING_ITEM_ID;')
-        handler.body('if (fNameResId.equals(name))').need('return YOO_SETTING_ITEM_NAME_RES_ID;')
-        handler.body('if (fLocation.equals(name))').need(
-            'modernLocationParentClass', 'modernLocationFrontClass',
-            'return newSettingLocation(parentClass, frontClass);')
-        show = injector.body('private void showModuleSettingsPage(Context context)')
-        require(show.values == tokens('SettingsUI.show(context);'),
-                'settings click must exclusively delegate to SettingsUI.show(context)')
-
-    def ordering_and_coexistence():
-        modern = injector.body('private void injectModernMethod2()')
-        chain = modern.body('for (Method m : KavaReflector.declaredMethods(childSettingItemClass))')
-        chain.need('m.getReturnType() == dex.settingLocationClass', 'XCallback.PRIORITY_HIGHEST',
-                   'Object oldLocation = param.getResult();',
-                   'readSettingLocationClass(oldLocation, 0, groupSettingItemClass)',
-                   'readSettingLocationClass(oldLocation, 1, parentSettingItemClass)',
-                   'modernLocationParentClass = parentClass;', 'modernLocationFrontClass = frontClass;',
-                   'newSettingLocation(parentClass, proxyClass)', 'param.setResult(location);')
-        chain.body('if (m.getReturnType() == dex.settingLocationClass)').body(
-            'HookRegistry.get().hook(m, new XC_MethodHook(dev.yoo.compat.xposed.callbacks.XCallback.PRIORITY_HIGHEST)').body(
-            'protected void afterHookedMethod(MethodHookParam param)').body('try').body(
-            'if (frontClass == proxyClass)').need('return;')
-        injector.body('private Object newSettingLocation(Class<?> parentClass, Class<?> frontClass)').need(
-            'KavaReflector.findConstructor(dex.settingLocationClass, Class.class, Class.class)',
-            'parentClass, frontClass')
-        injector.body('private Class<?> readSettingLocationClass(Object location, int index, Class<?> fallback)').need(
-            'KavaReflector.declaredFields(location.getClass())', 'field.getType() != Class.class',
-            'KavaReflector.readField(field, location)', 'seen == index && value instanceof Class<?>')
-
-    def provider_and_main_page():
-        modern = injector.body('private void injectModernMethod2()')
-        provider = modern.body('HookRegistry.get().hook(providerMethod, new XC_MethodHook()')
-        provider.need('Map<Object, Object> patched = new LinkedHashMap<>();',
-                      'patched.putAll((Map<?, ?>) map);',
-                      'findSettingsPageKey(map, groupSettingItemClass, parentSettingItemClass, childSettingItemClass)',
-                      'for (Object item : (Iterable<?>) value) { newSet.add(item); }',
-                      'newSet.add(finalProxyClass);', 'patched.put(pageKey, newSet);',
-                      'param.setResult(patched);')
-        provider.forbid('map.clear(', 'map.remove(')
-        provider.body('protected void afterHookedMethod(MethodHookParam param)').body('try').body(
-            'if (hasBaseSettingItemValue(map))').need('patched.put(SETTING_ITEM_ID, item);')
-        injector.body('private Method findSettingItemClassesProviderMethod()').need(
-            'm.getParameterCount() == 0 && Map.class.isAssignableFrom(m.getReturnType())')
-        modern.need('hookSuperImportUIComponents(dex.baseSettingPrefUIClass, finalProxyClass, true);',
-                    'hookSuperImportUIComponents(dex.mainSettingsUIClass, finalProxyClass, false);')
-        injector.body('private void hookSuperImportUIComponents(Class<?> ownerClass, Class<?> proxyClass, boolean mainOnly)').need(
-            '!dex.mainSettingsUIClass.isInstance(param.thisObject)', 'itemClasses.add(proxyClass);')
-
-    def title_and_id():
-        injector.need('private static final String PREFS_TITLE = "Wx-enh";',
-                      'private static final String SETTING_ITEM_ID = "SettingGroup_Main_Other_WxEnh";',
-                      'private static final int YOO_SETTING_ITEM_NAME_RES_ID = -1464350001;',
-                      'private static final int YOO_PLUS_MENU_ID = -1464350002;',
-                      'private static final int YOO_PLUS_LONG_PRESS_TAG = -1464350003;',
-                      'private static final int QUICK_READ_PLUS_MENU_ID = -1464350004;',
-                      'private static final int PLUGIN_AGENT_PLUS_MENU_ID = -1464350005;',
-                      'private static final int QUICK_TERMINATE_PLUS_MENU_ID = 0x57584551;',
-                      'private static final String QUICK_TERMINATE_PLUS_MENU_TITLE = "快捷终止";')
-        title = injector.body('private void hookTitleStringResource()')
-        title.need('if (contextGetStringUnhook != null) return;',
-                   'Context.class, "getString", int.class',
-                   'if ((int) param.args[0] == YOO_SETTING_ITEM_NAME_RES_ID) { param.setResult(PREFS_TITLE); }',
-                   'HookRegistry.get().add(contextGetStringUnhook);')
-
-    def plus_menu():
+    def shared_plus_discovery_and_hooks():
         finder.body('private void resolvePlusSubMenuHelper()').need(
             'cm.usingStrings(Arrays.asList("MicroMsg.PlusSubMenuHelper"));',
             'findPlusSubMenuClickMethod(cl)', 'findPlusSubMenuAdapterMethod(cl)',
@@ -297,12 +266,6 @@ def verify(sources):
             '"onItemClick".equals(m.getName())', 'p.length == 4',
             'AdapterView.class.isAssignableFrom(p[0])', 'View.class.isAssignableFrom(p[1])',
             'p[2] == int.class', 'p[3] == long.class')
-        for name in ('isPlusMenuEnabled', 'isQuickReadPlusMenuEnabled',
-                     'isPluginAgentPlusMenuEnabled', 'isPlusLongPressEnabled'):
-            require(injector.body('private boolean ' + name + '()').values == tokens('return false;'),
-                    name + ' must remain disabled')
-        injector.body('private boolean isQuickTerminatePlusMenuEnabled()').need(
-            'return QuickTerminateRuntime.isEnabled(hostContext);')
         hook = injector.body('private void hookLauncherPlusMenu()')
         hook.need('HookRegistry.get().hook(dex.plusSubMenuAdapterMethod, new XC_MethodHook()',
                   'HookRegistry.get().hook(dex.plusSubMenuOnItemClickMethod, new XC_MethodHook()',
@@ -313,17 +276,34 @@ def verify(sources):
             'if (isQuickTerminatePlusMenuEnabled() && !containsPlusMenuItem(items, QUICK_TERMINATE_PLUS_MENU_ID, QUICK_TERMINATE_PLUS_MENU_TITLE))',
             'appendPlusMenuItem(items, sampleWrapper.getClass(), sampleItem, QUICK_TERMINATE_PLUS_MENU_ID, QUICK_TERMINATE_PLUS_MENU_TITLE)')
 
+    def plus_identity_and_product_scope():
+        injector.need('private static final String PREFS_TITLE = "Wx-enh";',
+                      'private static final int YOO_PLUS_MENU_ID = -1464350002;',
+                      'private static final int YOO_PLUS_LONG_PRESS_TAG = -1464350003;',
+                      'private static final int QUICK_READ_PLUS_MENU_ID = -1464350004;',
+                      'private static final int PLUGIN_AGENT_PLUS_MENU_ID = -1464350005;',
+                      'private static final int QUICK_TERMINATE_PLUS_MENU_ID = 0x57584551;',
+                      'private static final String QUICK_TERMINATE_PLUS_MENU_TITLE = "快捷终止";')
+        for name in ('isPlusMenuEnabled', 'isQuickReadPlusMenuEnabled',
+                     'isPluginAgentPlusMenuEnabled', 'isPlusLongPressEnabled'):
+            require(injector.body('private boolean ' + name + '()').values == tokens('return false;'),
+                    name + ' must remain disabled')
+        injector.body('private boolean isQuickTerminatePlusMenuEnabled()').need(
+            'return QuickTerminateRuntime.isEnabled(hostContext);')
+        injector.body('private void hookPlusMenuPopulateAndShowMethods(Class<?> helperClass)').need(
+            'findPlusMenuPopulateMethods(helperClass)', 'findPlusMenuBaseShowMethods(helperClass)')
+
     for name, run in (
-        ('legacy implementation absent; modern and shared plus hooks retained', no_legacy),
-        ('feature installs through the shared DexKit serial gate', feature_wiring),
-        ('dynamic modern framework discovery contracts retained', dynamic_finder),
-        ('only modern/core and plus descriptor inventories persisted', cache_inventory),
-        ('versioned completion marker, runtime identity and cache-hit gates', cache_schema),
-        ('dynamic BaseSettingItem proxy and SettingsUI.show callback', proxy_and_click),
-        ('SettingLocation parent/front chaining and coexistence', ordering_and_coexistence),
-        ('provider copies existing entries and imports MainSettingsUI components', provider_and_main_page),
-        ('original title and all setting/plus identities preserved', title_and_id),
-        ('dynamic shared plus menu and QuickTerminate dispatch preserved', plus_menu),
+        ('native topbar and shared plus wiring; public constructors retained', entry_wiring),
+        ('replaced list/proxy/provider/location/fake-resource paths removed', old_paths_absent),
+        ('recursive concrete lifecycle and exact three-argument native API', recursive_native_resolution),
+        ('after hooks are MainSettingsUI-scoped and skip failed/dead Activity', scoped_after_lifecycle),
+        ('module-specific identity and SettingsUI.show-only native listener', native_identity_and_callback),
+        ('no prepare/invalidate loops, global hooks or hand-built topbar', no_refresh_or_ui_workarounds),
+        ('core is MainSettingsUI only; plus descriptor inventory retained', cache_inventory),
+        ('v3 invalidates old schema once and reuses valid runtime cache', versioned_cache_reuse),
+        ('shared dynamic plus discovery and QuickTerminate dispatch preserved', shared_plus_discovery_and_hooks),
+        ('plus identities, fill/show hooks and disabled extra entries retained', plus_identity_and_product_scope),
     ):
         check(name, run)
     return checks
@@ -334,8 +314,8 @@ def main():
     parser.add_argument('--root', type=Path, default=ROOT, help='Actual checkout root to read')
     args = parser.parse_args()
     report = {
-        'status': 'FAIL', 'mode': 'current-source-static-contracts',
-        'scope': 'Token-scoped source regression guard only; no compilation, DexKit, APK, ART or device/UI verification.',
+        'status': 'FAIL', 'mode': 'current-source-static-topbar-contracts',
+        'scope': 'Token-scoped source guard only; not compilation, APK/DEX, ART/Xposed or device/UI verification.',
         'apk_verified': False, 'art_verified': False, 'device_ui_verified': False,
         'sources': {}, 'checks': [],
     }

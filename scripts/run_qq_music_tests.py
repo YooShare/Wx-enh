@@ -73,9 +73,9 @@ public final class MusicSuite {
   }
   Result r=JUnitCore.runClasses(types);
   for(org.junit.runner.notification.Failure f:r.getFailures()) System.err.println(f.getTrace());
-  if(expected!=20 || !r.wasSuccessful() || r.getRunCount()!=expected || r.getIgnoreCount()!=0 || r.getAssumptionFailureCount()!=0)
+  if(expected!=22 || !r.wasSuccessful() || r.getRunCount()!=expected || r.getIgnoreCount()!=0 || r.getAssumptionFailureCount()!=0)
    throw new AssertionError("Music suite incomplete: ran="+r.getRunCount()+", expected="+expected);
-  System.out.println("QQ music client/matcher fully executed: 20 tests; skipped=0");
+  System.out.println("QQ music client/matcher fully executed: 22 tests; skipped=0");
  }
 }
 ''', encoding='utf-8')
@@ -83,7 +83,8 @@ public final class MusicSuite {
         sources = [ROOT / 'app/src/main/java/dev/yoo/feature/music/QQMusicClient.kt',
                    ROOT / 'app/src/main/java/dev/yoo/feature/music/QQMusicSongMatcher.kt',
                    ROOT / 'app/src/test/java/dev/yoo/feature/music/QQMusicClientTest.kt',
-                   ROOT / 'app/src/test/java/dev/yoo/feature/music/QQMusicSongMatcherTest.kt']
+                   ROOT / 'app/src/test/java/dev/yoo/feature/music/QQMusicClientConcurrencyTest.kt',
+                    ROOT / 'app/src/test/java/dev/yoo/feature/music/QQMusicSongMatcherTest.kt']
         if args.live:
             live = tmp / 'QQMusicLiveSmoke.kt'
             live.write_text('''package dev.yoo.feature.music
@@ -107,6 +108,7 @@ object QQMusicLiveSmoke {
                         '-jvm-target', '17', '-classpath', cp, '-d', str(classes)] + list(map(str, sources)), check=True)
         subprocess.run(['java', '-cp', cp, 'MusicSuite',
                         'dev.yoo.feature.music.QQMusicClientTest',
+                         'dev.yoo.feature.music.QQMusicClientConcurrencyTest',
                         'dev.yoo.feature.music.QQMusicSongMatcherTest'], check=True)
         if args.live:
             subprocess.run(['java', '-cp', cp, 'dev.yoo.feature.music.QQMusicLiveSmoke'], check=True)

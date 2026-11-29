@@ -1,0 +1,105 @@
+package dev.yoo.hooks.api.core
+
+import dev.yoo.hooks.api.message.WeChatMessageChangeApi
+import java.util.concurrent.atomic.AtomicInteger
+
+class WeChatTestState(
+    val changes: WeChatMessageChangeApi = WeChatMessageChangeApi(),
+    var selfWxId: String = "self-account",
+    var currentTalker: String = "friend",
+    val sender: TestMessageSender = TestMessageSender(),
+    val cards: AtomicInteger = AtomicInteger()
+)
+
+class TestMessageSender {
+    val quoteReplies = AtomicInteger()
+    val textReplies = AtomicInteger()
+    var quoteSucceeds: Boolean = true
+
+    fun sendQuote(talker: String, msgId: Long, content: String): Boolean {
+        quoteReplies.incrementAndGet()
+        return quoteSucceeds
+    }
+
+    fun sendText(talker: String, content: String): Boolean {
+        textReplies.incrementAndGet()
+        return true
+    }
+}
+
+class TestAccount(private val state: WeChatTestState) {
+    fun selfWxId(): String = state.selfWxId
+}
+
+class TestContact(val remarkName: String = "", val nickname: String = "")
+
+class TestContacts {
+    fun getAvatarUrl(sender: String, large: Boolean): String = ""
+    fun getContact(sender: String): TestContact? = null
+    fun getGroupMemberDisplayName(talker: String, sender: String): String = ""
+}
+
+class TestChatrooms {
+    fun getRoomDisplayName(talker: String, sender: String): String = ""
+}
+
+class TestLocalMessageApi {
+    fun insertSystemMessage(talker: String, content: String, createTime: Long): Long = 1L
+}
+
+class TestMessageApi(private val state: WeChatTestState) {
+    fun changes(): WeChatMessageChangeApi = state.changes
+    fun sender(): TestMessageSender = state.sender
+    fun local(): TestLocalMessageApi = TestLocalMessageApi()
+}
+
+class TestContactApi(private val state: WeChatTestState) {
+    fun account(): TestAccount = TestAccount(state)
+    fun contacts(): TestContacts = TestContacts()
+    fun chatrooms(): TestChatrooms = TestChatrooms()
+}
+
+class TestChatPage(private val state: WeChatTestState) {
+    fun currentTalker(): String = state.currentTalker
+}
+
+class TestInteractionMedia(private val state: WeChatTestState) {
+    fun shareMusicWithMetadata(
+        talker: String,
+        title: String,
+        singer: String,
+        landingUrl: String,
+        playUrl: String,
+        lyric: String,
+        albumUrl: String,
+        thumbData: ByteArray?,
+        appId: String
+    ): Boolean {
+        state.cards.incrementAndGet()
+        return true
+    }
+}
+
+class TestInteractionApi(private val state: WeChatTestState) {
+    fun chatPage(): TestChatPage = TestChatPage(state)
+    fun media(): TestInteractionMedia = TestInteractionMedia(state)
+}
+
+class TestVoiceApi {
+    fun canSendSilently(): Boolean = false
+    fun send(talker: String, path: String): Boolean = false
+}
+
+class TestMediaApi {
+    fun voices(): TestVoiceApi = TestVoiceApi()
+}
+
+object WeChatApis {
+    private var state = WeChatTestState()
+
+    fun bind(next: WeChatTestState) { state = next }
+    fun message(): TestMessageApi = TestMessageApi(state)
+    fun contact(): TestContactApi = TestContactApi(state)
+    fun interaction(): TestInteractionApi = TestInteractionApi(state)
+    fun media(): TestMediaApi = TestMediaApi()
+}

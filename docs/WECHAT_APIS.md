@@ -30,11 +30,11 @@ WeChatApis.payment()
 
 ## Settings UI Boundary
 
-当前 **Wx-enh/Yoo 1.4.1、alt-entry 微信8.0.78专版** 的模块入口通过 `dev.yoo.hooks.api.ui.SettingsInjector` 注入微信现代 `SettingItem` / `MainSettingsUI`，点击只调用 `dev.yoo.ui.SettingsUI.show(context)`，再将既有 Miuix Compose 页面嵌入当前微信 `Activity`。目标仍严格限定 `8.0.78（3180）` / ARM64，不代表支持更高版本；模块名称、入口排序链、功能和 UI 沿用1.4.0。旧 `setting.SettingsUI` 在目标APK中没有定义，1.4.1移除其旧 Preference 定位、注入和缓存字段。设置定位缓存使用 `modern-settings-v2` 完成标记，旧schema首次失效重建，有效缓存继续复用。
+当前 **Wx-enh/Yoo 1.4.2、alt-entry 微信8.0.78专版** 以1.4.1为基线，入口位于 `MainSettingsUI` 顶栏右上角原生文本按钮 **Wx-enh**。递归解析实际继承的onCreate/onResume及三参 `addTextOptionMenu`，在生命周期after中限定目标页面实例、跳过失败/已销毁页面；唯一menu ID交给原生同ID替换防重。点击仍只调用 `SettingsUI.show(activity)`，模块Compose页面不改。旧SettingItem/provider/Location/fake资源注入及专用缓存不再安装，schema为 `settings-topbar-v3`。该项仅改变设置入口，朋友圈生产逻辑与1.4.1逐字节相同；目标仍严格限定 `8.0.78（3180）` / ARM64。详见 `YOO_142_RELEASE.md` 与 `WECHAT_8078_TOPBAR_EVIDENCE.md`。
 
 本专版只保留微信设置页配置入口；LauncherUI 加号菜单只按原开关显示快捷终止，模块配置、全部已读、Plugin Agent 和长按加号入口保持关闭。设置 Hook 在 `Yoo-Init` 功能安装阶段通过 `DexInstallScheduler.runDexKitTask(...)` 串行门安装，不能新增并发 DexKit 查询或每次无条件重定位。
 
-以下是**上游多版本入口的历史资料**，用于维护与结构参考，不代表本专版启用了全部入口；当前安装范围以本段、源码和 `YOO_141_RELEASE.md` 为准。
+以下是**上游多版本入口的历史资料**，用于维护与结构参考，不是当前专版的备用路径；当前安装范围以本节开头、源码和 `YOO_142_RELEASE.md` 为准。
 
 新版微信设置入口使用 `Context.getString(fakeResId)` 给动态 SettingItem 提供标题时，`fakeResId` 必须使用 Hchat 独有负值，不要复用 WeKit/WA 等同源模块常见的 `-1337`。多个模块同时启用时，伪资源 ID 撞车会导致标题和点击代理串台，例如显示 Hchat 但实际打开其它模块页面。
 

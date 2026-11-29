@@ -13,17 +13,23 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 internal class QQMusicOrderRuntime(
     context: Context,
-    private val logError: (String, Throwable?) -> Unit
+    private val logError: (String, Throwable?) -> Unit,
+    private val searchMusic: (String) -> QQMusicSearchResult = QQMusicClient()::search,
+    private val commandGate: QQMusicCommandGate = QQMusicCommandGate()
 ) {
     private val hostContext = context.applicationContext ?: context
     private val settings = QQMusicOrderSettings(context)
-    private val client = QQMusicClient()
     private val executor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "Yoo-Music").apply { isDaemon = true }
     }
+    private val destroyed = AtomicBoolean(false)
+    private val nextIdentityWarningAt = AtomicLong(0L)
 
     fun install(track: (Any) -> Unit) {
         WeChatApis.message().changes()?.let { changes ->
@@ -35,11 +41,12 @@ internal class QQMusicOrderRuntime(
     }
 
     fun destroy() {
+        if (!destroyed.compareAndSet(false, true)) return
         executor.shutdownNow()
     }
 
     private fun onSendButton(text: String): Boolean {
-        if (!settings.isEnabled()) return false
+        if (isCancelled() || !settings.isEnabled()) return false
         val talker = WeChatApis.interaction().chatPage()?.currentTalker().orEmpty()
         if (talker.isBlank()) return false
         when (text.trim()) {
@@ -54,7 +61,12 @@ internal class QQMusicOrderRuntime(
         }
         if (!settings.interceptOwnCommand()) return false
         val command = parseCommand(text) ?: return false
-        submit(talker, 0L, WeChatApis.contact().account()?.selfWxId().orEmpty(), command)
+        val selfWxId = WeChatApis.contact().account()?.selfWxId().orEmpty().trim()
+        if (selfWxId.isBlank()) {
+            logIdentityFailure("当前账号身份不可用，已放行输入框原始发送")
+            return false
+        }
+        submit(talker, 0L, selfWxId, command)
         return true
     }
 
@@ -72,37 +84,61 @@ internal class QQMusicOrderRuntime(
     }
 
     private fun onMessageChanged(change: WeChatMessageChangeApi.MessageChange) {
-        if (!change.isInsert) return
+        if (destroyed.get() || !change.isInsert) return
         val message = change.message ?: return
         if (!settings.isEnabled() || !message.isText()) return
         if (message.isSystem()) return
         val createTime = message.createTime
         if (createTime > 0L && System.currentTimeMillis() - normalizeTime(createTime) >= MESSAGE_MAX_AGE_MS) return
-        val talker = message.talker
+        val talker = message.talker.trim()
         if (talker.isBlank()) return
-        if (!message.isOutgoing() && !settings.allowedTalkers().contains(talker)) return
-        val content = normalizeContent(message.content, message.isGroupChat())
-        val command = parseCommand(content) ?: return
-        val sender = if (message.isOutgoing()) {
-            WeChatApis.contact().account()?.selfWxId().orEmpty()
-        } else {
-            message.getSendTalker()
+        val outgoing = message.isOutgoing()
+        if (!outgoing && !settings.allowedTalkers().contains(talker)) return
+
+        val account = WeChatApis.contact().account()?.selfWxId().orEmpty().trim()
+        if (account.isBlank()) {
+            logIdentityFailure("当前账号身份不可用")
+            return
         }
+        val sender = if (outgoing) account else message.getSendTalker().trim()
+        if (sender.isBlank() || (message.isGroupChat() && !outgoing && sender == talker)) {
+            logIdentityFailure("消息发送者身份不可用")
+            return
+        }
+
+        val content = normalizeContent(message.content, message.isGroupChat(), sender, outgoing)
+            ?: return
+        val command = parseCommand(content) ?: return
+        if (message.msgSvrId <= 0L && message.msgId <= 0L) {
+            logIdentityFailure("消息缺少稳定 ID")
+            return
+        }
+        if (!commandGate.claim(account, talker, outgoing, message.msgSvrId, message.msgId)) return
         submit(talker, message.msgId, sender, command)
     }
 
     private fun submit(talker: String, msgId: Long, sender: String, command: MusicCommand) {
-        executor.execute {
-            runCatching { process(talker, msgId, sender, command) }
-                .onFailure {
+        if (isCancelled()) return
+        try {
+            executor.execute {
+                if (isCancelled()) return@execute
+                runCatching {
+                    process(talker, msgId, sender, command)
+                }.onFailure {
+                    if (isCancelled()) return@onFailure
                     logError("QQ点歌处理异常", it)
                     sendReply(talker, msgId, "处理失败")
                 }
+            }
+        } catch (_: RejectedExecutionException) {
+            // A teardown racing a callback must not turn cancellation into a reply.
+            if (!destroyed.get()) logIdentityFailure("点歌任务队列不可用，已跳过")
         }
     }
 
     private fun process(talker: String, msgId: Long, sender: String, command: MusicCommand) {
-        val track = when (val result = client.search(command.keyword)) {
+        if (isCancelled()) return
+        val track = when (val result = searchMusic(command.keyword)) {
             is QQMusicSearchResult.Success -> result.track
             QQMusicSearchResult.NotFound -> {
                 sendReply(talker, msgId, "未搜到")
@@ -113,6 +149,7 @@ internal class QQMusicOrderRuntime(
                 return
             }
         }
+        if (isCancelled()) return
         val sendCard = settings.sendAsCard()
         val sendVoice = settings.sendAsVoice()
         if (!sendCard && !sendVoice) {
@@ -127,6 +164,7 @@ internal class QQMusicOrderRuntime(
                 track.coverUrl
             }
             val thumbData = downloadThumb(albumUrl.replace("R500x500", "R300x300"))
+            if (isCancelled()) return
             WeChatApis.interaction().media()?.shareMusicWithMetadata(
                 talker,
                 track.title,
@@ -167,7 +205,7 @@ internal class QQMusicOrderRuntime(
         val part = File(target.absolutePath + ".part")
         return try {
             downloadAudio(track.playUrl, part, target) &&
-                voiceApi.send(talker, target.absolutePath)
+                !isCancelled() && voiceApi.send(talker, target.absolutePath)
         } finally {
             deleteFile(part)
             deleteFile(target)
@@ -208,19 +246,42 @@ internal class QQMusicOrderRuntime(
     }
 
     private fun sendReply(talker: String, msgId: Long, content: String) {
+        if (isCancelled()) return
         val sender = WeChatApis.message().sender() ?: return
         if (msgId > 0L && sender.sendQuote(talker, msgId, content)) return
-        sender.sendText(talker, content)
+        if (!isCancelled()) sender.sendText(talker, content)
     }
 
-    private fun normalizeContent(content: String, group: Boolean): String {
-        if (!group) return content.trim()
-        val marker = when {
-            content.contains(":\n") -> ":\n"
-            content.contains(":\\n") -> ":\\n"
-            else -> return content.trim()
+    private fun normalizeContent(
+        content: String,
+        group: Boolean,
+        sender: String,
+        outgoing: Boolean
+    ): String? {
+        val clean = content.trim()
+        if (!group) return clean
+        if (sender.isBlank()) return null
+        val actualPrefix = "$sender:\n"
+        if (clean.startsWith(actualPrefix)) return clean.removePrefix(actualPrefix).trim()
+        val escapedPrefix = "$sender:\\n"
+        if (clean.startsWith(escapedPrefix)) return clean.removePrefix(escapedPrefix).trim()
+        // Incoming group commands need an authenticated sender prefix. An outgoing
+        // manually typed command may legitimately be stored without that prefix.
+        return if (outgoing) clean else null
+    }
+
+    private fun isCancelled(): Boolean = destroyed.get() || Thread.currentThread().isInterrupted
+
+    private fun logIdentityFailure(reason: String) {
+        val now = System.currentTimeMillis()
+        while (true) {
+            val next = nextIdentityWarningAt.get()
+            if (now < next) return
+            if (nextIdentityWarningAt.compareAndSet(next, now + IDENTITY_WARNING_INTERVAL_MS)) {
+                logError("QQ点歌身份/事件不可用，已失败关闭: $reason", null)
+                return
+            }
         }
-        return content.substringAfter(marker).trim()
     }
 
     private fun downloadThumb(url: String): ByteArray? {
@@ -329,6 +390,7 @@ internal class QQMusicOrderRuntime(
         private const val ENABLE_CURRENT_CHAT_COMMAND = "开启点歌"
         private const val DISABLE_CURRENT_CHAT_COMMAND = "关闭点歌"
         private const val MESSAGE_MAX_AGE_MS = 30_000L
+        private const val IDENTITY_WARNING_INTERVAL_MS = 30_000L
         private const val MAX_THUMB_BYTES = 128 * 1024
         private const val VOICE_CACHE_DIR = "Yoo_qq_music_order_voice"
         private const val AUDIO_CONNECT_TIMEOUT_MS = 15_000
