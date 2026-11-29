@@ -30,7 +30,7 @@ WeChatApis.payment()
 
 ## Settings UI Boundary
 
-当前 **Wx-enh/Yoo 1.4.3、alt-entry 微信8.0.78专版** 延续1.4.2的原生顶栏文本按钮，并增加Hchat旧插件兼容层；设置Hook行为不再改变。朋友圈生产逻辑仍与用户实测正常的1.4.1逐字节相同；目标严格限定 `8.0.78（3180）` / ARM64。旧插件边界见 `YOO_PLUGIN_COMPATIBILITY.md`，顶栏依据见 `WECHAT_8078_TOPBAR_EVIDENCE.md`。
+当前 **Wx-enh/Yoo 1.4.4、alt-entry 微信8.0.78专版** 延续原生顶栏文本按钮和Code13兼容层，补齐动态Adapter继承接口方法并移除首次使用协议门；设置Hook行为不再改变。朋友圈生产逻辑仍与用户实测正常的1.4.1逐字节相同；目标严格限定 `8.0.78（3180）` / ARM64。旧插件边界见 `YOO_PLUGIN_COMPATIBILITY.md`，顶栏依据见 `WECHAT_8078_TOPBAR_EVIDENCE.md`。
 
 本专版只保留微信设置页配置入口；LauncherUI 加号菜单只按原开关显示快捷终止，模块配置、全部已读、Plugin Agent 和长按加号入口保持关闭。设置 Hook 在 `Yoo-Init` 功能安装阶段通过 `DexInstallScheduler.runDexKitTask(...)` 串行门安装，不能新增并发 DexKit 查询或每次无条件重定位。
 

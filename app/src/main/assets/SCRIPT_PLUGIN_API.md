@@ -1,6 +1,6 @@
 # Yoo 脚本插件接口
 
-1.4.3 自有生产实现统一到 `dev.yoo.*`，公开脚本API保持 `dev.yoo.hooks.api.*`。常见旧源码token在加载时迁名，插件解释器对绝对路径目录变量、已知旧类名反射/AST和经典Xposed五类owner提供受控兼容；旧DEX/JAR仅对已知外部API类型引用在私有只读副本中结构重定位，不改插件源文件、一般字符串或原DEX。模块旧命名空间自定义类、未知经典API、JNI符号和自校验不作无条件兼容，细节见 `docs/YOO_PLUGIN_COMPATIBILITY.md`。当前产品不提供下文保留的Agent、在线市场和终端入口，十功能范围以当前发布说明为准。
+1.4.4自有生产实现保持 `dev.yoo.*`，公开脚本API保持 `dev.yoo.hooks.api.*`。本版补齐动态BaseAdapter等抽象类的继承接口方法，兼容Hchat有类型及常见WA无类型声明；完整JVM签名生成、不为未实现方法制造零值。常见旧源码token在加载时迁名，插件解释器对绝对路径目录变量、已知旧类名反射/AST和经典Xposed五类owner提供受控兼容；旧DEX/JAR仅对已知外部API类型引用在私有只读副本中结构重定位，不改插件源文件、一般字符串或原DEX。模块旧命名空间自定义类、未知经典API、JNI符号和自校验不作无条件兼容，细节见 `docs/YOO_PLUGIN_COMPATIBILITY.md`。当前产品不提供下文保留的Agent、在线市场和终端入口，十功能范围以当前发布说明为准。
 
 本文档给插件作者使用。Yoo 脚本插件采用 WA 风格，脚本文件是 BeanShell 写法，文件名固定为 `main.java`。解释器仅使用 BeanShell-Rust，模块不附带 Java BeanShell 引擎，也不在 Rust 加载失败时回退；失败会报告原始错误。插件 API 的 Java/Kotlin 桥接对象仍由模块提供，这些对象不是另一套解释器。少量接口会比 WA 多返回 `boolean`；脚本不接收返回值时仍可直接调用。
 

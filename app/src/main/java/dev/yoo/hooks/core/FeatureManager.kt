@@ -1,9 +1,7 @@
 package dev.yoo.hooks.core
 
 import dev.yoo.event.Events
-import dev.yoo.hooks.items.settings.SettingsFeature
 import dev.yoo.hooks.items.conversationgroup.ConversationGroupHomeProjection
-import dev.yoo.preferences.TermsGate
 import dev.yoo.utils.HLog
 import java.util.Collections
 
@@ -26,13 +24,9 @@ class FeatureManager {
     fun installedFeatures(): List<Feature> = Collections.unmodifiableList(installedFeatures)
 
     fun installAll(context: FeatureContext) {
-        val termsAccepted = TermsGate.isAccepted(context.configStore())
         val initializedFeatures = ArrayList<Feature>()
         for (feature in features) {
             val displayName = safeName(feature)
-            if (!termsAccepted && feature.featureId() != SettingsFeature.ID) {
-                continue
-            }
             try {
                 feature.onInit(context)
                 initializedFeatures.add(feature)

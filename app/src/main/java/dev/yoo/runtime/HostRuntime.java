@@ -21,7 +21,6 @@ import dev.yoo.hooks.core.FeatureRegistry;
 import dev.yoo.hooks.core.HookRegistry;
 import dev.yoo.loader.utils.NativeLibraryLoader;
 import dev.yoo.preferences.ConfigStore;
-import dev.yoo.preferences.TermsGate;
 import dev.yoo.ui.UIRegistry;
 import dev.yoo.utils.HLog;
 import dev.yoo.utils.KavaReflector;
@@ -33,7 +32,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Normal initialization coordinator, called only by ModernEntry after target validation.
- * Native/DexKit/config/terms/feature initialization retain their original ordering.
+ * Native/DexKit/config/feature initialization retain their original ordering.
  * FeatureRegistry owns main-process features. Declared AppBrand processes only load enabled
  * local plugins; they do not create shared DexKit, task senders or other feature hooks.
  */
@@ -77,8 +76,7 @@ public final class HostRuntime {
         HookRegistry.get().add(XposedBridge.hookMethod(onCreate, new XC_MethodHook() {
                     @Override protected void beforeHookedMethod(MethodHookParam param) {
                         Application app = (Application) param.thisObject;
-                        if (!appBrandProcess && YooModule.TARGET_PACKAGE.equals(app.getPackageName())
-                                && TermsGate.INSTANCE.isAccepted(app)) {
+                        if (!appBrandProcess && YooModule.TARGET_PACKAGE.equals(app.getPackageName())) {
                             CrashReportRuntime.prepare(app);
                         }
                     }
@@ -87,19 +85,15 @@ public final class HostRuntime {
                         if (param.hasThrowable() || !YooModule.TARGET_PACKAGE.equals(app.getPackageName())
                                 || !initializationStarted.compareAndSet(false, true)) return;
                         if (appBrandProcess) {
-                            if (TermsGate.INSTANCE.isAccepted(app)) {
-                                try {
-                                    dev.yoo.hooks.items.script.ScriptPluginRuntime.installAppBrandProcess(
-                                            app, resolveHostClassLoader(app, host), host.processName);
-                                } catch (Throwable failure) {
-                                    HLog.e("[Yoo:Entry] 本地小程序插件初始化失败", failure);
-                                }
+                            try {
+                                dev.yoo.hooks.items.script.ScriptPluginRuntime.installAppBrandProcess(
+                                        app, resolveHostClassLoader(app, host), host.processName);
+                            } catch (Throwable failure) {
+                                HLog.e("[Yoo:Entry] 本地小程序插件初始化失败", failure);
                             }
                             return;
                         }
-                        if (TermsGate.INSTANCE.isAccepted(app)) {
-                            CrashReportRuntime.install(app, HostRuntime.this.getClass().getClassLoader());
-                        }
+                        CrashReportRuntime.install(app, HostRuntime.this.getClass().getClassLoader());
                         new Thread(() -> initModule(app, host), "Yoo-Init").start();
                     }
                 }));

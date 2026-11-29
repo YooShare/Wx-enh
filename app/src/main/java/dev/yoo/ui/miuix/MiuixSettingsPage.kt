@@ -501,7 +501,6 @@ import dev.yoo.hooks.items.voicepreview.VoicePreviewSettings
 import dev.yoo.media.AudioTransformBridge
 import dev.yoo.preferences.ConfigStore
 import dev.yoo.preferences.YooStorage
-import dev.yoo.preferences.TermsGate
 import dev.yoo.ui.FeatureSettingsProvider
 import dev.yoo.ui.UIRegistry
 import dev.yoo.utils.KavaReflector
@@ -1237,7 +1236,6 @@ object MiuixSettingsPage {
             dev.yoo.utils.HLog.e("[Yoo:Lifecycle] 页面Owner安装失败", failure)
             return
         }
-        val termsAccepted = mutableStateOf(TermsGate.isAccepted(activity))
         val composeView = try {
             ComposeView(activity).apply {
                 id = android.R.id.content
@@ -1251,16 +1249,6 @@ object MiuixSettingsPage {
                     LocalSettingsBackHandlerRegistry provides settingsBackHandlers
                 ) {
                     YooSettingsTheme(activity) {
-                        if (!termsAccepted.value) {
-                            ScriptPluginSettingsMiuixContent.FirstUseAgreementDialog(
-                                context = activity,
-                                onCancel = { closePage() },
-                                onAccepted = {
-                                    termsAccepted.value = true
-                                    Toast.makeText(activity, "已同意协议，重启微信后完整启用模块功能", Toast.LENGTH_LONG).show()
-                                }
-                            )
-                        }
                         NavDisplay(
                             backStack = detailBackStack,
                             modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background),

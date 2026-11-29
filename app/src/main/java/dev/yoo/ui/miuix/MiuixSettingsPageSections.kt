@@ -495,7 +495,6 @@ import dev.yoo.hooks.items.voicepreview.VoicePreviewFeature
 import dev.yoo.hooks.items.voicepreview.VoicePreviewSettings
 import dev.yoo.media.AudioTransformBridge
 import dev.yoo.preferences.YooStorage
-import dev.yoo.preferences.TermsGate
 import dev.yoo.ui.FeatureSettingsProvider
 import dev.yoo.ui.UIRegistry
 import dev.yoo.utils.KavaReflector

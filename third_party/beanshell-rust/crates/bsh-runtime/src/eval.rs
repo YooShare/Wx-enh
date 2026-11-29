@@ -1674,7 +1674,27 @@ impl Interpreter {
         if cd.name.starts_with("$anon") {
             cd.name = format!("{}$anon", base.name);
         }
-        cd.extends = None;
+        // define_class creates a temporary class value that MethodDef keeps as
+        // its declaring_class. Give that value the actual parent before methods
+        // capture it, so `super.method()` resolves from the right class without
+        // switching to virtual dispatch. Interface anonymous classes remain
+        // unextended here and keep their existing proxy construction path.
+        let base_is_interface = base.is_interface
+            || (base.def.is_none()
+                && self
+                    .jvm()
+                    .map(|jvm| jvm.is_interface(self.runtime_id, &base.name))
+                    .unwrap_or(false));
+        if base_is_interface {
+            cd.extends = None;
+        } else {
+            cd.extends = Some(TypeRef {
+                name: base.name.split('.').map(str::to_string).collect(),
+                primitive: None,
+                dims: 0,
+                span: decl.span,
+            });
+        }
         let defined = self.define_class(ns, &cd)?;
         let def = defined.def.clone();
         let c = Rc::new(ClassValue {
@@ -1738,34 +1758,87 @@ impl Interpreter {
         let rows = jvm
             .overridable_methods(&superclass.name)
             .map_err(crate::java::error)?;
-        let mut seen: Vec<(String, usize)> = Vec::new();
+        // JVM descriptors include the return type. A script override can therefore
+        // need several dispatch entries for covariant/erased contracts, while Java
+        // overloads with the same arity must keep their distinct parameter types.
+        let mut seen: Vec<String> = Vec::new();
         if let Some(def) = &class.def {
-            for method in &def.methods {
-                if method.is_ctor {
+            for row in &rows {
+                let parts: Vec<&str> = row.split('|').collect();
+                if parts.len() < 2 {
                     continue;
                 }
-                let arity = method.params.len();
-                if seen.iter().any(|(n, a)| n == &method.name && *a == arity) {
+                let name = parts[0];
+                let kind = match parts.last().copied() {
+                    Some("@C") => "@C",
+                    Some("@D") => "@D",
+                    Some("@A") => "@A",
+                    // Older embedded Bridge implementations return the original
+                    // name|return|params format and only enumerate class methods.
+                    _ => "@C",
+                };
+                let param_end = if matches!(parts.last().copied(), Some("@C" | "@D" | "@A")) {
+                    parts.len() - 1
+                } else {
+                    parts.len()
+                };
+                let param_types: Vec<String> =
+                    parts[2..param_end].iter().map(|s| s.to_string()).collect();
+                let arity = param_types.len();
+
+                // Typed BeanShell declarations must match the full host parameter
+                // types. WA-style untyped declarations act as dynamic implementations
+                // and may satisfy several host overloads of the same arity.
+                let mut selected: Option<(usize, usize)> = None;
+                for (index, method) in def.methods.iter().enumerate() {
+                    if method.is_ctor
+                        || method.name != name
+                        || method.params.len() != arity
+                        || method.modifiers.is_static
+                        || method.modifiers.is_private
+                    {
+                        continue;
+                    }
+                    let scope = method.ns.as_ref().unwrap_or(ns);
+                    let mut specificity = 0usize;
+                    let mut matches = true;
+                    for (parameter, host_type) in method.params.iter().zip(&param_types) {
+                        if let Some(ty) = &parameter.ty {
+                            specificity += 1;
+                            let mut script_type = self.script_type_name(ty, scope);
+                            if parameter.varargs && !script_type.ends_with("[]") {
+                                script_type.push_str("[]");
+                            }
+                            if script_type != *host_type {
+                                matches = false;
+                                break;
+                            }
+                        }
+                    }
+                    if matches && selected.map_or(true, |(_, best)| specificity > best) {
+                        selected = Some((index, specificity));
+                    }
+                }
+                let method = match selected {
+                    Some((index, _)) => &def.methods[index],
+                    None => continue,
+                };
+                let ret = parts[1].to_string();
+                let desc = bsh_jvm::classfile::method_descriptor(&param_types, &ret);
+                let dispatch_key = format!("{}{}", name, desc);
+                if seen.iter().any(|key| key == &dispatch_key) {
                     continue;
                 }
-                for row in &rows {
-                    let parts: Vec<&str> = row.split('|').collect();
-                    if parts.len() < 2 || parts[0] != method.name {
-                        continue;
-                    }
-                    let param_types: Vec<String> =
-                        parts[2..].iter().map(|s| s.to_string()).collect();
-                    if param_types.len() != arity {
-                        continue;
-                    }
-                    let ret = parts[1].to_string();
-                    let desc = bsh_jvm::classfile::method_descriptor(&param_types, &ret);
-                    let param_descs: Vec<String> = param_types
-                        .iter()
-                        .map(|t| bsh_jvm::classfile::type_descriptor(t))
-                        .collect();
-                    let ret_desc = bsh_jvm::classfile::type_descriptor(&ret);
-                    builder.add_dispatch_method(&method.name, &desc, &param_descs, &ret_desc);
+                let param_descs: Vec<String> = param_types
+                    .iter()
+                    .map(|t| bsh_jvm::classfile::type_descriptor(t))
+                    .collect();
+                let ret_desc = bsh_jvm::classfile::type_descriptor(&ret);
+                builder.add_dispatch_method(&method.name, &desc, &param_descs, &ret_desc);
+                // Abstract class/interface methods have no invokespecial target.
+                // Concrete inherited methods and interface defaults can still be
+                // exposed through the existing superclass forwarder mechanism.
+                if kind != "@A" {
                     builder.add_super_forwarder(
                         &method.name,
                         &desc,
@@ -1773,9 +1846,8 @@ impl Interpreter {
                         &ret_desc,
                         arity,
                     );
-                    seen.push((method.name.clone(), arity));
-                    break;
                 }
+                seen.push(dispatch_key);
             }
         }
         let bytes = builder.finish();

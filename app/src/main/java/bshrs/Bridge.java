@@ -758,24 +758,129 @@ public final class Bridge {
     }
     static String overridableMethods(String className) throws Throwable {
         Class<?> c = resolve(className);
-        StringBuilder sb = new StringBuilder();
-        Set<String> seen = new HashSet<String>();
+        Map<String, String> methods = new java.util.LinkedHashMap<String, String>();
+        Set<String> finalSignatures = new HashSet<String>();
+        Set<String> classJvmMethods = new HashSet<String>();
+        Set<String> classOverrideSignatures = new HashSet<String>();
+
+        // A generated subclass lives in bshrs.gen, so only public/protected class
+        // methods are inherited by it. Visit the class chain first: class methods
+        // take precedence over interface declarations with the same JVM descriptor.
         for (Class<?> k = c; k != null; k = k.getSuperclass()) {
             for (Method m : k.getDeclaredMethods()) {
                 int mod = m.getModifiers();
-                if (Modifier.isStatic(mod) || Modifier.isPrivate(mod) || Modifier.isFinal(mod)) continue;
+                if (Modifier.isStatic(mod) || Modifier.isPrivate(mod)) continue;
                 if (!Modifier.isPublic(mod) && !Modifier.isProtected(mod)) continue;
-                if (m.isSynthetic() || m.isBridge()) continue;
-                String key = m.getName() + "/" + m.getParameterCount();
-                if (!seen.add(key)) continue;
-                sb.append(m.getName()).append('|').append(m.getReturnType().getTypeName());
-                for (Class<?> p : m.getParameterTypes()) {
-                    sb.append('|').append(p.getTypeName());
+                String sourceKey = overrideSignature(m);
+                if (Modifier.isFinal(mod)) {
+                    // Reserve the source-level override signature before filtering;
+                    // otherwise a non-final ancestor with the same signature leaks back.
+                    finalSignatures.add(sourceKey);
+                    continue;
                 }
-                sb.append('\n');
+                if (finalSignatures.contains(sourceKey)) continue;
+                String key = jvmMethodSignature(m);
+                classJvmMethods.add(key);
+                classOverrideSignatures.add(sourceKey);
+                if (!methods.containsKey(key)) {
+                    methods.put(key, methodRow(m, Modifier.isAbstract(mod) ? "@A" : "@C"));
+                }
             }
         }
+
+        // Interface contracts are not returned by getDeclaredMethods() on their
+        // implementing classes. Gather all interface declarations first so a
+        // subinterface's abstract re-declaration can mask a parent default method.
+        Set<Class<?>> interfaces = new HashSet<Class<?>>();
+        for (Class<?> k = c; k != null; k = k.getSuperclass()) {
+            for (Class<?> iface : k.getInterfaces()) collectInterfaceTypes(iface, interfaces);
+        }
+        List<Method> interfaceMethods = new ArrayList<Method>();
+        Map<String, List<Method>> interfaceByOverride = new HashMap<String, List<Method>>();
+        for (Class<?> iface : interfaces) {
+            for (Method m : iface.getDeclaredMethods()) {
+                int mod = m.getModifiers();
+                if (Modifier.isStatic(mod) || Modifier.isPrivate(mod) || !Modifier.isPublic(mod)) continue;
+                interfaceMethods.add(m);
+                String sourceKey = overrideSignature(m);
+                List<Method> group = interfaceByOverride.get(sourceKey);
+                if (group == null) {
+                    group = new ArrayList<Method>();
+                    interfaceByOverride.put(sourceKey, group);
+                }
+                group.add(m);
+            }
+        }
+        for (Method m : interfaceMethods) {
+            String sourceKey = overrideSignature(m);
+            if (finalSignatures.contains(sourceKey)) continue;
+            String key = jvmMethodSignature(m);
+            if (classJvmMethods.contains(key)) continue;
+            // A class declaration has precedence over an interface default even
+            // when its abstract covariant descriptor differs from this row.
+            String kind = classOverrideSignatures.contains(sourceKey)
+                    ? "@A" : effectiveInterfaceKind(interfaceByOverride.get(sourceKey));
+            String existing = methods.get(key);
+            // Conflicting/default-vs-abstract paths have no single safe invokespecial
+            // target. Keep the row dispatchable, but suppress its super forwarder.
+            if (existing == null || (existing.endsWith("|@D") && "@A".equals(kind))) {
+                methods.put(key, methodRow(m, kind));
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String row : methods.values()) sb.append(row).append('\n');
         return sb.toString();
+    }
+
+    private static void collectInterfaceTypes(Class<?> iface, Set<Class<?>> visited) {
+        if (!visited.add(iface)) return;
+        for (Class<?> parent : iface.getInterfaces()) collectInterfaceTypes(parent, visited);
+    }
+
+    private static String effectiveInterfaceKind(List<Method> methods) {
+        if (methods == null || methods.isEmpty()) return "@A";
+        Set<Class<?>> mostSpecific = new HashSet<Class<?>>();
+        for (Method candidate : methods) {
+            Class<?> owner = candidate.getDeclaringClass();
+            boolean shadowed = false;
+            for (Method other : methods) {
+                Class<?> otherOwner = other.getDeclaringClass();
+                if (owner != otherOwner && owner.isAssignableFrom(otherOwner)) {
+                    shadowed = true;
+                    break;
+                }
+            }
+            if (!shadowed) mostSpecific.add(owner);
+        }
+        if (mostSpecific.size() != 1) return "@A";
+        Class<?> owner = mostSpecific.iterator().next();
+        for (Method method : methods) {
+            if (method.getDeclaringClass() == owner && !method.isDefault()) return "@A";
+        }
+        return "@D";
+    }
+
+    /** Java override identity excludes return type; used only for final-method blocking. */
+    private static String overrideSignature(Method method) {
+        StringBuilder key = new StringBuilder(method.getName()).append('(');
+        for (Class<?> parameter : method.getParameterTypes()) {
+            key.append(parameter.getName()).append(';');
+        }
+        return key.append(')').toString();
+    }
+
+    /** JVM method identity includes the return type, unlike Java source overload identity. */
+    private static String jvmMethodSignature(Method method) {
+        return overrideSignature(method) + method.getReturnType().getName();
+    }
+
+    private static String methodRow(Method method, String kind) {
+        StringBuilder row = new StringBuilder(method.getName())
+                .append('|').append(method.getReturnType().getTypeName());
+        for (Class<?> parameter : method.getParameterTypes()) {
+            row.append('|').append(parameter.getTypeName());
+        }
+        return row.append('|').append(kind).toString();
     }
 
     static String typeName(Object o) {
