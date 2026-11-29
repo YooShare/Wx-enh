@@ -1027,7 +1027,12 @@ object MiuixSettingsPage {
         val provider = UIRegistry.get().getAllProviders()
             .firstOrNull { it.featureId() == featureId }
             ?: return false
-        show(context, DetailPage.Feature(provider), floatingAgent = false)
+        val initialPage = if (dev.wxenh.ui.FeatureUiPolicy.hasDetails(provider.featureId())) {
+            DetailPage.Feature(provider)
+        } else {
+            null
+        }
+        show(context, initialPage, floatingAgent = false)
         return true
     }
 
@@ -1060,6 +1065,7 @@ object MiuixSettingsPage {
         fun currentDetail(): DetailPage? = (detailBackStack.lastOrNull() as? SettingsNavKey)?.page
         fun openDetail(page: DetailPage?) {
             if (page is DetailPage.ScriptPluginAgent || page is DetailPage.ScriptPluginMarket) return
+            if (page is DetailPage.Feature && !dev.wxenh.ui.FeatureUiPolicy.hasDetails(page.provider.featureId())) return
             detailBackStack.add(SettingsNavKey(page))
         }
         fun popDetail() {
@@ -5229,8 +5235,9 @@ internal fun InputHintMiuixPage(
         title = provider.title(),
         largeTitle = provider.title(),
         scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar(
+        onBack = onBack,
+        floatingActions = {
+            PageActionColumn(
                 primaryText = "保存",
                 onPrimaryClick = {
                     template = InputHintSettings.normalizeTemplate(template)
@@ -5257,7 +5264,7 @@ internal fun InputHintMiuixPage(
             state = listState,
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
+                bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
             item { SmallTitle(text = "聊天输入框") }
@@ -7882,16 +7889,14 @@ internal fun SnsAntiRecallMiuixPage(
         title = provider.title(),
         largeTitle = provider.title(),
         scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar("返回", onBack)
-        }
+        onBack = onBack
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
             state = listState,
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
+                bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
             item { SmallTitle(text = "朋友圈") }

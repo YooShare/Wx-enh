@@ -1,4 +1,4 @@
-# Wx-enh 产品命名空间迁移与兼容边界
+# Wx-enh / Yoo 产品命名空间迁移与兼容边界
 
 ## 目的与范围
 
@@ -28,6 +28,12 @@
 四个测试是 `RecallNoticeDeliveryTest`、`QQMusicClientTest`、`QQMusicSongMatcherTest`、`SwipeQuoteWorkScopeTest`。隔离 runner 的真实源文件路径、测试入口全名与可选 QQ 客户端 smoke 源码包名同步更新；测试断言和执行数量保持原样。
 
 其余模块通过明确的类型全名更新引用。共享 UI 只更新必要 import/FQN，界面实现由主编辑器单独处理。
+
+## Yoo 二次开发标识
+
+1.3.2 起，Gradle 工程名、内部新建 UI/策略组件包和模块诊断前缀使用 `Yoo`。`YooIdentity` 只规范模块自有日志的前缀并保留原始消息、Throwable cause 和不匹配文本；它不是数据迁移器，也不重写外部插件内容。
+
+以下硬边界继续保留：`h.Hchat.wx8078` applicationId/namespace、`h.Hchat.*` 公共脚本与兼容门面、PREFS/目录/备份格式、`R.id.hchat_*` 内部资源键、JNI 导出名、第三方来源地址与许可。全仓替换这些字符串会破坏覆盖安装、已有插件链接、反射或 native 绑定，因此 Yoo 作为新增内部/可见诊断标识与兼容身份并行。
 
 ## 刻意保留的边界
 
@@ -92,7 +98,7 @@ README 中 ARM 32/64 位库目录说明、JDK/AGP 版本与当前 `Hchat8078`/�
 
 ## 验证清单
 
-- 分类设置页只把存在单一总开关的功能显示为直接开关；包含多个独立子开关的 `swipe_quote` 与 `sns_anti_recall` 使用“配置”入口，不把一个子开关冒充整项功能总开关。
+- 1.3.2 首页的 `remove_moments_ads`、`quick_terminate`、`fake_scan_camera` 为三个直接开关，无详情提示。其它七项详情入口统一标“单击”；包含多个独立子开关的 `swipe_quote` 与 `sns_anti_recall` 仍在详情分别配置，不把一个子开关冒充整项功能总开关。
 
 ### 源码级
 

@@ -38,6 +38,8 @@ def main():
     assert 'SearchPageInlineField' not in page
     for decoration in ('NavIcons', 'ImageVector', 'imageVector', 'HomeGroupRow'):
         assert decoration not in home,decoration
+    assert 'HomeSearchIcon()' in home and 'drawCircle(' in home and 'drawLine(' in home
+    assert 'contentDescription = "搜索"' in home
     grouping=(product/'ui/HomeFeatureIndex.kt').read_text()
     assert 'providers.associateBy { it.featureId() }' in grouping
     grouped_ids=re.findall(r'FeatureCatalog\.(\w+)',grouping)
@@ -54,8 +56,40 @@ def main():
     assert not re.search(r'\.selfWxId\s*\(',info)
     assert 'getSelfProfileField(WeChatAccountApi.FIELD_PHONE' not in info
     assert 'getSelfProfileField(WeChatAccountApi.FIELD_EMAIL' not in info
+    for hidden in ('customWxId', 'FIELD_CUSTOM_WXID', '微信号：', 'BuildConfig', 'Build.VERSION.RELEASE'):
+        assert hidden not in info,hidden
+    card=info.split('internal fun HostInfoCard(',1)[1].split('/** Pure display helpers',1)[0]
+    assert card.index('identityLines.forEach') < card.index('text = "微信 · $weChatVersion"')
+    assert 'min = 106.dp' in card
     pages=read('ui/miuix/MiuixSettingsPagePages.kt')
+    sections=read('ui/miuix/MiuixSettingsPageSections.kt')
     local=read('ui/miuix/WxEnhLocalPluginPage.kt')
+    def function_body(source, name):
+        match=re.search(r'(?m)^(?:internal |private )?fun '+re.escape(name)+r'\(', source)
+        assert match,name
+        after=source[match.start():]
+        end=re.search(r'(?m)^(?:internal |private )?fun \w+\(',after[1:])
+        return after if end is None else after[:end.start()+1]
+    for source,names in ((page,('InputHintMiuixPage','SnsAntiRecallMiuixPage')),
+                          (sections,('AntiRecallMiuixPage','QQMusicOrderMainPage','SwipeQuoteMiuixPage',
+                                     'ScheduledTaskMainPage','ScheduledTaskEditorPage')),
+                          (pages,('ContactPickerPage','FavoritePickerPage','ScriptPluginManagerPage'))):
+        for name in names:
+            body=function_body(source,name)
+            assert 'onBack = onBack' in body,(name,'missing explicit nested back')
+            assert 'bottomBar =' not in body,(name,'legacy bottom bar still reachable')
+            assert 'BottomActionBar(' not in body,(name,'bottom return still reachable')
+            assert 'bottom = padding.calculateBottomPadding() + 84.dp' not in body,name
+    assert 'floatingActions = {' in local and 'onBack = ::requestBack' in local
+    assert 'text = "返回"' not in local
+    hint=function_body(page,'InputHintMiuixPage')
+    for text in ('primaryText = "保存"','secondaryText = "重置"','middleText = "取消"'):
+        assert text in hint,text
+    assert 'PageActionColumn(' in hint
+    assert '点击右下角“新增任务”' in sections
+    for name in ('ScheduledTaskMainPage','ScheduledTaskEditorPage'):
+        assert 'floatingActions =' in function_body(sections,name),name
+    assert 'floatingActions =' in function_body(pages,'ScriptPluginManagerPage')
     assert 'ScriptPluginReadmeDialog(' not in pages and 'readme' not in local.lower()
     for token in ('ScriptPluginRuntime.callOpenSettings(plugin.id)', 'ScriptPluginRuntime.setPluginEnabled(context, plugin.id, next)'):
         assert token in pages,token
@@ -68,7 +102,10 @@ def main():
     controls=(product/'ui/FeatureControlRow.kt').read_text()
     toggle_ids=re.findall(r'FeatureCatalog\.(\w+) to TogglePreference',controls)
     assert len(toggle_ids)==8 and 'GESTURES' not in toggle_ids and 'SNS_ANTI_RECALL' not in toggle_ids
-    assert 'InteractionHint(if (spec == null) "配置" else "单击")' in controls
+    assert 'FeatureUiPolicy.detailHint(featureId)' in controls
+    assert '"配置"' not in controls
+    assert 'if (!FeatureUiPolicy.hasDetails(featureId))' in controls
+    assert 'SettingsSwitchRow(checked, provider.title(), provider.subtitle(), !busy, onToggle)' in controls
     assert 'SettingsSwitch(checked, provider.title(), enabled = !busy' in controls
     assert '.settingsClick(onClick = onOpen)' in controls
     assert 'ScriptPluginRuntime.setGlobalEnabled(appContext, next).getOrThrow()' in controls
@@ -80,7 +117,13 @@ def main():
     screens=(product/'ui/FeatureScreens.kt').read_text()
     assert 'FeatureCatalog.LOCAL_PLUGINS -> WxEnhLocalPluginPage(context, provider, onBack)' in screens
     assert 'dev.wxenh.ui.FeatureScreen(context, provider, onBack)' in page
-    assert len(re.findall(r'FeatureCatalog\.\w+ ->',screens))==10
+    assert len(re.findall(r'FeatureCatalog\.\w+ ->',screens))==7
+    for direct in ('MOMENTS_ADS', 'TERMINATE', 'SCAN_CAMERA'):
+        assert f'FeatureCatalog.{direct} ->' not in screens
+    ui_policy=(product/'ui/FeatureUiPolicy.kt').read_text()
+    for direct in ('MOMENTS_ADS', 'TERMINATE', 'SCAN_CAMERA'):
+        assert f'FeatureCatalog.{direct}' in ui_policy
+    assert 'FeatureUiPolicy.hasDetails' in page
     for removed in ('AgentMiuixPage','AutoRedPacketFeature.ID','CodexTerminal'):
         assert removed not in screens
     assert 'page is DetailPage.ScriptPluginAgent || page is DetailPage.ScriptPluginMarket' in page
@@ -110,6 +153,13 @@ def main():
         assert token in scaffold,token
     assert 'RegisterSettingsBackHandler(onBack)' in scaffold
     assert 'legacy' in scaffold.lower()
+    assert 'floatingActions: @Composable (() -> Unit)? = null' in scaffold
+    assert 'Alignment.BottomEnd' in scaffold and 'floatingLift = 32.dp' in scaffold
+    assert 'measuredActions + floatingLift' in scaffold and 'availableHeight' in scaffold
+    actions=(ROOT/'app/src/main/java/dev/yoo/ui/SettingsFloatingActions.kt').read_text()
+    assert 'Column(' in actions and 'settingsClick(enabled = action.enabled' in actions
+    assert 'rootProject.name = "Yoo"' in (ROOT/'settings.gradle.kts').read_text()
+    assert 'YooIdentity.diagnosticMessage(message)' in read('utils/HLog.java')
     for name in ('MiuixSettingsPage.kt','MiuixSettingsPagePages.kt','MiuixSettingsPageSections.kt'):
         assert 'text = "›"' not in read('ui/miuix/'+name),name
     injector=read('hooks/api/ui/SettingsInjector.java')

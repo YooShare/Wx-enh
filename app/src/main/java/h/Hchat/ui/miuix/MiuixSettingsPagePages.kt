@@ -1015,14 +1015,20 @@ fun ScriptPluginManagerPage(
         largeTitle = "本地插件管理",
         scrollBehavior = scrollBehavior,
         onBack = onBack,
-        bottomBar = { BottomActionBar("返回", onBack) }
+        floatingActions = {
+            PageActionColumn(
+                primaryText = "导入插件",
+                onPrimaryClick = ::launchImportPicker,
+                primaryEnabled = busyText.isEmpty()
+            )
+        }
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
             state = listState,
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
+                bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
             item {
@@ -1036,14 +1042,6 @@ fun ScriptPluginManagerPage(
             item { SmallTitle(modifier = Modifier.padding(top = 6.dp), text = "管理") }
             item {
                 SettingsCard {
-                    ScriptPluginManagerCommandRow(
-                        icon = NavIcons.Import,
-                        title = "导入插件",
-                        summary = "从 ZIP 文件导入，导入后默认关闭",
-                        enabled = busyText.isEmpty(),
-                        onClick = ::launchImportPicker
-                    )
-                    InsetDivider()
                     ScriptPluginSelectionToolbar(
                         selectedCount = selectedIds.size,
                         allVisibleSelected = allVisibleSelected,
@@ -4431,8 +4429,9 @@ internal fun ContactPickerPage(
         title = request.title,
         largeTitle = request.title,
         scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar(
+        onBack = onBack,
+        floatingActions = {
+            PageActionColumn(
                 primaryText = if (request.multiSelect) "保存选择" else request.singleConfirmText,
                 onPrimaryClick = {
                     val picked = contacts.filter { selectedIds.contains(it.id) }
@@ -4442,8 +4441,6 @@ internal fun ContactPickerPage(
                         onConfirm(picked)
                     }
                 },
-                secondaryText = "返回",
-                onSecondaryClick = onBack,
                 middleText = if (request.multiSelect && bottomVisibleIds.isNotEmpty()) {
                     if (bottomVisibleAllSelected) "取消全选" else "全选"
                 } else {
@@ -4468,7 +4465,7 @@ internal fun ContactPickerPage(
             state = listState,
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
+                bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
             if (scopeSelectionEnabled) {
@@ -4754,8 +4751,9 @@ internal fun FavoritePickerPage(
         title = request.title,
         largeTitle = request.title,
         scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar(
+        onBack = onBack,
+        floatingActions = {
+            PageActionColumn(
                 primaryText = "保存选择",
                 onPrimaryClick = {
                     if (!request.multiSelect && selectedIds.isEmpty()) {
@@ -4765,8 +4763,6 @@ internal fun FavoritePickerPage(
                         onBack()
                     }
                 },
-                secondaryText = "返回",
-                onSecondaryClick = onBack,
                 middleText = if (request.multiSelect && visibleIds.isNotEmpty()) {
                     if (visibleAllSelected) "取消全选" else "全选"
                 } else {
@@ -4791,7 +4787,7 @@ internal fun FavoritePickerPage(
             state = listState,
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
+                bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
             item {
@@ -5100,6 +5096,7 @@ internal fun PageScaffold(
     onBack: (() -> Unit)? = null,
     topBarActions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable ((Backdrop) -> Unit)? = null,
+    floatingActions: @Composable (() -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit
 ) {
     WxEnhGlassPageScaffold(
@@ -5109,6 +5106,7 @@ internal fun PageScaffold(
         onBack = onBack,
         topBarActions = topBarActions,
         bottomBar = bottomBar,
+        floatingActions = floatingActions,
         content = content
     )
 }

@@ -10,7 +10,7 @@ public final class HLog {
     }
 
     public static void e(String message) {
-        XposedBridge.log(new RuntimeException(message));
+        XposedBridge.log(new RuntimeException(dev.yoo.product.YooIdentity.diagnosticMessage(message)));
     }
 
     public static void e(String message, Throwable throwable) {
@@ -18,6 +18,6 @@ public final class HLog {
             e(message);
             return;
         }
-        XposedBridge.log(new RuntimeException(message, throwable));
+        XposedBridge.log(new RuntimeException(dev.yoo.product.YooIdentity.diagnosticMessage(message), throwable));
     }
 }

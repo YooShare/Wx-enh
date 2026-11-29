@@ -37,7 +37,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import h.Hchat.BuildConfig
 import h.Hchat.hooks.api.contact.WeChatAccountApi
 import h.Hchat.hooks.api.core.WeChatApis
 import h.Hchat.hooks.api.model.DatabaseChange
@@ -78,7 +77,6 @@ private const val AVATAR_THUMBNAIL_EDGE = 192
 private data class HostIdentity(
     val wxId: String,
     val name: String,
-    val customWxId: String,
     val avatarUrl: String,
     val accountApi: WeChatAccountApi
 )
@@ -140,11 +138,10 @@ internal fun HostInfoCard(context: Context) {
     val name = hostInfoText(identity?.name).ifBlank {
         if (identity != null) "昵称暂未就绪" else if (current.loading) "正在加载账户…" else "账户暂未就绪"
     }
-    val identityLines = hostInfoIdentityLines(identity?.wxId, identity?.customWxId)
+    val identityLines = hostInfoIdentityLines(identity?.wxId)
     SettingsCard {
         Column(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 164.dp).padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 106.dp).padding(18.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -190,31 +187,21 @@ internal fun HostInfoCard(context: Context) {
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                    Text(
+                        text = "微信 · $weChatVersion",
+                        color = colors.onSurfaceVariantSummary,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    text = "微信 · $weChatVersion",
-                    color = colors.onSurfaceVariantSummary,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Android ${hostInfoText(Build.VERSION.RELEASE)} · Wx-enh ${hostInfoText(BuildConfig.VERSION_NAME)}",
-                    color = colors.onSurfaceVariantSummary,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
         }
     }
 }
 
 /** Pure display helpers; the raw, unshortened wxId remains the account boundary. */
-internal fun hostInfoIdentityLines(wxId: String?, customWxId: String?): List<String> = listOf(
-    "微信号：${hostInfoText(customWxId).ifBlank { "暂未就绪" }}",
+internal fun hostInfoIdentityLines(wxId: String?): List<String> = listOf(
     "微信 ID：${hostInfoText(wxId).ifBlank { "暂未就绪" }}"
 )
 
@@ -410,7 +397,7 @@ private fun hostInfoChangeRelevant(change: DatabaseChange?, wxId: String?): Bool
     if (table.equals("userinfo", ignoreCase = true)) {
         val field = change.values?.getAsInteger("id")
         return field == null || field == WeChatAccountApi.FIELD_WXID ||
-            field == WeChatAccountApi.FIELD_NAME || field == WeChatAccountApi.FIELD_CUSTOM_WXID
+            field == WeChatAccountApi.FIELD_NAME
     }
     if (wxId.isNullOrBlank() ||
         (!table.equals("rcontact", ignoreCase = true) && !table.equals("img_flag", ignoreCase = true))
@@ -429,7 +416,6 @@ private fun readHostIdentity(): HostIdentity? {
     val wxId = account.getSelfProfileField(WeChatAccountApi.FIELD_WXID).orEmpty().trim()
     if (wxId.isEmpty()) return null
     val name = account.selfName().orEmpty().trim()
-    val alias = account.customWxId().orEmpty().trim()
     val contacts = WeChatApis.contacts()?.takeIf { it.isAvailable }
     val self = contacts?.getContact(wxId)?.takeIf { it.wxId == wxId }
     val avatar = contacts?.getAvatarUrl(wxId, false).orEmpty().trim()
@@ -439,7 +425,6 @@ private fun readHostIdentity(): HostIdentity? {
     return HostIdentity(
         wxId = wxId,
         name = name.ifBlank { self?.nickname.orEmpty() },
-        customWxId = alias.ifBlank { self?.customWxId.orEmpty() },
         avatarUrl = avatar,
         accountApi = account
     )

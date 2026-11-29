@@ -5,11 +5,8 @@ import androidx.compose.runtime.Composable
 import dev.wxenh.product.FeatureCatalog
 import h.Hchat.ui.FeatureSettingsProvider
 import h.Hchat.ui.miuix.AntiRecallMiuixPage
-import h.Hchat.ui.miuix.FakeScanCameraMiuixPage
 import h.Hchat.ui.miuix.InputHintMiuixPage
 import h.Hchat.ui.miuix.QQMusicOrderMiuixPage
-import h.Hchat.ui.miuix.QuickTerminateMiuixPage
-import h.Hchat.ui.miuix.RemoveMomentsAdsMiuixPage
 import h.Hchat.ui.miuix.ScheduledTaskMiuixPage
 import h.Hchat.ui.miuix.SnsAntiRecallMiuixPage
 import h.Hchat.ui.miuix.SwipeQuoteMiuixPage
@@ -25,12 +22,9 @@ internal fun FeatureScreen(context: Context, provider: FeatureSettingsProvider, 
         FeatureCatalog.SNS_ANTI_RECALL -> SnsAntiRecallMiuixPage(context, provider, onBack)
         FeatureCatalog.MUSIC -> QQMusicOrderMiuixPage(context, provider, onBack)
         FeatureCatalog.SCHEDULE -> ScheduledTaskMiuixPage(context, provider, onBack)
-        FeatureCatalog.TERMINATE -> QuickTerminateMiuixPage(context, provider, onBack)
         FeatureCatalog.LOCAL_PLUGINS -> WxEnhLocalPluginPage(context, provider, onBack)
         FeatureCatalog.GESTURES -> SwipeQuoteMiuixPage(context, provider, onBack)
-        FeatureCatalog.MOMENTS_ADS -> RemoveMomentsAdsMiuixPage(context, provider, onBack)
         FeatureCatalog.INPUT_HINT -> InputHintMiuixPage(context, provider, onBack)
-        FeatureCatalog.SCAN_CAMERA -> FakeScanCameraMiuixPage(context, provider, onBack)
         else -> UnsupportedFeaturePage(provider, onBack)
     }
     }

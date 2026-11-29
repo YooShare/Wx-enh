@@ -100,7 +100,7 @@ public final class HostRuntime {
                         if (TermsGate.INSTANCE.isAccepted(app)) {
                             CrashReportRuntime.install(app, HostRuntime.this.getClass().getClassLoader());
                         }
-                        new Thread(() -> initModule(app, host), "Wx-enh-Init").start();
+                        new Thread(() -> initModule(app, host), "Yoo-Init").start();
                     }
                 }));
     }

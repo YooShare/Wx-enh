@@ -1,7 +1,12 @@
 package dev.wxenh.ui
 
 import android.content.Context
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -139,6 +144,20 @@ internal fun WxEnhSettingsHome(
     }
 }
 
+/** A meaningful search affordance, drawn locally without an icon font or image resource. */
+@Composable
+internal fun HomeSearchIcon() {
+    val color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    Canvas(Modifier.size(19.dp).clearAndSetSemantics { contentDescription = "搜索" }) {
+        val stroke = 1.7.dp.toPx()
+        drawCircle(color, radius = size.minDimension * 0.30f,
+            center = Offset(size.width * 0.40f, size.height * 0.40f), style = Stroke(stroke))
+        drawLine(color, Offset(size.width * 0.63f, size.height * 0.63f),
+            Offset(size.width * 0.91f, size.height * 0.91f), strokeWidth = stroke,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round)
+    }
+}
+
 /** Editable on the current page: focusing this field never changes the navigation stack. */
 @Composable
 private fun InlineHomeSearch(query: String, onQueryChange: (String) -> Unit) {
@@ -146,6 +165,8 @@ private fun InlineHomeSearch(query: String, onQueryChange: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
         .clip(RoundedCornerShape(18.dp)).background(MiuixTheme.colorScheme.secondaryVariant)
         .heightIn(min = 46.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        HomeSearchIcon()
+        Spacer(Modifier.width(10.dp))
         BasicTextField(value = query, onValueChange = onQueryChange, singleLine = true,
             modifier = Modifier.weight(1f).padding(vertical = 13.dp),
             textStyle = TextStyle(color = MiuixTheme.colorScheme.onSurface, fontSize = 15.sp),

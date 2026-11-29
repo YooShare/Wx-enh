@@ -670,14 +670,14 @@ internal fun QQMusicOrderMainPage(
         title = provider.title(),
         largeTitle = provider.title(),
         scrollBehavior = scrollBehavior,
-        bottomBar = { BottomActionBar("返回", onBack) }
+        onBack = onBack
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
             state = listState,
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
+                bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
             item { SmallTitle(text = "点歌") }
@@ -1323,16 +1323,14 @@ internal fun SwipeQuoteMiuixPage(
         title = provider.title(),
         largeTitle = provider.title(),
         scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar("返回", onBack)
-        }
+        onBack = onBack
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
             state = listState,
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
+                bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
             item { SmallTitle(text = "引用") }
@@ -10061,12 +10059,11 @@ internal fun ScheduledTaskMainPage(
         title = provider.title(),
         largeTitle = provider.title(),
         scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar(
+        onBack = onBack,
+        floatingActions = {
+            PageActionColumn(
                 primaryText = "新增任务",
-                onPrimaryClick = onAdd,
-                secondaryText = "返回",
-                onSecondaryClick = onBack
+                onPrimaryClick = onAdd
             )
         }
     ) { padding ->
@@ -10075,7 +10072,7 @@ internal fun ScheduledTaskMainPage(
             state = listState,
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
+                bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
             item { SmallTitle(text = "发送计划") }
@@ -10094,7 +10091,7 @@ internal fun ScheduledTaskMainPage(
             when {
                 tasks.isEmpty() -> item {
                     SettingsCard {
-                        EmptyText("还没有定时任务，点击底部“新增任务”。")
+                        EmptyText("还没有定时任务，点击右下角“新增任务”。")
                     }
                 }
                 else -> tasks.forEach { task ->
@@ -10134,12 +10131,15 @@ internal fun ScheduledTaskEditorPage(
         title = if (isEditing) "编辑任务" else "新增任务",
         largeTitle = if (isEditing) "编辑任务" else "新增任务",
         scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar(
+        onBack = onBack,
+        floatingActions = {
+            PageActionColumn(
                 primaryText = "保存任务",
                 onPrimaryClick = onSave,
-                secondaryText = "返回",
-                onSecondaryClick = onBack
+                secondaryText = onExecuteNow?.let { "立即执行" },
+                onSecondaryClick = onExecuteNow,
+                middleText = onDelete?.let { "删除任务" },
+                onMiddleClick = onDelete
             )
         }
     ) { padding ->
@@ -10148,7 +10148,7 @@ internal fun ScheduledTaskEditorPage(
             state = listState,
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
+                bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
             item { SmallTitle(text = "备注") }
@@ -10321,26 +10321,6 @@ internal fun ScheduledTaskEditorPage(
                             InsetDivider()
                             NumberInputRow(scheduledTaskItemIntervalTitle(), "单位秒，同一聊天连续发送的等待时间", task.mediaIntervalSeconds.toString()) {
                                 onTaskChange(task.copy(mediaIntervalSeconds = it.toIntOrNull()?.coerceIn(0, 3600) ?: 0))
-                            }
-                        }
-                    }
-                }
-            }
-            if (onExecuteNow != null || onDelete != null) {
-                item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "操作") }
-                item {
-                    SettingsCard {
-                        if (onExecuteNow != null) {
-                            ActionRow("立即执行", "保存当前内容后立刻发送一次") {
-                                onExecuteNow()
-                            }
-                        }
-                        if (onExecuteNow != null && onDelete != null) {
-                            InsetDivider()
-                        }
-                        if (onDelete != null) {
-                            ActionRow("删除任务", "移除当前定时任务") {
-                                onDelete()
                             }
                         }
                     }
@@ -12502,8 +12482,9 @@ internal fun AntiRecallMiuixPage(
         title = provider.title(),
         largeTitle = provider.title(),
         scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar(
+        onBack = onBack,
+        floatingActions = {
+            PageActionColumn(
                 primaryText = "保存设置",
                 onPrimaryClick = save@{
                     val normalizedTimeFormat = noticeTimeFormat.trim()
@@ -12530,9 +12511,7 @@ internal fun AntiRecallMiuixPage(
                         )
                         .apply()
                     Toast.makeText(context, "设置已保存", Toast.LENGTH_SHORT).show()
-                },
-                secondaryText = "返回",
-                onSecondaryClick = onBack
+                }
             )
         }
     ) { padding ->

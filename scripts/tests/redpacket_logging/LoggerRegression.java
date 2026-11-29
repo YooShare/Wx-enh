@@ -31,7 +31,7 @@ public final class LoggerRegression {
             int previous = XposedBridge.errors.size();
             log.invoke(null, message);
             check(XposedBridge.errors.size() == previous + 1, "真实错误必须写入 LSPosed 错误日志：" + message);
-            check(XposedBridge.errors.get(previous).getMessage().equals("[Hchat:RedPacket] " + message), "错误原文必须完整保留");
+            check(XposedBridge.errors.get(previous).getMessage().equals("[Yoo:RedPacket] " + message), "错误原文必须完整保留");
         }
         IllegalStateException cause = new IllegalStateException("实际错误文本", new IllegalArgumentException("底层原因"));
         error.invoke(null, "消息观察安装失败", cause);

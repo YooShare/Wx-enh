@@ -43,7 +43,7 @@ private val toggles = mapOf(
     FeatureCatalog.SCAN_CAMERA to TogglePreference(FakeScanCameraSettings.PREFS_NAME, FakeScanCameraSettings.KEY_ENABLE, FakeScanCameraSettings.DEFAULT_ENABLE)
 )
 
-/** Only genuine master keys appear here; independent gesture/SNS sub-switches stay in details. */
+/** Eight genuine master keys; only seven rows navigate, three rows act solely as switches. */
 @Composable
 internal fun FeatureControlRow(context: Context, provider: FeatureSettingsProvider, onOpen: () -> Unit) {
     val featureId = provider.featureId()
@@ -60,42 +60,50 @@ internal fun FeatureControlRow(context: Context, provider: FeatureSettingsProvid
         preferences?.registerOnSharedPreferenceChangeListener(listener)
         onDispose { preferences?.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).settingsClick(onClick = onOpen)
-            .padding(start = 18.dp, end = 12.dp, top = 11.dp, bottom = 11.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(provider.title(), modifier = Modifier.weight(1f, fill = false), fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onSurface)
-                InteractionHint(if (spec == null) "配置" else "单击")
-            }
-            if (provider.subtitle().isNotBlank()) Text(provider.subtitle(), fontSize = 12.sp,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-        }
-        if (spec != null && preferences != null) {
-            SettingsSwitch(checked, provider.title(), enabled = !busy, onCheckedChange = { next ->
-                if (featureId == FeatureCatalog.LOCAL_PLUGINS) {
-                    busy = true
-                    scope.launch {
-                        try {
-                            val result = withContext(Dispatchers.IO) {
-                                runCatching {
-                                    h.Hchat.hooks.items.script.ScriptPluginRuntime.setGlobalEnabled(appContext, next).getOrThrow()
-                                }
+    val onToggle: (Boolean) -> Unit = { next ->
+        if (spec != null && preferences != null && !busy) {
+            if (featureId == FeatureCatalog.LOCAL_PLUGINS) {
+                busy = true
+                scope.launch {
+                    try {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching {
+                                h.Hchat.hooks.items.script.ScriptPluginRuntime.setGlobalEnabled(appContext, next).getOrThrow()
                             }
-                            checked = preferences.getBoolean(spec.key, spec.default)
-                            result.exceptionOrNull()?.let { error ->
-                                android.widget.Toast.makeText(appContext, "切换失败: ${error.message}", android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                        } finally { busy = false }
-                    }
-                } else {
-                    checked = next
-                    preferences.edit().putBoolean(spec.key, next).apply()
-                    if (featureId == FeatureCatalog.SCHEDULE) {
-                        h.Hchat.hooks.items.scheduledtask.ScheduledTaskRuntimeCoordinator.reload()
-                    }
+                        }
+                        checked = preferences.getBoolean(spec.key, spec.default)
+                        result.exceptionOrNull()?.let { error ->
+                            android.widget.Toast.makeText(appContext, "切换失败: ${error.message}", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    } finally { busy = false }
                 }
-            })
+            } else {
+                checked = next
+                preferences.edit().putBoolean(spec.key, next).apply()
+                if (featureId == FeatureCatalog.SCHEDULE) {
+                    h.Hchat.hooks.items.scheduledtask.ScheduledTaskRuntimeCoordinator.reload()
+                }
+            }
+        }
+    }
+    if (!FeatureUiPolicy.hasDetails(featureId)) {
+        // A single toggle target, with no inert entry label or secondary settings route.
+        SettingsSwitchRow(checked, provider.title(), provider.subtitle(), !busy, onToggle)
+    } else {
+        Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).settingsClick(onClick = onOpen)
+                .padding(start = 18.dp, end = 12.dp, top = 11.dp, bottom = 11.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(provider.title(), modifier = Modifier.weight(1f, fill = false), fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onSurface)
+                    FeatureUiPolicy.detailHint(featureId)?.let { InteractionHint(it) }
+                }
+                if (provider.subtitle().isNotBlank()) Text(provider.subtitle(), fontSize = 12.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            }
+            if (spec != null && preferences != null) {
+                SettingsSwitch(checked, provider.title(), enabled = !busy, onCheckedChange = onToggle)
+            }
         }
     }
 }

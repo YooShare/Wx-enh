@@ -12,5 +12,6 @@ internal fun WxEnhGlassPageScaffold(
     title: String, largeTitle: String, scrollBehavior: ScrollBehavior, onBack: (() -> Unit)?,
     topBarActions: @Composable RowScope.() -> Unit,
     bottomBar: @Composable ((Backdrop) -> Unit)?,
+    floatingActions: @Composable (() -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit
-) = dev.wxenh.ui.SettingsScaffold(title, largeTitle, scrollBehavior, onBack, topBarActions, bottomBar, content)
+) = dev.wxenh.ui.SettingsScaffold(title, largeTitle, scrollBehavior, onBack, topBarActions, bottomBar, floatingActions, content)

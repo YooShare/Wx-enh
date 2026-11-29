@@ -126,11 +126,38 @@ private fun WxEnhLocalPluginEditor(
         )
         loading = false
     }
+    fun saveSource() {
+        val original = snapshot ?: return
+        if (saving || text == original.text) return
+        val savedText = text
+        saving = true
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                WxEnhLocalPluginFiles.saveSource(context, original, savedText)
+            }
+            saving = false
+            result.fold(
+                onSuccess = {
+                    snapshot = original.copy(text = savedText)
+                    Toast.makeText(context, "源码已保存，插件保持关闭", Toast.LENGTH_SHORT).show()
+                    onBack()
+                },
+                onFailure = { error = it.message ?: "保存源码失败" }
+            )
+        }
+    }
     PageScaffold(
         title = "编辑本地插件",
         largeTitle = "编辑本地插件",
         scrollBehavior = scrollBehavior,
-        onBack = ::requestBack
+        onBack = ::requestBack,
+        floatingActions = {
+            if (snapshot != null) PageActionColumn(
+                primaryText = if (saving) "正在保存…" else "保存并关闭插件",
+                onPrimaryClick = ::saveSource,
+                primaryEnabled = !saving && text != snapshot?.text
+            )
+        }
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -168,42 +195,6 @@ private fun WxEnhLocalPluginEditor(
                                     .background(MiuixTheme.colorScheme.secondaryVariant)
                                     .verticalScroll(rememberScrollState()).padding(10.dp)
                             )
-                            Row(
-                                Modifier.fillMaxWidth().padding(top = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                TextButton(
-                                    text = "返回",
-                                    onClick = ::requestBack,
-                                    enabled = !saving,
-                                    modifier = Modifier.weight(1f),
-                                    colors = ButtonDefaults.textButtonColorsPrimary()
-                                )
-                                TextButton(
-                                    text = if (saving) "正在保存…" else "保存并关闭插件",
-                                    enabled = !saving && text != snapshot?.text,
-                                    modifier = Modifier.weight(1f),
-                                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                                    onClick = {
-                                        val original = snapshot ?: return@TextButton
-                                        saving = true
-                                        scope.launch {
-                                            val result = withContext(Dispatchers.IO) {
-                                                WxEnhLocalPluginFiles.saveSource(context, original, text)
-                                            }
-                                            saving = false
-                                            result.fold(
-                                                onSuccess = {
-                                                    snapshot = original.copy(text = text)
-                                                    Toast.makeText(context, "源码已保存，插件保持关闭", Toast.LENGTH_SHORT).show()
-                                                    onBack()
-                                                },
-                                                onFailure = { error = it.message ?: "保存源码失败" }
-                                            )
-                                        }
-                                    }
-                                )
-                            }
                         }
                     }
                 }
