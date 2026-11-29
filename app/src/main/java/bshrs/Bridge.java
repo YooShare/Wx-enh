@@ -24,6 +24,36 @@ public final class Bridge {
     private Bridge() {}
     public static volatile boolean catchCallbackErrors = false;
 
+    /** Public Android API only; pure JVM consumers have no UI-thread dependency. */
+    private static final class UiThreadProbe {
+        static final Method MAIN;
+        static final Method CURRENT;
+        static {
+            Method main = null, current = null;
+            try {
+                Class<?> looper = Class.forName("android.os.Looper", false, Bridge.class.getClassLoader());
+                main = looper.getMethod("getMainLooper");
+                current = looper.getMethod("myLooper");
+            } catch (ClassNotFoundException unavailable) {
+                // No Android runtime (host JNI tests/CLI).
+            } catch (ReflectiveOperationException incompatible) {
+                throw new ExceptionInInitializerError(incompatible);
+            }
+            MAIN = main;
+            CURRENT = current;
+        }
+    }
+
+    public static boolean isUiThread() {
+        if (UiThreadProbe.MAIN == null) return false;
+        try {
+            Object main = UiThreadProbe.MAIN.invoke(null);
+            return main != null && main == UiThreadProbe.CURRENT.invoke(null);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot determine Android UI thread", error);
+        }
+    }
+
     private static final java.util.concurrent.ConcurrentHashMap<Long, EngineContext> ENGINES =
             new java.util.concurrent.ConcurrentHashMap<Long, EngineContext>();
     private static final ThreadLocal<Frame> CURRENT = new ThreadLocal<Frame>();

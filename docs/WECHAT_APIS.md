@@ -30,7 +30,7 @@ WeChatApis.payment()
 
 ## Settings UI Boundary
 
-当前 **Wx-enh/Yoo 1.4.4、alt-entry 微信8.0.78专版** 延续原生顶栏文本按钮和Code13兼容层，补齐动态Adapter继承接口方法并移除首次使用协议门；设置Hook行为不再改变。朋友圈生产逻辑仍与用户实测正常的1.4.1逐字节相同；目标严格限定 `8.0.78（3180）` / ARM64。旧插件边界见 `YOO_PLUGIN_COMPATIBILITY.md`，顶栏依据见 `WECHAT_8078_TOPBAR_EVIDENCE.md`。
+当前 **Wx-enh/Yoo 1.4.5、alt-entry 微信8.0.78专版** 保留原生顶栏文本按钮、Adapter/旧插件兼容及协议移除；本版修复异步脚本回调调度并将群列表改为同次快照批量查询，设置Hook行为不变。朋友圈生产逻辑仍与用户实测正常的1.4.1逐字节相同；目标严格限定 `8.0.78（3180）` / ARM64。旧插件边界见 `YOO_PLUGIN_COMPATIBILITY.md`，顶栏依据见 `WECHAT_8078_TOPBAR_EVIDENCE.md`。
 
 本专版只保留微信设置页配置入口；LauncherUI 加号菜单只按原开关显示快捷终止，模块配置、全部已读、Plugin Agent 和长按加号入口保持关闭。设置 Hook 在 `Yoo-Init` 功能安装阶段通过 `DexInstallScheduler.runDexKitTask(...)` 串行门安装，不能新增并发 DexKit 查询或每次无条件重定位。
 
@@ -452,6 +452,8 @@ WeChatApis.contact().verifyUser().verifyUser(wxid, ticket, scene, privacy);
 ```
 
 `getPickerContacts()` 用于模块通用好友选择器：只保留 `getFriends()` 语义下的好友、`@openim` 企业微信联系人，以及微信 Clawbot 特殊联系人，不把单向联系人或群成员混入公共候选。Clawbot 通过联系人 ID、微信号、备注或昵称中的 `clawbot` 标识识别，即使微信把它标成非普通好友类型，也会进入通用选择器。`getPickerGroups()` 和 `getPickerOfficialAccounts()` 为名单选择器提供轻量群聊及公众号记录；三者只读取名单展示、搜索和头像所需字段，不解析每条联系人的 `lvbuff`。需要显式选择群成员的功能应在自己的候选范围内调用群成员接口追加，不能扩大公共好友集合。
+
+群聊完整列表：`WeChatApis.contact().chatrooms().getChatrooms()`；1.4.5新增 `getChatrooms(List<WeChatContact> groupSnapshot)` 重载，允许复用调用方已读取的群联系人快照。实现对有效群ID去重后每批最多200个绑定参数，只读取原有chatroomname/memberlist/displayname/roomowner字段；不逐群重复查询nickname。输出按输入有效群联系人顺序保留（输入重复则输出重复），已有行使用原昵称规则，缺行/失败批使用原联系人展示名及空成员/群主回退，不引入跨账号长期缓存。脚本getGroupList/getGroupListInfo复用同次快照；合成1000群场景为一次联系人扫描与5次room查询，不是设备速度保证。
 
 参数含义：
 

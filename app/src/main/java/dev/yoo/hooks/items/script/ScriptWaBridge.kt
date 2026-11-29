@@ -145,18 +145,18 @@ class ScriptWaBridge @JvmOverloads internal constructor(
         return result
     }
 
-    private fun rawGroupList(): List<WeChatChatroom> {
-        return WeChatApis.contact().chatrooms()?.getChatrooms() ?: emptyList()
+    private fun rawGroupList(groupContacts: List<WeChatContact>): List<WeChatChatroom> {
+        return WeChatApis.contact().chatrooms()?.getChatrooms(groupContacts) ?: emptyList()
     }
 
-    private fun rawGroupContactMap(): Map<String, WeChatContact> {
-        val groups = WeChatApis.contact().contacts()?.getGroups() ?: emptyList()
-        return groups.associateBy { it.wxId }
+    private fun rawGroupContacts(): List<WeChatContact> {
+        return WeChatApis.contact().contacts()?.getGroups() ?: emptyList()
     }
 
     fun getGroupList(): List<GroupInfo> {
-        val groupContacts = rawGroupContactMap()
-        return rawGroupList().map { chatroom ->
+        val contacts = rawGroupContacts()
+        val groupContacts = contacts.associateBy { it.wxId }
+        return rawGroupList(contacts).map { chatroom ->
             val contact = groupContacts[chatroom.chatroomId]
             val groupName = firstNotBlank(chatroom.name, contact?.nickname, chatroom.chatroomId)
             GroupInfo(
@@ -173,8 +173,9 @@ class ScriptWaBridge @JvmOverloads internal constructor(
 
     fun getGroupListInfo(): List<Map<String, Any?>> {
         val result = ArrayList<Map<String, Any?>>()
-        val groupContacts = rawGroupContactMap()
-        for (chatroom in rawGroupList()) {
+        val contacts = rawGroupContacts()
+        val groupContacts = contacts.associateBy { it.wxId }
+        for (chatroom in rawGroupList(contacts)) {
             val contact = groupContacts[chatroom.chatroomId]
             val groupName = firstNotBlank(chatroom.name, contact?.nickname, chatroom.chatroomId)
             val remarkName = contact?.remarkName.orEmpty()

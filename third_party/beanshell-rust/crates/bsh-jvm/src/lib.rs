@@ -132,6 +132,7 @@ const BRIDGE_METHODS: &[(&str, &str, &str)] = &[
         "(Ljava/lang/Class;J)Ljava/lang/Object;",
     ),
     ("drainErrors", "drainErrors", "()Ljava/lang/String;"),
+    ("isUiThread", "isUiThread", "()Z"),
     (
         "overridableMethods",
         "overridableMethods",
@@ -391,6 +392,11 @@ impl Jvm {
         let v = unsafe { call_static_boolean_method_a(env, self.bridge, m, args.as_ptr()) };
         self.check(env)?;
         Ok(v != 0)
+    }
+
+    /// Preserve Java UI callback affinity when native code services a busy engine.
+    pub fn is_ui_thread(&self) -> Result<bool, JError> {
+        self.frame(|env| self.bridge_bool(env, "isUiThread", &[]))
     }
 
     fn bridge_long(&self, env: Env, name: &str, args: &[JValue]) -> Result<i64, JError> {

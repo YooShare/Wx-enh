@@ -1,8 +1,14 @@
 use super::*;
 
+// Tests may inspect script Values synchronously, while production JNI entry
+// points convert/drop them inside with_engine before releasing the owner guard.
+fn with_engine<T>(engine: u64, f: impl FnOnce(&mut Runtime) -> T) -> T {
+    super::with_engine(engine, f).unwrap()
+}
+
 #[test]
 fn ast_method_errors_do_not_quote_the_callers_source() {
-    let engine = NEXT_ENGINE.fetch_add(1, Ordering::Relaxed);
+    let engine = create_engine();
     let ast = decode_ast(&compile_ast("fail() { missingFunction(); }").unwrap()).unwrap();
     eval_ast_session(engine, &ast, "saved-method.bsh").1.unwrap();
     let error = eval_session(engine, "fail();", None).1.unwrap_err();
@@ -44,7 +50,7 @@ fn unset_removes_the_binding_instead_of_assigning_null() {
 
 #[test]
 fn named_source_and_ast_use_temporary_parent_directory() {
-    let engine = NEXT_ENGINE.fetch_add(1, Ordering::Relaxed);
+    let engine = create_engine();
     let root = std::path::PathBuf::from(std::env::var("CARGO_TARGET_DIR").unwrap()).join(format!("source-test-{engine}"));
     std::fs::create_dir_all(root.join("plugin")).unwrap();
     std::fs::write(root.join("plugin/relative.bsh"), "int imported = 42; imported;").unwrap();
@@ -72,7 +78,7 @@ fn named_source_and_ast_use_temporary_parent_directory() {
 
 #[test]
 fn engine_context_is_restored_after_a_caught_panic() {
-    let engine = NEXT_ENGINE.fetch_add(1, Ordering::Relaxed);
+    let engine = create_engine();
     let result = std::panic::catch_unwind(|| with_engine(engine, |_| panic!("test panic")));
     assert!(result.is_err());
     assert!(CURRENT_SESSION.with(|cell| cell.get()).is_null());
@@ -112,7 +118,7 @@ fn validate_rejects_top_level_native() {
 
 #[test]
 fn ast_errors_preserve_source_and_restore_engine_context() {
-    let engine = NEXT_ENGINE.fetch_add(1, Ordering::Relaxed);
+    let engine = create_engine();
     with_engine(engine, |runtime| {
         runtime.interpreter.source_file = Some("outer.bsh".into());
         runtime.interpreter.source_text = Some("outer source".into());
@@ -131,7 +137,7 @@ fn ast_errors_preserve_source_and_restore_engine_context() {
 
 #[test]
 fn ast_roundtrip_keeps_methods_and_variables_in_the_same_engine() {
-    let engine = NEXT_ENGINE.fetch_add(1, Ordering::Relaxed);
+    let engine = create_engine();
     assert!(eval_session(engine, "int seed = 40; int prior() { return seed; }", None).1.is_ok());
     let source = "// secret comment must not be persisted\nint increment(int x) { return prior() + x; }\nseed = increment(2);\nseed;";
     let bytes = compile_ast(source).unwrap();

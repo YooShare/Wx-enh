@@ -18,9 +18,9 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicI64, Ordering};
-use std::sync::mpsc::{self, Sender};
-use std::sync::{Arc, Mutex, OnceLock};
-use std::time::Duration;
+use std::sync::{Arc, Condvar, Mutex, OnceLock, Weak};
+use std::thread::ThreadId;
+use std::time::{Duration, Instant};
 
 thread_local! {
     static CURRENT_OWNER: Cell<u64> = Cell::new(0);
@@ -94,34 +94,186 @@ pub enum ProxyTarget {
     Namespace(Rc<RefCell<crate::namespace::Namespace>>),
 }
 
-/// A callback received from a Java thread.
-struct CallbackRequest {
-    handle: i64,
-    method: String,
-    args: Vec<JVal>,
-    reply: Sender<std::result::Result<JVal, String>>,
+type CallbackResult = std::result::Result<JVal, String>;
+
+enum RequestState {
+    Queued(Vec<JVal>),
+    Running,
+    Completed(CallbackResult),
 }
 
-/// Queue of cross-thread callbacks owned by one interpreter.
+/// Only Send data crosses threads. Script values/interpreters remain under the
+/// engine's exclusive guard; a ticket can be claimed by exactly one dispatcher.
+pub struct CallbackTicket {
+    handle: i64,
+    method: String,
+    origin: ThreadId,
+    ui_thread: bool,
+    deadline: Instant,
+    state: Mutex<RequestState>,
+    wake: Arc<CallbackWake>,
+    queue: Weak<CallbackQueue>,
+}
+
+impl CallbackTicket {
+    fn timeout(&self, running: bool) -> String {
+        if running {
+            format!("Script callback {}() timed out after execution started", self.method)
+        } else {
+            format!("Script callback {}() timed out before the interpreter could service its queue", self.method)
+        }
+    }
+
+    /// Expiring queued work is terminal: a later pump cannot replay side effects.
+    /// Work already running is not cancelled or falsely labelled never-pumped.
+    pub fn result(&self) -> Option<CallbackResult> {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let result = match &*state {
+            RequestState::Completed(result) => result.clone(),
+            RequestState::Running if Instant::now() >= self.deadline => Err(self.timeout(true)),
+            RequestState::Queued(_) if Instant::now() >= self.deadline => {
+                let result = Err(self.timeout(false));
+                *state = RequestState::Completed(result.clone());
+                result
+            }
+            _ => return None,
+        };
+        drop(state);
+        // A waiter-dispatched/expired ticket must not retain its JNI arguments
+        // until an unrelated future eval happens to drain the queue.
+        if let Some(queue) = self.queue.upgrade() {
+            queue.pending.lock().unwrap_or_else(|e| e.into_inner()).pending
+                .retain(|entry| !std::ptr::eq(entry.as_ref(), self));
+        }
+        self.wake.notify();
+        Some(result)
+    }
+
+    fn claim(&self) -> Option<Vec<JVal>> {
+        if self.ui_thread && self.origin != std::thread::current().id() {
+            return None;
+        }
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        if !matches!(&*state, RequestState::Queued(_)) {
+            return None;
+        }
+        if Instant::now() >= self.deadline {
+            *state = RequestState::Completed(Err(self.timeout(false)));
+            drop(state);
+            self.wake.notify();
+            return None;
+        }
+        match std::mem::replace(&mut *state, RequestState::Running) {
+            RequestState::Queued(args) => Some(args),
+            _ => unreachable!(),
+        }
+    }
+
+    fn complete(&self, result: CallbackResult) {
+        *self.state.lock().unwrap_or_else(|e| e.into_inner()) = RequestState::Completed(result);
+        self.wake.notify();
+    }
+
+    fn reject_queued(&self, message: &str) {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        if matches!(&*state, RequestState::Queued(_)) {
+            *state = RequestState::Completed(Err(message.to_string()));
+        }
+        drop(state);
+        self.wake.notify();
+    }
+
+    fn queued(&self) -> bool {
+        matches!(&*self.state.lock().unwrap_or_else(|e| e.into_inner()), RequestState::Queued(_))
+    }
+
+    pub fn wait(&self, observed: u64) {
+        self.wake.wait(observed, self.deadline);
+    }
+}
+
+/// A sequence counter closes the last-pump/engine-unlock lost-wakeup window.
+/// It contains no interpreter or Rc pointer and is shared across reset generations.
+pub struct CallbackWake {
+    sequence: Mutex<u64>,
+    changed: Condvar,
+}
+
+impl CallbackWake {
+    fn new() -> Self {
+        Self { sequence: Mutex::new(0), changed: Condvar::new() }
+    }
+
+    pub fn observed(&self) -> u64 {
+        *self.sequence.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub fn notify(&self) {
+        let mut sequence = self.sequence.lock().unwrap_or_else(|e| e.into_inner());
+        *sequence = sequence.wrapping_add(1);
+        self.changed.notify_all();
+    }
+
+    fn wait(&self, observed: u64, deadline: Instant) {
+        let mut sequence = self.sequence.lock().unwrap_or_else(|e| e.into_inner());
+        while *sequence == observed {
+            let now = Instant::now();
+            if now >= deadline { return; }
+            let (next, _) = self.changed.wait_timeout(sequence, deadline - now)
+                .unwrap_or_else(|e| e.into_inner());
+            sequence = next;
+        }
+    }
+}
+
+struct QueueState {
+    closed: bool,
+    pending: VecDeque<Arc<CallbackTicket>>,
+}
+
+/// Queue of cross-thread callbacks owned by one interpreter generation.
 pub struct CallbackQueue {
-    pending: Mutex<VecDeque<CallbackRequest>>,
+    pending: Mutex<QueueState>,
+    wake: Arc<CallbackWake>,
 }
 
 impl CallbackQueue {
-    fn new() -> CallbackQueue {
+    fn new(wake: Arc<CallbackWake>) -> CallbackQueue {
         CallbackQueue {
-            pending: Mutex::new(VecDeque::new()),
+            pending: Mutex::new(QueueState { closed: false, pending: VecDeque::new() }),
+            wake,
         }
     }
 
-    fn push(&self, request: CallbackRequest) {
-        if let Ok(mut queue) = self.pending.lock() {
-            queue.push_back(request);
-        }
+    pub fn wake(&self) -> Arc<CallbackWake> { self.wake.clone() }
+
+    fn push(&self, request: Arc<CallbackTicket>) -> std::result::Result<(), String> {
+        let mut state = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+        if state.closed { return Err("Script engine is closed or reset".to_string()); }
+        state.pending.push_back(request);
+        drop(state);
+        self.wake.notify();
+        Ok(())
     }
 
-    fn pop(&self) -> Option<CallbackRequest> {
-        self.pending.lock().ok().and_then(|mut q| q.pop_front())
+    pub fn close(&self) {
+        let requests = {
+            let mut state = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+            state.closed = true;
+            std::mem::take(&mut state.pending)
+        };
+        for request in requests { request.reject_queued("Script engine is closed or reset"); }
+        self.wake.notify();
+    }
+
+    fn take_claimable(&self) -> Option<(Arc<CallbackTicket>, Vec<JVal>)> {
+        let mut state = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+        for _ in 0..state.pending.len() {
+            let request = state.pending.pop_front()?;
+            if let Some(args) = request.claim() { return Some((request, args)); }
+            if request.queued() { state.pending.push_back(request); }
+        }
+        None
     }
 }
 
@@ -172,7 +324,11 @@ impl Drop for InterpGuard {
 }
 
 pub fn new_queue() -> Arc<CallbackQueue> {
-    Arc::new(CallbackQueue::new())
+    new_queue_with_wake(Arc::new(CallbackWake::new()))
+}
+
+pub fn new_queue_with_wake(wake: Arc<CallbackWake>) -> Arc<CallbackQueue> {
+    Arc::new(CallbackQueue::new(wake))
 }
 
 /// Register the proxy dispatcher with the JVM bridge (idempotent).
@@ -197,28 +353,51 @@ fn forward_to_owner(
     method: &str,
     args: Vec<JVal>,
 ) -> std::result::Result<JVal, String> {
-    let queue = queues()
-        .lock()
-        .ok()
-        .and_then(|map| map.get(&handle).cloned())
-        .ok_or_else(|| format!("Unknown proxy handle {}", handle))?;
-    let (sender, receiver) = mpsc::channel();
-    queue.push(CallbackRequest {
+    let ui_thread = match bsh_jvm::global() {
+        Some(jvm) => jvm.is_ui_thread().map_err(|error| error.to_string())?,
+        None => false,
+    };
+    let ticket = enqueue_callback(handle, method, args, ui_thread)?;
+    loop {
+        let observed = ticket.wake.observed();
+        if let Some(result) = ticket.result() { return result; }
+        ticket.wait(observed);
+    }
+}
+
+/// Queue a ticket without blocking; JNI hosts may acquire the now-idle owner
+/// themselves instead of relying on a future, unrelated eval to pump the queue.
+pub fn enqueue_callback(
+    handle: i64,
+    method: &str,
+    args: Vec<JVal>,
+    ui_thread: bool,
+) -> std::result::Result<Arc<CallbackTicket>, String> {
+    let queue = queues().lock().unwrap_or_else(|e| e.into_inner())
+        .get(&handle).cloned().ok_or_else(|| format!("Unknown proxy handle {}", handle))?;
+    let timeout_ms = std::env::var("BSH_RS_CALLBACK_TIMEOUT_MS").ok()
+        .and_then(|value| value.parse::<u64>().ok()).unwrap_or(30_000);
+    let ticket = Arc::new(CallbackTicket {
         handle,
         method: method.to_string(),
-        args,
-        reply: sender,
+        origin: std::thread::current().id(),
+        ui_thread,
+        deadline: Instant::now() + Duration::from_millis(timeout_ms),
+        state: Mutex::new(RequestState::Queued(args)),
+        wake: queue.wake(),
+        queue: Arc::downgrade(&queue),
     });
-    let timeout_ms = std::env::var("BSH_RS_CALLBACK_TIMEOUT_MS")
-        .ok()
-        .and_then(|v| v.parse::<u64>().ok())
-        .unwrap_or(30_000);
-    match receiver.recv_timeout(Duration::from_millis(timeout_ms)) {
-        Ok(result) => result,
-        Err(_) => Err(format!(
-            "Script callback {}() timed out (the interpreter never pumped its queue)",
-            method
-        )),
+    queue.push(ticket.clone())?;
+    Ok(ticket)
+}
+
+pub fn ticket_wake(ticket: &CallbackTicket) -> Arc<CallbackWake> { ticket.wake.clone() }
+
+/// Must be called only under this ticket's owning engine guard.
+pub fn dispatch_ticket(interp: &mut Interpreter, ticket: &CallbackTicket) {
+    if let Some(args) = ticket.claim() {
+        let result = dispatch_current(interp, ticket.handle, &ticket.method, args);
+        ticket.complete(result);
     }
 }
 
@@ -347,13 +526,14 @@ pub fn pump(interp: &mut Interpreter) -> usize {
     let pointer = interp as *mut Interpreter;
     let mut processed = 0;
     loop {
-        let request = match interp.callback_queue.pop() {
-            Some(r) => r,
+        let (request, args) = match interp.callback_queue.take_claimable() {
+            Some(request) => request,
             None => break,
         };
-        // SAFETY: we are on the interpreter thread; the queue entry outlives.
-        let result = unsafe { dispatch_on(pointer, request.handle, &request.method, request.args) };
-        let _ = request.reply.send(result);
+        // UI callbacks are claimable only on their original Java UI thread.
+        // SAFETY: the host holds the owning engine's exclusive interpreter guard.
+        let result = unsafe { dispatch_on(pointer, request.handle, &request.method, args) };
+        request.complete(result);
         processed += 1;
     }
     processed
@@ -457,5 +637,59 @@ pub fn make_proxy(
             }
             Err(crate::java::error(e))
         }
+    }
+}
+
+#[cfg(test)]
+mod callback_queue_tests {
+    use super::*;
+
+    fn ticket(queue: &Arc<CallbackQueue>, ui_thread: bool, deadline: Instant) -> Arc<CallbackTicket> {
+        Arc::new(CallbackTicket {
+            handle: 1,
+            method: "fixture".to_string(),
+            origin: std::thread::current().id(),
+            ui_thread,
+            deadline,
+            state: Mutex::new(RequestState::Queued(vec![JVal::Int(7)])),
+            wake: queue.wake(),
+            queue: Arc::downgrade(queue),
+        })
+    }
+
+    #[test]
+    fn expired_ticket_is_terminal_and_retired() {
+        let queue = new_queue();
+        let request = ticket(&queue, false, Instant::now() - Duration::from_millis(1));
+        queue.push(request.clone()).unwrap();
+        assert!(request.result().unwrap().is_err());
+        assert!(request.claim().is_none());
+        assert!(queue.pending.lock().unwrap().pending.is_empty());
+    }
+
+    #[test]
+    fn ui_ticket_cannot_be_claimed_by_a_foreign_pump() {
+        let queue = new_queue();
+        let request = ticket(&queue, true, Instant::now() + Duration::from_secs(10));
+        let foreign = request.clone();
+        assert!(std::thread::spawn(move || foreign.claim().is_none()).join().unwrap());
+        assert!(request.claim().is_some());
+        assert!(request.claim().is_none());
+        request.complete(Ok(JVal::Int(42)));
+        assert!(matches!(request.result(), Some(Ok(JVal::Int(42)))));
+    }
+
+    #[test]
+    fn close_rejects_old_generation_and_release_notifications_are_not_lost() {
+        let queue = new_queue();
+        let request = ticket(&queue, false, Instant::now() + Duration::from_secs(10));
+        queue.push(request.clone()).unwrap();
+        let observed = queue.wake.observed();
+        queue.close();
+        // The notify happened BEFORE wait: sequence matching must not block.
+        request.wait(observed);
+        assert!(request.result().unwrap().unwrap_err().contains("closed or reset"));
+        assert!(request.claim().is_none());
+        assert!(queue.push(ticket(&queue, false, Instant::now())).is_err());
     }
 }

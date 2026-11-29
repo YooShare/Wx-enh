@@ -12,8 +12,10 @@ import dev.yoo.utils.KavaReflector;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.lang.reflect.Method;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -83,15 +85,69 @@ public final class WeChatChatroomApi {
     }
 
     public List<WeChatChatroom> getChatrooms() {
+        if (contactApi == null) return new ArrayList<>();
+        return getChatrooms(contactApi.getGroups());
+    }
+
+    /** Builds rooms from one caller-owned group snapshot without rereading contacts per room. */
+    public List<WeChatChatroom> getChatrooms(List<WeChatContact> groupContacts) {
         List<WeChatChatroom> result = new ArrayList<>();
-        if (contactApi == null) return result;
-        for (WeChatContact contact : contactApi.getGroups()) {
-            WeChatChatroom room = getChatroom(contact.wxId);
-            if (room != null) {
-                result.add(room);
-            } else {
+        if (groupContacts == null || groupContacts.isEmpty()) return result;
+
+        List<WeChatContact> groups = new ArrayList<>();
+        Set<String> groupIds = new LinkedHashSet<>();
+        for (WeChatContact contact : groupContacts) {
+            if (contact == null || !isGroup(contact.wxId)) continue;
+            groups.add(contact);
+            groupIds.add(contact.wxId);
+        }
+        if (groups.isEmpty()) return result;
+
+        Map<String, Map<String, Object>> roomRows = new LinkedHashMap<>();
+        if (databaseApi != null) {
+            List<String> ids = new ArrayList<>(groupIds);
+            final int batchSize = 200;
+            for (int offset = 0; offset < ids.size(); offset += batchSize) {
+                int count = Math.min(batchSize, ids.size() - offset);
+                String[] args = new String[count];
+                StringBuilder placeholders = new StringBuilder();
+                Set<String> batchIds = new LinkedHashSet<>();
+                for (int i = 0; i < count; i++) {
+                    if (i > 0) placeholders.append(',');
+                    placeholders.append('?');
+                    args[i] = ids.get(offset + i);
+                    batchIds.add(args[i]);
+                }
+                try {
+                    for (Map<String, Object> row : databaseApi.query(
+                            "SELECT chatroomname, memberlist, displayname, roomowner "
+                                    + "FROM chatroom WHERE chatroomname IN (" + placeholders + ")",
+                            args)) {
+                        if (row == null) continue;
+                        String roomId = str(row, "chatroomname");
+                        // Match LIMIT 1's first-row behavior; never accept rows outside this batch.
+                        if (batchIds.contains(roomId) && !roomRows.containsKey(roomId)) {
+                            roomRows.put(roomId, row);
+                        }
+                    }
+                } catch (Throwable e) {
+                    log("批量读取群聊失败: " + e.getMessage());
+                }
+            }
+        }
+
+        // Keep the contact snapshot's order and duplicates, even when a room row is absent.
+        for (WeChatContact contact : groups) {
+            Map<String, Object> row = roomRows.get(contact.wxId);
+            if (row == null) {
                 result.add(new WeChatChatroom(
                         contact.wxId, contact.displayName(), "", new ArrayList<>(), ""));
+            } else {
+                // Group names deliberately exclude remarks, as getChatroomName() does.
+                String name = !TextUtils.isEmpty(contact.nickname) ? contact.nickname : contact.wxId;
+                result.add(new WeChatChatroom(
+                        contact.wxId, name, str(row, "roomowner"),
+                        splitMembers(str(row, "memberlist")), str(row, "displayname")));
             }
         }
         return result;

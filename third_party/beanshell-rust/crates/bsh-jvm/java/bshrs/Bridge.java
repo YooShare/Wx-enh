@@ -27,6 +27,35 @@ public final class Bridge {
     /** Android: capture callback errors from worker threads instead of
      *  letting an uncaught exception kill the process. */
     public static volatile boolean catchCallbackErrors = false;
+
+    private static final class UiThreadProbe {
+        static final Method MAIN;
+        static final Method CURRENT;
+        static {
+            Method main = null, current = null;
+            try {
+                Class<?> looper = Class.forName("android.os.Looper", false, Bridge.class.getClassLoader());
+                main = looper.getMethod("getMainLooper");
+                current = looper.getMethod("myLooper");
+            } catch (ClassNotFoundException unavailable) {
+                // Pure JVM consumers have no Android UI thread.
+            } catch (ReflectiveOperationException incompatible) {
+                throw new ExceptionInInitializerError(incompatible);
+            }
+            MAIN = main;
+            CURRENT = current;
+        }
+    }
+
+    public static boolean isUiThread() {
+        if (UiThreadProbe.MAIN == null) return false;
+        try {
+            Object main = UiThreadProbe.MAIN.invoke(null);
+            return main != null && main == UiThreadProbe.CURRENT.invoke(null);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot determine Android UI thread", error);
+        }
+    }
     private static final Map<Long, Throwable> CALLBACK_ERRORS =
             new java.util.concurrent.ConcurrentHashMap<Long, Throwable>();
 
