@@ -13,7 +13,7 @@ import dev.yoo.utils.HLog;
 import dev.yoo.utils.KavaReflector;
 
 /**
- * 微信 8.0.78 (3180) MainSettingsUI 的原生右上角文字入口。
+ * 微信 8.0.78 / 8.0.80 MainSettingsUI 的原生右上角文字入口。
  *
  * 目标类不声明生命周期方法，必须递归找到真实 owner 再 Hook，并按实例过滤。
  * 已核对该版本三参 addTextOptionMenu：原生按 id 替换描述符并刷新菜单，
@@ -22,7 +22,7 @@ import dev.yoo.utils.KavaReflector;
 final class SettingsTopBarEntry {
     static final int MENU_ID = -1464350006;
     static final String TITLE = "Wx-enh";
-    private static final String TAG = "[Yoo:SettingsTopBar] 微信8.0.78(3180) ";
+    private static final String TAG = "[Yoo:SettingsTopBar] ";
 
     private SettingsTopBarEntry() {}
 

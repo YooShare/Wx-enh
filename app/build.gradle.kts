@@ -10,11 +10,11 @@ android {
     namespace = "dev.yoo"
     compileSdk = 37
 
-    val autoVersionCode = System.getenv("HCAT_VERSION_CODE")?.toIntOrNull() ?: 17
-    val autoVersionName = System.getenv("HCAT_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.4.6-yoo-wx8078-api102"
+    val autoVersionCode = System.getenv("HCAT_VERSION_CODE")?.toIntOrNull() ?: 18
+    val autoVersionName = System.getenv("HCAT_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "2.0.0"
 
     defaultConfig {
-        applicationId = "dev.yoo.wx8078"
+        applicationId = "dev.yoo.wxenh"
         minSdk = 27
         targetSdk = 37
         versionCode = autoVersionCode
@@ -27,7 +27,8 @@ android {
 
     signingConfigs {
         create("。。") {
-            storeFile = file("keystore/。。.jks")
+            storeFile = file(providers.environmentVariable("HCAT_KEYSTORE_FILE")
+                .orElse("keystore/。。.jks").get())
             storePassword = providers.environmentVariable("HCAT_STORE_PASSWORD").orNull
                 ?: error("缺少 HCAT_STORE_PASSWORD")
             keyAlias = providers.environmentVariable("HCAT_KEY_ALIAS").orNull

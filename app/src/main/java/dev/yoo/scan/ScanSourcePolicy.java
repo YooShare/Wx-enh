@@ -1,6 +1,6 @@
 package dev.yoo.scan;
 
-/** Verified 8.0.78 QBar argument contract: scanUIScene=2, source=3, getA8KeyScene=4. */
+/** Verified 8.0.78/3180 and 8.0.80/3220 QBar contract: scanUIScene=2, source=3, getA8KeyScene=4. */
 public final class ScanSourcePolicy {
     private ScanSourcePolicy() {}
 

@@ -97,7 +97,7 @@ public class SettingsDexFinder {
                 "com.tencent.mm.plugin.setting.ui.setting_new.MainSettingsUI", classLoader);
         if (mainSettingsUIClass == null) {
             resolutionFailed = true;
-            dev.yoo.utils.HLog.e(TAG + " 微信8.0.78(3180) 顶栏目标不可用: "
+            dev.yoo.utils.HLog.e(TAG + " 受支持微信顶栏目标不可用: "
                     + "com.tencent.mm.plugin.setting.ui.setting_new.MainSettingsUI");
         }
     }

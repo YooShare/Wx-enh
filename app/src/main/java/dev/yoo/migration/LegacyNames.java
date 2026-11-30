@@ -12,7 +12,8 @@ public final class LegacyNames {
     public static final String LEGACY_CLASS_PREFIX = LEGACY_NAMESPACE + ".";
     public static final String CURRENT_CLASS_PREFIX = CURRENT_NAMESPACE + ".";
     public static final String LEGACY_APPLICATION_ID = "h.Hchat.wx8078";
-    public static final String CURRENT_APPLICATION_ID = "dev.yoo.wx8078";
+    public static final String PREVIOUS_APPLICATION_ID = "dev.yoo.wx8078";
+    public static final String CURRENT_APPLICATION_ID = "dev.yoo.wxenh";
     public static final String LEGACY_NAME = "Hchat";
     public static final String CURRENT_NAME = "Yoo";
     public static final String LEGACY_CONFIG_PREFIX = "Hchat_";

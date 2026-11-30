@@ -50,8 +50,7 @@ public final class HostRuntime {
     public void onPackageReady(HostPackage host) {
         if (!YooModule.TARGET_PACKAGE.equals(host.packageName)
                 || !YooHostScope.isSupportedProcess(host.processName)
-                || !YooModule.TARGET_VERSION.equals(host.versionName)
-                || host.versionCode != YooModule.TARGET_VERSION_CODE
+                || !YooModule.isSupportedHostVersion(host.versionName, host.versionCode)
                 || !Process.is64Bit() || !entryInstalled.compareAndSet(false, true)) return;
 
         final boolean appBrandProcess = YooHostScope.isAppBrandProcess(host.processName);

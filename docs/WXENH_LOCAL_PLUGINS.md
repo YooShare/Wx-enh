@@ -1,12 +1,18 @@
 # Wx-enh 本地插件恢复与在线能力关闭
 
-## 1.3.2 界面更新
+## 2.0.0 当前源码与安装身份
+
+当前源码配置为 **2.0.0（Code 18）**，同一个安装身份 `dev.yoo.wxenh` 同时适配微信 **8.0.78（3180）与8.0.80（3220）** / ARM64 / libxposed API102，不拆分版本专用安装包。只接受这两组版本名/版本Code精确配对，不放宽到任意微信版本或交叉错配。namespace、公开 API、JNI 命名和本地插件接口不因 applicationId 或宿主版本变化而迁名。配置继续使用宿主 Context 下的 `Yoo8078/`，插件目录仍为宿主媒体根的 `Yoo/脚本插件`，不删除、重建或改写用户插件来切换安装身份。
+
+新 applicationId **不是对 `dev.yoo.wx8078` 的覆盖安装**。应先保留备份并在框架停用旧包，再安装并启用新包、选择微信作用域，彻底重启微信；勿同时启用新旧模块。宿主 Context 可继续承接同一微信目录内已有数据，但同签名不保证能读取另一 applicationId 的私有目录。当前2.0.0 APK已构建并完成签名/结构检查，**设备和具体用户插件回归仍待完成**；历史测试记录不是本版通过证明，见[2.0.0 说明](YOO_200_RELEASE.md)。
+
+## 1.3.2 界面更新（历史）
 
 本地插件总开关和每插件开关统一为灰色、无矩形按压覆盖的控件；设置与管理使用文字按钮，导入和源码保存位于右下角竖排浮动操作。移除模块内README弹窗及标题说明入口，用户插件目录中的README文件和ZIP导入导出仍保持原样；`openSettings()`、管理、源码编辑、重载与运行时接口保留。旧版恢复记录中关于README查看器和图标的描述仅表示历史实现，本版不再从模块界面打开它。
 
 ## 1. 范围与实现原则
 
-本轮基于现有微信 `8.0.78 (3180)` / API102 代码继续修改，保留已完成的桥接和 `1.0.1` 防撤回提示修复。插件功能直接复用 Yoo 原本地插件运行时、解释器、文件事务和配置界面，并非替换成文件列表。
+本地插件恢复最初基于微信 `8.0.78（3180）` / API102 分支，沿用当时的桥接与防撤回提示实现；这是历史恢复基线，不表示当前仍只支持该版本，也不是2.0.0双版本已回归通过的结论。2.0.0 保留 Yoo 本地插件运行时、解释器、文件事务和配置界面，并非替换成文件列表。
 
 保留本地插件的执行能力；排除的是模块内置的插件 Agent、在线插件市场及在线模块/Agent环境更新，而非用户本地插件自己的通用网络 API。
 
@@ -24,9 +30,9 @@
 
 ### 插件与配置目录
 
-1.4.0应用ID改为 `dev.yoo.wx8078`，配置新根为 `Yoo8078/`，插件默认路径改为微信媒体根下的 `Yoo/脚本插件/<插件ID>/`。宿主通常为微信，因此常见路径是 `Android/media/com.tencent.mm/Yoo/脚本插件/`，实际以系统返回的媒体目录为准。旧目录可访问时，在解释器加载前只复制缺失文件；同名新内容优先，旧源保持，不删除用户目录。每个插件仍以 `main.java` 为入口，`info.prop`、`README.md`、`config.prop` 和资源字节保持原样。旧源码导入可在加载时转换；旧DEX/AST与反射字符串需更新重编译，见命名空间迁移说明。
+2.0.0 保留1.4.0以来的 `Yoo8078/` 配置根和宿主媒体根下的 `Yoo/脚本插件/<插件ID>/`，不会因安装身份改为 `dev.yoo.wxenh` 或微信在两组受支持版本间切换而另建版本目录。微信宿主下常见路径是 `Android/media/com.tencent.mm/Yoo/脚本插件/`，实际以系统返回的媒体目录为准。更早的 `Hchat/脚本插件` 可访问时，在解释器加载前只复制缺失文件；同名新内容优先，旧源保持，不删除用户目录。每个插件仍以 `main.java` 为入口，`info.prop`、`README.md`、`config.prop` 和资源字节保持原样。旧源码、AST、受控反射和预编译DEX仅按已有兼容边界处理，不能保证任意第三方二进制或JNI插件兼容，详见[命名空间迁移说明](WXENH_NAMESPACE_REFACTOR.md)。
 
-`info.prop` 的 `process=main/appbrand/all` 解析保留。主代理恢复了目标 APK Manifest 声明的小程序进程入口：仅匹配目标版本、已接受首次使用流程、总开关开启且存在已启用并声明 appbrand 的插件时，小程序进程才安装本地运行时；小程序进程不初始化全功能注册表或共享 DexKit。修改小程序插件代码、启用状态或 process 后仍需重新打开对应小程序进程。
+`info.prop` 的 `process=main/appbrand/all` 解析保留。小程序进程入口只接受目标版本和已声明的精确进程；总开关开启且存在已启用并声明适用 appbrand 的插件时，才安装轻量本地运行时，不初始化全功能注册表或共享 DexKit。历史首次使用协议流程已移除，不应把它列为当前加载条件。修改小程序插件代码、启用状态或 process 后仍需重新打开对应小程序进程。
 
 ### 本地管理与交互
 
@@ -43,14 +49,14 @@
 
 ### 编辑
 
-`WxEnhLocalPluginFiles` 对 `main.java` 执行纯文件读写：
+`YooLocalPluginFiles` 对 `main.java` 执行纯文件读写：
 
 1. 使用既有 `ScriptPluginTransactionCoordinator` 与插件管理操作协调。
 2. 检查稳定插件 ID、真实父目录、目录/主文件符号链接、文件存在性和 UTF-8 解码；内置编辑器以 2 MiB 为上限，较大的源码仍可通过本地文件编辑器管理。
 3. 打开时记录真实路径和 SHA-256；保存前和停止插件后再次核对，外部发生变化时保留现有文件并报告冲突。
 4. 保存前调用真实 `setPluginEnabled(..., false)` 停止插件；原子重命名落盘后保持关闭，不自动启用新代码。
 5. 使用同目录临时文件、`fd.sync()` 与 `Os.rename` 写回；退出未保存编辑时有放弃确认，保存失败显示错误并保留当前编辑内容。
-6. 源码文本在本轮工作与测试里始终作为数据处理，没有运行用户插件。
+6. 源码编辑回归应始终把插件文本作为数据处理，不运行用户插件。
 
 源码编辑只处理 `main.java`；附属文件继续通过原目录/本地 ZIP 管理。保存后的新源码由用户之后显式启用。已声明小程序作用域的插件还需重启对应小程序进程以应用新代码。
 
@@ -64,22 +70,22 @@
 
 ```kotlin
 @Composable
-internal fun WxEnhLocalPluginPage(
+internal fun YooLocalPluginPage(
     context: Context,
     provider: FeatureSettingsProvider,
     onBack: () -> Unit
 )
 ```
 
-文件位于 `ui/miuix/WxEnhLocalPluginPage.kt`。功能详情按 `ScriptPluginFeature.ID` 调用该入口。当前内部复用原首页和本地管理页，包含本地源码编辑路由；1.3.2 已移除模块内 README 弹窗路由。子页切换使用已有 `SettingsRouteTransition`，顶部返回和系统退栈可回到本地页；管理导入与源码保存使用右下角竖排浮动操作。
+文件位于 `ui/miuix/YooLocalPluginPage.kt`。功能详情按 `ScriptPluginFeature.ID` 调用该入口。当前内部复用原首页和本地管理页，包含本地源码编辑路由；1.3.2 已移除模块内 README 弹窗路由。子页切换使用已有 `SettingsRouteTransition`，顶部返回和系统退栈可回到本地页；管理导入与源码保存使用右下角竖排浮动操作。
 
 `ScriptPluginSettingsProvider` 展示名改为“本地插件”。`ScriptPluginSettingsContent` 为兼容旧调用保留 `onOpenMarket/onOpenAgent` 参数，但既不显示对应按钮，也不调用这两个回调；新增可选 `onEditSource` 参数。原 `ScriptPluginActionDialog` 只添加带默认值的本地编辑/重载回调，其它原调用保持兼容。
 
-本子任务仅精准修改 `MiuixSettingsPagePages.kt` 的插件内容块与本地插件管理菜单，未覆盖主代理在同文件其它区域的 UI 改动。
+历史本地插件恢复子任务当时仅定点修改 `MiuixSettingsPagePages.kt` 的插件内容块与本地插件管理菜单；这是当时的协作范围，不是2.0.0本轮源码改动清单。
 
 ## 5. Agent、市场及后台服务真实闭合
 
-`WxEnhLocalPluginPolicy` 为构建固定策略，不取决于导入偏好或遗留开关：
+`YooLocalPluginPolicy` 为构建固定策略，不取决于导入偏好或遗留开关：
 
 - `LOCAL_PLUGINS_ENABLED = true`
 - `AGENT_ENABLED = false`
@@ -108,27 +114,14 @@ internal fun WxEnhLocalPluginPage(
 
 `RustScriptLibrary.prepare(context)` 只向 `BshEngine` 注册一个惰性库加载函数，实际解释器首次需要时才调用 `NativeLibraryLoader.loadRustBsh(owner,moduleClassLoader)`。API102 入口已登记真实模块 APK `sourceDir`，库加载器可以从本模块提取 ARM64 Rust 库。本轮保持该惰性机制；没有插件启用时不为插件功能提前加载 Rust native。
 
-主代理负责：恢复 `ScriptPluginFeature` 的注册、总 UI/provider 路由、小程序进程入口，以及保留 JNI/反射/R8 规则。本子任务未修改 `FeatureRegistry/UIRegistry/ModuleEntry/SettingsInjector/build.gradle.kts/MiuixSettingsPage.kt/MiuixSettingsPageSections.kt` 或兼容 Hook 桥包。
+历史恢复阶段由主整合负责 `ScriptPluginFeature` 的注册、总 UI/provider 路由、小程序进程入口及 JNI/反射/R8 规则；不将该阶段的职责划分当作2.0.0本轮未改动这些文件或已完成构建的证明。
 
-## 7. 验证与边界
+## 7. 验证入口与边界
 
-子会话固定 workspace-write 且无可用 bash 沙箱后端，首次 `git status` 返回真实工具错误后没有升级或重试。修改通过 read/grep/glob/edit/write 完成，git 状态/差异检查与 Gradle 整合由主代理统一执行。
+2.0.0单一 APK 已本地构建。插件路径/模块资源与本地插件合同已审查并做离线回归，但没有在微信设备执行用户的具体插件；本节只记录验证入口和应覆盖的边界，不把历史本地插件测试结果写成本轮通过结论；实际结果以[2.0.0说明](YOO_200_RELEASE.md)为准。
 
-主代理已回传：本地插件 UI/策略首轮 Kotlin+Java 整合编译成功；以下专属离线回归已执行通过：
+离线入口为 `scripts/run_wxenh_local_plugin_tests.py`，使用已有的本地 JUnit/Hamcrest 依赖，不以联网下载替代缺失前提。测试编译真实 `YooLocalPluginPolicy`、`YooLocalPluginFiles` 与 `ScriptPluginSettings`；宿主 Context、Os.rename、日志、偏好、运行时与事务边界使用临时 JVM 夹具，没有解释器。
 
-```sh
-python3 scripts/run_wxenh_local_plugin_tests.py \
-  --junit-jar /root/workspace/toolchain/junit-4.13.2.jar \
-  --hamcrest-jar /root/workspace/toolchain/hamcrest-core-1.3.jar
-```
+回归应覆盖固定能力策略、准确 UTF-8 读取、保存只关闭不执行、外部修改冲突、停止失败、越界/符号链接、大小限制与显式重载开关条件；静态检查还需覆盖被关闭组件的代码门、本地 UI 去入口和脚本 HTTP 保留。夹具只在自建临时目录中处理文本，不应安装新插件、执行用户插件、读取真实聊天数据或发送消息。
 
-结果：
-
-```text
-Static boundary checks PASS: closed module services; retained script HTTP.
-Wx-enh local-plugin contracts PASS: 8 tests; skipped=0; plugin evaluation=absent
-```
-
-测试编译真实 `WxEnhLocalPluginPolicy`、`WxEnhLocalPluginFiles` 与 `ScriptPluginSettings`。宿主 Context、Os.rename、日志、偏好、运行时与事务边界使用临时 JVM 夹具，没有解释器。八项覆盖：固定能力策略、准确 UTF-8 读取、保存只关闭不执行、外部修改冲突、停止失败、越界/符号链接、大小限制、显式重载开关条件。静态检查覆盖被关闭组件的代码门及本地 UI 去入口，保留脚本 HTTP。
-
-这些验证证明源文件编辑和构建策略契约，不等于微信 ART、JNI Rust 解释器、真实插件回调、ZIP 导入事务、跨进程热重载或界面效果已经实机运行。测试只在自建临时目录中处理夹具文本，没有安装新插件、执行用户插件、读取真实聊天数据或发送消息。最终 Release 编译、签名及安装后的用户启用回归由主代理单独汇报。
+即使这些离线检查通过，也不能证明微信 ART、JNI Rust 解释器、真实插件回调、ZIP 导入事务、跨进程热重载或界面效果已经实机运行。最终编译、R8、签名、安装身份、框架作用域和用户显式启用后的设备回归仍须分别记录。

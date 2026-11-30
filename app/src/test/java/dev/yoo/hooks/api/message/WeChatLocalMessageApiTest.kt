@@ -47,7 +47,7 @@ class WeChatLocalMessageApiTest {
         assertEquals(10000L, number(message, "field_type"))
         assertEquals(40L, number(message, "field_flag"))
         assertEquals(9137L, number(message, "field_msgId"))
-        assertEquals(listOf("k1", "u1", "t1", "b1", "e1", "setType", "r0", "f1"),
+        assertEquals(listOf("j1", "t1", "s1", "a1", "d1", "setType", "s0", "f1"),
             field(message, "setterCalls"))
         assertEquals(0L, staticNumber(CLOCK, "calls"))
     }
@@ -122,7 +122,7 @@ class WeChatLocalMessageApiTest {
 
     @Test
     fun everyRequiredSetterFailureStopsBeforeServiceLookupAndInsertion() {
-        for (setter in listOf("k1", "u1", "t1", "b1", "e1", "setType", "r0", "f1")) {
+        for (setter in listOf("j1", "t1", "s1", "a1", "d1", "setType", "s0", "f1")) {
             resetEnvironment()
             val sentinel = IllegalStateException("setter sentinel $setter")
             setStatic(MESSAGE, "failingSetter", setter)
@@ -138,11 +138,14 @@ class WeChatLocalMessageApiTest {
     fun storedSortTimeComesFromTheValidatedNativeRowInsteadOfDisplayTime() {
         val row = storedRow()
         setField(storage, "storedMessage", row)
+        val sequenceRow = storedRow().also { setField(it, "field_createTime", TIME + 999L) }
+        setField(storage, "sequenceMessage", sequenceRow)
 
         assertEquals(TIME, api.getStoredMessageCreateTime(TALKER, SERVER_ID))
         assertEquals(TALKER, field(storage, "lastLookupTalker"))
         assertEquals(SERVER_ID, number(storage, "lastLookupServerId"))
         assertEquals(1L, number(storage, "lookupCalls"))
+        assertEquals(0L, number(storage, "sequenceLookupCalls"))
         assertEquals(0L, number(row, "displayTimeReads"))
         assertEquals(0L, staticNumber(CLOCK, "calls"))
     }
@@ -179,7 +182,7 @@ class WeChatLocalMessageApiTest {
         assertEquals(1L, number(storage, "insertCalls"))
         assertEquals(1L, number(secondStorage, "insertCalls"))
         assertEquals(2L, staticNumber(REGISTRY, "serviceGetterCalls"))
-        assertEquals(Class.forName("tn3.c4"), staticField(REGISTRY, "lastRequestedService"))
+        assertEquals(Class.forName("gp3.c4"), staticField(REGISTRY, "lastRequestedService"))
     }
 
     @Test
@@ -207,6 +210,21 @@ class WeChatLocalMessageApiTest {
         assertEquals(0L, api.insertSystemMessageAt(TALKER, CONTENT, TIME))
         assertEquals(0L, number(storage, "insertCalls"))
         assertTrue(field(errors().last(), "message").toString().contains("stage=prepare"))
+        val selectedProfile = requireNotNull(finder.hostProfile)
+        val expectedHost = "host=${selectedProfile.versionName} (${selectedProfile.versionCode})"
+        assertTrue(field(errors().last(), "message").toString().contains(expectedHost))
+
+        resetEnvironment()
+        api.ensureReady()
+        val resolveCalls = number(finder, "resolveCalls")
+        setField(finder, "hostProfile", null)
+        assertTrue(!api.isAvailable())
+        assertEquals(0L, api.insertSystemMessageAt(TALKER, CONTENT, TIME))
+        assertEquals(0L, api.getStoredMessageCreateTime(TALKER, SERVER_ID))
+        assertEquals(0L, number(storage, "insertCalls"))
+        assertEquals(0L, staticNumber(REGISTRY, "serviceGetterCalls"))
+        assertEquals(resolveCalls, number(finder, "resolveCalls"))
+        assertTrue(errors().all { field(it, "message").toString().contains("host=unknown") })
     }
 
     private fun resetEnvironment() {
@@ -249,11 +267,11 @@ class WeChatLocalMessageApiTest {
     private fun staticNumber(type: String, name: String): Long = (staticField(type, name) as Number).toLong()
 
     companion object {
-        private const val MESSAGE = "com.tencent.mm.storage.e9"
-        private const val STORAGE = "com.tencent.mm.storage.f9"
+        private const val MESSAGE = "com.tencent.mm.storage.f9"
+        private const val STORAGE = "com.tencent.mm.storage.g9"
         private const val SERVICE = "com.tencent.mm.plugin.messenger.foundation.h2"
-        private const val REGISTRY = "gp0.j1"
-        private const val CLOCK = "b41.aa"
+        private const val REGISTRY = "zp0.j1"
+        private const val CLOCK = "w41.ba"
         private const val TALKER = "fixture@chatroom"
         private const val CONTENT = "fixture recall notice"
         private const val TIME = 1_700_000_000_125L

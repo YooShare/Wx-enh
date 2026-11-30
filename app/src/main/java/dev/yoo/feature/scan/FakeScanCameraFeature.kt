@@ -15,6 +15,7 @@ import dev.yoo.utils.HLog
 import org.luckypray.dexkit.query.FindMethod
 import org.luckypray.dexkit.query.matchers.MethodMatcher
 import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 
 class FakeScanCameraFeature : BaseFeature() {
     private var hooker: FakeScanCameraHooker? = null
@@ -122,16 +123,27 @@ private class FakeScanCameraHooker(
 
     private fun isQBarStringHandlerMethod(method: Method): Boolean {
         val types = method.parameterTypes
-        return method.returnType == java.lang.Void.TYPE &&
-            types.size == 16 &&
-            Activity::class.java.isAssignableFrom(types[0]) &&
+        val profile = context.dexFinder().hostProfile ?: return false
+        // Check this version's complete native contract, including cache restoration.
+        return method.declaringClass.name == profile.qbarHandlerClassName &&
+            !Modifier.isStatic(method.modifiers) && !Modifier.isAbstract(method.modifiers) &&
+            method.name == "g" && method.returnType == java.lang.Void.TYPE && types.size == 16 &&
+            types[0] == Activity::class.java &&
             types[1] == String::class.java &&
             types[2] == Int::class.javaPrimitiveType &&
             types[3] == Int::class.javaPrimitiveType &&
             types[4] == Int::class.javaPrimitiveType &&
+            types[5] == String::class.java &&
+            types[6] == Int::class.javaPrimitiveType &&
+            types[7] == Int::class.javaPrimitiveType &&
+            types[8].name == profile.qbarCallbackClassName &&
+            types[9].name == "com.tencent.mm.plugin.scanner.view.s" &&
+            types[10] == android.os.Bundle::class.java &&
             types[11] == Boolean::class.javaPrimitiveType &&
             types[12] == Int::class.javaPrimitiveType &&
-            types[13] == Boolean::class.javaPrimitiveType
+            types[13] == Boolean::class.javaPrimitiveType &&
+            types[14].name == "com.tencent.qbar.ScanIdentifyReportInfo" &&
+            types[15].name == profile.qbarResultClassName
     }
 
     private fun isEnabled(): Boolean {
@@ -140,7 +152,7 @@ private class FakeScanCameraHooker(
 
     companion object {
         private const val TAG = "[Yoo:ScanCamera]"
-        private const val CACHE_SCHEMA = "wx8078_qbar16_source_contract_v1"
+        private const val CACHE_SCHEMA = "wxenh_qbar16_source_contract_v2"
         private const val CACHE_QBAR_STRING_HANDLER_METHODS = "qbar_string_handler_methods"
     }
 }

@@ -14,27 +14,27 @@ WeChatApis.payment()
 
 旧的平铺入口仍保留，例如 `WeChatApis.database()`、`WeChatApis.contacts()`，但新代码优先使用分组入口。
 
-## 本地系统消息（8.0.78 专版 1.0.1）
+## 本地系统消息（2.0.0 / 微信 8.0.78 与 8.0.80）
 
 `WeChatApis.localMessages()` / `WeChatApis.message().local()` 使用经目标 APK 验证的原生服务 → MsgInfoStorage 插入链，沿用原生通知分发，不直接执行 SQL 插入。
 
 - `ensureReady()`：局部版本化缓存缺项可补绑定，即便全局快照已完成；仅进行已验证的反射绑定，不在撤回回调中查询共享 DexKit。
 - `insertSystemMessage(talker, content, createTime)`：按微信时间生成器选择普通本地提示的时间。
 - `insertSystemMessageAt(talker, content, createTime)`：直接设置毫秒排序时间，兼容秒输入；不依赖全局 createTime Hook。
-- `getStoredMessageCreateTime(talker, serverId)`：用原生 `O3(session, serverId)` 查询并验证 talker、server ID、有效本地 ID，读取原始存储排序时间；分享消息的显示时间不覆盖该结果。
+- `getStoredMessageCreateTime(talker, serverId)`：8.0.78 使用 `f9.O3`，8.0.80 使用 `g9.U3`（`getBySvrId` / `msgSvrId=?`）；两版都核验 talker、server ID、正本地 ID及原始存储排序时间。8.0.80 的同签名 `g9.O3` 是 `getByMsgSeq`，不能把旧名跨版本混用。
 - 插入只在原生存储返回正消息 ID 时成功；零、负值、异常、未就绪返回 `0`，日志包含失败阶段、方法描述符和原始原因。废弃的 `installCreateTimeHook()` 保留为准备能力的兼容别名，不再安装时间 Hook。
-- 8.0.78 setter 精确使用 `k1/u1/t1/b1/e1/setType/f1`，同时设置 ORM dirty 标记；status 为 `6`，flag 为原值 `| 8`，与原生系统消息路径一致。
+- 8.0.78 原生链为 `gp0.j1.v(tn3.c4.class)` → `foundation.h2.lj()` → `storage.f9.yb(storage.e9)`，setter 为 `k1/u1/t1/b1/e1/setType/f1`、flag getter 为 `r0()`。8.0.80 对应 `zp0.j1.v(gp3.c4.class)` → `foundation.h2.Oj()` → `storage.g9.Zb(storage.f9)`，setter 为 `j1/t1/s1/a1/d1/setType/f1`、flag getter 为 `s0()`。由统一 `WeChatHostProfile` 精确分派，不按反射失败试另一套名字。两版均通过原生 setter 保留 ORM dirty 标记，status=6、flag=原值 `|8`。
 - 聊天撤回功能将“阻断撤回”与“提示插入完成”分开处理；提示失败仍保护原消息，且失败不记入提示成功去重。成功、并发与递归去重由 `RecallNoticeDelivery` 管理。
 
-此处只适用于 `8.0.78 (3180)`，具体 DEX 和源码失配证据见 `WECHAT_8078_NOTICE_FIX.md`。
+同一个 Wx-enh 2.0.0 支持精确版本对 `8.0.78 (3180)` 和 `8.0.80 (3220)`；其它版本或 name/code 混搭失败关闭。两版分别以真实 APK 取证：见 `WECHAT_8078_NOTICE_FIX.md`、`WECHAT_8080_EVIDENCE.md` 与 `YOO_200_RELEASE.md`。离线夹具不证明 ART Hook、数据库持久化或设备界面效果。
 
 ## Settings UI Boundary
 
-当前 **Wx-enh/Yoo 1.4.6、alt-entry 微信8.0.78专版** 以已交付1.4.5为基线，只替换内置QQ客户端为用户提供的完整请求合同；设置Hook、异步回调、群列表批量查询、Adapter及协议移除保持原样。朋友圈生产逻辑仍与用户实测正常的1.4.1逐字节相同；目标严格限定 `8.0.78（3180）` / ARM64。旧插件边界见 `YOO_PLUGIN_COMPATIBILITY.md`，顶栏依据见 `WECHAT_8078_TOPBAR_EVIDENCE.md`。
+当前 **Wx-enh 2.0.0 / dev.yoo.wxenh** 是一个同时支持微信 **8.0.78（3180）和8.0.80（3220）** 的 APK，不按宿主版本拆成两款模块。两版均保留【我→设置】顶栏右上角原生 Wx-enh 文本入口，点击原设置页。绑定已按目标 APK 分别做静态与离线契约检查；十项功能和配置保留，仍待两版设备回归。旧插件边界见 `YOO_PLUGIN_COMPATIBILITY.md`，顶栏及目标证据见 `WECHAT_8078_TOPBAR_EVIDENCE.md` 与 `WECHAT_8080_EVIDENCE.md`。
 
-本专版只保留微信设置页配置入口；LauncherUI 加号菜单只按原开关显示快捷终止，模块配置、全部已读、Plugin Agent 和长按加号入口保持关闭。设置 Hook 在 `Yoo-Init` 功能安装阶段通过 `DexInstallScheduler.runDexKitTask(...)` 串行门安装，不能新增并发 DexKit 查询或每次无条件重定位。
+当前产品只保留微信设置页配置入口；LauncherUI 加号菜单只按原开关显示快捷终止，模块配置、全部已读、Plugin Agent 和长按加号入口保持关闭。设置 Hook 在 `Yoo-Init` 功能安装阶段通过 `DexInstallScheduler.runDexKitTask(...)` 串行门安装，不能新增并发 DexKit 查询或每次无条件重定位。
 
-以下是**上游多版本入口的历史资料**，用于维护与结构参考，不是当前专版的备用路径；当前安装范围以本节开头、源码和 `YOO_142_RELEASE.md` 为准。
+以下是**上游多版本入口的历史资料**，用于维护与结构参考，不是当前产品的备用路径；当前安装范围以本节开头、源码和 `YOO_200_RELEASE.md` 为准。
 
 新版微信设置入口使用 `Context.getString(fakeResId)` 给动态 SettingItem 提供标题时，`fakeResId` 必须使用 Hchat 独有负值，不要复用 WeKit/WA 等同源模块常见的 `-1337`。多个模块同时启用时，伪资源 ID 撞车会导致标题和点击代理串台，例如显示 Hchat 但实际打开其它模块页面。
 

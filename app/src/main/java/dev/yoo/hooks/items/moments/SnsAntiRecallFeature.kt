@@ -206,6 +206,7 @@ private class SnsAntiRecallHooker(
     }
 
     private fun findEnableFlutterSnsPageMethod(): Method? {
+        val profile = context.dexFinder().hostProfile ?: return null
         val runtimeKey = methodCacheKey()
         DexMethodCache.load(methodPrefs, runtimeKey, context.hostClassLoader(), CACHE_ENABLE_FLUTTER_SNS_PAGE)
             ?.takeIf { isEnableFlutterSnsPageMethod(it) }
@@ -216,9 +217,9 @@ private class SnsAntiRecallHooker(
                 FindMethod().apply {
                     matcher(
                         MethodMatcher().apply {
-                            // 8.0.78 also inlines these strings in bk4.d.f/i.
-                            // Only hi4.b.c is the router's actual Flutter SNS gate.
-                            declaredClass("hi4.b")
+                            // APK-verified per-host gate: 8.0.78 hi4.b / 8.0.80 aj4.b.
+                            // Never select a same-string inlined caller from another profile.
+                            declaredClass(profile.snsRouterClassName)
                             name("c")
                             usingEqStrings("enableFlutterSNSPage", "com.tencent.mm.plugin.sns.router.SnsRouter")
                         }
@@ -240,7 +241,10 @@ private class SnsAntiRecallHooker(
     }
 
     private fun isEnableFlutterSnsPageMethod(method: Method): Boolean {
-        return method.declaringClass.name == "hi4.b" && method.name == "c" &&
+        val profile = context.dexFinder().hostProfile ?: return false
+        return method.declaringClass.name == profile.snsRouterClassName && method.name == "c" &&
+            !java.lang.reflect.Modifier.isStatic(method.modifiers) &&
+            !java.lang.reflect.Modifier.isAbstract(method.modifiers) &&
             method.parameterTypes.isEmpty() && method.returnType == java.lang.Boolean.TYPE
     }
 
@@ -501,12 +505,12 @@ private class SnsAntiRecallHooker(
 
     private fun intField(target: Any, fieldName: String): Int {
         val value = KavaReflector.readField(target, fieldName)
-        return (value as? Number)?.toInt() ?: 0
+        return (value as? Int) ?: 0
     }
 
     private fun longField(target: Any, fieldName: String): Long {
         val value = KavaReflector.readField(target, fieldName)
-        return (value as? Number)?.toLong() ?: 0L
+        return (value as? Long) ?: 0L
     }
 
     private fun methodCacheKey(): String {
@@ -706,10 +710,12 @@ private class SnsAntiRecallHooker(
         private const val CACHE_PREFS = "Yoo_sns_anti_recall_method_cache"
         private const val CACHE_SCHEMA = "sns_anti_recall_v2"
         private const val CACHE_ENABLE_FLUTTER_SNS_PAGE = "enable_flutter_sns_page"
-        private val COMMENT_CONTENT_FIELDS = arrayOf("h", "m")
-        private val COMMENT_CREATE_TIME_FIELDS = arrayOf("i", "n")
-        private val COMMENT_LOCAL_ID_FIELDS = arrayOf("j", "m", "o", "n", "p")
-        private val COMMENT_SERVER_ID_FIELDS = arrayOf("r", "u", "q", "t")
+        // Verified in both 8.0.78 uf6 and 8.0.80 mg6: h=content, i=createTime, m=CommentId(int), r=CommentId2(long).
+        // Keep exact fields; do not guess alternate numeric fields as comment identities.
+        private val COMMENT_CONTENT_FIELDS = arrayOf("h")
+        private val COMMENT_CREATE_TIME_FIELDS = arrayOf("i")
+        private val COMMENT_LOCAL_ID_FIELDS = arrayOf("m")
+        private val COMMENT_SERVER_ID_FIELDS = arrayOf("r")
         private val MOMENTS_CONTENT_TYPES = setOf(
             1, 2, 3, 4, 5, 9, 10, 12, 13, 14, 15, 18, 19, 26, 28, 30, 34, 36, 41, 42, 47, 54
         )

@@ -130,7 +130,17 @@ def main():
     strings=ET.parse(ROOT/'app/src/main/res/values/strings.xml').getroot()
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text()
-    assert 'applicationId = "dev.yoo.wx8078"' in build
+    assert 'applicationId = "dev.yoo.wxenh"' in build
+    assert '?: 18' in build and '?: "2.0.0"' in build
+    bootstrap=read('runtime/YooModule.java')
+    assert 'WeChatHostProfile.supports(versionName, versionCode)' in bootstrap
+    assert '!isSupportedHostVersion(info.versionName, code)' in bootstrap
+    profile=read('compat/WeChatHostProfile.java')
+    for target in ('new WeChatHostProfile("8.0.78", 3180L)', 'new WeChatHostProfile("8.0.80", 3220L)'):
+        assert target in profile
+    assert 'return null;' in profile
+    host_runtime=read('runtime/HostRuntime.java')
+    assert '!YooModule.isSupportedHostVersion(host.versionName, host.versionCode)' in host_runtime
     assert 'io.github.kyant0:backdrop' not in build
     glass=read('ui/miuix/YooGlass.kt')
     scaffold=(product/'ui/SettingsScaffold.kt').read_text()

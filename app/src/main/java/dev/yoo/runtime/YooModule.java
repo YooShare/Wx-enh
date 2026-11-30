@@ -19,8 +19,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** API 102 entry; the compatibility facade never loads the legacy Xposed API. */
 public class YooModule extends XposedModule {
     public static final String TARGET_PACKAGE = "com.tencent.mm";
-    public static final String TARGET_VERSION = "8.0.78";
-    public static final long TARGET_VERSION_CODE = 3180L;
+    public static boolean isSupportedHostVersion(String versionName, long versionCode) {
+        return dev.yoo.compat.WeChatHostProfile.supports(versionName, versionCode);
+    }
     private final AtomicBoolean packageReady = new AtomicBoolean();
     private final AtomicBoolean versionChecked = new AtomicBoolean();
     private String processName;
@@ -59,8 +60,7 @@ public class YooModule extends XposedModule {
                         PackageInfo info = base.getPackageManager().getPackageInfo(TARGET_PACKAGE, 0);
                         long code = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
                         if (!TARGET_PACKAGE.equals(info.packageName)
-                                || !TARGET_VERSION.equals(info.versionName)
-                                || code != TARGET_VERSION_CODE) {
+                                || !isSupportedHostVersion(info.versionName, code)) {
                             HLog.e("[Yoo:Bootstrap] 跳过宿主版本: " + info.versionName + " (" + code + ")");
                             return;
                         }

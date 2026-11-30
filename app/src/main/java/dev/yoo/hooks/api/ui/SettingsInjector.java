@@ -33,7 +33,7 @@ import dev.yoo.ui.SettingsUI;
 import dev.yoo.utils.KavaReflector;
 
 /**
- * SettingsInjector - 微信 8.0.78 (3180) 设置页的原生顶栏入口。
+ * SettingsInjector - 微信 8.0.78 / 8.0.80 设置页的原生顶栏入口。
  *
  * SettingsTopBarEntry 只在 MainSettingsUI 安装 Wx-enh 文字 action；
  * 不修改设置列表，加号菜单沿用共享 Hook，仅展示快捷终止。

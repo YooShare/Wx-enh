@@ -80,6 +80,7 @@ def main():
         ROOT / 'app/src/test/java/dev/yoo/feature/antirecall/RecallNoticeDeliveryTest.kt',
     ]
     fixture_sources = sorted(FIXTURES.rglob('*.java'))
+    fixture_sources.append(ROOT / 'app/src/main/java/dev/yoo/compat/WeChatHostProfile.java')
     if not fixture_sources:
         raise SystemExit(f'Missing native-shaped Java fixtures: {FIXTURES}')
     for source in sources:

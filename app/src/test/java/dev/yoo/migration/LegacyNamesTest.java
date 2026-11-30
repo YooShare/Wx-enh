@@ -10,7 +10,8 @@ public class LegacyNamesTest {
         assertEquals("dev.yoo", LegacyNames.CURRENT_NAMESPACE);
         assertEquals("dev.yoo.", LegacyNames.CURRENT_CLASS_PREFIX);
         assertEquals("h.Hchat.wx8078", LegacyNames.LEGACY_APPLICATION_ID);
-        assertEquals("dev.yoo.wx8078", LegacyNames.CURRENT_APPLICATION_ID);
+        assertEquals("dev.yoo.wx8078", LegacyNames.PREVIOUS_APPLICATION_ID);
+        assertEquals("dev.yoo.wxenh", LegacyNames.CURRENT_APPLICATION_ID);
     }
 
     @Test public void storageAndScriptDirectoryNamesAreExplicit() {

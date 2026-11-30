@@ -1,6 +1,8 @@
 # Yoo 脚本插件接口
 
-1.4.4自有生产实现保持 `dev.yoo.*`，公开脚本API保持 `dev.yoo.hooks.api.*`。本版补齐动态BaseAdapter等抽象类的继承接口方法，兼容Hchat有类型及常见WA无类型声明；完整JVM签名生成、不为未实现方法制造零值。常见旧源码token在加载时迁名，插件解释器对绝对路径目录变量、已知旧类名反射/AST和经典Xposed五类owner提供受控兼容；旧DEX/JAR仅对已知外部API类型引用在私有只读副本中结构重定位，不改插件源文件、一般字符串或原DEX。模块旧命名空间自定义类、未知经典API、JNI符号和自校验不作无条件兼容，细节见 `docs/YOO_PLUGIN_COMPATIBILITY.md`。当前产品不提供下文保留的Agent、在线市场和终端入口，十功能范围以当前发布说明为准。
+当前源码身份为 **2.0.0（Code 18）/ `dev.yoo.wxenh`**，同一个 Wx-enh 同时适配微信 **8.0.78（3180）与8.0.80（3220）** / ARM64 / API102，不拆分版本专用安装包；只接受这两组版本名/版本Code精确配对，不放宽到其它版本或交叉错配。namespace、公开 API 与 JNI 保持 `dev.yoo.*`，配置根 `Yoo8078/` 和宿主媒体根下 `Yoo/脚本插件` 保留。新 applicationId 不是覆盖旧包：请先停用旧模块，再启用新包并选择微信作用域，不要删除配置或用户插件。同签名不保证跨 applicationId 私有目录可读；当前为源码适配，待构建与两版设备回归，历史验证不代表新版通过。
+
+历史1.4.4自有生产实现保持 `dev.yoo.*`，公开脚本API保持 `dev.yoo.hooks.api.*`。本版补齐动态BaseAdapter等抽象类的继承接口方法，兼容Hchat有类型及常见WA无类型声明；完整JVM签名生成、不为未实现方法制造零值。常见旧源码token在加载时迁名，插件解释器对绝对路径目录变量、已知旧类名反射/AST和经典Xposed五类owner提供受控兼容；旧DEX/JAR仅对已知外部API类型引用在私有只读副本中结构重定位，不改插件源文件、一般字符串或原DEX。模块旧命名空间自定义类、未知经典API、JNI符号和自校验不作无条件兼容，细节见 `docs/YOO_PLUGIN_COMPATIBILITY.md`。当前产品不提供下文保留的Agent、在线市场和终端入口，十功能范围以当前发布说明为准。
 
 本文档给插件作者使用。Yoo 脚本插件采用 WA 风格，脚本文件是 BeanShell 写法，文件名固定为 `main.java`。解释器仅使用 BeanShell-Rust，模块不附带 Java BeanShell 引擎，也不在 Rust 加载失败时回退；失败会报告原始错误。插件 API 的 Java/Kotlin 桥接对象仍由模块提供，这些对象不是另一套解释器。少量接口会比 WA 多返回 `boolean`；脚本不接收返回值时仍可直接调用。
 

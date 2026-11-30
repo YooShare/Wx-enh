@@ -58,8 +58,7 @@ def test_host_process_boundaries_preserved() -> None:
     host_scope = read_source("app/src/main/java/dev/yoo/YooHostScope.java")
     original_entry_guard = """if (!YooModule.TARGET_PACKAGE.equals(host.packageName)
                 || !YooHostScope.isSupportedProcess(host.processName)
-                || !YooModule.TARGET_VERSION.equals(host.versionName)
-                || host.versionCode != YooModule.TARGET_VERSION_CODE
+                || !YooModule.isSupportedHostVersion(host.versionName, host.versionCode)
                 || !Process.is64Bit() || !entryInstalled.compareAndSet(false, true)) return;"""
     check(original_entry_guard in host_runtime, "HostRuntime target/version/64-bit/process guard changed")
     check(

@@ -1,18 +1,20 @@
 # Yoo 脚本插件接口
 
-## 1.4.5 当前产品与迁名说明
+## 2.0.0 当前产品与迁名说明
 
-1.4.5修复异步Java→脚本回调排队后无法继续执行的问题：按引擎独立串行，UI来源按Android Looper身份保留原线程，排队过期请求不在未来重放，close/reset拒绝旧代理。没有提高默认超时时间或吞掉onShow。getGroupList/getGroupListInfo沿用原签名与DTO/Map，通过同次群快照及每批最多200个ID的chatroom查询减少重复读取；好友列表API不改。真实解释器测试及尚未完成的设备验收边界见 `YOO_145_CALLBACKS.md`。
+当前源码配置为 **2.0.0（Code 18）**，同一 Wx-enh 安装包同时适配微信 **8.0.78（3180）与8.0.80（3220）** / ARM64 / libxposed API102，不拆分版本专用安装包。宿主只接受这两组版本名/版本Code精确配对，不放宽到其它版本或交叉错配。namespace、公开 API 声明及 JNI 命名保持 `dev.yoo.*`；接口保留不等于全部脚本或微信内部调用已经在两版实测。单一 Release APK 已构建及做结构/签名检查，具体用户插件与两版设备行为仍待回归，范围见[2.0.0 说明](YOO_200_RELEASE.md)、[8.0.78 静态证据](WECHAT_8078_EVIDENCE.md)与[8.0.80 静态证据](WECHAT_8080_EVIDENCE.md)。
+
+历史 1.4.5 修复异步Java→脚本回调排队后无法继续执行的问题：按引擎独立串行，UI来源按Android Looper身份保留原线程，排队过期请求不在未来重放，close/reset拒绝旧代理。没有提高默认超时时间或吞掉onShow。getGroupList/getGroupListInfo沿用原签名与DTO/Map，通过同次群快照及每批最多200个ID的chatroom查询减少重复读取；好友列表API不改。历史解释器验证及当时设备验收边界见 `YOO_145_CALLBACKS.md`，不作为 2.0.0 已通过的证据。
 
 自有生产实现已统一到 `dev.yoo.*`。已有 `dev.yoo.hooks.api.*` 接口不改；历史 `h.Hchat.*`、`dev.wxenh.*` 的源码导入/FQN及明确自有旧类名可在统一预处理入口做token级迁名。字符串、字符、注释与磁盘文件不改；对插件解释器的受控类名反射、旧AST类解析、经典Xposed五类owner和脚本保留变量另有兼容边界，详见本文“旧插件兼容边界”。这不是任意第三方二进制或JNI插件的无条件兼容保证。
 
-安装包为 `dev.yoo.wx8078`，自有接口导入使用 `dev.yoo.*`，例如 `import dev.yoo.hooks.api.model.WeChatMessage;`。插件根目录改为宿主媒体根的 `Yoo/脚本插件`。可访问旧树时，在加载前只复制缺失文件、保留旧源和同名新内容；不在开发期间执行用户插件。常见旧源码import和完整类名token在解释器统一预处理入口转换，不改写插件文件。
+当前安装包身份为 `dev.yoo.wxenh`，与旧 `dev.yoo.wx8078` 不同，不能覆盖安装；应先停用旧包，再安装并启用新包、选择微信作用域，勿新旧同时挂钩。自有接口导入仍使用 `dev.yoo.*`，例如 `import dev.yoo.hooks.api.model.WeChatMessage;`。配置根保留宿主 Context 下的 `Yoo8078/`，插件根保留宿主媒体根的 `Yoo/脚本插件`；同一微信目录可继续承接，但同签名不保证跨 applicationId 私有目录可读。可访问更早旧树时，仍在加载前只复制缺失文件、保留旧源和同名新内容，不删除配置或用户插件。常见旧源码import和完整类名token在解释器统一预处理入口转换，不改写插件文件；开发期间不执行用户插件。
 
 ## 旧插件兼容边界
 
 1.4.4针对 `BaseAdapter` 等抽象类增加整个父类/接口闭包的可覆盖方法收集，完整JVM描述符区分重载/协变返回；Hchat有类型和常见WA无类型匿名方法均可映射实际接口签名。未实现方法不会补0/null，不给抽象方法生成super调用。具名类、旧AST、Runnable回调、default/final与super语义由独立Adapter回归验证；具体结果和设备边界见 `YOO_144_ADAPTER.md`。
 
-本项目已在不打开真实微信或用户插件的前提下，对以下迁移路径做了生产源码离线合同验证：
+以下是1.4.x保留的迁移实现及历史离线合同验证范围；历史测试未打开真实微信或用户插件，不代表这些路径已在2.0.0目标设备上重新验证：
 
 - `pluginDir` / `cacheDir` / `scriptDir` 的历史字符串变量仍保持 `String`；当前插件解释器仅在绝对路径字符串缺少对应成员时，受控转发 `File` 风格属性/方法，因此 `pluginDir.getAbsolutePath()` 可工作；`pluginDirFile` 仍是明确的 `java.io.File`。普通/raw `BshEngine` 不开启该兼容开关。
 - 旧 `h.Hchat.*`、`dev.wxenh.*` 类名、明确的 `HchatStorage` 等自有类名、`Class.forName` / `ClassLoader.loadClass` / `KavaReflector.loadClass` 的类名参数，在已知模块边界映射到 `dev.yoo.*`；普通字符串、注释、字符和用户文件内容不改。旧快照中的保留宿主变量 `__hchat_*` 与当前 `__yoo_*` 双向绑定。
@@ -20,9 +22,9 @@
 - 旧预编译 DEX/JAR/APK 通过私有副本兼容层处理外部 API 类型引用：覆盖方法/字段/参数/返回值、父类/接口、数组、注解和指令引用，保留普通 `const-string`、资源和 SO 字节；原文件不改。模块包内声明旧 API 类或未知 JNI/反射字符串依赖的插件会拒绝重定位并报告，不能假装兼容。
 - `loadDex` 的副本按源内容、兼容层版本和目标 API 建立内容寻址缓存，先临时写入、完整校验、原子发布并设为只读；缓存篡改、路径穿越、重复类、损坏 DEX/ZIP 和大小越界会失败关闭。
 
-验证矩阵：原有命名空间23项、经典Hook导入24项、真实Rust解释器原有24项加扩展10项（共34项）、DEX引用10项、私有缓存6项均为离线夹具；这些结果不等同于ART/Xposed真实分发或任意第三方JNI插件真机验证。JNI符号、自校验、私有类加载协议、未列出的经典Xposed API和依赖外部服务器的行为仍需按具体插件单独验收。
+历史命名空间、经典Hook导入、Rust解释器、DEX引用与私有缓存的验证范围见 `YOO_PLUGIN_COMPATIBILITY.md`，均须区分离线夹具与真实设备行为；旧结果不作为2.0.0本轮测试通过证明。ART/Xposed真实分发、JNI符号、自校验、私有类加载协议、未列出的经典Xposed API和依赖外部服务器的行为仍需按具体插件单独验收。
 
-下文保留上游完整接口资料。其中Agent、在线市场、终端等章节描述保留源码，不表示当前十功能产品提供相应入口；本产品不启用这些模块。当前范围以README及1.4.1交付说明为准。
+下文保留上游完整接口资料。其中Agent、在线市场、终端等章节描述保留源码，不表示当前十功能产品提供相应入口；本产品不启用这些模块，也不恢复未注册的旧版聊天输入栏或扩展表情收藏功能。当前范围以README及2.0.0源码说明为准，历史1.4.x交付说明只证明当时范围。
 
 插件 Agent 的配置页及聊天快捷设置提供 `Skill 管理`：可新建、编辑、启停、删除，或从系统文件选择器导入带 `SKILL.md` 的技能 ZIP / 单 Markdown。技能位于脚本根目录同级 `Agent/skills`，所有模型配置共用；聊天输入 `$技能名` 指定使用，或由 Agent 按描述选用。`yoo.skills.list` 和 `yoo.skills.read` 是 Agent 专用只读工具，不是 BeanShell 全局 API；按需读取指南及附属文本，不自动执行技能脚本。格式、大小限制和 MCP 支持范围见 `docs/FEATURE_FRAMEWORK.md` 的 Agent 交互架构。
 

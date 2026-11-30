@@ -1,6 +1,6 @@
 package dev.yoo;
 
-/** Process names are fixed by the verified 8.0.78 manifest, not a broad prefix match. */
+/** Exact processes shared by the verified 8.0.78/3180 and 8.0.80/3220 manifests. */
 public final class YooHostScope {
     private YooHostScope() {}
 
