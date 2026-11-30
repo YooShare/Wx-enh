@@ -1,6 +1,6 @@
 # Hchat WeChat API
 
-当前版本2.0.3（Code 21）保留公开API及既有的视频号脚本解析、数据库wrapper补绑定、模块资源Context与脚本配置兼容。此版不变更微信API或设置入口；各修复和设备验证边界见[2.0.1](YOO_201_RELEASE.md)与[2.0.2](YOO_202_RELEASE.md)历史说明。
+当前源码版本为2.0.6（Code 24）；沿用既有公共 API 与配置键，仅新增功能复用现有联系人、表情、朋友圈发布与任务调度 API。产品接线和目标样本静态边界见[2.0.6说明](YOO_206_RELEASE.md)；既有脚本桥接修复见[2.0.5](YOO_205_RELEASE.md)。
 
 本文档记录模块内公共微信 API 的分组、用途和调用方式。新增功能优先调用 `WeChatApis`，不要直接在业务功能里重复写 DexKit 定位、数据库查询或 Xposed hook。
 
@@ -32,7 +32,7 @@ WeChatApis.payment()
 
 ## Settings UI Boundary
 
-当前 **Wx-enh / dev.yoo.wxenh** 保留【我→设置】顶栏右上角原生 Wx-enh 文本入口，点击原设置页；适配范围见[README](../README.md#当前适配范围)。绑定已按目标 APK 分别做静态与离线契约检查；十项功能和配置保留，仍待两版设备回归。旧插件边界见 `YOO_PLUGIN_COMPATIBILITY.md`，顶栏及目标证据见 `WECHAT_8078_TOPBAR_EVIDENCE.md` 与 `WECHAT_8080_EVIDENCE.md`。
+当前工作区 **Wx-enh / dev.yoo.wxenh 2.0.6** 保留【我→设置】顶栏右上角原生 Wx-enh 文本入口，点击原设置页；适配范围见[README](../README.md#当前适配范围)。本版登记新增四个独立功能及朋友圈定时目标；目标样本静态证据与离线验证边界见[新增功能记录](YOO_ADDED_FEATURES.md)及[2.0.6 说明](YOO_206_RELEASE.md)。这些检查不等于真实微信 ART/UI/服务端行为验收。旧插件边界见 `YOO_PLUGIN_COMPATIBILITY.md`，顶栏及历史目标证据见 `WECHAT_8078_TOPBAR_EVIDENCE.md` 与 `WECHAT_8080_EVIDENCE.md`。
 
 当前产品只保留微信设置页配置入口；LauncherUI 加号菜单只按原开关显示快捷终止，模块配置、全部已读、Plugin Agent 和长按加号入口保持关闭。设置 Hook 在 `Yoo-Init` 功能安装阶段通过 `DexInstallScheduler.runDexKitTask(...)` 串行门安装，不能新增并发 DexKit 查询或每次无条件重定位。
 

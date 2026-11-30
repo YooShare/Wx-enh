@@ -14,10 +14,13 @@ internal object HomeFeatureIndex {
     private data class Spec(val key: String, val title: String, val ids: List<String>)
     private val specs = listOf(
         Spec("chat", "聊天与消息", listOf(FeatureCatalog.ANTI_RECALL, FeatureCatalog.MUSIC,
-            FeatureCatalog.SCHEDULE, FeatureCatalog.GESTURES, FeatureCatalog.INPUT_HINT)),
+            FeatureCatalog.SCHEDULE, FeatureCatalog.GESTURES, FeatureCatalog.INPUT_HINT,
+            FeatureCatalog.TYPING_REPORT_BLOCK, FeatureCatalog.EMOJI_SAVE)),
         Spec("moments", "朋友圈", listOf(FeatureCatalog.SNS_ANTI_RECALL, FeatureCatalog.MOMENTS_ADS)),
         Spec("tools", "工具与扩展", listOf(FeatureCatalog.TERMINATE, FeatureCatalog.SCAN_CAMERA,
-            FeatureCatalog.LOCAL_PLUGINS))
+            FeatureCatalog.LOCAL_PLUGINS)),
+        Spec("calls", "通话与媒体", listOf(FeatureCatalog.CALL_MEDIA_LIMIT)),
+        Spec("profile", "资料页", listOf(FeatureCatalog.PROFILE_ID))
     )
 
     fun sections(

@@ -88,7 +88,7 @@ def main():
         runtime.append(annotations)
     java = shlex.split(os.environ.get('JAVA', 'java'))
     javac = shlex.split(os.environ.get('JAVAC', 'javac'))
-    print('Testing production homepage index: 10 features, stable grouping and inline filtering.', flush=True)
+    print('Testing production homepage index: 14 features, stable grouping and inline filtering.', flush=True)
     with tempfile.TemporaryDirectory(prefix='wxenh-home-index-') as temporary:
         temp = Path(temporary)
         classes = temp / 'classes'

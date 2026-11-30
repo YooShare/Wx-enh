@@ -8,7 +8,7 @@ internal object ScheduledTaskSchedulePolicy {
     enum class Decision { STALE, EARLY, DUE, SKIP_MISSED }
 
     fun evaluate(task: ScheduledTaskItem, expectedPlanTime: Long, now: Long): Decision {
-        if (!ScheduledTaskSettings.isSupportedChatTask(task) ||
+        if (!ScheduledTaskSettings.isSupportedTask(task) ||
             task.status == ScheduledTaskSettings.STATUS_RUNNING || expectedPlanTime <= 0L ||
             task.planTime != expectedPlanTime ||
             ScheduledTaskSettings.normalizedPlanTimes(task).firstOrNull() != expectedPlanTime) {

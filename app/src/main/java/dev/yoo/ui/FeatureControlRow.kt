@@ -16,6 +16,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.yoo.product.FeatureCatalog
 import dev.yoo.hooks.items.antirecall.AntiRecallSettings
+import dev.yoo.hooks.items.callmedialimit.CallMediaLimitSettings
+import dev.yoo.hooks.items.emojisave.EmojiSaveSettings
+import dev.yoo.hooks.items.profileid.ProfileIdSettings
+import dev.yoo.hooks.items.typingreport.TypingReportBlockSettings
 import dev.yoo.hooks.items.fakescancamera.FakeScanCameraSettings
 import dev.yoo.hooks.items.inputhint.InputHintSettings
 import dev.yoo.hooks.items.moments.RemoveMomentsAdsSettings
@@ -40,10 +44,14 @@ private val toggles = mapOf(
     FeatureCatalog.LOCAL_PLUGINS to TogglePreference(ScriptPluginSettings.PREFS_NAME, ScriptPluginSettings.KEY_ENABLE, ScriptPluginSettings.DEFAULT_ENABLE),
     FeatureCatalog.MOMENTS_ADS to TogglePreference(RemoveMomentsAdsSettings.PREFS_NAME, RemoveMomentsAdsSettings.KEY_ENABLE, RemoveMomentsAdsSettings.DEFAULT_ENABLE),
     FeatureCatalog.INPUT_HINT to TogglePreference(InputHintSettings.PREFS_NAME, InputHintSettings.KEY_ENABLE, InputHintSettings.DEFAULT_ENABLE),
-    FeatureCatalog.SCAN_CAMERA to TogglePreference(FakeScanCameraSettings.PREFS_NAME, FakeScanCameraSettings.KEY_ENABLE, FakeScanCameraSettings.DEFAULT_ENABLE)
+    FeatureCatalog.SCAN_CAMERA to TogglePreference(FakeScanCameraSettings.PREFS_NAME, FakeScanCameraSettings.KEY_ENABLE, FakeScanCameraSettings.DEFAULT_ENABLE),
+    FeatureCatalog.TYPING_REPORT_BLOCK to TogglePreference(TypingReportBlockSettings.PREFS_NAME, TypingReportBlockSettings.KEY_ENABLE, TypingReportBlockSettings.DEFAULT_ENABLE),
+    FeatureCatalog.EMOJI_SAVE to TogglePreference(EmojiSaveSettings.PREFS_NAME, EmojiSaveSettings.KEY_ENABLE, EmojiSaveSettings.DEFAULT_ENABLE),
+    FeatureCatalog.CALL_MEDIA_LIMIT to TogglePreference(CallMediaLimitSettings.PREFS_NAME, CallMediaLimitSettings.KEY_ENABLE, CallMediaLimitSettings.DEFAULT_ENABLE),
+    FeatureCatalog.PROFILE_ID to TogglePreference(ProfileIdSettings.PREFS_NAME, ProfileIdSettings.KEY_ENABLE, ProfileIdSettings.DEFAULT_ENABLE)
 )
 
-/** Eight genuine master keys; only seven rows navigate, three rows act solely as switches. */
+/** Feature rows share their existing master keys; details remain independently navigable. */
 @Composable
 internal fun FeatureControlRow(context: Context, provider: FeatureSettingsProvider, onOpen: () -> Unit) {
     val featureId = provider.featureId()

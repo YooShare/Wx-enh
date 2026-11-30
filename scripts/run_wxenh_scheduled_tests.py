@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline contracts for the actual chat-only ScheduledTaskSettings and occurrence policy.
+"""Offline contracts for production chat + Moments ScheduledTaskSettings and occurrence policy.
 
 No Gradle, Android account, alarm scheduling, runtime.start/executeNow or sender is called.
 Context/storage are boundary stubs that fail on access. JSON, Kotlin and JUnit use real jars.
@@ -38,23 +38,28 @@ def jar(explicit, environment, filename, group, artifact, version):
 
 def static_scope_checks():
     runtime = (ROOT / 'app/src/main/java/dev/yoo/hooks/items/scheduledtask/ScheduledTaskFeature.kt').read_text()
-    assert 'sendMomentsTask' not in runtime and 'snsApi(' not in runtime
-    for required in ('sendSnapshotsTask(', 'sendOfficialTask(', 'enqueueScheduledSnapshots(',
+    for required in ('sendMomentsTask(', 'WeChatApis.snsApi()', 'snsApi.uploadText(content)',
+                     'snsApi.uploadTextAndPicList(content, images)', 'snsApi.uploadTextAndVideo(content, video)',
+                     'sendSnapshotsTask(', 'sendOfficialTask(', 'enqueueScheduledSnapshots(',
                      'enqueueScheduledItems(', 'runOnMainAtExact(', 'finishImmediateTask(',
                      'ScheduledTaskSchedulePolicy.evaluate(', 'ScheduledTaskSendSupport.attach(',
                      'ScheduledTaskSendSupport.install()', 'ScheduledTaskSendSupport.detach()'):
         assert required in runtime, f'Missing preserved scheduler contract: {required}'
-    ui = (ROOT / 'app/src/main/java/dev/yoo/ui/miuix/MiuixSettingsPageSections.kt').read_text()
-    start = ui.index('internal fun ScheduledTaskMiuixPage(')
-    end = ui.index('internal fun FakeScanCameraMiuixPage(', start)
-    own = ui[start:end]
-    for forbidden in ('朋友圈', 'onPickMomentsMedia', 'scheduledTaskMoments', 'TARGET_MOMENTS'):
-        assert forbidden not in own, f'SNS UI remains: {forbidden}'
-    for required in ('ScheduledTaskChatContentRows(', 'ContactPickerPage(', 'FavoritePickerPage(',
-                     'ScheduledTaskFilePickerBridge.launch(', 'showScheduledTaskDateTimePicker(',
-                     'showScheduledTaskSecondPicker(', '新增计划时间', '每周', '超时补发', '立即执行', '删除任务'):
-        assert required in own, f'Missing preserved chat UI: {required}'
-    print('Static scope PASS: chat editor/channels/plans preserved; SNS publishing/editor removed.', flush=True)
+    settings = (ROOT / 'app/src/main/java/dev/yoo/hooks/items/scheduledtask/ScheduledTaskSettings.kt').read_text()
+    for required in ('TARGET_MOMENTS = 1', 'momentsTypeIsValid(', 'normalizedMomentsItems(',
+                     'momentsValidationError(', 'isSupportedChatTask(', 'isSupportedMomentsTask('):
+        assert required in settings, f'Missing Moments/chat contract: {required}'
+    sections = (ROOT / 'app/src/main/java/dev/yoo/ui/miuix/MiuixSettingsPageSections.kt').read_text()
+    start = sections.index('internal fun ScheduledTaskMiuixPage(')
+    end = sections.index('internal fun FakeScanCameraMiuixPage(', start)
+    own = sections[start:end]
+    for required in ('ScheduledTaskChatContentRows(', 'ScheduledTaskMomentsContentRows(',
+                     'scheduledTaskTargetTypeChoices()', 'scheduledTaskMomentsTypeChoices()',
+                     'ContactPickerPage(', 'FavoritePickerPage(', 'ScheduledTaskFilePickerBridge.launch(',
+                     'showScheduledTaskDateTimePicker(', 'showScheduledTaskSecondPicker(',
+                     '新增计划时间', '每周', '超时补发', '立即执行', '删除任务', '朋友圈发布'):
+        assert required in own, f'Missing scheduled-task UI contract: {required}'
+    print('Static scope PASS: chat editor/channels/plans retained; Moments editor/publisher wired.', flush=True)
 
 
 STUBS = {

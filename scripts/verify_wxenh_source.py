@@ -16,14 +16,16 @@ def main():
     registered=re.findall(r'\.register\((\w+)\(\)\)',registry)
     expected=['SettingsFeature','WechatApiFeature','AntiRecallFeature','QQMusicOrderFeature',
               'SnsAntiRecallFeature','ScheduledTaskFeature','QuickTerminateFeature','ScriptPluginFeature',
-              'SwipeQuoteFeature','RemoveMomentsAdsFeature','InputHintFeature','FakeScanCameraFeature']
+              'SwipeQuoteFeature','RemoveMomentsAdsFeature','InputHintFeature','FakeScanCameraFeature',
+              'TypingReportBlockFeature','CallMediaLimitFeature','EmojiSaveFeature','ProfileIdFeature']
     assert registered==expected,registered
     allowed=read('ui/UIRegistry.kt')
     assert 'FeatureCatalog.contains(provider.featureId())' in allowed
     catalog=(product/'product/FeatureCatalog.java').read_text()
     ids=set(re.findall(r'public static final String \w+ = "([a-z_]+)";',catalog))
     assert ids=={'anti_recall','sns_anti_recall','qq_music_order','scheduled_task',
-                 'quick_terminate','script_plugin','swipe_quote','remove_moments_ads','input_hint','fake_scan_camera'}
+                 'quick_terminate','script_plugin','swipe_quote','remove_moments_ads','input_hint','fake_scan_camera',
+                 'block_typing_report','emoji_save','call_media_limit','profile_id'}
     page=read('ui/miuix/MiuixSettingsPage.kt')
     home=page.split('internal fun MainSettingsPage(',1)[1].split('internal fun List<FeatureSettingsProvider>.filterByIds',1)[0]
     assert 'dev.yoo.ui.YooSettingsHome(context, providers, listState, onOpenProvider, onOpenScriptPluginManager)' in home
@@ -43,8 +45,8 @@ def main():
     grouping=(product/'ui/HomeFeatureIndex.kt').read_text()
     assert 'providers.associateBy { it.featureId() }' in grouping
     grouped_ids=re.findall(r'FeatureCatalog\.(\w+)',grouping)
-    assert len(grouped_ids)==10 and len(set(grouped_ids))==10,grouped_ids
-    assert all(f'Spec("{key}"' in grouping for key in ('chat','moments','tools'))
+    assert len(grouped_ids)==14 and len(set(grouped_ids))==14,grouped_ids
+    assert all(f'Spec("{key}"' in grouping for key in ('chat','moments','tools','calls','profile'))
     assert 'withContext(Dispatchers.IO)' in home and 'ScriptPluginManager.listForDisplay(appContext)' in home
     assert 'onDispose { subscription?.unsubscribe() }' in home
     info=(product/'ui/HostInfoCard.kt').read_text()
@@ -70,9 +72,10 @@ def main():
         after=source[match.start():]
         end=re.search(r'(?m)^(?:internal |private )?fun \w+\(',after[1:])
         return after if end is None else after[:end.start()+1]
-    for source,names in ((page,('InputHintMiuixPage','SnsAntiRecallMiuixPage')),
+    for source,names in ((page,('InputHintMiuixPage','SnsAntiRecallMiuixPage','CallMediaLimitMiuixPage',
+                                'TypingReportBlockMiuixPage','ProfileIdMiuixPage')),
                           (sections,('AntiRecallMiuixPage','QQMusicOrderMainPage','SwipeQuoteMiuixPage',
-                                     'ScheduledTaskMainPage','ScheduledTaskEditorPage')),
+                                     'ScheduledTaskMainPage','ScheduledTaskEditorPage','EmojiSaveMiuixPage')),
                           (pages,('ContactPickerPage','FavoritePickerPage','ScriptPluginManagerPage'))):
         for name in names:
             body=function_body(source,name)
@@ -101,7 +104,8 @@ def main():
 
     controls=(product/'ui/FeatureControlRow.kt').read_text()
     toggle_ids=re.findall(r'FeatureCatalog\.(\w+) to TogglePreference',controls)
-    assert len(toggle_ids)==8 and 'GESTURES' not in toggle_ids and 'SNS_ANTI_RECALL' not in toggle_ids
+    assert len(toggle_ids)==12 and 'GESTURES' not in toggle_ids and 'SNS_ANTI_RECALL' not in toggle_ids
+    assert {'TYPING_REPORT_BLOCK','EMOJI_SAVE','CALL_MEDIA_LIMIT','PROFILE_ID'} <= set(toggle_ids)
     assert 'FeatureUiPolicy.detailHint(featureId)' in controls
     assert '"配置"' not in controls
     assert 'if (!FeatureUiPolicy.hasDetails(featureId))' in controls
@@ -117,7 +121,9 @@ def main():
     screens=(product/'ui/FeatureScreens.kt').read_text()
     assert 'FeatureCatalog.LOCAL_PLUGINS -> YooLocalPluginPage(context, provider, onBack)' in screens
     assert 'dev.yoo.ui.FeatureScreen(context, provider, onBack)' in page
-    assert len(re.findall(r'FeatureCatalog\.\w+ ->',screens))==7
+    assert len(re.findall(r'FeatureCatalog\.\w+ ->',screens))==11
+    for feature in ('TYPING_REPORT_BLOCK','EMOJI_SAVE','CALL_MEDIA_LIMIT','PROFILE_ID'):
+        assert f'FeatureCatalog.{feature} ->' in screens
     for direct in ('MOMENTS_ADS', 'TERMINATE', 'SCAN_CAMERA'):
         assert f'FeatureCatalog.{direct} ->' not in screens
     ui_policy=(product/'ui/FeatureUiPolicy.kt').read_text()
@@ -131,7 +137,7 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text()
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert '?: 23' in build and '?: "2.0.5"' in build
+    assert '?: 24' in build and '?: "2.0.6"' in build
     bootstrap=read('runtime/YooModule.java')
     assert 'WeChatHostProfile.supports(versionName, versionCode)' in bootstrap
     assert '!isSupportedHostVersion(info.versionName, code)' in bootstrap
@@ -197,7 +203,7 @@ def main():
         assert f'const val {capability} = false' in policy
     license_path=ROOT/'app/src/main/assets/third_party/AndroidLiquidGlass/LICENSE'
     assert license_path.is_file() and 'Apache License' in license_path.read_text()
-    print('Wx-enh source scope PASS: 10 visible features, 12 components, independent product/bootstrap/navigation layers, flat neutral design, inline search, ten-feature sections and host information card, excluded Agent/market, retained compatibility APIs/package/config.')
+    print('Wx-enh source scope PASS: 14 visible features, 16 components, independent product/bootstrap/navigation layers, classified neutral design, inline search, host information, scheduled chat/Moments paths, excluded Agent/market, retained compatibility APIs/package/config.')
 
 if __name__=='__main__':
     main()

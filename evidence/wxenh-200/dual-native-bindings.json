@@ -1,0 +1,4743 @@
+{
+  "status": "PASS",
+  "profiles": [
+    {
+      "status": "PASS",
+      "version": "8.0.78",
+      "version_code": 3180,
+      "sha256": "41f7dc1f720767fa78fa20dd13ea034b817bbf6ebd23dfd1324c647499c9c1ba",
+      "checks": 56,
+      "methods": {
+        "Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->F0(Lvv5/s0;ILjava/util/List;)V": {
+          "signature": "Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->F0(Lvv5/s0;ILjava/util/List;)V",
+          "access": 1,
+          "code_off": "0x3fe1b4",
+          "dex": "classes10.dex",
+          "strings": [
+            "holder",
+            "payloads",
+            "get(...)",
+            "itemView"
+          ],
+          "invokes": [
+            "Lkotlin/jvm/internal/o;->h(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Lkotlin/jvm/internal/o;->h(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Lvv5/n0;->m0()I",
+            "Lvv5/n0;->getItemViewType(I)I",
+            "Ljava/util/ArrayList;->get(I)Ljava/lang/Object;",
+            "Lkotlin/jvm/internal/o;->g(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Lvv5/n0;->o0()Landroidx/recyclerview/widget/RecyclerView;",
+            "Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->L0(I)Lvv5/r;",
+            "Lvv5/r;->h(Lvv5/s0;Lvv5/c;IIZLjava/util/List;)V",
+            "Lkotlin/jvm/internal/o;->g(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->I0(Landroid/view/View;Lvv5/c;I)V"
+          ],
+          "fields": [
+            {
+              "pc": 19,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->data:Ljava/util/ArrayList;"
+            },
+            {
+              "pc": 36,
+              "opcode": 91,
+              "target": "Lvv5/s0;->m:Landroidx/recyclerview/widget/RecyclerView;"
+            },
+            {
+              "pc": 38,
+              "opcode": 91,
+              "target": "Lvv5/s0;->i:Ljava/lang/Object;"
+            },
+            {
+              "pc": 52,
+              "opcode": 84,
+              "target": "Landroidx/recyclerview/widget/k3;->itemView:Landroid/view/View;"
+            }
+          ],
+          "code_sha256": "bcd329359e2f70baf092d24e039c0351be3aa030e173b82d5764e7ca24c27888"
+        },
+        "Lb41/aa;->n(Ljava/lang/String;J)J": {
+          "signature": "Lb41/aa;->n(Ljava/lang/String;J)J",
+          "access": 9,
+          "code_off": "0x1eeabc",
+          "dex": "classes11.dex",
+          "strings": [
+            "MicroMsg.MsgInfoStorageLogic",
+            "[oneliang] fix recv msg db create time, last:%s",
+            "[oneliang] fix recv msg create time, check lastRecvMsgCreateTime %s, fixedTime is :%s"
+          ],
+          "invokes": [
+            "Lgp0/j1;->v(Ljava/lang/Class;)Llp0/a;",
+            "Lcom/tencent/mm/plugin/messenger/foundation/h2;->lj()Lcom/tencent/mm/storage/f9;",
+            "Lcom/tencent/mm/storage/f9;->G7(Ljava/lang/String;)Lcom/tencent/mm/storage/e9;",
+            "Lcom/tencent/mm/storage/e9;->L1()J",
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Ljava/util/HashMap;->containsKey(Ljava/lang/Object;)Z",
+            "Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;",
+            "Lcom/tencent/mm/sdk/platformtools/y8;->r1(Ljava/lang/Long;)J",
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+          ],
+          "fields": [
+            {
+              "pc": 55,
+              "opcode": 98,
+              "target": "Lb41/aa;->b:Ljava/util/Map;"
+            }
+          ],
+          "code_sha256": "d2cde8d599c96aa0d28e2047edab8cd2598f8bf63537110f23081c94f0abec58"
+        },
+        "Lcom/tencent/mm/ui/chatting/adapter/k;->E0(Lvv5/s0;I)V": {
+          "signature": "Lcom/tencent/mm/ui/chatting/adapter/k;->E0(Lvv5/s0;I)V",
+          "access": 1,
+          "code_off": "0x43b490",
+          "dex": "classes11.dex",
+          "strings": [
+            "holder",
+            "",
+            "_onBindViewHolder[",
+            "][",
+            "] cost[",
+            "MicroMsg.ChattingDataAdapterV3",
+            "itemView",
+            "msgInfo"
+          ],
+          "invokes": [
+            "Lkotlin/jvm/internal/o;->h(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Ljava/lang/System;->nanoTime()J",
+            "Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->E0(Lvv5/s0;I)V",
+            "Ljava/lang/System;->nanoTime()J",
+            "Lcom/tencent/mm/ui/chatting/manager/c;->a(Ljava/lang/Class;)Leo/e;",
+            "Landroidx/recyclerview/widget/k3;->getItemViewType()I",
+            "Ljava/lang/Object;->getClass()Ljava/lang/Class;",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;",
+            "Ljava/util/ArrayList;-><init>()V",
+            "Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+            "Lbk5/e;-><init>(IJLjava/lang/String;ZIILkotlin/jvm/internal/i;)V",
+            "Ljava/util/List;->add(Ljava/lang/Object;)Z",
+            "Landroidx/recyclerview/widget/k3;->getItemViewType()I",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Landroid/view/View;->setTag(ILjava/lang/Object;)V",
+            "Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V",
+            "Landroidx/recyclerview/widget/k3;->getItemViewType()I",
+            "Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lcom/tencent/mm/ui/chatting/manager/c;->a(Ljava/lang/Class;)Leo/e;",
+            "Ljava/util/ArrayList;->get(I)Ljava/lang/Object;",
+            "Lkotlin/jvm/internal/o;->g(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Ljava/lang/Object;->getClass()Ljava/lang/Class;",
+            "Lkotlin/jvm/internal/o;->h(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Landroid/view/View;->findViewById(I)Landroid/view/View;",
+            "Lcom/tencent/mm/ui/chatting/component/q0;-><init>(Lcom/tencent/mm/storage/e9;Landroid/view/View;)V",
+            "Lcom/tencent/mm/sdk/event/pending/UIPendingEventNotifier;->a(Lcf5/a;Z)V"
+          ],
+          "fields": [
+            {
+              "pc": 23,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/ui/chatting/adapter/k;->K:Lgk5/d;"
+            },
+            {
+              "pc": 25,
+              "opcode": 84,
+              "target": "Lgk5/d;->c:Lcom/tencent/mm/ui/chatting/manager/c;"
+            },
+            {
+              "pc": 37,
+              "opcode": 84,
+              "target": "Lbk5/y;->f:Lbk5/v;"
+            },
+            {
+              "pc": 48,
+              "opcode": 84,
+              "target": "Lbk5/v;->k:Ljava/util/HashMap;"
+            },
+            {
+              "pc": 73,
+              "opcode": 85,
+              "target": "Lbk5/v;->a:Z"
+            },
+            {
+              "pc": 96,
+              "opcode": 84,
+              "target": "Landroidx/recyclerview/widget/k3;->itemView:Landroid/view/View;"
+            },
+            {
+              "pc": 156,
+              "opcode": 84,
+              "target": "Lgk5/d;->c:Lcom/tencent/mm/ui/chatting/manager/c;"
+            },
+            {
+              "pc": 166,
+              "opcode": 84,
+              "target": "Lzs3/z1;->I:Lcom/tencent/mm/plugin/mvvmlist/MvvmList;"
+            },
+            {
+              "pc": 168,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/plugin/mvvmlist/MvvmList;->o:Ljava/util/ArrayList;"
+            },
+            {
+              "pc": 176,
+              "opcode": 84,
+              "target": "Lam5/d;->d:Lhn5/a;"
+            },
+            {
+              "pc": 178,
+              "opcode": 84,
+              "target": "Lhn5/a;->b:Lcom/tencent/mm/storage/e9;"
+            },
+            {
+              "pc": 180,
+              "opcode": 84,
+              "target": "Landroidx/recyclerview/widget/k3;->itemView:Landroid/view/View;"
+            },
+            {
+              "pc": 209,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/ui/chatting/component/s0;->f:Lcom/tencent/mm/sdk/event/pending/UIPendingEventNotifier;"
+            }
+          ],
+          "code_sha256": "cec0c1a041d1a69da2da3a15a121faf45548b1bcf40be3056f183eb12d572f87"
+        },
+        "Lcom/tencent/mm/ui/chatting/adapter/k;->X0(I)Lcom/tencent/mm/storage/e9;": {
+          "signature": "Lcom/tencent/mm/ui/chatting/adapter/k;->X0(I)Lcom/tencent/mm/storage/e9;",
+          "access": 1,
+          "code_off": "0x43afe0",
+          "dex": "classes11.dex",
+          "strings": [],
+          "invokes": [
+            "Ld96/n0;->Z(Ljava/util/List;I)Ljava/lang/Object;"
+          ],
+          "fields": [
+            {
+              "pc": 0,
+              "opcode": 84,
+              "target": "Lzs3/z1;->I:Lcom/tencent/mm/plugin/mvvmlist/MvvmList;"
+            },
+            {
+              "pc": 2,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/plugin/mvvmlist/MvvmList;->o:Ljava/util/ArrayList;"
+            },
+            {
+              "pc": 12,
+              "opcode": 84,
+              "target": "Lam5/d;->d:Lhn5/a;"
+            },
+            {
+              "pc": 14,
+              "opcode": 84,
+              "target": "Lhn5/a;->b:Lcom/tencent/mm/storage/e9;"
+            }
+          ],
+          "code_sha256": "16b36c882f49dcc6d741398abb374ca0dd1bd1b987a41d0327e2f0207fe14d5a"
+        },
+        "Lcom/tencent/mm/ui/chatting/adapter/k;->getItem(I)Ljava/lang/Object;": {
+          "signature": "Lcom/tencent/mm/ui/chatting/adapter/k;->getItem(I)Ljava/lang/Object;",
+          "access": 4161,
+          "code_off": "0x43b274",
+          "dex": "classes11.dex",
+          "strings": [],
+          "invokes": [
+            "Lcom/tencent/mm/ui/chatting/adapter/k;->X0(I)Lcom/tencent/mm/storage/e9;"
+          ],
+          "fields": [],
+          "code_sha256": "8d493192186a6de44349d9b68f8de12ebd898279098d887810b28bc78071afab"
+        },
+        "Lcom/tencent/mm/storage/f9;->O3(Ljava/lang/String;J)Lcom/tencent/mm/storage/e9;": {
+          "signature": "Lcom/tencent/mm/storage/f9;->O3(Ljava/lang/String;J)Lcom/tencent/mm/storage/e9;",
+          "access": 1,
+          "code_off": "0x40831c",
+          "dex": "classes11.dex",
+          "strings": [
+            "getBySvrId",
+            "msgSvrId=?",
+            ""
+          ],
+          "invokes": [
+            "Lcom/tencent/mm/storage/f9;->Za(Ljava/lang/String;)Ljava/lang/String;",
+            "Lcom/tencent/mm/storage/f9;->uc(Ljava/lang/String;)Z",
+            "Ldx0/e3;->l()Ldx0/e3;",
+            "Lcom/tencent/mm/storage/f9$$m1;-><init>(Lcom/tencent/mm/storage/f9;Ljava/lang/String;J)V",
+            "Lcom/tencent/mm/storage/f9$$n1;-><init>(Lcom/tencent/mm/storage/f9;Ljava/lang/String;J)V",
+            "Ldx0/e3;->g(Ljava/lang/String;Lr96/a;Lr96/a;)Lcom/tencent/mm/storage/e9;",
+            "Lcom/tencent/mm/storage/f9;->Ud(Ljava/lang/String;)Z",
+            "Ldx0/b3;->C(Lqf5/k0;Ljava/lang/String;Ljava/lang/String;J)Lcom/tencent/mm/storage/e9;",
+            "Lcom/tencent/mm/storage/e9;-><init>()V",
+            "Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V",
+            "Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+            "Lqf5/k0;->D(Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Landroid/database/Cursor;",
+            "Landroid/database/Cursor;->moveToFirst()Z",
+            "Lcom/tencent/mm/storage/e9;->convertFrom(Landroid/database/Cursor;)V",
+            "Landroid/database/Cursor;->close()V"
+          ],
+          "fields": [
+            {
+              "pc": 37,
+              "opcode": 98,
+              "target": "Ldx0/b3;->a:Ldx0/b3;"
+            },
+            {
+              "pc": 39,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/storage/f9;->r:Lqf5/k0;"
+            },
+            {
+              "pc": 54,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/storage/f9;->r:Lqf5/k0;"
+            }
+          ],
+          "code_sha256": "fe9bc72915684b8c7677c96e6086dac67c3728060693f336e10c304501008ee7"
+        },
+        "Lcom/tencent/mm/storage/f9;->yb(Lcom/tencent/mm/storage/e9;)J": {
+          "signature": "Lcom/tencent/mm/storage/f9;->yb(Lcom/tencent/mm/storage/e9;)J",
+          "access": 1,
+          "code_off": "0x40d7b0",
+          "dex": "classes11.dex",
+          "strings": [
+            "crash",
+            "MsgInfo processAddMsg insert db error"
+          ],
+          "invokes": [
+            "Lcom/tencent/mm/storage/f9;->Bb(Lcom/tencent/mm/storage/e9;Z)J",
+            "Lcom/tencent/mm/autogen/mmdata/rpt/CmdProcFailedStruct;-><init>()V",
+            "Lim/c8;->F0()J",
+            "Lcom/tencent/mm/storage/e9;->getType()I",
+            "Lu44/a;->b(Ljava/lang/String;Ljava/lang/String;Z)Ljava/lang/String;",
+            "Lu44/a;->k()Z"
+          ],
+          "fields": [
+            {
+              "pc": 20,
+              "opcode": 90,
+              "target": "Lcom/tencent/mm/autogen/mmdata/rpt/CmdProcFailedStruct;->e:J"
+            },
+            {
+              "pc": 27,
+              "opcode": 90,
+              "target": "Lcom/tencent/mm/autogen/mmdata/rpt/CmdProcFailedStruct;->d:J"
+            },
+            {
+              "pc": 29,
+              "opcode": 82,
+              "target": "Lcom/tencent/mm/storage/f9;->t:I"
+            },
+            {
+              "pc": 34,
+              "opcode": 90,
+              "target": "Lcom/tencent/mm/autogen/mmdata/rpt/CmdProcFailedStruct;->g:J"
+            },
+            {
+              "pc": 45,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/autogen/mmdata/rpt/CmdProcFailedStruct;->f:Ljava/lang/String;"
+            }
+          ],
+          "code_sha256": "4dbcefe76a811ab5202919706027e5a8fb0dfa7ddc1b0c58b31887b13ab8833c"
+        },
+        "Lcom/tencent/mm/storage/e9;-><init>()V": {
+          "signature": "Lcom/tencent/mm/storage/e9;-><init>()V",
+          "access": 65537,
+          "code_off": "0x401c6c",
+          "dex": "classes11.dex",
+          "strings": [
+            ""
+          ],
+          "invokes": [
+            "Ldx0/p3;-><init>()V"
+          ],
+          "fields": [
+            {
+              "pc": 4,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/storage/e9;->q2:Lcom/tencent/mm/storage/z8;"
+            },
+            {
+              "pc": 6,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/storage/e9;->t2:Lpc5/me;"
+            },
+            {
+              "pc": 9,
+              "opcode": 92,
+              "target": "Lcom/tencent/mm/storage/e9;->u2:Z"
+            },
+            {
+              "pc": 13,
+              "opcode": 90,
+              "target": "Lcom/tencent/mm/storage/e9;->v2:J"
+            },
+            {
+              "pc": 17,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/storage/e9;->x2:Ljava/lang/String;"
+            },
+            {
+              "pc": 19,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/storage/e9;->z2:Ljava/lang/String;"
+            },
+            {
+              "pc": 21,
+              "opcode": 89,
+              "target": "Lcom/tencent/mm/storage/e9;->A2:I"
+            }
+          ],
+          "code_sha256": "de9c2866c313f64e2452ec654cf9d88a31c9508461b3114db8c9f2f8059154f6"
+        },
+        "Lv74/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILf74/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lpc5/kc0;)V": {
+          "signature": "Lv74/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILf74/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lpc5/kc0;)V",
+          "access": 1,
+          "code_off": "0x72c058",
+          "dex": "classes16.dex",
+          "strings": [
+            "url=",
+            "",
+            "[handleCode-dealQBarString] info ： dealQBarString %s, scanUIScene: %d, source:%d, codeType: %s, codeVersion: %s, getA8KeyScene: %d, processOfflineScan: %b, networkStatus: %d, isFromScanUI: %b",
+            "MicroMsg.QBarStringHandler",
+            "stat_url",
+            "qbarString is empty",
+            "key_offline_scan_show_tips",
+            "dealQBarString network unavailable and deal with offline, isConnected: %b",
+            "context",
+            "showMsg",
+            "weixin://qr/",
+            "@qr",
+            "dealQBarString isPayCode and report",
+            "weixin://wxpay/bizpayurl",
+            "pay_qrcode_timeline_objid",
+            "stat_msg_id",
+            "pay_qrcode_session_name",
+            "stat_chat_talker_username",
+            "pay_qrcode_session_type",
+            "stat_send_msg_user",
+            "payInitTimestamp",
+            "payInitRawUrl",
+            "do native pay",
+            "PayAuthNativeEvent initRawUrl is empty, use qbarString as fallback",
+            "PayAuthNativeEvent initTimestamp is 0, use current timestamp as fallback",
+            "PayAuthNativeEvent set initRawUrl: ",
+            ", initTimestamp: ",
+            "PayAuthNativeEvent statObj is null, use qbarString and current timestamp",
+            "weixin://wxpay/pcpayurl",
+            "[do UniPcPay]",
+            "https://wx.tenpay.com/f2f",
+            "qrcode_sender_username",
+            "pay_qrcode_sender_username",
+            "send_type",
+            "chat_type",
+            "qrcodeSessionName",
+            "wxp://f2f",
+            "wxp://wbf2f",
+            "m",
+            "go to reward",
+            "key_chat_type",
+            "key_send_type",
+            "https://payapp.wechatpay.cn/qr/",
+            "https://payapp.wechatpay.cn/sjt/qr/",
+            "n",
+            "weixin://wxpay/bindurl",
+            "fast bind card qrcode",
+            "weixin://rtos_authcode",
+            "rtos watch prefix",
+            "mac",
+            "nat",
+            "js",
+            "type",
+            "avatar",
+            "mac",
+            "native_ver",
+            "jsapp_ver",
+            "channel_type",
+            "exdevice",
+            "com.tencent.mm.plugin.rtos.ui.RtosWatchLoginUI",
+            "nirvana://",
+            "hy: debug enter scan nirvana url, content: %s",
+            "weixin://template",
+            "wedropf2fhb://",
+            "scan f2f hongbao 2026, open liteapp",
+            "scan_red_packet_code_handler",
+            "scan f2f hongbao 2026, from scan, open liteapp",
+            "UTF-8",
+            "&scan_entrance=",
+            "&face2face_status=",
+            "encode query fail, content: %s",
+            "appId",
+            "wxalite70ed975435b06b901f7fcb14ef1a3f57@pay",
+            "page",
+            "pages/redirect-entry/index",
+            "query",
+            "wxalite70ed975435b06b901f7fcb14ef1a3f57@pay",
+            "startLiteApp, appId = %s, path = %s, query = %s",
+            "scan f2f hongbao 2026, not from scan, show error , getA8KeyScene = %s",
+            "wxhb://f2f",
+            "scan f2f hb url",
+            "key_share_url",
+            "luckymoney",
+            ".f2f.ui.LuckyMoneyF2FReceiveUI",
+            "WPHK handle HK wallet CGP url",
+            "merchant pay",
+            "qrcodeUrl",
+            "qrcodeSessionType",
+            "qrcodeTimelineObjId",
+            "msg_svr_id",
+            "startMerchantPay initRawUrl is empty, use qbarString as fallback",
+            "startMerchantPay initTimestamp is 0, use current timestamp as fallback",
+            "startMerchantPay initRawUrl: %s, initTimestamp: %d",
+            "f2f material pay initRawUrl is empty, use qbarString as fallback",
+            "f2f material pay initTimestamp is 0, use current timestamp as fallback",
+            "f2f material pay initRawUrl: %s, initTimestamp: %d",
+            "msg_svr_id",
+            "qrcodeSessionType",
+            "startF2FPay initRawUrl is empty, use qbarString as fallback",
+            "startF2FPay initTimestamp is 0, use current timestamp as fallback",
+            "startF2FPay initRawUrl: %s, initTimestamp: %d"
+          ],
+          "invokes": [
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;",
+            "Lgp0/j1;->e()Lcom/tencent/mm/modelbase/r1;",
+            "Lcom/tencent/mm/modelbase/r1;->n()I",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z",
+            "Lcom/tencent/mars/xlog/Log;->e(Ljava/lang/String;Ljava/lang/String;)V",
+            "Ljava/lang/ref/Reference;->get()Ljava/lang/Object;",
+            "Lgp0/j1;->e()Lcom/tencent/mm/modelbase/r1;",
+            "Lcom/tencent/mm/modelbase/r1;->n()I",
+            "Lcom/tencent/mars/comm/NetStatusUtil;->isConnected(Landroid/content/Context;)Z",
+            "Lv74/v;->p(Ljava/lang/String;)Z",
+            "Landroid/os/Bundle;-><init>()V",
+            "Landroid/os/BaseBundle;->putBoolean(Ljava/lang/String;Z)V",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;",
+            "Lcom/tencent/mars/xlog/Log;->e(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Lv74/v;->p(Ljava/lang/String;)Z",
+            "Lcom/tencent/mm/plugin/scanner/model/OfflineScanContext;-><init>(Ljava/lang/String;Landroid/app/Activity;ILjava/lang/String;IIILjava/lang/String;ZLandroid/os/Bundle;)V",
+            "Landroid/content/Context;->getString(I)Ljava/lang/String;",
+            "Lv74/t;->b(Lcom/tencent/mm/plugin/scanner/model/OfflineScanContext;Ljava/lang/String;Z)V",
+            "Lcom/tencent/mm/plugin/scanner/model/j0;->a(Ljava/lang/String;Ljava/lang/String;IIILjava/lang/String;)V",
+            "Landroid/content/Context;->getString(I)Ljava/lang/String;",
+            "Lkotlin/jvm/internal/o;->h(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Lkotlin/jvm/internal/o;->h(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Landroid/content/Context;->getString(I)Ljava/lang/String;",
+            "Lkj5/e1;->y(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroid/content/DialogInterface$OnClickListener;)Lcom/tencent/mm/ui/widget/dialog/j0;",
+            "Landroid/content/Context;->getString(I)Ljava/lang/String;",
+            "Ljp/a;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;",
+            "Landroid/widget/Toast;->show()V",
+            "Lv74/v;->z(I)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Ljava/lang/StringBuilder;-><init>()V",
+            "Ljava/lang/String;->substring(I)Ljava/lang/String;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+            "Lcom/tencent/mm/sdk/platformtools/y8;->J0(Ljava/lang/String;)Z",
+            "Lv74/v;->a(Landroid/app/Activity;ILjava/lang/String;Z)V",
+            "Lv74/v;->z(I)V",
+            "Lv74/v;->p(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lcom/tencent/mm/plugin/scanner/model/j0;->a(Ljava/lang/String;Ljava/lang/String;IIILjava/lang/String;)V",
+            "Lmc5/fg;->a()I",
+            "Lv74/v;->y(I)I",
+            "Lc74/d;-><init>(IILjava/lang/String;IILjava/lang/String;Lcom/tencent/qbar/ScanIdentifyReportInfo;Lc74/e;)V",
+            "Lb74/c;->a(Lc74/d;)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Lv74/v;->y(I)I",
+            "Lv74/v;->i(I)I",
+            "Lcom/tencent/mm/autogen/events/PayAuthNativeEvent;-><init>()V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Lcom/tencent/mm/plugin/wallet_core/utils/f1;->c(ILjava/lang/String;Ljava/lang/String;)Lc96/l;",
+            "Ljava/lang/Integer;->intValue()I",
+            "Ljava/lang/Integer;->intValue()I",
+            "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;I)I",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getLong(Ljava/lang/String;J)J",
+            "Lcom/tencent/mm/sdk/platformtools/y8;->J0(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lb41/md;->a()J",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lb41/md;->a()J",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lv74/w0;-><init>(Lv74/v;Landroid/content/Context;Lcom/tencent/mm/autogen/events/PayAuthNativeEvent;)V",
+            "Landroid/os/Looper;->myLooper()Landroid/os/Looper;",
+            "Lcom/tencent/mm/sdk/event/IEvent;->b(Landroid/os/Looper;)V",
+            "Lph5/n0;->c(Ljava/lang/Class;)Lph5/m;",
+            "Lfc5/q;->TenPaySDKABTestKindaEnable()Z",
+            "Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;",
+            "Lcom/tencent/mm/sdk/platformtools/q3;-><init>(Landroid/os/Looper;)V",
+            "Lv74/x0;-><init>(Lv74/v;Lcom/tencent/mm/autogen/events/PayAuthNativeEvent;)V",
+            "Lcom/tencent/mm/sdk/platformtools/q3;->postDelayed(Ljava/lang/Runnable;J)Z",
+            "Lv74/v;->A(I)V",
+            "Lv74/v;->z(I)V",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Lcom/tencent/mm/plugin/report/service/g0;->c(I[Ljava/lang/Object;)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Lcom/tencent/mm/autogen/events/UniPcPayUseCaseEvent;-><init>()V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Lcom/tencent/mm/plugin/wallet_core/utils/f1;->c(ILjava/lang/String;Ljava/lang/String;)Lc96/l;",
+            "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;)I",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Ljava/lang/Integer;->intValue()I",
+            "Ljava/lang/Integer;->intValue()I",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V",
+            "Lv74/y0;-><init>(Lv74/v;Lcom/tencent/mm/autogen/events/UniPcPayUseCaseEvent;)V",
+            "Lcom/tencent/mm/sdk/event/IEvent;->e()Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Lv74/v;->y(I)I",
+            "Lv74/v;->i(I)I",
+            "Lph5/n0;->c(Ljava/lang/Class;)Lph5/m;",
+            "Ljava/lang/Object;->getClass()Ljava/lang/Class;",
+            "Lfc5/a0;->i(Landroid/content/Context;ILjava/lang/String;ILez4/a;)Z",
+            "Lv74/v;->s(ZLandroid/os/Bundle;)V",
+            "Lv74/v;->A(I)V",
+            "Lv74/v;->z(I)V",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Lcom/tencent/mm/plugin/report/service/g0;->c(I[Ljava/lang/Object;)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Lv74/a1;-><init>(Lv74/v;)V",
+            "Lcom/tencent/mm/sdk/platformtools/k9;->k(Landroid/content/Context;Lm3/a;)Z",
+            "Lv74/v;->z(I)V",
+            "Lv74/v;->y(I)I",
+            "Lv74/v;->i(I)I",
+            "Landroid/os/Bundle;-><init>()V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Lcom/tencent/mm/plugin/wallet_core/utils/f1;->c(ILjava/lang/String;Ljava/lang/String;)Lc96/l;",
+            "Ljava/lang/Integer;->intValue()I",
+            "Landroid/os/BaseBundle;->putInt(Ljava/lang/String;I)V",
+            "Ljava/lang/Integer;->intValue()I",
+            "Landroid/os/BaseBundle;->putInt(Ljava/lang/String;I)V",
+            "Lph5/n0;->c(Ljava/lang/Class;)Lph5/m;",
+            "Ljj0/q;->gj(Landroid/content/Context;Ljava/lang/String;ILjava/lang/String;ILandroid/os/Bundle;)V",
+            "Lv74/v;->s(ZLandroid/os/Bundle;)V",
+            "Lv74/v;->A(I)V",
+            "Lv74/v;->z(I)V",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Lcom/tencent/mm/plugin/report/service/g0;->c(I[Ljava/lang/Object;)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lv74/b1;-><init>(Lv74/v;)V",
+            "Lcom/tencent/mm/sdk/platformtools/k9;->k(Landroid/content/Context;Lm3/a;)Z",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Lv74/v;->z(I)V",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Lv74/v;->y(I)I",
+            "Lv74/v;->i(I)I",
+            "Lcom/tencent/mm/autogen/events/ScanMaterialCodeEvent;-><init>()V",
+            "Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V",
+            "Lv74/c1;-><init>(Lv74/v;Lcom/tencent/mm/autogen/events/ScanMaterialCodeEvent;Landroid/content/Context;ILjava/lang/String;I)V",
+            "Lcom/tencent/mm/sdk/event/IEvent;->e()Z",
+            "Lv74/v;->A(I)V",
+            "Lv74/v;->z(I)V",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Lcom/tencent/mm/plugin/report/service/g0;->c(I[Ljava/lang/Object;)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Lv74/v;->y(I)I",
+            "Lv74/v;->i(I)I",
+            "Lph5/n0;->c(Ljava/lang/Class;)Lph5/m;",
+            "Lv74/w;-><init>(Lv74/v;)V",
+            "Lfc5/q;->startFastBindUseCase(Ljava/lang/String;ILjava/lang/Runnable;)V",
+            "Lv74/v;->z(I)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Lph5/n0;->c(Ljava/lang/Class;)Lph5/m;",
+            "Ljava/lang/Object;->getClass()Ljava/lang/Class;",
+            "Lcom/tencent/mm/modelavatar/c1;->cj()Lcom/tencent/mm/modelavatar/y;",
+            "Lgp0/j1;->b()Lgp0/m;",
+            "Lgp0/m;->m()Ljava/lang/String;",
+            "Lcom/tencent/mm/modelavatar/y;->g(Ljava/lang/String;Z)Ljava/lang/String;",
+            "Lcom/tencent/mm/vfs/z6;->i(Ljava/lang/String;Z)Ljava/lang/String;",
+            "Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;",
+            "Landroid/net/Uri;->getQueryParameter(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/net/Uri;->getQueryParameter(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/net/Uri;->getQueryParameter(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/net/Uri;->getQueryParameter(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/content/Intent;-><init>()V",
+            "Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            "Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            "Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            "Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            "Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            "Lhc5/l;->j(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Landroid/content/Intent;Landroid/os/Bundle;)V",
+            "Lv74/v;->C(Z)V",
+            "Lv74/v;->z(I)V",
+            "Lbf5/c;->a()Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Lv74/v;->e()V",
+            "Ljp/a;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;",
+            "Landroid/widget/Toast;->show()V",
+            "Lph5/n0;->c(Ljava/lang/Class;)Lph5/m;",
+            "Lt30/b0;->jj(Ljava/lang/String;)V",
+            "Lv74/v;->C(Z)V",
+            "Lbf5/c;->a()Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lv74/v;->n(Landroid/content/Context;Ljava/lang/String;)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Lv74/v;->j()Landroid/content/Context;",
+            "Lv74/v;->j()Landroid/content/Context;",
+            "Lcom/tencent/mm/plugin/scanner/model/i2;->k(Ljava/lang/String;)V",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lph5/n0;->c(Ljava/lang/Class;)Lph5/m;",
+            "Lm74/x;->bj()I",
+            "Lv74/v;->j()Landroid/content/Context;",
+            "Lv74/v;->j()Landroid/content/Context;",
+            "Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V",
+            "Ljava/net/URLEncoder;->encode(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+            "Lcom/tencent/mars/xlog/Log;->e(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Landroid/os/Bundle;-><init>()V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lcom/tencent/mm/plugin/lite/s;-><init>()V",
+            "Lv74/x;-><init>(Lv74/v;Landroid/content/Context;)V",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Lph5/n0;->c(Ljava/lang/Class;)Lph5/m;",
+            "Lv74/y;-><init>(Lv74/v;)V",
+            "Lcom/tencent/mm/feature/lite/i;->rk(Landroid/content/Context;Landroid/os/Bundle;ZZLcom/tencent/mm/plugin/lite/s;Lcb0/f0;)V",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Lcom/tencent/mm/ui/widget/dialog/u1;-><init>(Landroid/content/Context;)V",
+            "Lv74/v;->j()Landroid/content/Context;",
+            "Landroid/content/Context;->getString(I)Ljava/lang/String;",
+            "Lcom/tencent/mm/ui/widget/dialog/u1;->g(Ljava/lang/String;)Lcom/tencent/mm/ui/widget/dialog/u1;",
+            "Lv74/v;->j()Landroid/content/Context;",
+            "Landroid/content/Context;->getString(I)Ljava/lang/String;",
+            "Lcom/tencent/mm/ui/widget/dialog/u1;->n(Ljava/lang/String;)Lcom/tencent/mm/ui/widget/dialog/u1;",
+            "Lv74/z;-><init>(Lv74/v;)V",
+            "Lcom/tencent/mm/ui/widget/dialog/u1;->l(Lcom/tencent/mm/ui/widget/dialog/w1;)Lcom/tencent/mm/ui/widget/dialog/u1;",
+            "Lcom/tencent/mm/ui/widget/dialog/u1;->p(Z)V",
+            "Lv74/v;->C(Z)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lv74/v;->z(I)V",
+            "Lv74/a0;-><init>(Lv74/v;)V",
+            "Lcom/tencent/mm/sdk/platformtools/k9;->k(Landroid/content/Context;Lm3/a;)Z",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Lv74/v;->z(I)V",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Landroid/content/Intent;-><init>()V",
+            "Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            "Lhc5/l;->n(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Landroid/content/Intent;I)V",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Lcom/tencent/mm/plugin/report/service/g0;->c(I[Ljava/lang/Object;)V",
+            "Lv74/v;->A(I)V",
+            "Lv74/v;->z(I)V",
+            "Lcom/tencent/mm/plugin/scanner/EventScanCodeTryPreloadWxaAttrsBeforeA8Key;-><init>()V",
+            "Lcom/tencent/mm/sdk/event/IEvent;->e()Z",
+            "Lv74/v;->k(Ljava/lang/String;II)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lv74/v;->f(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;ZI)V",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Lv74/v;->y(I)I",
+            "Lv74/v;->i(I)I",
+            "Landroid/os/Bundle;-><init>()V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Lcom/tencent/mm/plugin/wallet_core/utils/f1;->c(ILjava/lang/String;Ljava/lang/String;)Lc96/l;",
+            "Ljava/lang/Integer;->intValue()I",
+            "Landroid/os/BaseBundle;->putInt(Ljava/lang/String;I)V",
+            "Ljava/lang/Integer;->intValue()I",
+            "Landroid/os/BaseBundle;->putInt(Ljava/lang/String;I)V",
+            "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;I)I",
+            "Landroid/os/BaseBundle;->putInt(Ljava/lang/String;I)V",
+            "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;I)I",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lgp0/j1;->j()Lgp0/j1;",
+            "Lgp0/j1;->x()Lgp0/b0;",
+            "Lgp0/b0;->c()Lcom/tencent/mm/storage/q3;",
+            "Lcom/tencent/mm/storage/q3;->m(ILjava/lang/Object;)Ljava/lang/Object;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getLong(Ljava/lang/String;J)J",
+            "Lcom/tencent/mm/sdk/platformtools/y8;->J0(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lb41/md;->a()J",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putLong(Ljava/lang/String;J)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lb41/md;->a()J",
+            "Landroid/os/BaseBundle;->putLong(Ljava/lang/String;J)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getLong(Ljava/lang/String;J)J",
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Lph5/n0;->c(Ljava/lang/Class;)Lph5/m;",
+            "Ljj0/q;->ej(Landroid/content/Context;IILandroid/os/Bundle;)Z",
+            "Lv74/v;->s(ZLandroid/os/Bundle;)V",
+            "Lv74/v;->z(I)V",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Lv74/v;->y(I)I",
+            "Lv74/v;->i(I)I",
+            "Landroid/os/Bundle;-><init>()V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getLong(Ljava/lang/String;J)J",
+            "Lcom/tencent/mm/sdk/platformtools/y8;->J0(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lb41/md;->a()J",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putLong(Ljava/lang/String;J)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lb41/md;->a()J",
+            "Landroid/os/BaseBundle;->putLong(Ljava/lang/String;J)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getLong(Ljava/lang/String;J)J",
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Lph5/n0;->c(Ljava/lang/Class;)Lph5/m;",
+            "Ljava/lang/Object;->getClass()Ljava/lang/Class;",
+            "Lfc5/a0;->j(Landroid/content/Context;ILjava/lang/String;ILez4/a;Landroid/os/Bundle;)Z",
+            "Lv74/v;->s(ZLandroid/os/Bundle;)V",
+            "Lv74/v;->A(I)V",
+            "Lv74/v;->z(I)V",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Lcom/tencent/mm/plugin/report/service/g0;->c(I[Ljava/lang/Object;)V",
+            "Lt16/s0;-><init>(Lcom/tencent/qbar/ScanIdentifyReportInfo;Ljava/lang/String;)V",
+            "Le36/t0;->g(Ljava/lang/Runnable;)Lq36/c;",
+            "Lf74/d;->a(ILandroid/os/Bundle;)V",
+            "Lv74/z0;-><init>(Lv74/v;)V",
+            "Lcom/tencent/mm/sdk/platformtools/k9;->k(Landroid/content/Context;Lm3/a;)Z",
+            "Lv74/v;->z(I)V",
+            "Lv74/v;->y(I)I",
+            "Lv74/v;->i(I)I",
+            "Landroid/os/Bundle;-><init>()V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Lcom/tencent/mm/plugin/wallet_core/utils/f1;->c(ILjava/lang/String;Ljava/lang/String;)Lc96/l;",
+            "Ljava/lang/Integer;->intValue()I",
+            "Landroid/os/BaseBundle;->putInt(Ljava/lang/String;I)V",
+            "Ljava/lang/Integer;->intValue()I",
+            "Landroid/os/BaseBundle;->putInt(Ljava/lang/String;I)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;I)I",
+            "Landroid/os/BaseBundle;->putInt(Ljava/lang/String;I)V",
+            "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;I)I",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lgp0/j1;->j()Lgp0/j1;",
+            "Lgp0/j1;->x()Lgp0/b0;",
+            "Lgp0/b0;->c()Lcom/tencent/mm/storage/q3;",
+            "Lcom/tencent/mm/storage/q3;->m(ILjava/lang/Object;)Ljava/lang/Object;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getLong(Ljava/lang/String;J)J",
+            "Lcom/tencent/mm/sdk/platformtools/y8;->J0(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lb41/md;->a()J",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putLong(Ljava/lang/String;J)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lb41/md;->a()J",
+            "Landroid/os/BaseBundle;->putLong(Ljava/lang/String;J)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getLong(Ljava/lang/String;J)J",
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Lph5/n0;->c(Ljava/lang/Class;)Lph5/m;",
+            "Ljava/lang/Object;->getClass()Ljava/lang/Class;",
+            "Lfc5/a0;->j(Landroid/content/Context;ILjava/lang/String;ILez4/a;Landroid/os/Bundle;)Z",
+            "Lv74/v;->s(ZLandroid/os/Bundle;)V",
+            "Lv74/v;->A(I)V",
+            "Lv74/v;->z(I)V",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Lcom/tencent/mm/plugin/report/service/g0;->c(I[Ljava/lang/Object;)V",
+            "Lt16/s0;-><init>(Lcom/tencent/qbar/ScanIdentifyReportInfo;Ljava/lang/String;)V",
+            "Le36/t0;->g(Ljava/lang/Runnable;)Lq36/c;"
+          ],
+          "fields": [
+            {
+              "pc": 25,
+              "opcode": 99,
+              "target": "Lcom/tencent/mm/sdk/platformtools/y8;->a:Z"
+            },
+            {
+              "pc": 91,
+              "opcode": 91,
+              "target": "Lv74/v;->d:Ljava/lang/ref/WeakReference;"
+            },
+            {
+              "pc": 93,
+              "opcode": 89,
+              "target": "Lv74/v;->e:I"
+            },
+            {
+              "pc": 97,
+              "opcode": 89,
+              "target": "Lv74/v;->f:I"
+            },
+            {
+              "pc": 99,
+              "opcode": 91,
+              "target": "Lv74/v;->g:Ljava/lang/String;"
+            },
+            {
+              "pc": 101,
+              "opcode": 89,
+              "target": "Lv74/v;->i:I"
+            },
+            {
+              "pc": 103,
+              "opcode": 89,
+              "target": "Lv74/v;->m:I"
+            },
+            {
+              "pc": 107,
+              "opcode": 91,
+              "target": "Lv74/v;->n:Ljava/lang/String;"
+            },
+            {
+              "pc": 111,
+              "opcode": 91,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 113,
+              "opcode": 91,
+              "target": "Lv74/v;->s:Landroid/os/Bundle;"
+            },
+            {
+              "pc": 115,
+              "opcode": 91,
+              "target": "Lv74/v;->t:Lpc5/kc0;"
+            },
+            {
+              "pc": 117,
+              "opcode": 92,
+              "target": "Lv74/v;->o:Z"
+            },
+            {
+              "pc": 119,
+              "opcode": 92,
+              "target": "Lv74/v;->r:Z"
+            },
+            {
+              "pc": 126,
+              "opcode": 92,
+              "target": "Lv74/v;->p:Z"
+            },
+            {
+              "pc": 130,
+              "opcode": 89,
+              "target": "Lv74/v;->q:I"
+            },
+            {
+              "pc": 134,
+              "opcode": 91,
+              "target": "Lv74/v;->x:Lcom/tencent/mm/plugin/scanner/view/s;"
+            },
+            {
+              "pc": 158,
+              "opcode": 84,
+              "target": "Lv74/v;->d:Ljava/lang/ref/WeakReference;"
+            },
+            {
+              "pc": 174,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/plugin/scanner/model/j0;->a:Lcom/tencent/mm/plugin/scanner/model/j0;"
+            },
+            {
+              "pc": 183,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 207,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 212,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 225,
+              "opcode": 85,
+              "target": "Lv74/v;->o:Z"
+            },
+            {
+              "pc": 256,
+              "opcode": 98,
+              "target": "Lv74/t;->a:Lv74/t;"
+            },
+            {
+              "pc": 260,
+              "opcode": 84,
+              "target": "Lv74/v;->z:Ljava/lang/String;"
+            },
+            {
+              "pc": 262,
+              "opcode": 84,
+              "target": "Lv74/v;->n:Ljava/lang/String;"
+            },
+            {
+              "pc": 264,
+              "opcode": 85,
+              "target": "Lv74/v;->p:Z"
+            },
+            {
+              "pc": 309,
+              "opcode": 84,
+              "target": "Lv74/v;->n:Ljava/lang/String;"
+            },
+            {
+              "pc": 311,
+              "opcode": 85,
+              "target": "Lv74/v;->p:Z"
+            },
+            {
+              "pc": 317,
+              "opcode": 84,
+              "target": "Lv74/v;->z:Ljava/lang/String;"
+            },
+            {
+              "pc": 460,
+              "opcode": 84,
+              "target": "Lv74/v;->n:Ljava/lang/String;"
+            },
+            {
+              "pc": 462,
+              "opcode": 85,
+              "target": "Lv74/v;->p:Z"
+            },
+            {
+              "pc": 474,
+              "opcode": 84,
+              "target": "Lv74/v;->z:Ljava/lang/String;"
+            },
+            {
+              "pc": 493,
+              "opcode": 89,
+              "target": "Lv74/v;->u:I"
+            },
+            {
+              "pc": 501,
+              "opcode": 82,
+              "target": "Lv74/v;->E:I"
+            },
+            {
+              "pc": 506,
+              "opcode": 82,
+              "target": "Lv74/v;->e:I"
+            },
+            {
+              "pc": 514,
+              "opcode": 84,
+              "target": "Lpc5/kc0;->e:Ljava/lang/String;"
+            },
+            {
+              "pc": 521,
+              "opcode": 98,
+              "target": "Lc74/e;->e:Lc74/e;"
+            },
+            {
+              "pc": 589,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 600,
+              "opcode": 82,
+              "target": "Lv74/v;->e:I"
+            },
+            {
+              "pc": 617,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/autogen/events/PayAuthNativeEvent;->g:Lfm/io;"
+            },
+            {
+              "pc": 619,
+              "opcode": 91,
+              "target": "Lfm/io;->a:Ljava/lang/String;"
+            },
+            {
+              "pc": 621,
+              "opcode": 89,
+              "target": "Lfm/io;->c:I"
+            },
+            {
+              "pc": 623,
+              "opcode": 89,
+              "target": "Lfm/io;->b:I"
+            },
+            {
+              "pc": 625,
+              "opcode": 91,
+              "target": "Lfm/io;->d:Landroid/content/Context;"
+            },
+            {
+              "pc": 641,
+              "opcode": 82,
+              "target": "Lv74/v;->E:I"
+            },
+            {
+              "pc": 647,
+              "opcode": 84,
+              "target": "Lc96/l;->d:Ljava/lang/Object;"
+            },
+            {
+              "pc": 655,
+              "opcode": 89,
+              "target": "Lfm/io;->e:I"
+            },
+            {
+              "pc": 657,
+              "opcode": 84,
+              "target": "Lc96/l;->e:Ljava/lang/Object;"
+            },
+            {
+              "pc": 665,
+              "opcode": 89,
+              "target": "Lfm/io;->f:I"
+            },
+            {
+              "pc": 672,
+              "opcode": 89,
+              "target": "Lfm/io;->g:I"
+            },
+            {
+              "pc": 678,
+              "opcode": 91,
+              "target": "Lfm/io;->h:Ljava/lang/String;"
+            },
+            {
+              "pc": 684,
+              "opcode": 91,
+              "target": "Lfm/io;->i:Ljava/lang/String;"
+            },
+            {
+              "pc": 686,
+              "opcode": 91,
+              "target": "Lfm/io;->j:Ljava/lang/String;"
+            },
+            {
+              "pc": 692,
+              "opcode": 91,
+              "target": "Lfm/io;->k:Ljava/lang/String;"
+            },
+            {
+              "pc": 731,
+              "opcode": 91,
+              "target": "Lfm/io;->l:Ljava/lang/String;"
+            },
+            {
+              "pc": 733,
+              "opcode": 90,
+              "target": "Lfm/io;->m:J"
+            },
+            {
+              "pc": 761,
+              "opcode": 91,
+              "target": "Lfm/io;->l:Ljava/lang/String;"
+            },
+            {
+              "pc": 769,
+              "opcode": 90,
+              "target": "Lfm/io;->m:J"
+            },
+            {
+              "pc": 781,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/sdk/event/IEvent;->d:Ljava/lang/Runnable;"
+            },
+            {
+              "pc": 829,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/plugin/report/service/g0;->r:Lcom/tencent/mm/plugin/report/service/g0;"
+            },
+            {
+              "pc": 867,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 881,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/autogen/events/UniPcPayUseCaseEvent;->g:Lfm/zz;"
+            },
+            {
+              "pc": 883,
+              "opcode": 91,
+              "target": "Lfm/zz;->a:Ljava/lang/String;"
+            },
+            {
+              "pc": 887,
+              "opcode": 89,
+              "target": "Lfm/zz;->b:I"
+            },
+            {
+              "pc": 891,
+              "opcode": 89,
+              "target": "Lfm/zz;->c:I"
+            },
+            {
+              "pc": 903,
+              "opcode": 82,
+              "target": "Lv74/v;->E:I"
+            },
+            {
+              "pc": 913,
+              "opcode": 89,
+              "target": "Lfm/zz;->d:I"
+            },
+            {
+              "pc": 919,
+              "opcode": 91,
+              "target": "Lfm/zz;->e:Ljava/lang/String;"
+            },
+            {
+              "pc": 921,
+              "opcode": 91,
+              "target": "Lfm/zz;->f:Ljava/lang/String;"
+            },
+            {
+              "pc": 927,
+              "opcode": 91,
+              "target": "Lfm/zz;->g:Ljava/lang/String;"
+            },
+            {
+              "pc": 929,
+              "opcode": 84,
+              "target": "Lc96/l;->d:Ljava/lang/Object;"
+            },
+            {
+              "pc": 937,
+              "opcode": 89,
+              "target": "Lfm/zz;->h:I"
+            },
+            {
+              "pc": 939,
+              "opcode": 84,
+              "target": "Lc96/l;->e:Ljava/lang/Object;"
+            },
+            {
+              "pc": 947,
+              "opcode": 89,
+              "target": "Lfm/zz;->i:I"
+            },
+            {
+              "pc": 953,
+              "opcode": 91,
+              "target": "Lfm/zz;->j:Ljava/lang/String;"
+            },
+            {
+              "pc": 960,
+              "opcode": 91,
+              "target": "Lfm/zz;->k:Ljava/lang/ref/WeakReference;"
+            },
+            {
+              "pc": 967,
+              "opcode": 91,
+              "target": "Lfm/zz;->l:Ljava/lang/Runnable;"
+            },
+            {
+              "pc": 1042,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 1051,
+              "opcode": 82,
+              "target": "Lv74/v;->e:I"
+            },
+            {
+              "pc": 1089,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/plugin/report/service/g0;->r:Lcom/tencent/mm/plugin/report/service/g0;"
+            },
+            {
+              "pc": 1134,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 1143,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/sdk/platformtools/k9;->A:Lcom/tencent/mm/sdk/platformtools/k9;"
+            },
+            {
+              "pc": 1161,
+              "opcode": 82,
+              "target": "Lv74/v;->e:I"
+            },
+            {
+              "pc": 1171,
+              "opcode": 82,
+              "target": "Lv74/v;->E:I"
+            },
+            {
+              "pc": 1207,
+              "opcode": 82,
+              "target": "Lv74/v;->E:I"
+            },
+            {
+              "pc": 1213,
+              "opcode": 84,
+              "target": "Lc96/l;->d:Ljava/lang/Object;"
+            },
+            {
+              "pc": 1226,
+              "opcode": 84,
+              "target": "Lc96/l;->e:Ljava/lang/Object;"
+            },
+            {
+              "pc": 1277,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/plugin/report/service/g0;->r:Lcom/tencent/mm/plugin/report/service/g0;"
+            },
+            {
+              "pc": 1295,
+              "opcode": 98,
+              "target": "Lv74/v;->J:Ljava/lang/String;"
+            },
+            {
+              "pc": 1313,
+              "opcode": 98,
+              "target": "Lv74/v;->K:Ljava/lang/String;"
+            },
+            {
+              "pc": 1343,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/sdk/platformtools/k9;->A:Lcom/tencent/mm/sdk/platformtools/k9;"
+            },
+            {
+              "pc": 1356,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 1372,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 1379,
+              "opcode": 82,
+              "target": "Lv74/v;->e:I"
+            },
+            {
+              "pc": 1394,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/autogen/events/ScanMaterialCodeEvent;->g:Lfm/bt;"
+            },
+            {
+              "pc": 1396,
+              "opcode": 91,
+              "target": "Lfm/bt;->a:Ljava/lang/String;"
+            },
+            {
+              "pc": 1398,
+              "opcode": 89,
+              "target": "Lfm/bt;->b:I"
+            },
+            {
+              "pc": 1401,
+              "opcode": 89,
+              "target": "Lfm/bt;->c:I"
+            },
+            {
+              "pc": 1408,
+              "opcode": 91,
+              "target": "Lfm/bt;->d:Ljava/lang/ref/WeakReference;"
+            },
+            {
+              "pc": 1429,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/autogen/events/ScanMaterialCodeEvent;->g:Lfm/bt;"
+            },
+            {
+              "pc": 1431,
+              "opcode": 91,
+              "target": "Lfm/bt;->e:Ljava/lang/Runnable;"
+            },
+            {
+              "pc": 1444,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/plugin/report/service/g0;->r:Lcom/tencent/mm/plugin/report/service/g0;"
+            },
+            {
+              "pc": 1476,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 1485,
+              "opcode": 82,
+              "target": "Lv74/v;->e:I"
+            },
+            {
+              "pc": 1529,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 1572,
+              "opcode": 84,
+              "target": "Lv74/v;->g:Ljava/lang/String;"
+            },
+            {
+              "pc": 1656,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/sdk/platformtools/z;->a:Ljava/lang/String;"
+            },
+            {
+              "pc": 1745,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 1768,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/plugin/scanner/ui/BaseScanUI;->Z:Lcom/tencent/mm/plugin/scanner/model/i2;"
+            },
+            {
+              "pc": 1815,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/plugin/scanner/ui/BaseScanUI;->Z:Lcom/tencent/mm/plugin/scanner/model/i2;"
+            },
+            {
+              "pc": 1817,
+              "opcode": 82,
+              "target": "Lcom/tencent/mm/plugin/scanner/model/i2;->h:I"
+            },
+            {
+              "pc": 1904,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/plugin/lite/s;->d:Lcom/tencent/mm/plugin/lite/r;"
+            },
+            {
+              "pc": 1970,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/sdk/platformtools/a3;->a:Landroid/content/Context;"
+            },
+            {
+              "pc": 2043,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/sdk/platformtools/k9;->B:Lcom/tencent/mm/sdk/platformtools/k9;"
+            },
+            {
+              "pc": 2056,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 2072,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 2098,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/plugin/report/service/g0;->r:Lcom/tencent/mm/plugin/report/service/g0;"
+            },
+            {
+              "pc": 2130,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/plugin/scanner/EventScanCodeTryPreloadWxaAttrsBeforeA8Key;->g:Ljava/lang/String;"
+            },
+            {
+              "pc": 2132,
+              "opcode": 89,
+              "target": "Lcom/tencent/mm/plugin/scanner/EventScanCodeTryPreloadWxaAttrsBeforeA8Key;->h:I"
+            },
+            {
+              "pc": 2136,
+              "opcode": 89,
+              "target": "Lcom/tencent/mm/plugin/scanner/EventScanCodeTryPreloadWxaAttrsBeforeA8Key;->i:I"
+            },
+            {
+              "pc": 2141,
+              "opcode": 82,
+              "target": "Lv74/v;->e:I"
+            },
+            {
+              "pc": 2156,
+              "opcode": 84,
+              "target": "Lv74/v;->D:Ljava/lang/String;"
+            },
+            {
+              "pc": 2178,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 2195,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 2202,
+              "opcode": 82,
+              "target": "Lv74/v;->e:I"
+            },
+            {
+              "pc": 2232,
+              "opcode": 82,
+              "target": "Lv74/v;->E:I"
+            },
+            {
+              "pc": 2238,
+              "opcode": 84,
+              "target": "Lc96/l;->d:Ljava/lang/Object;"
+            },
+            {
+              "pc": 2249,
+              "opcode": 84,
+              "target": "Lc96/l;->e:Ljava/lang/Object;"
+            },
+            {
+              "pc": 2465,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 2473,
+              "opcode": 82,
+              "target": "Lv74/v;->e:I"
+            },
+            {
+              "pc": 2614,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/plugin/report/service/g0;->r:Lcom/tencent/mm/plugin/report/service/g0;"
+            },
+            {
+              "pc": 2634,
+              "opcode": 85,
+              "target": "Lcom/tencent/qbar/ScanIdentifyReportInfo;->m:Z"
+            },
+            {
+              "pc": 2640,
+              "opcode": 98,
+              "target": "Le36/t0;->d:Le36/u0;"
+            },
+            {
+              "pc": 2672,
+              "opcode": 84,
+              "target": "Lv74/v;->w:Lf74/d;"
+            },
+            {
+              "pc": 2685,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/sdk/platformtools/k9;->z:Lcom/tencent/mm/sdk/platformtools/k9;"
+            },
+            {
+              "pc": 2703,
+              "opcode": 82,
+              "target": "Lv74/v;->e:I"
+            },
+            {
+              "pc": 2730,
+              "opcode": 82,
+              "target": "Lv74/v;->E:I"
+            },
+            {
+              "pc": 2736,
+              "opcode": 84,
+              "target": "Lc96/l;->d:Ljava/lang/Object;"
+            },
+            {
+              "pc": 2747,
+              "opcode": 84,
+              "target": "Lc96/l;->e:Ljava/lang/Object;"
+            },
+            {
+              "pc": 2975,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/plugin/report/service/g0;->r:Lcom/tencent/mm/plugin/report/service/g0;"
+            },
+            {
+              "pc": 2996,
+              "opcode": 85,
+              "target": "Lcom/tencent/qbar/ScanIdentifyReportInfo;->m:Z"
+            },
+            {
+              "pc": 3001,
+              "opcode": 98,
+              "target": "Le36/t0;->d:Le36/u0;"
+            }
+          ],
+          "code_sha256": "fd3a4d9781608f4383f2dbd8c618b47c022fc2d87d53930de3f6516577e92a41"
+        },
+        "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->V1(Ljava/lang/String;JLp95/i;)V": {
+          "signature": "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->V1(Ljava/lang/String;JLp95/i;)V",
+          "access": 1,
+          "code_off": "0x398f54",
+          "dex": "classes3.dex",
+          "strings": [
+            "MicroMsg.ChatFooter",
+            "invalid quote msg id:%s",
+            ",",
+            "msg(%s) is revoked!",
+            "",
+            "try find quote msg by localid %s failed,not show quote"
+          ],
+          "invokes": [
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Lcom/tencent/mars/xlog/Log;->e(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Landroid/view/View;->setTag(Ljava/lang/Object;)V",
+            "Lex0/k0;->k2(Ljava/lang/String;J)Lcom/tencent/mm/storage/e9;",
+            "Lim/c8;->getMsgId()J",
+            "Lcom/tencent/mm/storage/e9;->getType()I",
+            "Lcom/tencent/mm/storage/ba;-><init>(Lcom/tencent/mm/storage/e9;Lp95/i;)V",
+            "Landroid/view/View;->setTag(Ljava/lang/Object;)V",
+            "Ljava/lang/StringBuilder;-><init>()V",
+            "Lcom/tencent/mm/storage/e9;->getType()I",
+            "Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+            "Lcom/tencent/mars/xlog/Log;->e(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Landroid/view/View;->getContext()Landroid/content/Context;",
+            "Landroid/view/View;->getContext()Landroid/content/Context;",
+            "Landroid/content/Context;->getString(I)Ljava/lang/String;",
+            "Lkj5/e1;->s(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Lcom/tencent/mm/ui/widget/dialog/j0;",
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Lcom/tencent/mars/xlog/Log;->e(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Landroid/view/View;->setTag(Ljava/lang/Object;)V"
+          ],
+          "fields": [
+            {
+              "pc": 22,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->L:Landroid/widget/LinearLayout;"
+            },
+            {
+              "pc": 43,
+              "opcode": 82,
+              "target": "Lim/c8;->F:I"
+            },
+            {
+              "pc": 58,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->L:Landroid/widget/LinearLayout;"
+            },
+            {
+              "pc": 89,
+              "opcode": 82,
+              "target": "Lim/c8;->F:I"
+            },
+            {
+              "pc": 141,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->L:Landroid/widget/LinearLayout;"
+            }
+          ],
+          "code_sha256": "ea2bbb2385b8bc278bd55f6c1ee92eb20d5dbfa65e7609448b8a6c31c7dbec10"
+        },
+        "Lcom/tencent/mm/plugin/sns/model/r2;->J()J": {
+          "signature": "Lcom/tencent/mm/plugin/sns/model/r2;->J()J",
+          "access": 1,
+          "code_off": "0x396334",
+          "dex": "classes6.dex",
+          "strings": [
+            "getCommentId",
+            "com.tencent.mm.plugin.sns.model.NetSceneSnsObjectOp"
+          ],
+          "invokes": [
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markStartTimeMs(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markEndTimeMs(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markEndTimeMs(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markEndTimeMs(Ljava/lang/String;Ljava/lang/String;)V"
+          ],
+          "fields": [
+            {
+              "pc": 7,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/plugin/sns/model/r2;->i:Lpc5/uf6;"
+            },
+            {
+              "pc": 17,
+              "opcode": 82,
+              "target": "Lcom/tencent/mm/plugin/sns/model/r2;->f:I"
+            },
+            {
+              "pc": 22,
+              "opcode": 83,
+              "target": "Lpc5/uf6;->r:J"
+            },
+            {
+              "pc": 28,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->m:I"
+            }
+          ],
+          "code_sha256": "22433e50f47c456b3830499315b8871d260d5785dd814e1e3e5d1c4e9bb349d0"
+        },
+        "Lhi4/b;->c()Z": {
+          "signature": "Lhi4/b;->c()Z",
+          "access": 17,
+          "code_off": "0x6d5dcc",
+          "dex": "classes6.dex",
+          "strings": [
+            "enableFlutterSNSPage",
+            "com.tencent.mm.plugin.sns.router.SnsRouter"
+          ],
+          "invokes": [
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markStartTimeMs(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lgp0/j1;->a()Z",
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markEndTimeMs(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lgp0/j1;->x()Lgp0/b0;",
+            "Lgp0/b0;->c()Lcom/tencent/mm/storage/q3;",
+            "Lcom/tencent/mm/storage/q3;->s(Lcom/tencent/mm/storage/t3;I)I",
+            "Lph5/n0;->c(Ljava/lang/Class;)Lph5/m;",
+            "Ljb2/d;->nj(Lh92/b0;Z)Z",
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markEndTimeMs(Ljava/lang/String;Ljava/lang/String;)V"
+          ],
+          "fields": [
+            {
+              "pc": 26,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/storage/t3;->rw:Lcom/tencent/mm/storage/t3;"
+            },
+            {
+              "pc": 46,
+              "opcode": 98,
+              "target": "Lh92/c0;->X1:Lh92/c0;"
+            }
+          ],
+          "code_sha256": "fb913c3ec4f6c4f83daed955d730c3e0388831bfd68f900962d688aa0ab6d8c6"
+        },
+        "Lpc5/uf6;->op(I[Ljava/lang/Object;)I": {
+          "signature": "Lpc5/uf6;->op(I[Ljava/lang/Object;)I",
+          "access": 145,
+          "code_off": "0x84d13c",
+          "dex": "classes6.dex",
+          "strings": [],
+          "invokes": [
+            "Lzc6/f;->j(ILjava/lang/String;)V",
+            "Lzc6/f;->j(ILjava/lang/String;)V",
+            "Lzc6/f;->e(II)V",
+            "Lzc6/f;->e(II)V",
+            "Lzc6/f;->j(ILjava/lang/String;)V",
+            "Lzc6/f;->e(II)V",
+            "Lzc6/f;->e(II)V",
+            "Lzc6/f;->e(II)V",
+            "Lzc6/f;->j(ILjava/lang/String;)V",
+            "Lzc6/f;->e(II)V",
+            "Lzc6/f;->h(IJ)V",
+            "Lzc6/f;->h(IJ)V",
+            "Lzc6/f;->e(II)V",
+            "Lzc6/f;->e(II)V",
+            "Lzc6/f;->g(IILjava/util/LinkedList;)V",
+            "Lzc6/f;->e(II)V",
+            "Lpc5/p16;->computeSize()I",
+            "Lzc6/f;->i(II)V",
+            "Lpc5/p16;->writeFields(Lzc6/f;)V",
+            "Lpc5/p16;->computeSize()I",
+            "Lzc6/f;->i(II)V",
+            "Lpc5/p16;->writeFields(Lzc6/f;)V",
+            "Lzc6/f;->e(II)V",
+            "Lzc6/f;->e(II)V",
+            "Lzc6/f;->g(IILjava/util/LinkedList;)V",
+            "Luc6/f;->j(ILjava/lang/String;)I",
+            "Luc6/f;->j(ILjava/lang/String;)I",
+            "Luc6/f;->e(II)I",
+            "Luc6/f;->e(II)I",
+            "Luc6/f;->j(ILjava/lang/String;)I",
+            "Luc6/f;->e(II)I",
+            "Luc6/f;->e(II)I",
+            "Luc6/f;->e(II)I",
+            "Luc6/f;->j(ILjava/lang/String;)I",
+            "Luc6/f;->e(II)I",
+            "Luc6/f;->h(IJ)I",
+            "Luc6/f;->h(IJ)I",
+            "Luc6/f;->e(II)I",
+            "Luc6/f;->e(II)I",
+            "Luc6/f;->g(IILjava/util/LinkedList;)I",
+            "Luc6/f;->e(II)I",
+            "Lpc5/p16;->computeSize()I",
+            "Luc6/f;->i(II)I",
+            "Lpc5/p16;->computeSize()I",
+            "Luc6/f;->i(II)I",
+            "Luc6/f;->e(II)I",
+            "Luc6/f;->e(II)I",
+            "Luc6/f;->g(IILjava/util/LinkedList;)I",
+            "Ljava/util/LinkedList;->clear()V",
+            "Ljava/util/LinkedList;->clear()V",
+            "Lvc6/a;-><init>([BLwc6/b;)V",
+            "Lcom/tencent/mm/protobuf/f;->getNextFieldNumber(Lvc6/a;)I",
+            "Lcom/tencent/mm/protobuf/f;->populateBuilderWithField(Lvc6/a;Lcom/tencent/mm/protobuf/f;I)Z",
+            "Lvc6/a;->b()V",
+            "Lcom/tencent/mm/protobuf/f;->getNextFieldNumber(Lvc6/a;)I",
+            "Ljava/lang/Integer;->intValue()I",
+            "Lvc6/a;->j(I)Ljava/util/LinkedList;",
+            "Ljava/util/LinkedList;->size()I",
+            "Ljava/util/LinkedList;->get(I)Ljava/lang/Object;",
+            "Lpc5/tf6;-><init>()V",
+            "Lcom/tencent/mm/protobuf/f;->parseFrom([B)Lcom/tencent/mm/protobuf/f;",
+            "Ljava/util/LinkedList;->add(Ljava/lang/Object;)Z",
+            "Lvc6/a;->g(I)I",
+            "Lvc6/a;->g(I)I",
+            "Lvc6/a;->j(I)Ljava/util/LinkedList;",
+            "Ljava/util/LinkedList;->size()I",
+            "Ljava/util/LinkedList;->get(I)Ljava/lang/Object;",
+            "Lpc5/p16;-><init>()V",
+            "Lpc5/p16;->b([B)Lpc5/p16;",
+            "Lvc6/a;->j(I)Ljava/util/LinkedList;",
+            "Ljava/util/LinkedList;->size()I",
+            "Ljava/util/LinkedList;->get(I)Ljava/lang/Object;",
+            "Lpc5/p16;-><init>()V",
+            "Lpc5/p16;->b([B)Lpc5/p16;",
+            "Lvc6/a;->g(I)I",
+            "Lvc6/a;->j(I)Ljava/util/LinkedList;",
+            "Ljava/util/LinkedList;->size()I",
+            "Ljava/util/LinkedList;->get(I)Ljava/lang/Object;",
+            "Lpc5/bg6;-><init>()V",
+            "Lcom/tencent/mm/protobuf/f;->parseFrom([B)Lcom/tencent/mm/protobuf/f;",
+            "Ljava/util/LinkedList;->add(Ljava/lang/Object;)Z",
+            "Lvc6/a;->g(I)I",
+            "Lvc6/a;->g(I)I",
+            "Lvc6/a;->i(I)J",
+            "Lvc6/a;->i(I)J",
+            "Lvc6/a;->g(I)I",
+            "Lvc6/a;->k(I)Ljava/lang/String;",
+            "Lvc6/a;->g(I)I",
+            "Lvc6/a;->g(I)I",
+            "Lvc6/a;->g(I)I",
+            "Lvc6/a;->k(I)Ljava/lang/String;",
+            "Lvc6/a;->g(I)I",
+            "Lvc6/a;->g(I)I",
+            "Lvc6/a;->k(I)Ljava/lang/String;",
+            "Lvc6/a;->k(I)Ljava/lang/String;"
+          ],
+          "fields": [
+            {
+              "pc": 31,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->d:Ljava/lang/String;"
+            },
+            {
+              "pc": 38,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->e:Ljava/lang/String;"
+            },
+            {
+              "pc": 45,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->f:I"
+            },
+            {
+              "pc": 50,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->g:I"
+            },
+            {
+              "pc": 55,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->h:Ljava/lang/String;"
+            },
+            {
+              "pc": 62,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->i:I"
+            },
+            {
+              "pc": 67,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->m:I"
+            },
+            {
+              "pc": 72,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->n:I"
+            },
+            {
+              "pc": 77,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->o:Ljava/lang/String;"
+            },
+            {
+              "pc": 84,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->p:I"
+            },
+            {
+              "pc": 89,
+              "opcode": 83,
+              "target": "Lpc5/uf6;->q:J"
+            },
+            {
+              "pc": 94,
+              "opcode": 83,
+              "target": "Lpc5/uf6;->r:J"
+            },
+            {
+              "pc": 99,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->s:I"
+            },
+            {
+              "pc": 104,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->t:I"
+            },
+            {
+              "pc": 111,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->u:Ljava/util/LinkedList;"
+            },
+            {
+              "pc": 118,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->v:I"
+            },
+            {
+              "pc": 125,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->w:Lpc5/p16;"
+            },
+            {
+              "pc": 138,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->w:Lpc5/p16;"
+            },
+            {
+              "pc": 143,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->x:Lpc5/p16;"
+            },
+            {
+              "pc": 156,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->x:Lpc5/p16;"
+            },
+            {
+              "pc": 161,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->y:I"
+            },
+            {
+              "pc": 168,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->z:I"
+            },
+            {
+              "pc": 175,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->A:Ljava/util/LinkedList;"
+            },
+            {
+              "pc": 185,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->d:Ljava/lang/String;"
+            },
+            {
+              "pc": 195,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->e:Ljava/lang/String;"
+            },
+            {
+              "pc": 205,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->f:I"
+            },
+            {
+              "pc": 213,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->g:I"
+            },
+            {
+              "pc": 221,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->h:Ljava/lang/String;"
+            },
+            {
+              "pc": 231,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->i:I"
+            },
+            {
+              "pc": 239,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->m:I"
+            },
+            {
+              "pc": 247,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->n:I"
+            },
+            {
+              "pc": 255,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->o:Ljava/lang/String;"
+            },
+            {
+              "pc": 265,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->p:I"
+            },
+            {
+              "pc": 273,
+              "opcode": 83,
+              "target": "Lpc5/uf6;->q:J"
+            },
+            {
+              "pc": 281,
+              "opcode": 83,
+              "target": "Lpc5/uf6;->r:J"
+            },
+            {
+              "pc": 289,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->s:I"
+            },
+            {
+              "pc": 297,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->t:I"
+            },
+            {
+              "pc": 307,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->u:Ljava/util/LinkedList;"
+            },
+            {
+              "pc": 317,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->v:I"
+            },
+            {
+              "pc": 327,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->w:Lpc5/p16;"
+            },
+            {
+              "pc": 343,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->x:Lpc5/p16;"
+            },
+            {
+              "pc": 359,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->y:I"
+            },
+            {
+              "pc": 369,
+              "opcode": 82,
+              "target": "Lpc5/uf6;->z:I"
+            },
+            {
+              "pc": 379,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->A:Ljava/util/LinkedList;"
+            },
+            {
+              "pc": 396,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->u:Ljava/util/LinkedList;"
+            },
+            {
+              "pc": 401,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->A:Ljava/util/LinkedList;"
+            },
+            {
+              "pc": 408,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/protobuf/f;->unknownTagHandler:Lwc6/b;"
+            },
+            {
+              "pc": 488,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->A:Ljava/util/LinkedList;"
+            },
+            {
+              "pc": 501,
+              "opcode": 89,
+              "target": "Lpc5/uf6;->z:I"
+            },
+            {
+              "pc": 508,
+              "opcode": 89,
+              "target": "Lpc5/uf6;->y:I"
+            },
+            {
+              "pc": 542,
+              "opcode": 91,
+              "target": "Lpc5/uf6;->x:Lpc5/p16;"
+            },
+            {
+              "pc": 579,
+              "opcode": 91,
+              "target": "Lpc5/uf6;->w:Lpc5/p16;"
+            },
+            {
+              "pc": 589,
+              "opcode": 89,
+              "target": "Lpc5/uf6;->v:I"
+            },
+            {
+              "pc": 623,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->u:Ljava/util/LinkedList;"
+            },
+            {
+              "pc": 636,
+              "opcode": 89,
+              "target": "Lpc5/uf6;->t:I"
+            },
+            {
+              "pc": 643,
+              "opcode": 89,
+              "target": "Lpc5/uf6;->s:I"
+            },
+            {
+              "pc": 650,
+              "opcode": 90,
+              "target": "Lpc5/uf6;->r:J"
+            },
+            {
+              "pc": 657,
+              "opcode": 90,
+              "target": "Lpc5/uf6;->q:J"
+            },
+            {
+              "pc": 664,
+              "opcode": 89,
+              "target": "Lpc5/uf6;->p:I"
+            },
+            {
+              "pc": 671,
+              "opcode": 91,
+              "target": "Lpc5/uf6;->o:Ljava/lang/String;"
+            },
+            {
+              "pc": 678,
+              "opcode": 89,
+              "target": "Lpc5/uf6;->n:I"
+            },
+            {
+              "pc": 685,
+              "opcode": 89,
+              "target": "Lpc5/uf6;->m:I"
+            },
+            {
+              "pc": 692,
+              "opcode": 89,
+              "target": "Lpc5/uf6;->i:I"
+            },
+            {
+              "pc": 699,
+              "opcode": 91,
+              "target": "Lpc5/uf6;->h:Ljava/lang/String;"
+            },
+            {
+              "pc": 706,
+              "opcode": 89,
+              "target": "Lpc5/uf6;->g:I"
+            },
+            {
+              "pc": 713,
+              "opcode": 89,
+              "target": "Lpc5/uf6;->f:I"
+            },
+            {
+              "pc": 720,
+              "opcode": 91,
+              "target": "Lpc5/uf6;->e:Ljava/lang/String;"
+            },
+            {
+              "pc": 727,
+              "opcode": 91,
+              "target": "Lpc5/uf6;->d:Ljava/lang/String;"
+            }
+          ],
+          "code_sha256": "d39752528298a1506958e30676ff05d9f37d3a22ed385587d213cf5ff44ef2b5"
+        },
+        "Lcom/tencent/mm/plugin/sns/ui/widget/q2;->m(Lpc5/uf6;)Z": {
+          "signature": "Lcom/tencent/mm/plugin/sns/ui/widget/q2;->m(Lpc5/uf6;)Z",
+          "access": 17,
+          "code_off": "0x55e0d8",
+          "dex": "classes6.dex",
+          "strings": [
+            "hasNormalContent",
+            "com.tencent.mm.plugin.sns.ui.widget.SnsCommentMediaLoadManager",
+            "<this>"
+          ],
+          "invokes": [
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markStartTimeMs(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lkotlin/jvm/internal/o;->h(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Ljava/lang/CharSequence;->length()I",
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markEndTimeMs(Ljava/lang/String;Ljava/lang/String;)V"
+          ],
+          "fields": [
+            {
+              "pc": 13,
+              "opcode": 84,
+              "target": "Lpc5/uf6;->h:Ljava/lang/String;"
+            }
+          ],
+          "code_sha256": "9adeabeae08aedf30de89fba6a4d84f56473f51fc080423fea5997cfb6cf4ae8"
+        },
+        "Lcom/tencent/mm/plugin/messenger/foundation/h2;->lj()Lcom/tencent/mm/storage/f9;": {
+          "signature": "Lcom/tencent/mm/plugin/messenger/foundation/h2;->lj()Lcom/tencent/mm/storage/f9;",
+          "access": 1,
+          "code_off": "0x334eac",
+          "dex": "classes8.dex",
+          "strings": [],
+          "invokes": [
+            "Lgp0/j1;->a()Z",
+            "Lcom/tencent/mm/plugin/messenger/foundation/h2;->cj()Lcom/tencent/mm/storage/j4;",
+            "Lcom/tencent/mm/plugin/messenger/foundation/h2;->ej()Lcom/tencent/mm/storage/l4;",
+            "Lgp0/j1;->x()Lgp0/b0;",
+            "Lcom/tencent/mm/storage/f9;-><init>(Lqf5/k0;Lcom/tencent/mm/storage/d8;Lcom/tencent/mm/storage/k8;)V",
+            "Lcom/tencent/mm/plugin/messenger/foundation/h2$$a;-><init>(Lcom/tencent/mm/plugin/messenger/foundation/h2;)V",
+            "Lqs/g;->b(Ljava/lang/Class;Lqs/o;)Z"
+          ],
+          "fields": [
+            {
+              "pc": 0,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/plugin/messenger/foundation/h2;->g:Lcom/tencent/mm/storage/f9;"
+            },
+            {
+              "pc": 21,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/plugin/messenger/foundation/h2;->g:Lcom/tencent/mm/storage/f9;"
+            },
+            {
+              "pc": 31,
+              "opcode": 84,
+              "target": "Lgp0/b0;->f:Lqf5/k0;"
+            },
+            {
+              "pc": 36,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/plugin/messenger/foundation/h2;->g:Lcom/tencent/mm/storage/f9;"
+            },
+            {
+              "pc": 58,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/plugin/messenger/foundation/h2;->g:Lcom/tencent/mm/storage/f9;"
+            }
+          ],
+          "code_sha256": "9b219f1fa8f6eca26a624e42af233f9959239196c923309212f73248d0c99da3"
+        }
+      },
+      "dex_inventory": [
+        {
+          "name": "classes.dex",
+          "sha256": "f7794d11eddc225135544e0963e0ae385ba52d8e0e77bd9851ea9b142d50a269"
+        },
+        {
+          "name": "classes10.dex",
+          "sha256": "81159c39bf58dec7af999e73765848b5f964148b0f5ab0b483566f4784e155b5"
+        },
+        {
+          "name": "classes11.dex",
+          "sha256": "25e427d13ba8917bf1a523f1289fbc9f6f0ecf77b470306eace2c36926ebd7e8"
+        },
+        {
+          "name": "classes12.dex",
+          "sha256": "718d9c9bba0ed0fad76ae8bcc35e4fd283c39a5dd7de4f3b5610e4306a8e3fcb"
+        },
+        {
+          "name": "classes13.dex",
+          "sha256": "7089c29233ade33ec65b82e3d9384ad2cb66920f30b497937896ad7c4296a963"
+        },
+        {
+          "name": "classes14.dex",
+          "sha256": "7493167456db8f4560724fe7f8d9050d019d53b6cb105cfb6839e8e27088e225"
+        },
+        {
+          "name": "classes15.dex",
+          "sha256": "bee141e07b9cc3ddd77c081d9ca7425156f7b5d66aa085d0d7f6eddde1ca5bd5"
+        },
+        {
+          "name": "classes16.dex",
+          "sha256": "464dd9fdaae5d3c1712566d0ccf7f052128a467a453db12cc020c27d2262c7c3"
+        },
+        {
+          "name": "classes17.dex",
+          "sha256": "7f2767e8b7b50eff1af7cff9a2d06f77be5f88b0f253e8d4a0f9351d64f839c3"
+        },
+        {
+          "name": "classes2.dex",
+          "sha256": "947089d2cf70ffabe9f94bab1c29dfe3806303c4ce867c96f745f81f879ed357"
+        },
+        {
+          "name": "classes3.dex",
+          "sha256": "92889d755d8ec75da27657ade50bf0a7bd9dc75e10e5786c6b9f799de7aeb7ea"
+        },
+        {
+          "name": "classes4.dex",
+          "sha256": "7f35fd044aacab6eddb7cab2a0fd04a98c8af4907ec827b324ca149a139ff70d"
+        },
+        {
+          "name": "classes5.dex",
+          "sha256": "6395a6719da10ed8145ce330a3cdd66b4842e9b3e15233cbe47d6f551e60cdb3"
+        },
+        {
+          "name": "classes6.dex",
+          "sha256": "e9a547606fdc471cb73dc2e33697e6be20488a677af99e8a3dfe7a3f1bb988bf"
+        },
+        {
+          "name": "classes7.dex",
+          "sha256": "760ccf4e551627250b048a87fb808f1be0c1af4dda92c2180177a08bf5802879"
+        },
+        {
+          "name": "classes8.dex",
+          "sha256": "3cac020aa6023c113acc6c0b8d6b916e1b2773534696228d7b9a9a9a657d74f4"
+        },
+        {
+          "name": "classes9.dex",
+          "sha256": "680b19e3ff868cd97db283a41b63538b0aa24173363bdd002eec6fa66ca27ffb"
+        }
+      ],
+      "scope": "APK native definitions and selected business strings/edges/fields; not ART, UI or real sending"
+    },
+    {
+      "status": "PASS",
+      "version": "8.0.80",
+      "version_code": 3220,
+      "sha256": "024c53bfc192c463d56b66a676d9133f6d5b1cdcd435601d02d4f6632a333152",
+      "checks": 56,
+      "methods": {
+        "Lcom/tencent/mm/plugin/messenger/foundation/h2;->Oj()Lcom/tencent/mm/storage/g9;": {
+          "signature": "Lcom/tencent/mm/plugin/messenger/foundation/h2;->Oj()Lcom/tencent/mm/storage/g9;",
+          "access": 1,
+          "code_off": "0x2a00f4",
+          "dex": "classes11.dex",
+          "strings": [],
+          "invokes": [
+            "Lzp0/j1;->a()Z",
+            "Lcom/tencent/mm/plugin/messenger/foundation/h2;->Fj()Lcom/tencent/mm/storage/k4;",
+            "Lcom/tencent/mm/plugin/messenger/foundation/h2;->Hj()Lcom/tencent/mm/storage/m4;",
+            "Lzp0/j1;->x()Lzp0/b0;",
+            "Lcom/tencent/mm/storage/g9;-><init>(Lgg5/k0;Lcom/tencent/mm/storage/e8;Lcom/tencent/mm/storage/l8;)V",
+            "Lcom/tencent/mm/plugin/messenger/foundation/h2$$a;-><init>(Lcom/tencent/mm/plugin/messenger/foundation/h2;)V",
+            "Lus/g;->b(Ljava/lang/Class;Lus/o;)Z"
+          ],
+          "fields": [
+            {
+              "pc": 0,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/plugin/messenger/foundation/h2;->g:Lcom/tencent/mm/storage/g9;"
+            },
+            {
+              "pc": 21,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/plugin/messenger/foundation/h2;->g:Lcom/tencent/mm/storage/g9;"
+            },
+            {
+              "pc": 31,
+              "opcode": 84,
+              "target": "Lzp0/b0;->f:Lgg5/k0;"
+            },
+            {
+              "pc": 36,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/plugin/messenger/foundation/h2;->g:Lcom/tencent/mm/storage/g9;"
+            },
+            {
+              "pc": 58,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/plugin/messenger/foundation/h2;->g:Lcom/tencent/mm/storage/g9;"
+            }
+          ],
+          "code_sha256": "7eb9de529822cf364bc2b2992b26cf358070f014b45509cb931283f5b20b144b"
+        },
+        "Lw41/ba;->o(Ljava/lang/String;J)J": {
+          "signature": "Lw41/ba;->o(Ljava/lang/String;J)J",
+          "access": 9,
+          "code_off": "0x85b62c",
+          "dex": "classes11.dex",
+          "strings": [
+            "MicroMsg.MsgInfoStorageLogic",
+            "[oneliang] fix recv msg db create time, last:%s",
+            "[oneliang] fix recv msg create time, check lastRecvMsgCreateTime %s, fixedTime is :%s"
+          ],
+          "invokes": [
+            "Lzp0/j1;->v(Ljava/lang/Class;)Leq0/a;",
+            "Lcom/tencent/mm/plugin/messenger/foundation/h2;->Oj()Lcom/tencent/mm/storage/g9;",
+            "Lcom/tencent/mm/storage/g9;->F7(Ljava/lang/String;)Lcom/tencent/mm/storage/f9;",
+            "Lcom/tencent/mm/storage/f9;->N1()J",
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Ljava/util/HashMap;->containsKey(Ljava/lang/Object;)Z",
+            "Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;",
+            "Lcom/tencent/mm/sdk/platformtools/b9;->r1(Ljava/lang/Long;)J",
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+          ],
+          "fields": [
+            {
+              "pc": 55,
+              "opcode": 98,
+              "target": "Lw41/ba;->b:Ljava/util/Map;"
+            }
+          ],
+          "code_sha256": "6ef29eab408a5d80632f63c747facfc692b74e523f1b126de049a1abbe28b617"
+        },
+        "Lcom/tencent/mm/ui/chatting/adapter/k;->C0(Lqw5/s0;I)V": {
+          "signature": "Lcom/tencent/mm/ui/chatting/adapter/k;->C0(Lqw5/s0;I)V",
+          "access": 1,
+          "code_off": "0x380114",
+          "dex": "classes11.dex",
+          "strings": [
+            "holder",
+            "",
+            "_onBindViewHolder[",
+            "][",
+            "] cost[",
+            "MicroMsg.ChattingDataAdapterV3",
+            "itemView",
+            "msgInfo"
+          ],
+          "invokes": [
+            "Lkotlin/jvm/internal/p;->h(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Ljava/lang/System;->nanoTime()J",
+            "Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->C0(Lqw5/s0;I)V",
+            "Ljava/lang/System;->nanoTime()J",
+            "Lcom/tencent/mm/ui/chatting/manager/c;->a(Ljava/lang/Class;)Lho/e;",
+            "Landroidx/recyclerview/widget/k3;->getItemViewType()I",
+            "Ljava/lang/Object;->getClass()Ljava/lang/Class;",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Ljava/util/HashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;",
+            "Ljava/util/ArrayList;-><init>()V",
+            "Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+            "Lrk5/e;-><init>(IJLjava/lang/String;ZIILkotlin/jvm/internal/j;)V",
+            "Ljava/util/List;->add(Ljava/lang/Object;)Z",
+            "Landroidx/recyclerview/widget/k3;->getItemViewType()I",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Landroid/view/View;->setTag(ILjava/lang/Object;)V",
+            "Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V",
+            "Landroidx/recyclerview/widget/k3;->getItemViewType()I",
+            "Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lcom/tencent/mm/ui/chatting/manager/c;->a(Ljava/lang/Class;)Lho/e;",
+            "Ljava/util/ArrayList;->get(I)Ljava/lang/Object;",
+            "Lkotlin/jvm/internal/p;->g(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Ljava/lang/Object;->getClass()Ljava/lang/Class;",
+            "Lkotlin/jvm/internal/p;->h(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Landroid/view/View;->findViewById(I)Landroid/view/View;",
+            "Lcom/tencent/mm/ui/chatting/component/v0;-><init>(Lcom/tencent/mm/storage/f9;Landroid/view/View;)V",
+            "Lcom/tencent/mm/sdk/event/pending/UIPendingEventNotifier;->a(Lsf5/a;Z)V"
+          ],
+          "fields": [
+            {
+              "pc": 23,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/ui/chatting/adapter/k;->K:Lwk5/d;"
+            },
+            {
+              "pc": 25,
+              "opcode": 84,
+              "target": "Lwk5/d;->c:Lcom/tencent/mm/ui/chatting/manager/c;"
+            },
+            {
+              "pc": 37,
+              "opcode": 84,
+              "target": "Lrk5/y;->f:Lrk5/v;"
+            },
+            {
+              "pc": 48,
+              "opcode": 84,
+              "target": "Lrk5/v;->k:Ljava/util/HashMap;"
+            },
+            {
+              "pc": 73,
+              "opcode": 85,
+              "target": "Lrk5/v;->a:Z"
+            },
+            {
+              "pc": 96,
+              "opcode": 84,
+              "target": "Landroidx/recyclerview/widget/k3;->itemView:Landroid/view/View;"
+            },
+            {
+              "pc": 156,
+              "opcode": 84,
+              "target": "Lwk5/d;->c:Lcom/tencent/mm/ui/chatting/manager/c;"
+            },
+            {
+              "pc": 166,
+              "opcode": 84,
+              "target": "Lyt3/y1;->I:Lcom/tencent/mm/plugin/mvvmlist/MvvmList;"
+            },
+            {
+              "pc": 168,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/plugin/mvvmlist/MvvmList;->o:Ljava/util/ArrayList;"
+            },
+            {
+              "pc": 176,
+              "opcode": 84,
+              "target": "Lqm5/d;->d:Lxn5/a;"
+            },
+            {
+              "pc": 178,
+              "opcode": 84,
+              "target": "Lxn5/a;->b:Lcom/tencent/mm/storage/f9;"
+            },
+            {
+              "pc": 180,
+              "opcode": 84,
+              "target": "Landroidx/recyclerview/widget/k3;->itemView:Landroid/view/View;"
+            },
+            {
+              "pc": 208,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/ui/chatting/component/x0;->f:Lcom/tencent/mm/sdk/event/pending/UIPendingEventNotifier;"
+            }
+          ],
+          "code_sha256": "2dcb48cb74c087e6251bfbc360e88ae0f615df1043d04468ad372d12f68be9c4"
+        },
+        "Lcom/tencent/mm/ui/chatting/adapter/k;->W0(I)Lcom/tencent/mm/storage/f9;": {
+          "signature": "Lcom/tencent/mm/ui/chatting/adapter/k;->W0(I)Lcom/tencent/mm/storage/f9;",
+          "access": 1,
+          "code_off": "0x37fbb8",
+          "dex": "classes11.dex",
+          "strings": [],
+          "invokes": [
+            "Lqa6/o0;->Z(Ljava/util/List;I)Ljava/lang/Object;"
+          ],
+          "fields": [
+            {
+              "pc": 0,
+              "opcode": 84,
+              "target": "Lyt3/y1;->I:Lcom/tencent/mm/plugin/mvvmlist/MvvmList;"
+            },
+            {
+              "pc": 2,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/plugin/mvvmlist/MvvmList;->o:Ljava/util/ArrayList;"
+            },
+            {
+              "pc": 12,
+              "opcode": 84,
+              "target": "Lqm5/d;->d:Lxn5/a;"
+            },
+            {
+              "pc": 14,
+              "opcode": 84,
+              "target": "Lxn5/a;->b:Lcom/tencent/mm/storage/f9;"
+            }
+          ],
+          "code_sha256": "9b83b422bab96e98ce3f26037b8ab8ddbf937d40f56e59b623f34f867f464d18"
+        },
+        "Lcom/tencent/mm/ui/chatting/adapter/k;->getItem(I)Ljava/lang/Object;": {
+          "signature": "Lcom/tencent/mm/ui/chatting/adapter/k;->getItem(I)Ljava/lang/Object;",
+          "access": 4161,
+          "code_off": "0x37fe4c",
+          "dex": "classes11.dex",
+          "strings": [],
+          "invokes": [
+            "Lcom/tencent/mm/ui/chatting/adapter/k;->W0(I)Lcom/tencent/mm/storage/f9;"
+          ],
+          "fields": [],
+          "code_sha256": "2812102666be1f916eb4ea610f73beb1b454f92d674de81d0b938cc2fc4e9ff6"
+        },
+        "Lcom/tencent/mm/storage/f9;-><init>()V": {
+          "signature": "Lcom/tencent/mm/storage/f9;-><init>()V",
+          "access": 65537,
+          "code_off": "0x34d0b8",
+          "dex": "classes11.dex",
+          "strings": [
+            ""
+          ],
+          "invokes": [
+            "Lxx0/q3;-><init>()V"
+          ],
+          "fields": [
+            {
+              "pc": 4,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/storage/f9;->r2:Lcom/tencent/mm/storage/a9;"
+            },
+            {
+              "pc": 6,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/storage/f9;->u2:Lgd5/se;"
+            },
+            {
+              "pc": 9,
+              "opcode": 92,
+              "target": "Lcom/tencent/mm/storage/f9;->v2:Z"
+            },
+            {
+              "pc": 13,
+              "opcode": 90,
+              "target": "Lcom/tencent/mm/storage/f9;->w2:J"
+            },
+            {
+              "pc": 17,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/storage/f9;->y2:Ljava/lang/String;"
+            },
+            {
+              "pc": 19,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/storage/f9;->A2:Ljava/lang/String;"
+            },
+            {
+              "pc": 21,
+              "opcode": 89,
+              "target": "Lcom/tencent/mm/storage/f9;->B2:I"
+            }
+          ],
+          "code_sha256": "4a7e093224ad4ea212e9524db7744db84ebc2ff04b236663a419bdb17caff660"
+        },
+        "Lr84/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILb84/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lgd5/tc0;)V": {
+          "signature": "Lr84/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILb84/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lgd5/tc0;)V",
+          "access": 1,
+          "code_off": "0x699078",
+          "dex": "classes15.dex",
+          "strings": [
+            "url=",
+            "",
+            "[handleCode-dealQBarString] info ： dealQBarString %s, scanUIScene: %d, source:%d, codeType: %s, codeVersion: %s, getA8KeyScene: %d, processOfflineScan: %b, networkStatus: %d, isFromScanUI: %b",
+            "MicroMsg.QBarStringHandler",
+            "stat_url",
+            "qbarString is empty",
+            "key_offline_scan_show_tips",
+            "dealQBarString network unavailable and deal with offline, isConnected: %b",
+            "context",
+            "showMsg",
+            "weixin://qr/",
+            "@qr",
+            "dealQBarString isPayCode and report",
+            "weixin://wxpay/bizpayurl",
+            "pay_qrcode_timeline_objid",
+            "stat_msg_id",
+            "pay_qrcode_session_name",
+            "stat_chat_talker_username",
+            "pay_qrcode_session_type",
+            "stat_send_msg_user",
+            "payInitTimestamp",
+            "payInitRawUrl",
+            "do native pay",
+            "PayAuthNativeEvent initRawUrl is empty, use qbarString as fallback",
+            "PayAuthNativeEvent initTimestamp is 0, use current timestamp as fallback",
+            "PayAuthNativeEvent set initRawUrl: ",
+            ", initTimestamp: ",
+            "PayAuthNativeEvent statObj is null, use qbarString and current timestamp",
+            "weixin://wxpay/pcpayurl",
+            "[do UniPcPay]",
+            "https://wx.tenpay.com/f2f",
+            "pay_qrcode_sender_username",
+            "send_type",
+            "chat_type",
+            "qrcodeSessionName",
+            "wxp://f2f",
+            "wxp://wbf2f",
+            "m",
+            "go to reward",
+            "key_chat_type",
+            "key_send_type",
+            "https://payapp.wechatpay.cn/qr/",
+            "https://payapp.wechatpay.cn/sjt/qr/",
+            "n",
+            "weixin://wxpay/bindurl",
+            "fast bind card qrcode",
+            "weixin://rtos_authcode",
+            "rtos watch prefix",
+            "mac",
+            "nat",
+            "js",
+            "type",
+            "avatar",
+            "mac",
+            "native_ver",
+            "jsapp_ver",
+            "channel_type",
+            "exdevice",
+            "com.tencent.mm.plugin.rtos.ui.RtosWatchLoginUI",
+            "nirvana://",
+            "hy: debug enter scan nirvana url, content: %s",
+            "weixin://template",
+            "wedropf2fhb://",
+            "scan f2f hongbao 2026, open liteapp",
+            "scan_red_packet_code_handler",
+            "scan f2f hongbao 2026, from scan, open liteapp",
+            "UTF-8",
+            "&scan_entrance=",
+            "&face2face_status=",
+            "encode query fail, content: %s",
+            "appId",
+            "wxalite70ed975435b06b901f7fcb14ef1a3f57@pay",
+            "page",
+            "pages/redirect-entry/index",
+            "query",
+            "startLiteApp, appId = %s, path = %s, query = %s",
+            "scan f2f hongbao 2026, not from scan, show error , getA8KeyScene = %s",
+            "wxhb://f2f",
+            "scan f2f hb url",
+            "key_share_url",
+            "luckymoney",
+            ".f2f.ui.LuckyMoneyF2FReceiveUI",
+            "WPHK handle HK wallet CGP url",
+            "merchant pay",
+            "qrcodeUrl",
+            "qrcodeSessionType",
+            "qrcodeTimelineObjId",
+            "msg_svr_id",
+            "qrcode_sender_username",
+            "startMerchantPay initRawUrl is empty, use qbarString as fallback",
+            "startMerchantPay initTimestamp is 0, use current timestamp as fallback",
+            "startMerchantPay initRawUrl: %s, initTimestamp: %d",
+            "f2f material pay initRawUrl is empty, use qbarString as fallback",
+            "f2f material pay initTimestamp is 0, use current timestamp as fallback",
+            "f2f material pay initRawUrl: %s, initTimestamp: %d",
+            "qrcode_sender_username",
+            "msg_svr_id",
+            "qrcodeSessionType",
+            "startF2FPay initRawUrl is empty, use qbarString as fallback",
+            "startF2FPay initTimestamp is 0, use current timestamp as fallback",
+            "startF2FPay initRawUrl: %s, initTimestamp: %d"
+          ],
+          "invokes": [
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;",
+            "Lzp0/j1;->e()Lcom/tencent/mm/modelbase/s1;",
+            "Lcom/tencent/mm/modelbase/s1;->n()I",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z",
+            "Lcom/tencent/mars/xlog/Log;->e(Ljava/lang/String;Ljava/lang/String;)V",
+            "Ljava/lang/ref/Reference;->get()Ljava/lang/Object;",
+            "Lr84/v;->k(Landroid/content/Context;Ljava/lang/String;)Z",
+            "Lzp0/j1;->e()Lcom/tencent/mm/modelbase/s1;",
+            "Lcom/tencent/mm/modelbase/s1;->n()I",
+            "Lcom/tencent/mars/comm/NetStatusUtil;->isConnected(Landroid/content/Context;)Z",
+            "Lr84/v;->q(Ljava/lang/String;)Z",
+            "Landroid/os/Bundle;-><init>()V",
+            "Landroid/os/BaseBundle;->putBoolean(Ljava/lang/String;Z)V",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;",
+            "Lcom/tencent/mars/xlog/Log;->e(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Lr84/v;->q(Ljava/lang/String;)Z",
+            "Lcom/tencent/mm/plugin/scanner/model/OfflineScanContext;-><init>(Ljava/lang/String;Landroid/app/Activity;ILjava/lang/String;IIILjava/lang/String;ZLandroid/os/Bundle;)V",
+            "Landroid/content/Context;->getString(I)Ljava/lang/String;",
+            "Lr84/t;->b(Lcom/tencent/mm/plugin/scanner/model/OfflineScanContext;Ljava/lang/String;Z)V",
+            "Lcom/tencent/mm/plugin/scanner/model/g0;->a(Ljava/lang/String;Ljava/lang/String;IIILjava/lang/String;)V",
+            "Landroid/content/Context;->getString(I)Ljava/lang/String;",
+            "Lkotlin/jvm/internal/p;->h(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Lkotlin/jvm/internal/p;->h(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Landroid/content/Context;->getString(I)Ljava/lang/String;",
+            "Lak5/d1;->y(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroid/content/DialogInterface$OnClickListener;)Lcom/tencent/mm/ui/widget/dialog/j0;",
+            "Landroid/content/Context;->getString(I)Ljava/lang/String;",
+            "Lmp/a;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;",
+            "Landroid/widget/Toast;->show()V",
+            "Lr84/v;->A(I)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Ljava/lang/StringBuilder;-><init>()V",
+            "Ljava/lang/String;->substring(I)Ljava/lang/String;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+            "Lcom/tencent/mm/sdk/platformtools/b9;->J0(Ljava/lang/String;)Z",
+            "Lr84/v;->a(Landroid/app/Activity;ILjava/lang/String;Z)V",
+            "Lr84/v;->A(I)V",
+            "Lr84/v;->q(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lcom/tencent/mm/plugin/scanner/model/g0;->a(Ljava/lang/String;Ljava/lang/String;IIILjava/lang/String;)V",
+            "Ldd5/fg;->a()I",
+            "Lr84/v;->z(I)I",
+            "Ly74/d;-><init>(IILjava/lang/String;IILjava/lang/String;Lcom/tencent/qbar/ScanIdentifyReportInfo;Ly74/e;)V",
+            "Lx74/c;->a(Ly74/d;)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Lr84/v;->z(I)I",
+            "Lr84/v;->i(I)I",
+            "Lcom/tencent/mm/autogen/events/PayAuthNativeEvent;-><init>()V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Lcom/tencent/mm/plugin/wallet_core/utils/k1;->c(ILjava/lang/String;Ljava/lang/String;)Lpa6/l;",
+            "Ljava/lang/Integer;->intValue()I",
+            "Ljava/lang/Integer;->intValue()I",
+            "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;I)I",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getLong(Ljava/lang/String;J)J",
+            "Lcom/tencent/mm/sdk/platformtools/b9;->J0(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lw41/od;->a()J",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lw41/od;->a()J",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lr84/x0;-><init>(Lr84/v;Landroid/content/Context;Lcom/tencent/mm/autogen/events/PayAuthNativeEvent;)V",
+            "Landroid/os/Looper;->myLooper()Landroid/os/Looper;",
+            "Lcom/tencent/mm/sdk/event/IEvent;->b(Landroid/os/Looper;)V",
+            "Lfi5/n0;->c(Ljava/lang/Class;)Lfi5/m;",
+            "Lwc5/q;->TenPaySDKABTestKindaEnable()Z",
+            "Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;",
+            "Lcom/tencent/mm/sdk/platformtools/n3;-><init>(Landroid/os/Looper;)V",
+            "Lr84/y0;-><init>(Lr84/v;Lcom/tencent/mm/autogen/events/PayAuthNativeEvent;)V",
+            "Lcom/tencent/mm/sdk/platformtools/n3;->postDelayed(Ljava/lang/Runnable;J)Z",
+            "Lr84/v;->B(I)V",
+            "Lr84/v;->A(I)V",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Lcom/tencent/mm/plugin/report/service/g0;->c(I[Ljava/lang/Object;)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Lcom/tencent/mm/autogen/events/UniPcPayUseCaseEvent;-><init>()V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Lcom/tencent/mm/plugin/wallet_core/utils/k1;->c(ILjava/lang/String;Ljava/lang/String;)Lpa6/l;",
+            "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;)I",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Ljava/lang/Integer;->intValue()I",
+            "Ljava/lang/Integer;->intValue()I",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V",
+            "Lr84/z0;-><init>(Lr84/v;Lcom/tencent/mm/autogen/events/UniPcPayUseCaseEvent;)V",
+            "Lcom/tencent/mm/sdk/event/IEvent;->e()Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Lr84/v;->z(I)I",
+            "Lr84/v;->i(I)I",
+            "Lfi5/n0;->c(Ljava/lang/Class;)Lfi5/m;",
+            "Ljava/lang/Object;->getClass()Ljava/lang/Class;",
+            "Lwc5/a0;->f(Landroid/content/Context;ILjava/lang/String;ILyz4/a;)Z",
+            "Lr84/v;->t(ZLandroid/os/Bundle;)V",
+            "Lr84/v;->B(I)V",
+            "Lr84/v;->A(I)V",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Lcom/tencent/mm/plugin/report/service/g0;->c(I[Ljava/lang/Object;)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Lr84/b1;-><init>(Lr84/v;)V",
+            "Lcom/tencent/mm/sdk/platformtools/n9;->k(Landroid/content/Context;Lm3/a;)Z",
+            "Lr84/v;->A(I)V",
+            "Lr84/v;->z(I)I",
+            "Lr84/v;->i(I)I",
+            "Landroid/os/Bundle;-><init>()V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Lcom/tencent/mm/plugin/wallet_core/utils/k1;->c(ILjava/lang/String;Ljava/lang/String;)Lpa6/l;",
+            "Ljava/lang/Integer;->intValue()I",
+            "Landroid/os/BaseBundle;->putInt(Ljava/lang/String;I)V",
+            "Ljava/lang/Integer;->intValue()I",
+            "Landroid/os/BaseBundle;->putInt(Ljava/lang/String;I)V",
+            "Lfi5/n0;->c(Ljava/lang/Class;)Lfi5/m;",
+            "Lbk0/q;->Kj(Landroid/content/Context;Ljava/lang/String;ILjava/lang/String;ILandroid/os/Bundle;)V",
+            "Lr84/v;->t(ZLandroid/os/Bundle;)V",
+            "Lr84/v;->B(I)V",
+            "Lr84/v;->A(I)V",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Lcom/tencent/mm/plugin/report/service/g0;->c(I[Ljava/lang/Object;)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lr84/c1;-><init>(Lr84/v;)V",
+            "Lcom/tencent/mm/sdk/platformtools/n9;->k(Landroid/content/Context;Lm3/a;)Z",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Lr84/v;->A(I)V",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Lr84/v;->z(I)I",
+            "Lr84/v;->i(I)I",
+            "Lcom/tencent/mm/autogen/events/ScanMaterialCodeEvent;-><init>()V",
+            "Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V",
+            "Lr84/d1;-><init>(Lr84/v;Lcom/tencent/mm/autogen/events/ScanMaterialCodeEvent;Landroid/content/Context;ILjava/lang/String;I)V",
+            "Lcom/tencent/mm/sdk/event/IEvent;->e()Z",
+            "Lr84/v;->B(I)V",
+            "Lr84/v;->A(I)V",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Lcom/tencent/mm/plugin/report/service/g0;->c(I[Ljava/lang/Object;)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Lr84/v;->z(I)I",
+            "Lr84/v;->i(I)I",
+            "Lfi5/n0;->c(Ljava/lang/Class;)Lfi5/m;",
+            "Lr84/w;-><init>(Lr84/v;)V",
+            "Lwc5/q;->startFastBindUseCase(Ljava/lang/String;ILjava/lang/Runnable;)V",
+            "Lr84/v;->A(I)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Lfi5/n0;->c(Ljava/lang/Class;)Lfi5/m;",
+            "Ljava/lang/Object;->getClass()Ljava/lang/Class;",
+            "Lcom/tencent/mm/modelavatar/c1;->Fj()Lcom/tencent/mm/modelavatar/y;",
+            "Lzp0/j1;->b()Lzp0/f;",
+            "Lzp0/f;->o()Ljava/lang/String;",
+            "Lcom/tencent/mm/modelavatar/y;->g(Ljava/lang/String;Z)Ljava/lang/String;",
+            "Lcom/tencent/mm/vfs/z6;->i(Ljava/lang/String;Z)Ljava/lang/String;",
+            "Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;",
+            "Landroid/net/Uri;->getQueryParameter(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/net/Uri;->getQueryParameter(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/net/Uri;->getQueryParameter(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/net/Uri;->getQueryParameter(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/content/Intent;-><init>()V",
+            "Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            "Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            "Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            "Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            "Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            "Lyc5/l;->j(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Landroid/content/Intent;Landroid/os/Bundle;)V",
+            "Lr84/v;->D(Z)V",
+            "Lr84/v;->A(I)V",
+            "Lrf5/c;->a()Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Lr84/v;->e()V",
+            "Lmp/a;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;",
+            "Landroid/widget/Toast;->show()V",
+            "Lfi5/n0;->c(Ljava/lang/Class;)Lfi5/m;",
+            "Lh40/c0;->Mj(Ljava/lang/String;)V",
+            "Lr84/v;->D(Z)V",
+            "Lrf5/c;->a()Z",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lr84/v;->o(Landroid/content/Context;Ljava/lang/String;)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Lr84/v;->j()Landroid/content/Context;",
+            "Lr84/v;->j()Landroid/content/Context;",
+            "Lcom/tencent/mm/plugin/scanner/model/f2;->k(Ljava/lang/String;)V",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lfi5/n0;->c(Ljava/lang/Class;)Lfi5/m;",
+            "Li84/x;->Ej()I",
+            "Lr84/v;->j()Landroid/content/Context;",
+            "Lr84/v;->j()Landroid/content/Context;",
+            "Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V",
+            "Ljava/net/URLEncoder;->encode(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+            "Lcom/tencent/mars/xlog/Log;->e(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Landroid/os/Bundle;-><init>()V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lcom/tencent/mm/plugin/lite/s;-><init>()V",
+            "Lr84/x;-><init>(Lr84/v;Landroid/content/Context;)V",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Lcom/tencent/mm/feature/wxpay/api/WxpayLiteAppGate;->shouldUseKit(Ljava/lang/String;)Z",
+            "Lcom/tencent/mm/feature/wxpay/api/WxpayLiteAppGate;->buildParams(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/json/JSONObject;)Ljava/lang/String;",
+            "Lr84/y;-><init>(Lr84/v;Lcom/tencent/mm/plugin/lite/s;Landroid/content/Context;)V",
+            "Lcom/tencent/mm/feature/wxpay/api/WxpayLiteAppGate;->l(Landroid/content/Context;Ljava/lang/String;Lal0/q1;)Lal0/s1;",
+            "Lfi5/n0;->c(Ljava/lang/Class;)Lfi5/m;",
+            "Lr84/z;-><init>(Lr84/v;)V",
+            "Lcom/tencent/mm/feature/lite/i;->bl(Landroid/content/Context;Landroid/os/Bundle;ZZLcom/tencent/mm/plugin/lite/s;Lsb0/h0;)V",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Lcom/tencent/mm/ui/widget/dialog/u1;-><init>(Landroid/content/Context;)V",
+            "Lr84/v;->j()Landroid/content/Context;",
+            "Landroid/content/Context;->getString(I)Ljava/lang/String;",
+            "Lcom/tencent/mm/ui/widget/dialog/u1;->g(Ljava/lang/String;)Lcom/tencent/mm/ui/widget/dialog/u1;",
+            "Lr84/v;->j()Landroid/content/Context;",
+            "Landroid/content/Context;->getString(I)Ljava/lang/String;",
+            "Lcom/tencent/mm/ui/widget/dialog/u1;->n(Ljava/lang/String;)Lcom/tencent/mm/ui/widget/dialog/u1;",
+            "Lr84/a0;-><init>(Lr84/v;)V",
+            "Lcom/tencent/mm/ui/widget/dialog/u1;->l(Lcom/tencent/mm/ui/widget/dialog/w1;)Lcom/tencent/mm/ui/widget/dialog/u1;",
+            "Lcom/tencent/mm/ui/widget/dialog/u1;->q(Z)V",
+            "Lr84/v;->D(Z)V",
+            "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lr84/v;->A(I)V",
+            "Lr84/b0;-><init>(Lr84/v;)V",
+            "Lcom/tencent/mm/sdk/platformtools/n9;->k(Landroid/content/Context;Lm3/a;)Z",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Lr84/v;->A(I)V",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Landroid/content/Intent;-><init>()V",
+            "Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            "Lyc5/l;->n(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Landroid/content/Intent;I)V",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Lcom/tencent/mm/plugin/report/service/g0;->c(I[Ljava/lang/Object;)V",
+            "Lr84/v;->B(I)V",
+            "Lr84/v;->A(I)V",
+            "Lcom/tencent/mm/plugin/scanner/EventScanCodeTryPreloadWxaAttrsBeforeA8Key;-><init>()V",
+            "Lcom/tencent/mm/sdk/event/IEvent;->e()Z",
+            "Lr84/v;->l(Ljava/lang/String;II)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lr84/v;->f(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;ZI)V",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Lr84/v;->z(I)I",
+            "Lr84/v;->i(I)I",
+            "Landroid/os/Bundle;-><init>()V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Lcom/tencent/mm/plugin/wallet_core/utils/k1;->c(ILjava/lang/String;Ljava/lang/String;)Lpa6/l;",
+            "Ljava/lang/Integer;->intValue()I",
+            "Landroid/os/BaseBundle;->putInt(Ljava/lang/String;I)V",
+            "Ljava/lang/Integer;->intValue()I",
+            "Landroid/os/BaseBundle;->putInt(Ljava/lang/String;I)V",
+            "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;I)I",
+            "Landroid/os/BaseBundle;->putInt(Ljava/lang/String;I)V",
+            "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;I)I",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lzp0/j1;->j()Lzp0/j1;",
+            "Lzp0/j1;->x()Lzp0/b0;",
+            "Lzp0/b0;->c()Lcom/tencent/mm/storage/r3;",
+            "Lcom/tencent/mm/storage/r3;->m(ILjava/lang/Object;)Ljava/lang/Object;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getLong(Ljava/lang/String;J)J",
+            "Lcom/tencent/mm/sdk/platformtools/b9;->J0(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lw41/od;->a()J",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putLong(Ljava/lang/String;J)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lw41/od;->a()J",
+            "Landroid/os/BaseBundle;->putLong(Ljava/lang/String;J)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getLong(Ljava/lang/String;J)J",
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Lfi5/n0;->c(Ljava/lang/Class;)Lfi5/m;",
+            "Lbk0/q;->Hj(Landroid/content/Context;IILandroid/os/Bundle;)Z",
+            "Lr84/v;->t(ZLandroid/os/Bundle;)V",
+            "Lr84/v;->A(I)V",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Lr84/v;->z(I)I",
+            "Lr84/v;->i(I)I",
+            "Landroid/os/Bundle;-><init>()V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getLong(Ljava/lang/String;J)J",
+            "Lcom/tencent/mm/sdk/platformtools/b9;->J0(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lw41/od;->a()J",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putLong(Ljava/lang/String;J)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lw41/od;->a()J",
+            "Landroid/os/BaseBundle;->putLong(Ljava/lang/String;J)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getLong(Ljava/lang/String;J)J",
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Lfi5/n0;->c(Ljava/lang/Class;)Lfi5/m;",
+            "Ljava/lang/Object;->getClass()Ljava/lang/Class;",
+            "Lwc5/a0;->g(Landroid/content/Context;ILjava/lang/String;ILyz4/a;Landroid/os/Bundle;)Z",
+            "Lr84/v;->t(ZLandroid/os/Bundle;)V",
+            "Lr84/v;->B(I)V",
+            "Lr84/v;->A(I)V",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Lcom/tencent/mm/plugin/report/service/g0;->c(I[Ljava/lang/Object;)V",
+            "Lp26/v0;-><init>(Lcom/tencent/qbar/ScanIdentifyReportInfo;Ljava/lang/String;)V",
+            "La46/t0;->g(Ljava/lang/Runnable;)Lm46/c;",
+            "Lb84/d;->a(ILandroid/os/Bundle;)V",
+            "Lr84/a1;-><init>(Lr84/v;)V",
+            "Lcom/tencent/mm/sdk/platformtools/n9;->k(Landroid/content/Context;Lm3/a;)Z",
+            "Lr84/v;->A(I)V",
+            "Lr84/v;->z(I)I",
+            "Lr84/v;->i(I)I",
+            "Landroid/os/Bundle;-><init>()V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Lcom/tencent/mm/plugin/wallet_core/utils/k1;->c(ILjava/lang/String;Ljava/lang/String;)Lpa6/l;",
+            "Ljava/lang/Integer;->intValue()I",
+            "Landroid/os/BaseBundle;->putInt(Ljava/lang/String;I)V",
+            "Ljava/lang/Integer;->intValue()I",
+            "Landroid/os/BaseBundle;->putInt(Ljava/lang/String;I)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;I)I",
+            "Landroid/os/BaseBundle;->putInt(Ljava/lang/String;I)V",
+            "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;I)I",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lzp0/j1;->j()Lzp0/j1;",
+            "Lzp0/j1;->x()Lzp0/b0;",
+            "Lzp0/b0;->c()Lcom/tencent/mm/storage/r3;",
+            "Lcom/tencent/mm/storage/r3;->m(ILjava/lang/Object;)Ljava/lang/Object;",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getLong(Ljava/lang/String;J)J",
+            "Lcom/tencent/mm/sdk/platformtools/b9;->J0(Ljava/lang/String;)Z",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lw41/od;->a()J",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Landroid/os/BaseBundle;->putLong(Ljava/lang/String;J)V",
+            "Landroid/os/BaseBundle;->putString(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lw41/od;->a()J",
+            "Landroid/os/BaseBundle;->putLong(Ljava/lang/String;J)V",
+            "Landroid/os/BaseBundle;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+            "Landroid/os/BaseBundle;->getLong(Ljava/lang/String;J)J",
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Lfi5/n0;->c(Ljava/lang/Class;)Lfi5/m;",
+            "Ljava/lang/Object;->getClass()Ljava/lang/Class;",
+            "Lwc5/a0;->g(Landroid/content/Context;ILjava/lang/String;ILyz4/a;Landroid/os/Bundle;)Z",
+            "Lr84/v;->t(ZLandroid/os/Bundle;)V",
+            "Lr84/v;->B(I)V",
+            "Lr84/v;->A(I)V",
+            "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+            "Lcom/tencent/mm/plugin/report/service/g0;->c(I[Ljava/lang/Object;)V",
+            "Lp26/v0;-><init>(Lcom/tencent/qbar/ScanIdentifyReportInfo;Ljava/lang/String;)V",
+            "La46/t0;->g(Ljava/lang/Runnable;)Lm46/c;"
+          ],
+          "fields": [
+            {
+              "pc": 25,
+              "opcode": 99,
+              "target": "Lcom/tencent/mm/sdk/platformtools/b9;->a:Z"
+            },
+            {
+              "pc": 91,
+              "opcode": 91,
+              "target": "Lr84/v;->d:Ljava/lang/ref/WeakReference;"
+            },
+            {
+              "pc": 93,
+              "opcode": 89,
+              "target": "Lr84/v;->e:I"
+            },
+            {
+              "pc": 97,
+              "opcode": 89,
+              "target": "Lr84/v;->f:I"
+            },
+            {
+              "pc": 99,
+              "opcode": 91,
+              "target": "Lr84/v;->g:Ljava/lang/String;"
+            },
+            {
+              "pc": 101,
+              "opcode": 89,
+              "target": "Lr84/v;->i:I"
+            },
+            {
+              "pc": 103,
+              "opcode": 89,
+              "target": "Lr84/v;->m:I"
+            },
+            {
+              "pc": 107,
+              "opcode": 91,
+              "target": "Lr84/v;->n:Ljava/lang/String;"
+            },
+            {
+              "pc": 111,
+              "opcode": 91,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 113,
+              "opcode": 91,
+              "target": "Lr84/v;->s:Landroid/os/Bundle;"
+            },
+            {
+              "pc": 115,
+              "opcode": 91,
+              "target": "Lr84/v;->t:Lgd5/tc0;"
+            },
+            {
+              "pc": 117,
+              "opcode": 92,
+              "target": "Lr84/v;->o:Z"
+            },
+            {
+              "pc": 119,
+              "opcode": 92,
+              "target": "Lr84/v;->r:Z"
+            },
+            {
+              "pc": 126,
+              "opcode": 92,
+              "target": "Lr84/v;->p:Z"
+            },
+            {
+              "pc": 130,
+              "opcode": 89,
+              "target": "Lr84/v;->q:I"
+            },
+            {
+              "pc": 134,
+              "opcode": 91,
+              "target": "Lr84/v;->x:Lcom/tencent/mm/plugin/scanner/view/s;"
+            },
+            {
+              "pc": 158,
+              "opcode": 84,
+              "target": "Lr84/v;->d:Ljava/lang/ref/WeakReference;"
+            },
+            {
+              "pc": 181,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/plugin/scanner/model/g0;->a:Lcom/tencent/mm/plugin/scanner/model/g0;"
+            },
+            {
+              "pc": 190,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 214,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 219,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 232,
+              "opcode": 85,
+              "target": "Lr84/v;->o:Z"
+            },
+            {
+              "pc": 263,
+              "opcode": 98,
+              "target": "Lr84/t;->a:Lr84/t;"
+            },
+            {
+              "pc": 267,
+              "opcode": 84,
+              "target": "Lr84/v;->z:Ljava/lang/String;"
+            },
+            {
+              "pc": 269,
+              "opcode": 84,
+              "target": "Lr84/v;->n:Ljava/lang/String;"
+            },
+            {
+              "pc": 271,
+              "opcode": 85,
+              "target": "Lr84/v;->p:Z"
+            },
+            {
+              "pc": 316,
+              "opcode": 84,
+              "target": "Lr84/v;->n:Ljava/lang/String;"
+            },
+            {
+              "pc": 318,
+              "opcode": 85,
+              "target": "Lr84/v;->p:Z"
+            },
+            {
+              "pc": 324,
+              "opcode": 84,
+              "target": "Lr84/v;->z:Ljava/lang/String;"
+            },
+            {
+              "pc": 467,
+              "opcode": 84,
+              "target": "Lr84/v;->n:Ljava/lang/String;"
+            },
+            {
+              "pc": 469,
+              "opcode": 85,
+              "target": "Lr84/v;->p:Z"
+            },
+            {
+              "pc": 481,
+              "opcode": 84,
+              "target": "Lr84/v;->z:Ljava/lang/String;"
+            },
+            {
+              "pc": 500,
+              "opcode": 89,
+              "target": "Lr84/v;->u:I"
+            },
+            {
+              "pc": 508,
+              "opcode": 82,
+              "target": "Lr84/v;->E:I"
+            },
+            {
+              "pc": 513,
+              "opcode": 82,
+              "target": "Lr84/v;->e:I"
+            },
+            {
+              "pc": 521,
+              "opcode": 84,
+              "target": "Lgd5/tc0;->e:Ljava/lang/String;"
+            },
+            {
+              "pc": 528,
+              "opcode": 98,
+              "target": "Ly74/e;->e:Ly74/e;"
+            },
+            {
+              "pc": 596,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 607,
+              "opcode": 82,
+              "target": "Lr84/v;->e:I"
+            },
+            {
+              "pc": 624,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/autogen/events/PayAuthNativeEvent;->g:Lim/go;"
+            },
+            {
+              "pc": 626,
+              "opcode": 91,
+              "target": "Lim/go;->a:Ljava/lang/String;"
+            },
+            {
+              "pc": 628,
+              "opcode": 89,
+              "target": "Lim/go;->c:I"
+            },
+            {
+              "pc": 630,
+              "opcode": 89,
+              "target": "Lim/go;->b:I"
+            },
+            {
+              "pc": 632,
+              "opcode": 91,
+              "target": "Lim/go;->d:Landroid/content/Context;"
+            },
+            {
+              "pc": 648,
+              "opcode": 82,
+              "target": "Lr84/v;->E:I"
+            },
+            {
+              "pc": 654,
+              "opcode": 84,
+              "target": "Lpa6/l;->d:Ljava/lang/Object;"
+            },
+            {
+              "pc": 662,
+              "opcode": 89,
+              "target": "Lim/go;->e:I"
+            },
+            {
+              "pc": 664,
+              "opcode": 84,
+              "target": "Lpa6/l;->e:Ljava/lang/Object;"
+            },
+            {
+              "pc": 672,
+              "opcode": 89,
+              "target": "Lim/go;->f:I"
+            },
+            {
+              "pc": 679,
+              "opcode": 89,
+              "target": "Lim/go;->g:I"
+            },
+            {
+              "pc": 685,
+              "opcode": 91,
+              "target": "Lim/go;->h:Ljava/lang/String;"
+            },
+            {
+              "pc": 691,
+              "opcode": 91,
+              "target": "Lim/go;->i:Ljava/lang/String;"
+            },
+            {
+              "pc": 693,
+              "opcode": 91,
+              "target": "Lim/go;->j:Ljava/lang/String;"
+            },
+            {
+              "pc": 699,
+              "opcode": 91,
+              "target": "Lim/go;->k:Ljava/lang/String;"
+            },
+            {
+              "pc": 738,
+              "opcode": 91,
+              "target": "Lim/go;->l:Ljava/lang/String;"
+            },
+            {
+              "pc": 740,
+              "opcode": 90,
+              "target": "Lim/go;->m:J"
+            },
+            {
+              "pc": 768,
+              "opcode": 91,
+              "target": "Lim/go;->l:Ljava/lang/String;"
+            },
+            {
+              "pc": 776,
+              "opcode": 90,
+              "target": "Lim/go;->m:J"
+            },
+            {
+              "pc": 788,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/sdk/event/IEvent;->d:Ljava/lang/Runnable;"
+            },
+            {
+              "pc": 836,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/plugin/report/service/g0;->r:Lcom/tencent/mm/plugin/report/service/g0;"
+            },
+            {
+              "pc": 874,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 888,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/autogen/events/UniPcPayUseCaseEvent;->g:Lim/uz;"
+            },
+            {
+              "pc": 890,
+              "opcode": 91,
+              "target": "Lim/uz;->a:Ljava/lang/String;"
+            },
+            {
+              "pc": 894,
+              "opcode": 89,
+              "target": "Lim/uz;->b:I"
+            },
+            {
+              "pc": 898,
+              "opcode": 89,
+              "target": "Lim/uz;->c:I"
+            },
+            {
+              "pc": 910,
+              "opcode": 82,
+              "target": "Lr84/v;->E:I"
+            },
+            {
+              "pc": 920,
+              "opcode": 89,
+              "target": "Lim/uz;->d:I"
+            },
+            {
+              "pc": 926,
+              "opcode": 91,
+              "target": "Lim/uz;->e:Ljava/lang/String;"
+            },
+            {
+              "pc": 928,
+              "opcode": 91,
+              "target": "Lim/uz;->f:Ljava/lang/String;"
+            },
+            {
+              "pc": 934,
+              "opcode": 91,
+              "target": "Lim/uz;->g:Ljava/lang/String;"
+            },
+            {
+              "pc": 936,
+              "opcode": 84,
+              "target": "Lpa6/l;->d:Ljava/lang/Object;"
+            },
+            {
+              "pc": 944,
+              "opcode": 89,
+              "target": "Lim/uz;->h:I"
+            },
+            {
+              "pc": 946,
+              "opcode": 84,
+              "target": "Lpa6/l;->e:Ljava/lang/Object;"
+            },
+            {
+              "pc": 954,
+              "opcode": 89,
+              "target": "Lim/uz;->i:I"
+            },
+            {
+              "pc": 960,
+              "opcode": 91,
+              "target": "Lim/uz;->j:Ljava/lang/String;"
+            },
+            {
+              "pc": 967,
+              "opcode": 91,
+              "target": "Lim/uz;->k:Ljava/lang/ref/WeakReference;"
+            },
+            {
+              "pc": 974,
+              "opcode": 91,
+              "target": "Lim/uz;->l:Ljava/lang/Runnable;"
+            },
+            {
+              "pc": 1040,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 1049,
+              "opcode": 82,
+              "target": "Lr84/v;->e:I"
+            },
+            {
+              "pc": 1087,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/plugin/report/service/g0;->r:Lcom/tencent/mm/plugin/report/service/g0;"
+            },
+            {
+              "pc": 1132,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 1141,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/sdk/platformtools/n9;->A:Lcom/tencent/mm/sdk/platformtools/n9;"
+            },
+            {
+              "pc": 1159,
+              "opcode": 82,
+              "target": "Lr84/v;->e:I"
+            },
+            {
+              "pc": 1169,
+              "opcode": 82,
+              "target": "Lr84/v;->E:I"
+            },
+            {
+              "pc": 1205,
+              "opcode": 82,
+              "target": "Lr84/v;->E:I"
+            },
+            {
+              "pc": 1211,
+              "opcode": 84,
+              "target": "Lpa6/l;->d:Ljava/lang/Object;"
+            },
+            {
+              "pc": 1224,
+              "opcode": 84,
+              "target": "Lpa6/l;->e:Ljava/lang/Object;"
+            },
+            {
+              "pc": 1275,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/plugin/report/service/g0;->r:Lcom/tencent/mm/plugin/report/service/g0;"
+            },
+            {
+              "pc": 1293,
+              "opcode": 98,
+              "target": "Lr84/v;->J:Ljava/lang/String;"
+            },
+            {
+              "pc": 1311,
+              "opcode": 98,
+              "target": "Lr84/v;->K:Ljava/lang/String;"
+            },
+            {
+              "pc": 1341,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/sdk/platformtools/n9;->A:Lcom/tencent/mm/sdk/platformtools/n9;"
+            },
+            {
+              "pc": 1354,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 1370,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 1377,
+              "opcode": 82,
+              "target": "Lr84/v;->e:I"
+            },
+            {
+              "pc": 1392,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/autogen/events/ScanMaterialCodeEvent;->g:Lim/ys;"
+            },
+            {
+              "pc": 1394,
+              "opcode": 91,
+              "target": "Lim/ys;->a:Ljava/lang/String;"
+            },
+            {
+              "pc": 1396,
+              "opcode": 89,
+              "target": "Lim/ys;->b:I"
+            },
+            {
+              "pc": 1399,
+              "opcode": 89,
+              "target": "Lim/ys;->c:I"
+            },
+            {
+              "pc": 1406,
+              "opcode": 91,
+              "target": "Lim/ys;->d:Ljava/lang/ref/WeakReference;"
+            },
+            {
+              "pc": 1427,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/autogen/events/ScanMaterialCodeEvent;->g:Lim/ys;"
+            },
+            {
+              "pc": 1429,
+              "opcode": 91,
+              "target": "Lim/ys;->e:Ljava/lang/Runnable;"
+            },
+            {
+              "pc": 1442,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/plugin/report/service/g0;->r:Lcom/tencent/mm/plugin/report/service/g0;"
+            },
+            {
+              "pc": 1474,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 1483,
+              "opcode": 82,
+              "target": "Lr84/v;->e:I"
+            },
+            {
+              "pc": 1527,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 1570,
+              "opcode": 84,
+              "target": "Lr84/v;->g:Ljava/lang/String;"
+            },
+            {
+              "pc": 1654,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/sdk/platformtools/z;->a:Ljava/lang/String;"
+            },
+            {
+              "pc": 1743,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 1766,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/plugin/scanner/ui/BaseScanUI;->Z:Lcom/tencent/mm/plugin/scanner/model/f2;"
+            },
+            {
+              "pc": 1813,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/plugin/scanner/ui/BaseScanUI;->Z:Lcom/tencent/mm/plugin/scanner/model/f2;"
+            },
+            {
+              "pc": 1815,
+              "opcode": 82,
+              "target": "Lcom/tencent/mm/plugin/scanner/model/f2;->h:I"
+            },
+            {
+              "pc": 1902,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/plugin/lite/s;->d:Lcom/tencent/mm/plugin/lite/r;"
+            },
+            {
+              "pc": 1987,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/sdk/platformtools/x2;->a:Landroid/content/Context;"
+            },
+            {
+              "pc": 2060,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/sdk/platformtools/n9;->B:Lcom/tencent/mm/sdk/platformtools/n9;"
+            },
+            {
+              "pc": 2073,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 2089,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 2115,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/plugin/report/service/g0;->r:Lcom/tencent/mm/plugin/report/service/g0;"
+            },
+            {
+              "pc": 2147,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/plugin/scanner/EventScanCodeTryPreloadWxaAttrsBeforeA8Key;->g:Ljava/lang/String;"
+            },
+            {
+              "pc": 2149,
+              "opcode": 89,
+              "target": "Lcom/tencent/mm/plugin/scanner/EventScanCodeTryPreloadWxaAttrsBeforeA8Key;->h:I"
+            },
+            {
+              "pc": 2153,
+              "opcode": 89,
+              "target": "Lcom/tencent/mm/plugin/scanner/EventScanCodeTryPreloadWxaAttrsBeforeA8Key;->i:I"
+            },
+            {
+              "pc": 2158,
+              "opcode": 82,
+              "target": "Lr84/v;->e:I"
+            },
+            {
+              "pc": 2173,
+              "opcode": 84,
+              "target": "Lr84/v;->D:Ljava/lang/String;"
+            },
+            {
+              "pc": 2195,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 2213,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 2221,
+              "opcode": 82,
+              "target": "Lr84/v;->e:I"
+            },
+            {
+              "pc": 2251,
+              "opcode": 82,
+              "target": "Lr84/v;->E:I"
+            },
+            {
+              "pc": 2257,
+              "opcode": 84,
+              "target": "Lpa6/l;->d:Ljava/lang/Object;"
+            },
+            {
+              "pc": 2268,
+              "opcode": 84,
+              "target": "Lpa6/l;->e:Ljava/lang/Object;"
+            },
+            {
+              "pc": 2484,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 2492,
+              "opcode": 82,
+              "target": "Lr84/v;->e:I"
+            },
+            {
+              "pc": 2637,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/plugin/report/service/g0;->r:Lcom/tencent/mm/plugin/report/service/g0;"
+            },
+            {
+              "pc": 2659,
+              "opcode": 85,
+              "target": "Lcom/tencent/qbar/ScanIdentifyReportInfo;->m:Z"
+            },
+            {
+              "pc": 2665,
+              "opcode": 98,
+              "target": "La46/t0;->d:La46/u0;"
+            },
+            {
+              "pc": 2692,
+              "opcode": 84,
+              "target": "Lr84/v;->w:Lb84/d;"
+            },
+            {
+              "pc": 2705,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/sdk/platformtools/n9;->z:Lcom/tencent/mm/sdk/platformtools/n9;"
+            },
+            {
+              "pc": 2723,
+              "opcode": 82,
+              "target": "Lr84/v;->e:I"
+            },
+            {
+              "pc": 2750,
+              "opcode": 82,
+              "target": "Lr84/v;->E:I"
+            },
+            {
+              "pc": 2756,
+              "opcode": 84,
+              "target": "Lpa6/l;->d:Ljava/lang/Object;"
+            },
+            {
+              "pc": 2767,
+              "opcode": 84,
+              "target": "Lpa6/l;->e:Ljava/lang/Object;"
+            },
+            {
+              "pc": 2993,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/plugin/report/service/g0;->r:Lcom/tencent/mm/plugin/report/service/g0;"
+            },
+            {
+              "pc": 3014,
+              "opcode": 85,
+              "target": "Lcom/tencent/qbar/ScanIdentifyReportInfo;->m:Z"
+            },
+            {
+              "pc": 3019,
+              "opcode": 98,
+              "target": "La46/t0;->d:La46/u0;"
+            }
+          ],
+          "code_sha256": "6e4bd29836fd95da1eeb058f91ca046ce939326e7cdefc1a36ab01ff380e510d"
+        },
+        "Lcom/tencent/mm/storage/g9;->U3(Ljava/lang/String;J)Lcom/tencent/mm/storage/f9;": {
+          "signature": "Lcom/tencent/mm/storage/g9;->U3(Ljava/lang/String;J)Lcom/tencent/mm/storage/f9;",
+          "access": 1,
+          "code_off": "0x4166b4",
+          "dex": "classes15.dex",
+          "strings": [
+            "getBySvrId",
+            "msgSvrId=?",
+            ""
+          ],
+          "invokes": [
+            "Lcom/tencent/mm/storage/g9;->mb(Ljava/lang/String;)Ljava/lang/String;",
+            "Lcom/tencent/mm/storage/g9;->fd(Ljava/lang/String;)Z",
+            "Lxx0/f3;->l()Lxx0/f3;",
+            "Lcom/tencent/mm/storage/g9$$m1;-><init>(Lcom/tencent/mm/storage/g9;Ljava/lang/String;J)V",
+            "Lcom/tencent/mm/storage/g9$$n1;-><init>(Lcom/tencent/mm/storage/g9;Ljava/lang/String;J)V",
+            "Lxx0/f3;->g(Ljava/lang/String;Leb6/a;Leb6/a;)Lcom/tencent/mm/storage/f9;",
+            "Lcom/tencent/mm/storage/g9;->Ke(Ljava/lang/String;)Z",
+            "Lxx0/c3;->C(Lgg5/k0;Ljava/lang/String;Ljava/lang/String;J)Lcom/tencent/mm/storage/f9;",
+            "Lcom/tencent/mm/storage/f9;-><init>()V",
+            "Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V",
+            "Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+            "Lgg5/k0;->D(Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Landroid/database/Cursor;",
+            "Landroid/database/Cursor;->moveToFirst()Z",
+            "Lcom/tencent/mm/storage/f9;->convertFrom(Landroid/database/Cursor;)V",
+            "Landroid/database/Cursor;->close()V"
+          ],
+          "fields": [
+            {
+              "pc": 37,
+              "opcode": 98,
+              "target": "Lxx0/c3;->a:Lxx0/c3;"
+            },
+            {
+              "pc": 39,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/storage/g9;->r:Lgg5/k0;"
+            },
+            {
+              "pc": 54,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/storage/g9;->r:Lgg5/k0;"
+            }
+          ],
+          "code_sha256": "190ab51726eaf81a316d790dc8d59d3eefc5061a6ad1ac1d0035afe9cabc4774"
+        },
+        "Lcom/tencent/mm/storage/g9;->Zb(Lcom/tencent/mm/storage/f9;)J": {
+          "signature": "Lcom/tencent/mm/storage/g9;->Zb(Lcom/tencent/mm/storage/f9;)J",
+          "access": 1,
+          "code_off": "0x41a920",
+          "dex": "classes15.dex",
+          "strings": [
+            "crash",
+            "MsgInfo processAddMsg insert db error"
+          ],
+          "invokes": [
+            "Lcom/tencent/mm/storage/g9;->a(Lcom/tencent/mm/storage/f9;ZZ)J",
+            "Lcom/tencent/mm/autogen/mmdata/rpt/CmdProcFailedStruct;-><init>()V",
+            "Llm/d8;->G0()J",
+            "Lcom/tencent/mm/storage/f9;->getType()I",
+            "Ls54/a;->b(Ljava/lang/String;Ljava/lang/String;Z)Ljava/lang/String;",
+            "Ls54/a;->k()Z"
+          ],
+          "fields": [
+            {
+              "pc": 21,
+              "opcode": 90,
+              "target": "Lcom/tencent/mm/autogen/mmdata/rpt/CmdProcFailedStruct;->e:J"
+            },
+            {
+              "pc": 28,
+              "opcode": 90,
+              "target": "Lcom/tencent/mm/autogen/mmdata/rpt/CmdProcFailedStruct;->d:J"
+            },
+            {
+              "pc": 30,
+              "opcode": 82,
+              "target": "Lcom/tencent/mm/storage/g9;->t:I"
+            },
+            {
+              "pc": 35,
+              "opcode": 90,
+              "target": "Lcom/tencent/mm/autogen/mmdata/rpt/CmdProcFailedStruct;->g:J"
+            },
+            {
+              "pc": 45,
+              "opcode": 91,
+              "target": "Lcom/tencent/mm/autogen/mmdata/rpt/CmdProcFailedStruct;->f:Ljava/lang/String;"
+            }
+          ],
+          "code_sha256": "bda5020f5a94763454b7fa8b621f23aad72b69eddaf5922dc01b25682da807b3"
+        },
+        "Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->D0(Lqw5/s0;ILjava/util/List;)V": {
+          "signature": "Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->D0(Lqw5/s0;ILjava/util/List;)V",
+          "access": 1,
+          "code_off": "0x601c80",
+          "dex": "classes2.dex",
+          "strings": [
+            "holder",
+            "payloads",
+            "get(...)",
+            "itemView"
+          ],
+          "invokes": [
+            "Lkotlin/jvm/internal/p;->h(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Lkotlin/jvm/internal/p;->h(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Lqw5/n0;->j0()I",
+            "Lqw5/n0;->getItemViewType(I)I",
+            "Ljava/util/ArrayList;->get(I)Ljava/lang/Object;",
+            "Lkotlin/jvm/internal/p;->g(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Lqw5/n0;->l0()Landroidx/recyclerview/widget/RecyclerView;",
+            "Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->J0(I)Lqw5/r;",
+            "Lqw5/r;->h(Lqw5/s0;Lqw5/c;IIZLjava/util/List;)V",
+            "Lkotlin/jvm/internal/p;->g(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->G0(Landroid/view/View;Lqw5/c;I)V"
+          ],
+          "fields": [
+            {
+              "pc": 19,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->data:Ljava/util/ArrayList;"
+            },
+            {
+              "pc": 36,
+              "opcode": 91,
+              "target": "Lqw5/s0;->m:Landroidx/recyclerview/widget/RecyclerView;"
+            },
+            {
+              "pc": 38,
+              "opcode": 91,
+              "target": "Lqw5/s0;->i:Ljava/lang/Object;"
+            },
+            {
+              "pc": 52,
+              "opcode": 84,
+              "target": "Landroidx/recyclerview/widget/k3;->itemView:Landroid/view/View;"
+            }
+          ],
+          "code_sha256": "b7814c0372f416e94dd29428485a182c62ed6ef9e25e80ccf063d12b9289571f"
+        },
+        "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->I1(Ljava/lang/String;JLga5/i;)V": {
+          "signature": "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->I1(Ljava/lang/String;JLga5/i;)V",
+          "access": 1,
+          "code_off": "0x4555a8",
+          "dex": "classes4.dex",
+          "strings": [
+            "MicroMsg.ChatFooter",
+            "invalid quote msg id:%s",
+            ",",
+            "msg(%s) is revoked!",
+            "",
+            "try find quote msg by localid %s failed,not show quote"
+          ],
+          "invokes": [
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Lcom/tencent/mars/xlog/Log;->e(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Landroid/view/View;->setTag(Ljava/lang/Object;)V",
+            "Lyx0/k0;->k2(Ljava/lang/String;J)Lcom/tencent/mm/storage/f9;",
+            "Llm/d8;->getMsgId()J",
+            "Lcom/tencent/mm/storage/f9;->getType()I",
+            "Lcom/tencent/mm/storage/ca;-><init>(Lcom/tencent/mm/storage/f9;Lga5/i;)V",
+            "Landroid/view/View;->setTag(Ljava/lang/Object;)V",
+            "Ljava/lang/StringBuilder;-><init>()V",
+            "Lcom/tencent/mm/storage/f9;->getType()I",
+            "Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+            "Lcom/tencent/mars/xlog/Log;->e(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Landroid/view/View;->getContext()Landroid/content/Context;",
+            "Landroid/view/View;->getContext()Landroid/content/Context;",
+            "Landroid/content/Context;->getString(I)Ljava/lang/String;",
+            "Lak5/d1;->s(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Lcom/tencent/mm/ui/widget/dialog/j0;",
+            "Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;",
+            "Lcom/tencent/mars/xlog/Log;->e(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V",
+            "Landroid/view/View;->setTag(Ljava/lang/Object;)V"
+          ],
+          "fields": [
+            {
+              "pc": 22,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->N:Landroid/widget/LinearLayout;"
+            },
+            {
+              "pc": 43,
+              "opcode": 82,
+              "target": "Llm/d8;->F:I"
+            },
+            {
+              "pc": 58,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->N:Landroid/widget/LinearLayout;"
+            },
+            {
+              "pc": 89,
+              "opcode": 82,
+              "target": "Llm/d8;->F:I"
+            },
+            {
+              "pc": 141,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->N:Landroid/widget/LinearLayout;"
+            }
+          ],
+          "code_sha256": "baf80c10319089babcf444d1655df94a741d3af9f95424d2bb4fd785ad0e7839"
+        },
+        "Laj4/b;->c()Z": {
+          "signature": "Laj4/b;->c()Z",
+          "access": 17,
+          "code_off": "0x1e5218",
+          "dex": "classes6.dex",
+          "strings": [
+            "enableFlutterSNSPage",
+            "com.tencent.mm.plugin.sns.router.SnsRouter",
+            "enableFlutterSNSPage local:",
+            " result:",
+            "MicroMsg.SnsRouter"
+          ],
+          "invokes": [
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markStartTimeMs(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lzp0/j1;->a()Z",
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markEndTimeMs(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lzp0/j1;->x()Lzp0/b0;",
+            "Lzp0/b0;->c()Lcom/tencent/mm/storage/r3;",
+            "Lcom/tencent/mm/storage/r3;->s(Lcom/tencent/mm/storage/u3;I)I",
+            "Lfi5/n0;->c(Ljava/lang/Class;)Lfi5/m;",
+            "Lrc2/d;->Qj(Lpa2/b0;Z)Z",
+            "Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V",
+            "Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->append(Z)Ljava/lang/StringBuilder;",
+            "Ljava/lang/StringBuilder;->toString()Ljava/lang/String;",
+            "Lcom/tencent/mars/xlog/Log;->i(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markEndTimeMs(Ljava/lang/String;Ljava/lang/String;)V"
+          ],
+          "fields": [
+            {
+              "pc": 26,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/storage/u3;->zw:Lcom/tencent/mm/storage/u3;"
+            },
+            {
+              "pc": 46,
+              "opcode": 98,
+              "target": "Lpa2/c0;->a2:Lpa2/c0;"
+            }
+          ],
+          "code_sha256": "0ce6ece151b70311e6783b2c3b6c57ce46116685825481b5a7723cb77dd45e7d"
+        },
+        "Lcom/tencent/mm/plugin/sns/model/r2;->J()J": {
+          "signature": "Lcom/tencent/mm/plugin/sns/model/r2;->J()J",
+          "access": 1,
+          "code_off": "0x357a00",
+          "dex": "classes6.dex",
+          "strings": [
+            "getCommentId",
+            "com.tencent.mm.plugin.sns.model.NetSceneSnsObjectOp"
+          ],
+          "invokes": [
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markStartTimeMs(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markEndTimeMs(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markEndTimeMs(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markEndTimeMs(Ljava/lang/String;Ljava/lang/String;)V"
+          ],
+          "fields": [
+            {
+              "pc": 7,
+              "opcode": 84,
+              "target": "Lcom/tencent/mm/plugin/sns/model/r2;->i:Lgd5/mg6;"
+            },
+            {
+              "pc": 17,
+              "opcode": 82,
+              "target": "Lcom/tencent/mm/plugin/sns/model/r2;->f:I"
+            },
+            {
+              "pc": 22,
+              "opcode": 83,
+              "target": "Lgd5/mg6;->r:J"
+            },
+            {
+              "pc": 28,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->m:I"
+            }
+          ],
+          "code_sha256": "34c59a8b7416e881f84e7fba6d0f609456d870640fc59fce800851cf3456190f"
+        },
+        "Lgd5/mg6;->op(I[Ljava/lang/Object;)I": {
+          "signature": "Lgd5/mg6;->op(I[Ljava/lang/Object;)I",
+          "access": 145,
+          "code_off": "0x624e68",
+          "dex": "classes6.dex",
+          "strings": [],
+          "invokes": [
+            "Lme6/f;->j(ILjava/lang/String;)V",
+            "Lme6/f;->j(ILjava/lang/String;)V",
+            "Lme6/f;->e(II)V",
+            "Lme6/f;->e(II)V",
+            "Lme6/f;->j(ILjava/lang/String;)V",
+            "Lme6/f;->e(II)V",
+            "Lme6/f;->e(II)V",
+            "Lme6/f;->e(II)V",
+            "Lme6/f;->j(ILjava/lang/String;)V",
+            "Lme6/f;->e(II)V",
+            "Lme6/f;->h(IJ)V",
+            "Lme6/f;->h(IJ)V",
+            "Lme6/f;->e(II)V",
+            "Lme6/f;->e(II)V",
+            "Lme6/f;->g(IILjava/util/LinkedList;)V",
+            "Lme6/f;->e(II)V",
+            "Lgd5/p26;->computeSize()I",
+            "Lme6/f;->i(II)V",
+            "Lgd5/p26;->writeFields(Lme6/f;)V",
+            "Lgd5/p26;->computeSize()I",
+            "Lme6/f;->i(II)V",
+            "Lgd5/p26;->writeFields(Lme6/f;)V",
+            "Lme6/f;->e(II)V",
+            "Lme6/f;->e(II)V",
+            "Lme6/f;->g(IILjava/util/LinkedList;)V",
+            "Lhe6/f;->j(ILjava/lang/String;)I",
+            "Lhe6/f;->j(ILjava/lang/String;)I",
+            "Lhe6/f;->e(II)I",
+            "Lhe6/f;->e(II)I",
+            "Lhe6/f;->j(ILjava/lang/String;)I",
+            "Lhe6/f;->e(II)I",
+            "Lhe6/f;->e(II)I",
+            "Lhe6/f;->e(II)I",
+            "Lhe6/f;->j(ILjava/lang/String;)I",
+            "Lhe6/f;->e(II)I",
+            "Lhe6/f;->h(IJ)I",
+            "Lhe6/f;->h(IJ)I",
+            "Lhe6/f;->e(II)I",
+            "Lhe6/f;->e(II)I",
+            "Lhe6/f;->g(IILjava/util/LinkedList;)I",
+            "Lhe6/f;->e(II)I",
+            "Lgd5/p26;->computeSize()I",
+            "Lhe6/f;->i(II)I",
+            "Lgd5/p26;->computeSize()I",
+            "Lhe6/f;->i(II)I",
+            "Lhe6/f;->e(II)I",
+            "Lhe6/f;->e(II)I",
+            "Lhe6/f;->g(IILjava/util/LinkedList;)I",
+            "Ljava/util/LinkedList;->clear()V",
+            "Ljava/util/LinkedList;->clear()V",
+            "Lie6/a;-><init>([BLje6/b;)V",
+            "Lcom/tencent/mm/protobuf/f;->getNextFieldNumber(Lie6/a;)I",
+            "Lcom/tencent/mm/protobuf/f;->populateBuilderWithField(Lie6/a;Lcom/tencent/mm/protobuf/f;I)Z",
+            "Lie6/a;->b()V",
+            "Lcom/tencent/mm/protobuf/f;->getNextFieldNumber(Lie6/a;)I",
+            "Ljava/lang/Integer;->intValue()I",
+            "Lie6/a;->j(I)Ljava/util/LinkedList;",
+            "Ljava/util/LinkedList;->size()I",
+            "Ljava/util/LinkedList;->get(I)Ljava/lang/Object;",
+            "Lgd5/lg6;-><init>()V",
+            "Lcom/tencent/mm/protobuf/f;->parseFrom([B)Lcom/tencent/mm/protobuf/f;",
+            "Ljava/util/LinkedList;->add(Ljava/lang/Object;)Z",
+            "Lie6/a;->g(I)I",
+            "Lie6/a;->g(I)I",
+            "Lie6/a;->j(I)Ljava/util/LinkedList;",
+            "Ljava/util/LinkedList;->size()I",
+            "Ljava/util/LinkedList;->get(I)Ljava/lang/Object;",
+            "Lgd5/p26;-><init>()V",
+            "Lgd5/p26;->b([B)Lgd5/p26;",
+            "Lie6/a;->j(I)Ljava/util/LinkedList;",
+            "Ljava/util/LinkedList;->size()I",
+            "Ljava/util/LinkedList;->get(I)Ljava/lang/Object;",
+            "Lgd5/p26;-><init>()V",
+            "Lgd5/p26;->b([B)Lgd5/p26;",
+            "Lie6/a;->g(I)I",
+            "Lie6/a;->j(I)Ljava/util/LinkedList;",
+            "Ljava/util/LinkedList;->size()I",
+            "Ljava/util/LinkedList;->get(I)Ljava/lang/Object;",
+            "Lgd5/tg6;-><init>()V",
+            "Lcom/tencent/mm/protobuf/f;->parseFrom([B)Lcom/tencent/mm/protobuf/f;",
+            "Ljava/util/LinkedList;->add(Ljava/lang/Object;)Z",
+            "Lie6/a;->g(I)I",
+            "Lie6/a;->g(I)I",
+            "Lie6/a;->i(I)J",
+            "Lie6/a;->i(I)J",
+            "Lie6/a;->g(I)I",
+            "Lie6/a;->k(I)Ljava/lang/String;",
+            "Lie6/a;->g(I)I",
+            "Lie6/a;->g(I)I",
+            "Lie6/a;->g(I)I",
+            "Lie6/a;->k(I)Ljava/lang/String;",
+            "Lie6/a;->g(I)I",
+            "Lie6/a;->g(I)I",
+            "Lie6/a;->k(I)Ljava/lang/String;",
+            "Lie6/a;->k(I)Ljava/lang/String;"
+          ],
+          "fields": [
+            {
+              "pc": 31,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->d:Ljava/lang/String;"
+            },
+            {
+              "pc": 38,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->e:Ljava/lang/String;"
+            },
+            {
+              "pc": 45,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->f:I"
+            },
+            {
+              "pc": 50,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->g:I"
+            },
+            {
+              "pc": 55,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->h:Ljava/lang/String;"
+            },
+            {
+              "pc": 62,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->i:I"
+            },
+            {
+              "pc": 67,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->m:I"
+            },
+            {
+              "pc": 72,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->n:I"
+            },
+            {
+              "pc": 77,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->o:Ljava/lang/String;"
+            },
+            {
+              "pc": 84,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->p:I"
+            },
+            {
+              "pc": 89,
+              "opcode": 83,
+              "target": "Lgd5/mg6;->q:J"
+            },
+            {
+              "pc": 94,
+              "opcode": 83,
+              "target": "Lgd5/mg6;->r:J"
+            },
+            {
+              "pc": 99,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->s:I"
+            },
+            {
+              "pc": 104,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->t:I"
+            },
+            {
+              "pc": 111,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->u:Ljava/util/LinkedList;"
+            },
+            {
+              "pc": 118,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->v:I"
+            },
+            {
+              "pc": 125,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->w:Lgd5/p26;"
+            },
+            {
+              "pc": 138,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->w:Lgd5/p26;"
+            },
+            {
+              "pc": 143,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->x:Lgd5/p26;"
+            },
+            {
+              "pc": 156,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->x:Lgd5/p26;"
+            },
+            {
+              "pc": 161,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->y:I"
+            },
+            {
+              "pc": 168,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->z:I"
+            },
+            {
+              "pc": 175,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->A:Ljava/util/LinkedList;"
+            },
+            {
+              "pc": 185,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->d:Ljava/lang/String;"
+            },
+            {
+              "pc": 195,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->e:Ljava/lang/String;"
+            },
+            {
+              "pc": 205,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->f:I"
+            },
+            {
+              "pc": 213,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->g:I"
+            },
+            {
+              "pc": 221,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->h:Ljava/lang/String;"
+            },
+            {
+              "pc": 231,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->i:I"
+            },
+            {
+              "pc": 239,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->m:I"
+            },
+            {
+              "pc": 247,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->n:I"
+            },
+            {
+              "pc": 255,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->o:Ljava/lang/String;"
+            },
+            {
+              "pc": 265,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->p:I"
+            },
+            {
+              "pc": 273,
+              "opcode": 83,
+              "target": "Lgd5/mg6;->q:J"
+            },
+            {
+              "pc": 281,
+              "opcode": 83,
+              "target": "Lgd5/mg6;->r:J"
+            },
+            {
+              "pc": 289,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->s:I"
+            },
+            {
+              "pc": 297,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->t:I"
+            },
+            {
+              "pc": 307,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->u:Ljava/util/LinkedList;"
+            },
+            {
+              "pc": 317,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->v:I"
+            },
+            {
+              "pc": 327,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->w:Lgd5/p26;"
+            },
+            {
+              "pc": 343,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->x:Lgd5/p26;"
+            },
+            {
+              "pc": 359,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->y:I"
+            },
+            {
+              "pc": 369,
+              "opcode": 82,
+              "target": "Lgd5/mg6;->z:I"
+            },
+            {
+              "pc": 379,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->A:Ljava/util/LinkedList;"
+            },
+            {
+              "pc": 396,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->u:Ljava/util/LinkedList;"
+            },
+            {
+              "pc": 401,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->A:Ljava/util/LinkedList;"
+            },
+            {
+              "pc": 408,
+              "opcode": 98,
+              "target": "Lcom/tencent/mm/protobuf/f;->unknownTagHandler:Lje6/b;"
+            },
+            {
+              "pc": 488,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->A:Ljava/util/LinkedList;"
+            },
+            {
+              "pc": 501,
+              "opcode": 89,
+              "target": "Lgd5/mg6;->z:I"
+            },
+            {
+              "pc": 508,
+              "opcode": 89,
+              "target": "Lgd5/mg6;->y:I"
+            },
+            {
+              "pc": 542,
+              "opcode": 91,
+              "target": "Lgd5/mg6;->x:Lgd5/p26;"
+            },
+            {
+              "pc": 579,
+              "opcode": 91,
+              "target": "Lgd5/mg6;->w:Lgd5/p26;"
+            },
+            {
+              "pc": 589,
+              "opcode": 89,
+              "target": "Lgd5/mg6;->v:I"
+            },
+            {
+              "pc": 623,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->u:Ljava/util/LinkedList;"
+            },
+            {
+              "pc": 636,
+              "opcode": 89,
+              "target": "Lgd5/mg6;->t:I"
+            },
+            {
+              "pc": 643,
+              "opcode": 89,
+              "target": "Lgd5/mg6;->s:I"
+            },
+            {
+              "pc": 650,
+              "opcode": 90,
+              "target": "Lgd5/mg6;->r:J"
+            },
+            {
+              "pc": 657,
+              "opcode": 90,
+              "target": "Lgd5/mg6;->q:J"
+            },
+            {
+              "pc": 664,
+              "opcode": 89,
+              "target": "Lgd5/mg6;->p:I"
+            },
+            {
+              "pc": 671,
+              "opcode": 91,
+              "target": "Lgd5/mg6;->o:Ljava/lang/String;"
+            },
+            {
+              "pc": 678,
+              "opcode": 89,
+              "target": "Lgd5/mg6;->n:I"
+            },
+            {
+              "pc": 685,
+              "opcode": 89,
+              "target": "Lgd5/mg6;->m:I"
+            },
+            {
+              "pc": 692,
+              "opcode": 89,
+              "target": "Lgd5/mg6;->i:I"
+            },
+            {
+              "pc": 699,
+              "opcode": 91,
+              "target": "Lgd5/mg6;->h:Ljava/lang/String;"
+            },
+            {
+              "pc": 706,
+              "opcode": 89,
+              "target": "Lgd5/mg6;->g:I"
+            },
+            {
+              "pc": 713,
+              "opcode": 89,
+              "target": "Lgd5/mg6;->f:I"
+            },
+            {
+              "pc": 720,
+              "opcode": 91,
+              "target": "Lgd5/mg6;->e:Ljava/lang/String;"
+            },
+            {
+              "pc": 727,
+              "opcode": 91,
+              "target": "Lgd5/mg6;->d:Ljava/lang/String;"
+            }
+          ],
+          "code_sha256": "3ecfa5e71cdad43c28bdd311c83bf71134113257ad3b561216d3047d7b8b16a9"
+        },
+        "Lcom/tencent/mm/plugin/sns/ui/widget/q2;->m(Lgd5/mg6;)Z": {
+          "signature": "Lcom/tencent/mm/plugin/sns/ui/widget/q2;->m(Lgd5/mg6;)Z",
+          "access": 17,
+          "code_off": "0x531a98",
+          "dex": "classes6.dex",
+          "strings": [
+            "hasNormalContent",
+            "com.tencent.mm.plugin.sns.ui.widget.SnsCommentMediaLoadManager",
+            "<this>"
+          ],
+          "invokes": [
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markStartTimeMs(Ljava/lang/String;Ljava/lang/String;)V",
+            "Lkotlin/jvm/internal/p;->h(Ljava/lang/Object;Ljava/lang/String;)V",
+            "Ljava/lang/CharSequence;->length()I",
+            "Lcom/tencent/mm/plugin/sns/ui/monitor/SnsMethodCalculate;->markEndTimeMs(Ljava/lang/String;Ljava/lang/String;)V"
+          ],
+          "fields": [
+            {
+              "pc": 13,
+              "opcode": 84,
+              "target": "Lgd5/mg6;->h:Ljava/lang/String;"
+            }
+          ],
+          "code_sha256": "bed297ae8f7b8eee1ed09865a2fc777368e865034310c3333d0e924e1e788c25"
+        }
+      },
+      "dex_inventory": [
+        {
+          "name": "classes.dex",
+          "sha256": "965cd73bea5c6f9b478792c3e4bdbe8293d86c01ac1f34fb84b0ba31e6a9f2fc"
+        },
+        {
+          "name": "classes10.dex",
+          "sha256": "db838be3243ff483953da52d733d2a96d82d24a207c029754b837a76380e2faf"
+        },
+        {
+          "name": "classes11.dex",
+          "sha256": "b1168447015341f2226500557f6a26884a188533058d5a3d4a826125e8516659"
+        },
+        {
+          "name": "classes12.dex",
+          "sha256": "e1250b37806b052400fabf4d71445e40a67546f144100d4d9d5bf1471e903884"
+        },
+        {
+          "name": "classes13.dex",
+          "sha256": "2061b408a6993c71f82a57073d0c47f27d7e1ff29b5832a3ce87fc1039f30b6a"
+        },
+        {
+          "name": "classes14.dex",
+          "sha256": "91b2ccf7fffa10fbdccc6f61be0be08bc5be76bcbf7e4c0f2999fe316fe45a45"
+        },
+        {
+          "name": "classes15.dex",
+          "sha256": "463845c7ec4b921fc83a9af80a62caa055466ad8d34419b4a07f6769785878cc"
+        },
+        {
+          "name": "classes16.dex",
+          "sha256": "dcac820fbe0e0c1e0148a2cb8250d48f406d445a4528ec7d067fd8ada8f0cd03"
+        },
+        {
+          "name": "classes17.dex",
+          "sha256": "ac85b4e7d3287167297968cec4d58efd8b58b934a169224aacd2b01fa3272ffc"
+        },
+        {
+          "name": "classes18.dex",
+          "sha256": "856f0adc558c7f5ff89f8322f196dde9d9403cd2760d52338a5eb6ab134fe273"
+        },
+        {
+          "name": "classes2.dex",
+          "sha256": "d55f4374cf51f2cee7f1822ad3c167121ca0321061df5279e9f64e33d719825a"
+        },
+        {
+          "name": "classes3.dex",
+          "sha256": "2d7fe4d271d45e507180a418bd852284b18ea02f0febd6082ee4666e3bfcc720"
+        },
+        {
+          "name": "classes4.dex",
+          "sha256": "502408fbea8b50b833070dafbf04185aefa970fb6cebfd764da686e08997c898"
+        },
+        {
+          "name": "classes5.dex",
+          "sha256": "b2e423ff8c558759592644362ae33b977ae0e7ed55c5ffe663af319d8c1bf7b8"
+        },
+        {
+          "name": "classes6.dex",
+          "sha256": "d710b8033ccf83fffc7dc9a2e04f8f05ca597e171f9abbb29bb8592a90b7f91c"
+        },
+        {
+          "name": "classes7.dex",
+          "sha256": "63a7d32ee6be11c861dc71465c1e7f314aed7c6a81002070a3ff01eee5176476"
+        },
+        {
+          "name": "classes8.dex",
+          "sha256": "3014ac2ed010ebfe06a414e01b1faa56dd8778d9ca5cee7892078e390702d6f1"
+        },
+        {
+          "name": "classes9.dex",
+          "sha256": "aaed6757fdcd05fa795c6b897891bc4934d42c8a930b54342131d2b44fd4dbed"
+        }
+      ],
+      "scope": "APK native definitions and selected business strings/edges/fields; not ART, UI or real sending"
+    }
+  ]
+}

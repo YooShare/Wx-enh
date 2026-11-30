@@ -15,12 +15,13 @@ public class ProductContractTest {
         return a;
     }
 
-    @Test public void catalogHasExactlyTenDistinctStableFeatures() {
-        assertEquals(10, FeatureCatalog.visibleIds().size());
-        assertEquals(10, new HashSet<>(FeatureCatalog.visibleIds()).size());
+    @Test public void catalogHasExactlyFourteenDistinctStableFeatures() {
+        assertEquals(14, FeatureCatalog.visibleIds().size());
+        assertEquals(14, new HashSet<>(FeatureCatalog.visibleIds()).size());
         for (String id : Arrays.asList("anti_recall", "sns_anti_recall", "qq_music_order",
                 "scheduled_task", "quick_terminate", "script_plugin", "swipe_quote",
-                "remove_moments_ads", "input_hint", "fake_scan_camera")) {
+                "remove_moments_ads", "input_hint", "fake_scan_camera", "block_typing_report",
+                "emoji_save", "call_media_limit", "profile_id")) {
             assertTrue(id, FeatureCatalog.contains(id));
         }
     }

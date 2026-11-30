@@ -27,24 +27,27 @@ class HomeFeatureIndexTest {
 
     private val canonicalIds = listOf(
         listOf(FeatureCatalog.ANTI_RECALL, FeatureCatalog.MUSIC, FeatureCatalog.SCHEDULE,
-            FeatureCatalog.GESTURES, FeatureCatalog.INPUT_HINT),
+            FeatureCatalog.GESTURES, FeatureCatalog.INPUT_HINT, FeatureCatalog.TYPING_REPORT_BLOCK,
+            FeatureCatalog.EMOJI_SAVE),
         listOf(FeatureCatalog.SNS_ANTI_RECALL, FeatureCatalog.MOMENTS_ADS),
-        listOf(FeatureCatalog.TERMINATE, FeatureCatalog.SCAN_CAMERA, FeatureCatalog.LOCAL_PLUGINS)
+        listOf(FeatureCatalog.TERMINATE, FeatureCatalog.SCAN_CAMERA, FeatureCatalog.LOCAL_PLUGINS),
+        listOf(FeatureCatalog.CALL_MEDIA_LIMIT),
+        listOf(FeatureCatalog.PROFILE_ID)
     )
 
     @Test
-    fun completeCatalogKeepsTenFeaturesInFiveTwoThreeSections() {
+    fun completeCatalogKeepsFourteenFeaturesInClassifiedSections() {
         val sections = HomeFeatureIndex.sections(catalogProviders())
-        assertEquals(listOf(5, 2, 3), sections.map { it.providers.size })
-        assertEquals(10, ids(sections).size)
+        assertEquals(listOf(7, 2, 3, 1, 1), sections.map { it.providers.size })
+        assertEquals(14, ids(sections).size)
         assertEquals(FeatureCatalog.visibleIds().toSet(), ids(sections).toSet())
     }
 
     @Test
-    fun sectionKeysAndTitlesRemainStable() {
+    fun sectionKeysAndTitlesRemainStableAndClassified() {
         val sections = HomeFeatureIndex.sections(catalogProviders())
-        assertEquals(listOf("chat", "moments", "tools"), sections.map { it.key })
-        assertEquals(listOf("聊天与消息", "朋友圈", "工具与扩展"), sections.map { it.title })
+        assertEquals(listOf("chat", "moments", "tools", "calls", "profile"), sections.map { it.key })
+        assertEquals(listOf("聊天与消息", "朋友圈", "工具与扩展", "通话与媒体", "资料页"), sections.map { it.title })
     }
 
     @Test

@@ -1282,14 +1282,14 @@ internal fun EmojiSaveMiuixPage(
         title = provider.title(),
         largeTitle = provider.title(),
         scrollBehavior = scrollBehavior,
-        bottomBar = { BottomActionBar("返回", onBack) }
+        onBack = onBack
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
             state = listState,
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
+                bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
             item { SmallTitle(text = "聊天表情") }
@@ -9857,13 +9857,22 @@ internal fun ScheduledTaskMiuixPage(
     }
 
     fun saveDraft(closeAfterSave: Boolean = true): Boolean {
-        if (!ScheduledTaskSettings.isSupportedChatTask(draft)) {
-            Toast.makeText(context, "此版本仅支持有效的聊天定时任务", Toast.LENGTH_SHORT).show()
+        if (!ScheduledTaskSettings.isSupportedTask(draft)) {
+            Toast.makeText(context, "定时任务配置无效", Toast.LENGTH_SHORT).show()
             return false
         }
         var target = ScheduledTaskSettings.normalizeForSave(draft)
         val now = System.currentTimeMillis()
-        val normalizedItems = ScheduledTaskSettings.normalizedItems(target)
+        val normalizedItems = if (target.targetType == ScheduledTaskSettings.TARGET_MOMENTS) {
+            ScheduledTaskSettings.normalizedMomentsItems(target)
+        } else {
+            ScheduledTaskSettings.normalizedItems(target)
+        }
+        val momentsError = if (target.targetType == ScheduledTaskSettings.TARGET_MOMENTS) {
+            ScheduledTaskSettings.momentsValidationError(target)
+        } else {
+            null
+        }
         val channelError = if (
             target.targetType == ScheduledTaskSettings.TARGET_CHAT &&
             target.sendChannel == ScheduledTaskSettings.SEND_CHANNEL_OFFICIAL
@@ -9886,7 +9895,8 @@ internal fun ScheduledTaskMiuixPage(
         }
         val planTimes = ScheduledTaskSettings.normalizedPlanTimes(target)
         val error = when {
-            target.targetIds.isEmpty() -> "请选择发送对象"
+            momentsError != null -> momentsError
+            target.targetType == ScheduledTaskSettings.TARGET_CHAT && target.targetIds.isEmpty() -> "请选择发送对象"
             normalizedItems.isEmpty() -> "请配置发送内容"
             channelError != null -> channelError
             planTimes.isEmpty() -> "请添加计划时间"
@@ -9967,8 +9977,19 @@ internal fun ScheduledTaskMiuixPage(
                         if (activity == null) {
                             Toast.makeText(context, "当前页面无法打开文件选择器", Toast.LENGTH_SHORT).show()
                         } else {
-                            ScheduledTaskFilePickerBridge.launch(activity, itemType) { paths ->
-                                draft = updateScheduledTaskMediaItem(draft, itemIndex, itemType, paths)
+                            val momentsLimit = if (draft.targetType == ScheduledTaskSettings.TARGET_MOMENTS) {
+                                when (itemType) {
+                                    ScheduledTaskSettings.TYPE_IMAGE -> 9
+                                    ScheduledTaskSettings.TYPE_VIDEO -> 1
+                                    else -> null
+                                }
+                            } else null
+                            ScheduledTaskFilePickerBridge.launch(activity, itemType, maxItems = momentsLimit) { paths ->
+                                draft = if (draft.targetType == ScheduledTaskSettings.TARGET_MOMENTS) {
+                                    updateScheduledTaskMomentsMedia(draft, itemType, paths)
+                                } else {
+                                    updateScheduledTaskMediaItem(draft, itemIndex, itemType, paths)
+                                }
                             }
                         }
                     },
@@ -10080,7 +10101,7 @@ internal fun ScheduledTaskMainPage(
                     SwitchRow(
                         checked = enabled,
                         title = "启用定时任务",
-                        summary = "开启后按计划时间发送聊天消息"
+                        summary = "开启后按计划发送聊天消息或自动发布朋友圈"
                     ) { onEnabledChange(it) }
                     InsetDivider()
                     InfoRow("当前任务", if (tasks.isEmpty()) "暂无任务" else "${tasks.size} 个")
@@ -10164,7 +10185,18 @@ internal fun ScheduledTaskEditorPage(
             item { SmallTitle(text = "任务目标") }
             item {
                 SettingsCard {
-                    InfoRow(label = "发送到", value = "聊天")
+                    PopupChoiceRow(
+                        title = "发送到",
+                        summary = scheduledTaskTargetTypeLabel(task.targetType),
+                        options = scheduledTaskTargetTypeChoices(),
+                        currentValue = task.targetType.toString(),
+                        onValueChanged = { value ->
+                            val targetType = value.toIntOrNull() ?: return@PopupChoiceRow
+                            if (ScheduledTaskSettings.targetTypeIsValid(targetType)) {
+                                onTaskChange(switchScheduledTaskTarget(task, targetType))
+                            }
+                        }
+                    )
                     if (task.targetType == ScheduledTaskSettings.TARGET_CHAT) {
                         InsetDivider()
                         PopupChoiceRow(
@@ -10205,18 +10237,26 @@ internal fun ScheduledTaskEditorPage(
             item {
                 SmallTitle(
                     modifier = Modifier.padding(top = 10.dp),
-                    text = "发送内容"
+                    text = if (task.targetType == ScheduledTaskSettings.TARGET_MOMENTS) "朋友圈内容" else "发送内容"
                 )
             }
             item {
                 SettingsCard {
-                    ScheduledTaskChatContentRows(
-                        task = task,
-                        onTaskChange = onTaskChange,
-                        onPickFiles = onPickFiles,
-                        onPickFavorite = onPickFavorite,
-                        massSendOnly = task.sendChannel == ScheduledTaskSettings.SEND_CHANNEL_OFFICIAL
-                    )
+                    if (task.targetType == ScheduledTaskSettings.TARGET_MOMENTS) {
+                        ScheduledTaskMomentsContentRows(
+                            task = task,
+                            onTaskChange = onTaskChange,
+                            onPickFiles = onPickFiles
+                        )
+                    } else {
+                        ScheduledTaskChatContentRows(
+                            task = task,
+                            onTaskChange = onTaskChange,
+                            onPickFiles = onPickFiles,
+                            onPickFavorite = onPickFavorite,
+                            massSendOnly = task.sendChannel == ScheduledTaskSettings.SEND_CHANNEL_OFFICIAL
+                        )
+                    }
                 }
             }
             item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "执行计划") }
@@ -10452,12 +10492,104 @@ internal fun ScheduledTaskChatContentRows(
     }
 }
 
+@Composable
+internal fun ScheduledTaskMomentsContentRows(
+    task: ScheduledTaskItem,
+    onTaskChange: (ScheduledTaskItem) -> Unit,
+    onPickFiles: (Int, Int) -> Unit
+) {
+    val items = scheduledTaskEditableItems(task)
+    val text = items.firstOrNull { it.type == ScheduledTaskSettings.TYPE_TEXT }?.value.orEmpty()
+    val images = items.filter { it.type == ScheduledTaskSettings.TYPE_IMAGE }.map { it.value }
+    val video = items.firstOrNull { it.type == ScheduledTaskSettings.TYPE_VIDEO }?.value.orEmpty()
+    val type = task.momentsType.takeIf { ScheduledTaskSettings.momentsTypeIsValid(it) }
+        ?: ScheduledTaskSettings.MOMENTS_TEXT
+
+    PopupChoiceRow(
+        title = "朋友圈形式",
+        summary = scheduledTaskMomentsTypeLabel(type),
+        options = scheduledTaskMomentsTypeChoices(),
+        currentValue = type.toString(),
+        onValueChanged = { value ->
+            val nextType = value.toIntOrNull()
+                ?.takeIf { ScheduledTaskSettings.momentsTypeIsValid(it) }
+                ?: return@PopupChoiceRow
+            val nextTask = task.copy(
+                targetType = ScheduledTaskSettings.TARGET_MOMENTS,
+                momentsType = nextType,
+                sendChannel = ScheduledTaskSettings.SEND_CHANNEL_MODULE,
+                targetIds = emptyList()
+            )
+            val permitted = when (nextType) {
+                ScheduledTaskSettings.MOMENTS_TEXT -> setOf(ScheduledTaskSettings.TYPE_TEXT)
+                ScheduledTaskSettings.MOMENTS_TEXT_IMAGE -> setOf(
+                    ScheduledTaskSettings.TYPE_TEXT, ScheduledTaskSettings.TYPE_IMAGE
+                )
+                ScheduledTaskSettings.MOMENTS_TEXT_VIDEO -> setOf(
+                    ScheduledTaskSettings.TYPE_TEXT, ScheduledTaskSettings.TYPE_VIDEO
+                )
+                ScheduledTaskSettings.MOMENTS_IMAGE -> setOf(ScheduledTaskSettings.TYPE_IMAGE)
+                ScheduledTaskSettings.MOMENTS_VIDEO -> setOf(ScheduledTaskSettings.TYPE_VIDEO)
+                else -> emptySet()
+            }
+            onTaskChange(withScheduledTaskMomentsItems(
+                nextTask,
+                scheduledTaskEditableItems(task).filter { it.type in permitted }
+            ))
+        }
+    )
+    InsetDivider()
+    if (type in setOf(ScheduledTaskSettings.MOMENTS_TEXT,
+            ScheduledTaskSettings.MOMENTS_TEXT_IMAGE, ScheduledTaskSettings.MOMENTS_TEXT_VIDEO)) {
+        InputRow(
+            title = "朋友圈文字",
+            summary = "输入要发布的文字",
+            value = text,
+            minLines = 3,
+            onValueChange = { onTaskChange(updateScheduledTaskMomentsText(task, it)) }
+        )
+        InsetDivider()
+    }
+    if (type in setOf(ScheduledTaskSettings.MOMENTS_TEXT_IMAGE, ScheduledTaskSettings.MOMENTS_IMAGE)) {
+        ActionRow("选择朋友圈图片", scheduledTaskMediaSummary(ScheduledTaskSettings.TYPE_IMAGE, images)) {
+            onPickFiles(-1, ScheduledTaskSettings.TYPE_IMAGE)
+        }
+        if (images.isNotEmpty()) {
+            InsetDivider()
+            ActionRow("清空朋友圈图片", "移除已选择的 ${images.size} 张图片") {
+                onTaskChange(removeScheduledTaskMomentsMedia(task, ScheduledTaskSettings.TYPE_IMAGE))
+            }
+        }
+        InsetDivider()
+    }
+    if (type in setOf(ScheduledTaskSettings.MOMENTS_TEXT_VIDEO, ScheduledTaskSettings.MOMENTS_VIDEO)) {
+        ActionRow("选择朋友圈视频", scheduledTaskMediaSummary(ScheduledTaskSettings.TYPE_VIDEO, listOf(video))) {
+            onPickFiles(-1, ScheduledTaskSettings.TYPE_VIDEO)
+        }
+        if (video.isNotBlank()) {
+            InsetDivider()
+            ActionRow("清空朋友圈视频", "移除已选择的视频") {
+                onTaskChange(removeScheduledTaskMomentsMedia(task, ScheduledTaskSettings.TYPE_VIDEO))
+            }
+        }
+        InsetDivider()
+    }
+    InfoRow("自动发布", "到达计划时间后自动提交朋友圈发布；重复计划会再次发布")
+    InsetDivider()
+    InfoRow("可见范围", "本任务不单独设置，按微信发布通道默认行为处理")
+}
+
 internal fun scheduledTaskUsesText(type: Int): Boolean {
     return ScheduledTaskSettings.scheduledTypeUsesText(type)
 }
 
 internal fun scheduledTaskEditableItems(task: ScheduledTaskItem): List<ScheduledTaskContentItem> {
     if (!ScheduledTaskSettings.targetTypeIsValid(task.targetType)) return emptyList()
+    if (task.targetType == ScheduledTaskSettings.TARGET_MOMENTS) {
+        return ScheduledTaskSettings.normalizedMomentsItems(task).ifEmpty {
+            listOf(ScheduledTaskContentItem(ScheduledTaskSettings.TYPE_TEXT, ""))
+        }
+    }
     return task.items.ifEmpty {
         if (scheduledTaskUsesText(task.type)) {
             val contents = task.contentItems.ifEmpty { listOf(task.content) }
@@ -10519,6 +10651,77 @@ internal fun updateScheduledTaskMediaItem(
     return task.copy(items = items)
 }
 
+internal fun switchScheduledTaskTarget(task: ScheduledTaskItem, targetType: Int): ScheduledTaskItem {
+    if (!ScheduledTaskSettings.targetTypeIsValid(targetType) || targetType == task.targetType) return task
+    return task.copy(
+        targetType = targetType,
+        type = ScheduledTaskSettings.TYPE_TEXT,
+        content = "",
+        contentItems = emptyList(),
+        mediaPaths = emptyList(),
+        targetIds = emptyList(),
+        items = listOf(ScheduledTaskContentItem(ScheduledTaskSettings.TYPE_TEXT, "")),
+        momentsType = ScheduledTaskSettings.MOMENTS_TEXT,
+        sendChannel = ScheduledTaskSettings.SEND_CHANNEL_MODULE
+    )
+}
+
+internal fun updateScheduledTaskMomentsText(task: ScheduledTaskItem, value: String): ScheduledTaskItem {
+    if (!ScheduledTaskSettings.isSupportedMomentsTask(task)) return task
+    val items = scheduledTaskEditableItems(task).toMutableList()
+    val textIndex = items.indexOfFirst { it.type == ScheduledTaskSettings.TYPE_TEXT }
+    if (textIndex >= 0) {
+        items[textIndex] = items[textIndex].copy(value = value)
+    } else {
+        items.add(0, ScheduledTaskContentItem(ScheduledTaskSettings.TYPE_TEXT, value))
+    }
+    return withScheduledTaskMomentsItems(task, items)
+}
+
+internal fun updateScheduledTaskMomentsMedia(
+    task: ScheduledTaskItem,
+    type: Int,
+    paths: List<String>
+): ScheduledTaskItem {
+    if (!ScheduledTaskSettings.isSupportedMomentsTask(task)) return task
+    if (type != ScheduledTaskSettings.TYPE_IMAGE && type != ScheduledTaskSettings.TYPE_VIDEO) return task
+    val limit = if (type == ScheduledTaskSettings.TYPE_IMAGE) 9 else 1
+    val selected = paths.map { it.trim() }.filter { it.isNotBlank() }.distinct().take(limit)
+    if (selected.isEmpty()) return task
+    val items = scheduledTaskEditableItems(task).filterNot { it.type == type }.toMutableList()
+    items += selected.map { ScheduledTaskContentItem(type, it) }
+    return withScheduledTaskMomentsItems(task, items)
+}
+
+internal fun removeScheduledTaskMomentsMedia(task: ScheduledTaskItem, type: Int): ScheduledTaskItem {
+    if (!ScheduledTaskSettings.isSupportedMomentsTask(task)) return task
+    if (type != ScheduledTaskSettings.TYPE_IMAGE && type != ScheduledTaskSettings.TYPE_VIDEO) return task
+    return withScheduledTaskMomentsItems(
+        task,
+        scheduledTaskEditableItems(task).filterNot { it.type == type }
+    )
+}
+
+private fun withScheduledTaskMomentsItems(
+    task: ScheduledTaskItem,
+    items: List<ScheduledTaskContentItem>
+): ScheduledTaskItem {
+    val textItems = items.filter { it.type == ScheduledTaskSettings.TYPE_TEXT }
+    val mediaItems = items.filter {
+        it.type == ScheduledTaskSettings.TYPE_IMAGE || it.type == ScheduledTaskSettings.TYPE_VIDEO
+    }
+    return task.copy(
+        type = items.firstOrNull()?.type ?: ScheduledTaskSettings.TYPE_TEXT,
+        content = textItems.firstOrNull()?.value.orEmpty(),
+        contentItems = textItems.map { it.value },
+        mediaPaths = mediaItems.map { it.value },
+        items = items,
+        targetType = ScheduledTaskSettings.TARGET_MOMENTS,
+        targetIds = emptyList(),
+        sendChannel = ScheduledTaskSettings.SEND_CHANNEL_MODULE
+    )
+}
+
 internal fun appendScheduledTaskContentItem(
     task: ScheduledTaskItem,
     defaultType: Int = ScheduledTaskSettings.TYPE_TEXT
@@ -10544,6 +10747,34 @@ internal fun scheduledTaskHasOrderedItems(task: ScheduledTaskItem): Boolean {
 
 internal fun scheduledTaskItemIntervalTitle(): String {
     return "多条间隔"
+}
+
+internal fun scheduledTaskTargetTypeChoices(): List<PopupChoice<String>> = listOf(
+    PopupChoice("聊天消息", ScheduledTaskSettings.TARGET_CHAT.toString()),
+    PopupChoice("朋友圈发布", ScheduledTaskSettings.TARGET_MOMENTS.toString())
+)
+
+internal fun scheduledTaskTargetTypeLabel(targetType: Int): String = when (targetType) {
+    ScheduledTaskSettings.TARGET_CHAT -> "聊天消息"
+    ScheduledTaskSettings.TARGET_MOMENTS -> "朋友圈发布"
+    else -> "任务类型无效"
+}
+
+internal fun scheduledTaskMomentsTypeChoices(): List<PopupChoice<String>> = listOf(
+    PopupChoice("纯文字", ScheduledTaskSettings.MOMENTS_TEXT.toString()),
+    PopupChoice("文字 + 图片", ScheduledTaskSettings.MOMENTS_TEXT_IMAGE.toString()),
+    PopupChoice("文字 + 视频", ScheduledTaskSettings.MOMENTS_TEXT_VIDEO.toString()),
+    PopupChoice("纯图片", ScheduledTaskSettings.MOMENTS_IMAGE.toString()),
+    PopupChoice("纯视频", ScheduledTaskSettings.MOMENTS_VIDEO.toString())
+)
+
+internal fun scheduledTaskMomentsTypeLabel(type: Int): String = when (type) {
+    ScheduledTaskSettings.MOMENTS_TEXT -> "纯文字"
+    ScheduledTaskSettings.MOMENTS_TEXT_IMAGE -> "文字 + 图片"
+    ScheduledTaskSettings.MOMENTS_TEXT_VIDEO -> "文字 + 视频"
+    ScheduledTaskSettings.MOMENTS_IMAGE -> "纯图片"
+    ScheduledTaskSettings.MOMENTS_VIDEO -> "纯视频"
+    else -> "类型无效"
 }
 
 internal fun scheduledTaskSendChannelChoices(): List<PopupChoice<String>> = listOf(
@@ -10618,12 +10849,11 @@ internal fun scheduledTaskTargetSummary(targetIds: List<String>): String {
     return if (targetIds.isEmpty()) "未选择" else "已选 ${targetIds.distinct().size} 个聊天"
 }
 
-internal fun scheduledTaskTargetSummary(task: ScheduledTaskItem): String =
-    if (ScheduledTaskSettings.targetTypeIsValid(task.targetType)) {
-        scheduledTaskTargetSummary(task.targetIds)
-    } else {
-        "任务类型已停用"
-    }
+internal fun scheduledTaskTargetSummary(task: ScheduledTaskItem): String = when (task.targetType) {
+    ScheduledTaskSettings.TARGET_CHAT -> scheduledTaskTargetSummary(task.targetIds)
+    ScheduledTaskSettings.TARGET_MOMENTS -> "朋友圈发布"
+    else -> "任务类型已停用"
+}
 
 internal fun scheduledTaskMediaSummary(type: Int, paths: List<String>): String {
     if (type == ScheduledTaskSettings.TYPE_FAVORITE) {
@@ -10644,7 +10874,11 @@ internal fun scheduledTaskTitle(task: ScheduledTaskItem): String {
 
 internal fun scheduledTaskItemCountText(task: ScheduledTaskItem): String {
     if (!ScheduledTaskSettings.targetTypeIsValid(task.targetType)) return ""
-    val count = ScheduledTaskSettings.normalizedItems(task).size
+    val count = if (task.targetType == ScheduledTaskSettings.TARGET_MOMENTS) {
+        ScheduledTaskSettings.normalizedMomentsItems(task).size
+    } else {
+        ScheduledTaskSettings.normalizedItems(task).size
+    }
     if (count <= 1) return ""
     return "(${count}条)"
 }
@@ -10681,7 +10915,10 @@ internal fun scheduledTaskSummary(task: ScheduledTaskItem): String {
 }
 
 internal fun scheduledTaskTypeSummary(task: ScheduledTaskItem): String {
-    if (!ScheduledTaskSettings.targetTypeIsValid(task.targetType)) return "任务类型已停用"
+    if (!ScheduledTaskSettings.isSupportedTask(task)) return "任务类型已停用"
+    if (task.targetType == ScheduledTaskSettings.TARGET_MOMENTS) {
+        return "朋友圈${scheduledTaskMomentsTypeLabel(task.momentsType)}"
+    }
     val items = ScheduledTaskSettings.normalizedItems(task)
     if (items.isEmpty()) return scheduledTaskTypeLabel(task.type)
     val types = items.map { it.type }.distinct()

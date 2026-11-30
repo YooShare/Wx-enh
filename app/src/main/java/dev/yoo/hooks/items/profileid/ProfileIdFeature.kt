@@ -39,14 +39,17 @@ class ProfileIdFeature : BaseFeature() {
         private const val CONTACT_INFO_UI = "com.tencent.mm.plugin.profile.ui.ContactInfoUI"
         private const val CHATROOM_INFO_UI = "com.tencent.mm.chatroom.ui.ChatroomInfoUI"
         private const val CONTACT_USER = "Contact_User"
-        private const val CONTACT_USERNAME = "Contact_Username"
         private const val ROOM_INFO_ID = "RoomInfo_Id"
         private const val INJECTED_TAG = "Yoo:ProfileId:Row"
         private const val INJECTED_VALUE_TAG = "Yoo:ProfileId:Value:"
         private const val CHATROOM_PREF_KEY = "yoo_profile_id"
         private const val CHATROOM_NAME_PREF_KEY = "room_name"
+        private const val EXPAND_ROOM_MEMBER_PREF_KEY = "expand_room_member"
+        private const val SEE_ROOM_MEMBER_PREF_KEY = "see_room_member"
         private const val CHATROOM_BIND_RETRY_LIMIT = 8
-        private val CHATROOM_ANCHOR_PREF_KEYS = arrayOf("room_name")
+        private val CHATROOM_ANCHOR_PREF_KEYS = arrayOf(
+            EXPAND_ROOM_MEMBER_PREF_KEY, SEE_ROOM_MEMBER_PREF_KEY, CHATROOM_NAME_PREF_KEY
+        )
         private const val LABEL = "ID"
 
         @Volatile
@@ -305,8 +308,14 @@ class ProfileIdFeature : BaseFeature() {
             bindPreferenceClick(preference, activity, profileId)
             copyLayoutResource(roomName, preference)
             val anchor = findChatroomAnchorPreference(screen)
-            if (!addPreferenceBeforeAnchor(screen, preference, anchor)) {
-                dev.yoo.utils.HLog.e("$TAG 群聊 ID Preference 插入失败")
+            val inserted = if (anchor != null) {
+                val index = preferenceIndex(screen, anchor)
+                index != null && invokeAddPreference(screen, preference, index)
+            } else {
+                false
+            }
+            if (!inserted) {
+                dev.yoo.utils.HLog.e("$TAG 群聊 ID Preference 插入失败，未找到已验证的群设置锚点")
                 return
             }
             notifyPreferenceChanged(screen)
@@ -539,25 +548,15 @@ class ProfileIdFeature : BaseFeature() {
         private fun resolveProfileId(activity: Activity, kind: ProfileKind): String? {
             val intent = activity.intent
             val direct = when (kind) {
-                ProfileKind.CONTACT -> firstNonBlank(
-                    intent.getStringExtra(CONTACT_USER),
-                    intent.getStringExtra(CONTACT_USERNAME)
-                )
+                ProfileKind.CONTACT -> intent.getStringExtra(CONTACT_USER)
                 ProfileKind.CHATROOM -> intent.getStringExtra(ROOM_INFO_ID)
+            }?.trim()?.takeIf { it.isNotBlank() } ?: return null
+            // Only use the profile page's own documented identity extras. Scanning all extras
+            // can expose an unrelated sender/receiver ID from another payload field.
+            return when (kind) {
+                ProfileKind.CONTACT -> direct.takeIf(::isPossibleContactId)
+                ProfileKind.CHATROOM -> direct.takeIf(::isChatroomId)
             }
-            if (!direct.isNullOrBlank()) return direct.trim()
-            val extras = intent.extras ?: return null
-            for (key in extras.keySet()) {
-                val value = runCatching { extras.get(key) as? String }.getOrNull()?.trim().orEmpty()
-                if (value.isBlank()) continue
-                if (kind == ProfileKind.CHATROOM && isChatroomId(value)) return value
-                if (kind == ProfileKind.CONTACT && isPossibleContactId(value)) return value
-            }
-            return null
-        }
-
-        private fun firstNonBlank(vararg values: String?): String? {
-            return values.firstOrNull { !it.isNullOrBlank() }?.trim()
         }
 
         private fun isChatroomId(value: String): Boolean {

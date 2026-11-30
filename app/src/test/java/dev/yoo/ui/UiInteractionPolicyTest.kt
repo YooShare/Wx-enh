@@ -18,20 +18,22 @@ class UiInteractionPolicyTest {
     private val detailIds = listOf(
         FeatureCatalog.ANTI_RECALL, FeatureCatalog.SNS_ANTI_RECALL, FeatureCatalog.MUSIC,
         FeatureCatalog.SCHEDULE, FeatureCatalog.LOCAL_PLUGINS, FeatureCatalog.GESTURES,
-        FeatureCatalog.INPUT_HINT
+        FeatureCatalog.INPUT_HINT, FeatureCatalog.TYPING_REPORT_BLOCK, FeatureCatalog.EMOJI_SAVE,
+        FeatureCatalog.CALL_MEDIA_LIMIT, FeatureCatalog.PROFILE_ID
     )
 
     @Test
-    fun catalogRetainsAllTenStableFeatureIds() {
+    fun catalogRetainsAllFourteenStableFeatureIds() {
         assertEquals(
             listOf(
                 "anti_recall", "sns_anti_recall", "qq_music_order", "scheduled_task",
                 "quick_terminate", "script_plugin", "swipe_quote", "remove_moments_ads",
-                "input_hint", "fake_scan_camera"
+                "input_hint", "fake_scan_camera", "block_typing_report", "emoji_save",
+                "call_media_limit", "profile_id"
             ),
             FeatureCatalog.visibleIds()
         )
-        assertEquals(10, FeatureCatalog.visibleIds().distinct().size)
+        assertEquals(14, FeatureCatalog.visibleIds().distinct().size)
         FeatureCatalog.visibleIds().forEach { assertTrue(FeatureCatalog.contains(it)) }
     }
 
@@ -43,9 +45,9 @@ class UiInteractionPolicyTest {
     }
 
     @Test
-    fun exactlySevenKnownFeaturesHaveDetails() {
+    fun exactlyElevenKnownFeaturesHaveDetails() {
         val actual = FeatureCatalog.visibleIds().filter { FeatureUiPolicy.hasDetails(it) }
-        assertEquals(7, actual.size)
+        assertEquals(11, actual.size)
         assertEquals(detailIds, actual)
     }
 
@@ -75,7 +77,7 @@ class UiInteractionPolicyTest {
     }
 
     @Test
-    fun queryingInteractionPolicyLeavesAllTenCatalogEntriesUntouched() {
+    fun queryingInteractionPolicyLeavesAllFourteenCatalogEntriesUntouched() {
         val original = FeatureCatalog.visibleIds()
         val snapshot = original.toList()
         repeat(3) {
@@ -86,7 +88,7 @@ class UiInteractionPolicyTest {
         }
         assertSame(original, FeatureCatalog.visibleIds())
         assertEquals(snapshot, FeatureCatalog.visibleIds())
-        assertEquals(10, FeatureCatalog.visibleIds().size)
+        assertEquals(14, FeatureCatalog.visibleIds().size)
     }
 
     @Test

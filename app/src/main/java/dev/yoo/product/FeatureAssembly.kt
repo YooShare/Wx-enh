@@ -13,6 +13,10 @@ import dev.yoo.hooks.items.scheduledtask.ScheduledTaskFeature
 import dev.yoo.hooks.items.script.ScriptPluginFeature
 import dev.yoo.hooks.items.settings.SettingsFeature
 import dev.yoo.feature.gesture.SwipeQuoteFeature
+import dev.yoo.hooks.items.typingreport.TypingReportBlockFeature
+import dev.yoo.hooks.items.callmedialimit.CallMediaLimitFeature
+import dev.yoo.hooks.items.emojisave.EmojiSaveFeature
+import dev.yoo.hooks.items.profileid.ProfileIdFeature
 
 /** Product assembly is separate from compatibility APIs and retained host adapters. */
 object FeatureAssembly {
@@ -30,4 +34,8 @@ object FeatureAssembly {
         .register(RemoveMomentsAdsFeature())
         .register(InputHintFeature())
         .register(FakeScanCameraFeature())
+        .register(TypingReportBlockFeature())
+        .register(CallMediaLimitFeature())
+        .register(EmojiSaveFeature())
+        .register(ProfileIdFeature())
 }

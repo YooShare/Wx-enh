@@ -6,6 +6,6 @@ import dev.yoo.ui.SimpleFeatureSettingsProvider
 class ScheduledTaskSettingsProvider : SimpleFeatureSettingsProvider(
     ScheduledTaskFeature.ID,
     "定时任务",
-    "按计划时间发送聊天消息，支持多内容、多时刻与重复计划",
+    "按计划执行聊天发送或发布朋友圈，支持多时刻与重复计划",
     FeatureSettingsProvider.CATEGORY_ENHANCE
 )

@@ -27,6 +27,17 @@ class YooScheduledTaskContractTest {
         intervalSeconds = 2, mediaIntervalSeconds = 3, sendOnTimeout = true
     )
 
+    private fun momentsTask(): ScheduledTaskItem = task().copy(
+        id = "fixture-moments",
+        type = ScheduledTaskSettings.TYPE_TEXT,
+        content = "hello fixture",
+        contentItems = listOf("hello fixture"),
+        targetIds = emptyList(),
+        targetType = ScheduledTaskSettings.TARGET_MOMENTS,
+        momentsType = ScheduledTaskSettings.MOMENTS_TEXT,
+        sendChannel = ScheduledTaskSettings.SEND_CHANNEL_MODULE
+    )
+
     private fun objectForTask(): JSONObject = JSONArray(ScheduledTaskSettings.encodeTasks(listOf(task())))
         .getJSONObject(0)
 
@@ -80,39 +91,89 @@ class YooScheduledTaskContractTest {
         assertEquals(listOf("first", "second"), ScheduledTaskSettings.normalizedItems(restored).map { it.value })
     }
 
-    @Test fun snsAndUnknownExplicitTargetsAreSkippedInsteadOfBecomingChat() {
-        for (target in listOf<Any>(1, 2, -1, "bad", JSONObject.NULL, true, 0.5, JSONObject())) {
+    @Test fun unknownExplicitTargetsAreSkippedInsteadOfBecomingChat() {
+        for (target in listOf<Any>(2, -1, "bad", JSONObject.NULL, true, 0.5, JSONObject())) {
             val obj = objectForTask().put("targetType", target)
             assertTrue("Target must be skipped: $target", parseObject(obj).isEmpty())
         }
     }
 
-    @Test fun badTargetDoesNotDiscardValidSiblingImports() {
+    @Test fun badTargetDoesNotDiscardValidChatOrMomentsSiblingImports() {
         val valid = objectForTask()
-        val sns = objectForTask().put("id", "old-sns").put("targetType", 1)
+        val moments = momentsTask().let { JSONArray(ScheduledTaskSettings.encodeTasks(listOf(it))).getJSONObject(0) }
         val unknown = objectForTask().put("id", "unknown").put("targetType", 88)
-        val parsed = ScheduledTaskSettings.parseTasks(JSONArray().put(sns).put(valid).put(unknown).toString())
-        assertEquals(listOf("fixture-task"), parsed.map { it.id })
+        val parsed = ScheduledTaskSettings.parseTasks(JSONArray().put(unknown).put(moments).put(valid).toString())
+        assertEquals(listOf("fixture-moments", "fixture-task"), parsed.map { it.id })
     }
 
-    @Test fun exportExcludesUnsupportedTargetsAndKeepsValidChatOnly() {
+    @Test fun exportPreservesMomentsAndChatButExcludesUnknownTarget() {
         val encoded = ScheduledTaskSettings.encodeTasks(listOf(
-            task().copy(id = "sns", targetType = ScheduledTaskSettings.TARGET_MOMENTS),
-            task(), task().copy(id = "unknown", targetType = 7)
+            momentsTask(), task(), task().copy(id = "unknown", targetType = 7)
         ))
         val array = JSONArray(encoded)
-        assertEquals(1, array.length())
-        assertEquals("fixture-task", array.getJSONObject(0).getString("id"))
-        assertEquals(ScheduledTaskSettings.TARGET_CHAT, array.getJSONObject(0).getInt("targetType"))
-        assertFalse(array.getJSONObject(0).has("momentsType"))
+        assertEquals(2, array.length())
+        val moments = array.getJSONObject(0)
+        assertEquals("fixture-moments", moments.getString("id"))
+        assertEquals(ScheduledTaskSettings.TARGET_MOMENTS, moments.getInt("targetType"))
+        assertEquals(ScheduledTaskSettings.MOMENTS_TEXT, moments.getInt("momentsType"))
+        assertTrue(moments.getJSONArray("targetIds").length() == 0)
+        val chat = array.getJSONObject(1)
+        assertEquals("fixture-task", chat.getString("id"))
+        assertEquals(ScheduledTaskSettings.TARGET_CHAT, chat.getInt("targetType"))
+        assertFalse(chat.has("momentsType"))
     }
 
-    @Test fun directSaveAndNormalizeRejectSnsRatherThanConvertingIt() {
-        val sns = task().copy(targetType = ScheduledTaskSettings.TARGET_MOMENTS)
-        expectInvalid { ScheduledTaskSettings.normalizeForSave(sns) }
-        expectInvalid { ScheduledTaskSettings(null).saveTask(sns) }
-        assertEquals(ScheduledTaskSettings.TARGET_MOMENTS, sns.targetType)
-        assertTrue(ScheduledTaskSettings.normalizedItems(sns).isEmpty())
+    @Test fun directSaveAndNormalizePreserveMomentsWithoutConvertingToChat() {
+        val moments = momentsTask().copy(targetIds = listOf("unused-target"), sendChannel = ScheduledTaskSettings.SEND_CHANNEL_OFFICIAL)
+        val normalized = ScheduledTaskSettings.normalizeForSave(moments)
+        assertEquals(ScheduledTaskSettings.TARGET_MOMENTS, normalized.targetType)
+        assertEquals(ScheduledTaskSettings.SEND_CHANNEL_MODULE, normalized.sendChannel)
+        assertTrue(normalized.targetIds.isEmpty())
+        assertEquals("hello fixture", normalized.content)
+        assertEquals(0, normalized.momentsType)
+        ScheduledTaskSettings(null).saveTask(normalized)
+    }
+
+    @Test fun momentsContentFormsValidateTheirActualPayloads() {
+        val imageA = java.io.File.createTempFile("yoo-moments-a", ".jpg").apply { writeBytes(byteArrayOf(1)) }
+        val imageB = java.io.File.createTempFile("yoo-moments-b", ".jpg").apply { writeBytes(byteArrayOf(2)) }
+        val video = java.io.File.createTempFile("yoo-moments", ".mp4").apply { writeBytes(byteArrayOf(3)) }
+        try {
+            val textOnly = momentsTask()
+            assertNull(ScheduledTaskSettings.momentsValidationError(textOnly))
+            val textImages = textOnly.copy(momentsType = ScheduledTaskSettings.MOMENTS_TEXT_IMAGE,
+                items = listOf(ScheduledTaskContentItem(0, "caption"), ScheduledTaskContentItem(1, imageA.path),
+                    ScheduledTaskContentItem(1, imageB.path)))
+            assertNull(ScheduledTaskSettings.momentsValidationError(textImages))
+            assertEquals(3, ScheduledTaskSettings.normalizedMomentsItems(textImages).size)
+            val textVideo = textOnly.copy(momentsType = ScheduledTaskSettings.MOMENTS_TEXT_VIDEO,
+                items = listOf(ScheduledTaskContentItem(0, "caption"), ScheduledTaskContentItem(2, video.path)))
+            assertNull(ScheduledTaskSettings.momentsValidationError(textVideo))
+            assertEquals(2, ScheduledTaskSettings.normalizedMomentsItems(textVideo).size)
+            assertNull(ScheduledTaskSettings.momentsValidationError(textOnly.copy(momentsType = 3,
+                items = listOf(ScheduledTaskContentItem(1, imageA.path)))))
+            assertNull(ScheduledTaskSettings.momentsValidationError(textOnly.copy(momentsType = 4,
+                items = listOf(ScheduledTaskContentItem(2, video.path)))))
+            assertNotNull(ScheduledTaskSettings.momentsValidationError(textOnly.copy(content = "", contentItems = emptyList())))
+            assertNotNull(ScheduledTaskSettings.momentsValidationError(textOnly.copy(momentsType = 1,
+                items = listOf(ScheduledTaskContentItem(0, "caption")))))
+            assertNotNull(ScheduledTaskSettings.momentsValidationError(textOnly.copy(momentsType = 2,
+                items = listOf(ScheduledTaskContentItem(0, "caption"), ScheduledTaskContentItem(1, imageA.path)))))
+            assertNotNull(ScheduledTaskSettings.momentsValidationError(textImages.copy(
+                items = textImages.items + ScheduledTaskContentItem(ScheduledTaskSettings.TYPE_FILE, "bad"))))
+            val tenImages = (1..10).map { ScheduledTaskContentItem(ScheduledTaskSettings.TYPE_IMAGE, imageA.path + "-$it") }
+            assertEquals("朋友圈图片最多 9 张", ScheduledTaskSettings.momentsValidationError(
+                textOnly.copy(momentsType = ScheduledTaskSettings.MOMENTS_IMAGE, items = tenImages)
+            ))
+            val missingPath = "/not-an-existing-media-file/yoo-moments.jpg"
+            val missing = textOnly.copy(momentsType = ScheduledTaskSettings.MOMENTS_IMAGE,
+                items = listOf(ScheduledTaskContentItem(ScheduledTaskSettings.TYPE_IMAGE, missingPath)))
+            assertEquals("朋友圈媒体文件不存在，请重新选择", ScheduledTaskSettings.momentsValidationError(missing))
+            val roundTrip = ScheduledTaskSettings.parseTasks(ScheduledTaskSettings.encodeTasks(listOf(missing))).single()
+            assertEquals(missingPath, roundTrip.items.single().value)
+        } finally {
+            imageA.delete(); imageB.delete(); video.delete()
+        }
     }
 
     @Test fun unknownContentTypesAreNeverCoercedToText() {
@@ -221,10 +282,11 @@ class YooScheduledTaskContractTest {
         assertEquals(listOf(BASE + 5000, BASE, BASE + 1000), multi.planTimes)
     }
 
-    @Test fun policyRejectsDisabledTargetUnknownPayloadAndRunningTask() {
-        for (invalid in listOf(task().copy(targetType = 1), task().copy(targetType = 99),
-            task().copy(type = 99), task().copy(sendChannel = 99),
-            task().copy(status = ScheduledTaskSettings.STATUS_RUNNING))) {
+    @Test fun policyAcceptsValidatedMomentsAndRejectsUnknownTargetOrRunningTask() {
+        assertEquals(ScheduledTaskSchedulePolicy.Decision.DUE,
+            ScheduledTaskSchedulePolicy.evaluate(momentsTask(), BASE, BASE))
+        for (invalid in listOf(task().copy(targetType = 99), task().copy(type = 99),
+            task().copy(sendChannel = 99), task().copy(status = ScheduledTaskSettings.STATUS_RUNNING))) {
             assertEquals(ScheduledTaskSchedulePolicy.Decision.STALE, ScheduledTaskSchedulePolicy.evaluate(invalid, BASE, BASE))
         }
     }
@@ -276,7 +338,8 @@ class YooScheduledTaskContractTest {
         assertTrue(ScheduledTaskSettings.scheduledTypeUsesText(6))
         for (type in listOf(1, 2, 3, 4, 5, 7)) assertTrue(ScheduledTaskSettings.scheduledTypeUsesMedia(type))
         assertFalse(ScheduledTaskSettings.scheduledTypeUsesMedia(8))
-        assertFalse(ScheduledTaskSettings.targetTypeIsValid(1))
+        assertTrue(ScheduledTaskSettings.targetTypeIsValid(ScheduledTaskSettings.TARGET_MOMENTS))
+        assertFalse(ScheduledTaskSettings.targetTypeIsValid(99))
         assertFalse(ScheduledTaskSettings.scheduledTypeIsValid(99))
     }
 

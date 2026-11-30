@@ -2168,11 +2168,15 @@ internal object AutoReplyFilePickerBridge {
 internal object ScheduledTaskFilePickerBridge {
     private val hookedClasses = HashSet<Class<*>>()
     private val pending = dev.yoo.utils.lifecycle.PendingUiResult<Activity, List<String>>()
+    private var pendingMaxItems: Int? = null
 
-    fun clearOwner(activity: Activity) = pending.cancelOwner(activity)
+    fun clearOwner(activity: Activity) {
+        pending.cancelOwner(activity)
+        pendingMaxItems = null
+    }
 
     @Synchronized
-    fun launch(activity: Activity, taskType: Int, onResult: (List<String>) -> Unit) {
+    fun launch(activity: Activity, taskType: Int, maxItems: Int? = null, onResult: (List<String>) -> Unit) {
         if (activity.isFinishing || activity.isDestroyed) return
         YooUiOwnerLifecycle.ensure(activity)
         if (pending.hasPending()) {
@@ -2180,6 +2184,7 @@ internal object ScheduledTaskFilePickerBridge {
             return
         }
         val ticket = pending.begin(activity) { onResult(it) }
+        pendingMaxItems = maxItems?.coerceAtLeast(1)
         hookActivityResult(activity.javaClass)
         hookActivityResult(Activity::class.java)
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -2205,6 +2210,7 @@ internal object ScheduledTaskFilePickerBridge {
                 )
             } catch (failure: Throwable) {
                 pending.cancel(ticket)
+                pendingMaxItems = null
                 dev.yoo.utils.HLog.e("[Yoo:ScheduledPicker] 文件选择器启动失败", failure)
                 Toast.makeText(activity, "当前系统不支持选择文件", Toast.LENGTH_SHORT).show()
             }
@@ -2221,6 +2227,8 @@ internal object ScheduledTaskFilePickerBridge {
                     if (requestCode != SCHEDULED_TASK_FILE_REQUEST_CODE) return
                     val activity = param.thisObject as? Activity ?: return
                     val ticket = pending.claim(activity) ?: return
+                    val itemLimit = pendingMaxItems
+                    pendingMaxItems = null
                     val resultCode = param.args.getOrNull(1) as? Int
                     val data = param.args.getOrNull(2) as? Intent
                     if (resultCode != Activity.RESULT_OK || data == null ||
@@ -2230,7 +2238,7 @@ internal object ScheduledTaskFilePickerBridge {
                     }
                     val createdFiles = ArrayList<File>()
                     val paths = try {
-                        scheduledTaskPickedUris(data).mapNotNull { uri ->
+                        scheduledTaskPickedUris(data).take(itemLimit ?: Int.MAX_VALUE).mapNotNull { uri ->
                             scheduledTaskTakeReadPermission(activity, data, uri)
                             copyScheduledTaskFileToCache(activity, uri, createdFiles)
                         }.distinct()
@@ -3511,7 +3519,7 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
         FakeLocationFeature.ID -> listOf("虚拟定位", "模拟定位", "小程序定位", "微信地图", "地图选点", "搜索地点", "经纬度", "GPS")
         GameEmojiFeature.ID -> listOf("指定骰子猜拳", "自定义骰子", "骰子点数", "猜拳结果", "剪刀", "石头", "布", "发送时选择")
         VoiceForwardFeature.ID -> listOf("语音转发", "语音保存", "合并语音", "合并MP3", "转发弹窗", "好友列表", "群聊列表", "语音列表", "批量转发")
-        ScheduledTaskFeature.ID -> listOf("定时任务", "定时发送", "聊天发送", "计划发送", "循环发送", "每日发送", "每周发送", "定时转发")
+        ScheduledTaskFeature.ID -> listOf("定时任务", "定时发送", "聊天发送", "朋友圈定时发布", "朋友圈任务", "文字图片视频", "计划发送", "循环发送", "每日发送", "每周发送", "定时转发")
         AutoRedPacketFeature.ID -> listOf(
             "自动抢红包", "红包关键词", "红包规则", "规则模板", "回复步骤", "私聊红包回复", "群红包回复", "延迟抢红包", "仅群聊", "仅私聊", "排除名单", "领取后回复"
         )
@@ -4732,16 +4740,14 @@ internal fun CallMediaLimitMiuixPage(
         title = provider.title(),
         largeTitle = provider.title(),
         scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar("返回", onBack)
-        }
+        onBack = onBack
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
             state = listState,
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
+                bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
             item { SmallTitle(text = "音视频通话") }
@@ -5066,16 +5072,14 @@ internal fun TypingReportBlockMiuixPage(
         title = provider.title(),
         largeTitle = provider.title(),
         scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar("返回", onBack)
-        }
+        onBack = onBack
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
             state = listState,
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
+                bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
             item { SmallTitle(text = "输入状态") }
@@ -9097,16 +9101,14 @@ internal fun ProfileIdMiuixPage(
         title = provider.title(),
         largeTitle = provider.title(),
         scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar("返回", onBack)
-        }
+        onBack = onBack
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
             state = listState,
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
+                bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
             item { SmallTitle(text = "资料页") }

@@ -16,10 +16,15 @@ public final class FeatureCatalog {
     public static final String MOMENTS_ADS = "remove_moments_ads";
     public static final String INPUT_HINT = "input_hint";
     public static final String SCAN_CAMERA = "fake_scan_camera";
+    public static final String TYPING_REPORT_BLOCK = "block_typing_report";
+    public static final String EMOJI_SAVE = "emoji_save";
+    public static final String CALL_MEDIA_LIMIT = "call_media_limit";
+    public static final String PROFILE_ID = "profile_id";
 
     private static final List<String> IDS = Collections.unmodifiableList(Arrays.asList(
             ANTI_RECALL, SNS_ANTI_RECALL, MUSIC, SCHEDULE, TERMINATE, LOCAL_PLUGINS,
-            GESTURES, MOMENTS_ADS, INPUT_HINT, SCAN_CAMERA));
+            GESTURES, MOMENTS_ADS, INPUT_HINT, SCAN_CAMERA, TYPING_REPORT_BLOCK,
+            EMOJI_SAVE, CALL_MEDIA_LIMIT, PROFILE_ID));
 
     private FeatureCatalog() {}
     public static List<String> visibleIds() { return IDS; }
