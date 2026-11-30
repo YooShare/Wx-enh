@@ -11,6 +11,7 @@ ROOT=Path(__file__).resolve().parents[1]
 PRODUCTION=[
  'app/src/main/java/bshrs/Bridge.java','app/src/main/java/bshrs/Native.java',
  'app/src/main/java/bshrs/PluginCompatibility.java',
+ 'app/src/main/java/bshrs/PluginDataPathCompat.java',
  'app/src/main/java/me/yun/bsh/rust/BshEngine.java','app/src/main/java/me/yun/bsh/rust/Native.java',
  'app/src/main/java/dev/yoo/hooks/items/script/engine/RustScriptInterpreter.java',
  'app/src/main/java/dev/yoo/hooks/items/script/engine/RustScriptSnapshot.java',

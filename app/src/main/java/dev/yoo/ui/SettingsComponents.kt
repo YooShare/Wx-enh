@@ -116,8 +116,17 @@ internal fun SettingsSwitchRow(checked: Boolean, title: String, summary: String,
 
 @Composable
 internal fun SettingsActionButton(text: String, modifier: Modifier, filled: Boolean, onClick: () -> Unit) {
-    Text(text, modifier = modifier.settingsSurface(accent = filled).settingsClick(onClick = onClick)
-        .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 14.dp),
-        color = if (filled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
-        fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    Box(
+        modifier = modifier.settingsSurface(accent = filled).settingsClick(onClick = onClick)
+            .heightIn(min = 48.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            color = if (filled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center
+        )
+    }
 }

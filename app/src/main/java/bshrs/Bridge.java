@@ -64,6 +64,7 @@ public final class Bridge {
         final long id;
         volatile boolean closed;
         volatile boolean pluginCompatibility;
+        volatile PluginDataPathCompat pluginDataPaths;
         volatile java.util.function.BiConsumer<String, Throwable> callbackErrorHandler;
         final java.util.concurrent.locks.ReentrantReadWriteLock execution = new java.util.concurrent.locks.ReentrantReadWriteLock();
         ClassLoader[] loaders = new ClassLoader[0];
@@ -101,6 +102,7 @@ public final class Bridge {
             generatedClasses.clear();
             errors.clear();
             boxedObjects.clear();
+            pluginDataPaths = null;
             callbackErrorHandler = null;
         }
     }
@@ -146,6 +148,15 @@ public final class Bridge {
     /** Opt-in per interpreter; raw JVM consumers keep their original reflection semantics. */
     public static void enablePluginCompatibility(long engine) {
         engine(engine).pluginCompatibility = true;
+    }
+
+    /** Host registration only: no rewrite of pluginId, pluginDir, or plugin source. */
+    public static String configurePluginDataDirectory(long id, java.io.File pluginDir) {
+        EngineContext context = engine(id);
+        if (!context.pluginCompatibility) return "DISABLED";
+        PluginDataPathCompat paths = PluginDataPathCompat.inspect(pluginDir);
+        context.pluginDataPaths = paths;
+        return paths.status();
     }
 
     public static void addScriptLoader(ClassLoader loader) {
@@ -324,6 +335,13 @@ public final class Bridge {
 
     static Object newInstance(String cn, Object[] args) throws Throwable {
         Class<?> c = resolve(cn);
+        if (c == java.io.File.class) {
+            EngineContext context = current();
+            PluginDataPathCompat paths = context.pluginDataPaths;
+            if (context.pluginCompatibility && paths != null) {
+                args = paths.fileConstructorArguments(args);
+            }
+        }
         if (c.isInterface() || Modifier.isAbstract(c.getModifiers())) {
             throw new InstantiationException("Cannot instantiate " + cn);
         }
@@ -1026,6 +1044,9 @@ public final class Bridge {
             return p.isPrimitive() ? 0 : 1;
         }
         Class<?> ac = a.getClass();
+        // An exact Java parameter must beat a generic Object/interface overload.
+        // In particular JSONObject(String) must parse text, not reflect it as a bean.
+        if (p == ac) return 4;
         if (p.isAssignableFrom(ac)) {
             return 3;
         }
@@ -1057,7 +1078,12 @@ public final class Bridge {
                 continue;
             }
             Class<?> ac = a.getClass();
-            if (p.isAssignableFrom(ac)) {
+            // Preserve Java's exact-overload preference before assignable supertypes.
+            // Otherwise JSONObject(String) can lose to JSONObject(Object) and serialize
+            // the String as a bean instead of parsing the persisted JSON text.
+            if (p == ac) {
+                score += 4;
+            } else if (p.isAssignableFrom(ac)) {
                 score += 3;
             } else if (p.isPrimitive()) {
                 if ((p == int.class && (a instanceof Integer || a instanceof Byte

@@ -1694,6 +1694,11 @@ object ScriptPluginRuntime {
             dev.yoo.hooks.items.script.engine.ScriptPluginEnvironment.bindDirectories(
                 this, currentBridge.scriptDir, pluginDir, cacheDir
             )
+            when (val dataStatus = pluginDataPathStatus()) {
+                "CONFLICT", "AMBIGUOUS", "UNSAFE" -> dev.yoo.utils.HLog.e(
+                    "$TAG 插件data目录兼容未启用: status=$dataStatus；保留原目录，不合并或覆盖数据"
+                )
+            }
             set("pluginId", plugin.id)
             set("pluginName", plugin.name)
             set("pluginAuthor", plugin.author)

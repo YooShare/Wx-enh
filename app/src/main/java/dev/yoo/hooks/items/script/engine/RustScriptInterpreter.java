@@ -31,6 +31,7 @@ public final class RustScriptInterpreter implements Closeable {
     }
     private final Environment environment = new Environment();
     private volatile boolean closed;
+    private volatile String pluginDataPathStatus = "UNBOUND";
 
     public RustScriptInterpreter() {
         engine = new BshEngine();
@@ -92,6 +93,16 @@ public final class RustScriptInterpreter implements Closeable {
     public void addClassLoader(ClassLoader loader) {
         requireOpen();
         engine.addClassLoader(Objects.requireNonNull(loader, "loader"));
+    }
+
+    public void configurePluginDataDirectory(java.io.File pluginDir) {
+        requireOpen();
+        pluginDataPathStatus = engine.configurePluginDataDirectory(pluginDir);
+    }
+
+    public String pluginDataPathStatus() {
+        requireOpen();
+        return pluginDataPathStatus;
     }
 
     public void setCallbackErrorHandler(java.util.function.BiConsumer<String, Throwable> handler) {

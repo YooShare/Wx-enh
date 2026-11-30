@@ -34,7 +34,7 @@ def main():
     for name in names:
      dest=temp/'baseline'/name;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(z.read('Yoo-1.4.4-source/'+name));sources.append(dest)
    print('Baseline: delivered Code14 archive; no reads from in-progress production edits.',flush=True)
-  else:sources=[ROOT/n for n in names]
+  else:sources=[ROOT/n for n in names]+[ROOT/'app/src/main/java/bshrs/PluginDataPathCompat.java']
   hashes={str(s):hashlib.sha256(s.read_bytes()).hexdigest() for s in sources+boundary}
   suite=temp/'CallbackSuite.java';suite.write_text('''import org.junit.runner.*;import me.yun.bsh.rust.BshEngine;
 public class CallbackSuite {public static void main(String[] args)throws Exception{

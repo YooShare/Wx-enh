@@ -90,7 +90,7 @@ internal fun YooSettingsHome(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = if (searching) searchListState else listState,
-            contentPadding = PaddingValues(top = padding.calculateTopPadding() + 6.dp,
+            contentPadding = PaddingValues(top = padding.calculateTopPadding() + 2.dp,
                 bottom = padding.calculateBottomPadding() + 20.dp)
         ) {
             item(key = "wxenh:search", contentType = "search") {
@@ -162,7 +162,7 @@ internal fun HomeSearchIcon() {
 @Composable
 private fun InlineHomeSearch(query: String, onQueryChange: (String) -> Unit) {
     val keyboard = LocalSoftwareKeyboardController.current
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
         .clip(RoundedCornerShape(18.dp)).background(MiuixTheme.colorScheme.secondaryVariant)
         .heightIn(min = 46.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         HomeSearchIcon()

@@ -68,6 +68,13 @@ def main():
     check('Fixed title stops indefinite Miuix drag consumption', 'scrollBehavior.state.heightOffsetLimit = 0f' in scaffold and 'scrollBehavior.state.heightOffset = 0f' in scaffold)
     check('Content has actual unobscured constraints', 'PageViewportPolicy.measure(' in scaffold and '.padding(top = contentTop, bottom = contentBottom).clipToBounds()' in scaffold and 'content(PaddingValues())' in scaffold)
     check('Action column is height limited and independently scrollable', 'geometry.actionLimit.toDp()' in scaffold and '.verticalScroll(rememberScrollState())' in scaffold)
+    actions = function((UI/'SettingsFloatingActions.kt').read_text(), 'SettingsFloatingActions')
+    button = function((UI/'SettingsComponents.kt').read_text(), 'SettingsActionButton')
+    check('Floating action labels use an explicit centered button box', 'contentAlignment = Alignment.Center' in actions and 'Box(' in actions and '.heightIn(min = 48.dp)' in actions and actions.index('Box(') < actions.index('Text('))
+    check('Floating action callbacks and disabled state remain on the button surface', '.settingsClick(enabled = action.enabled, onClick = action.onClick)' in actions and 'if (action.enabled) 1f else 0.42f' in actions)
+    check('Regular action labels use the same centered button geometry', 'contentAlignment = Alignment.Center' in button and 'Box(' in button and '.heightIn(min = 48.dp)' in button and button.index('Box(') < button.index('Text('))
+    home = (UI/'SettingsHome.kt').read_text()
+    check('Home search gap remains compact', 'calculateTopPadding() + 2.dp' in home and 'padding(horizontal = 12.dp, vertical = 6.dp)' in home)
     for source, names in ((root, ('InputHintMiuixPage','SnsAntiRecallMiuixPage')),
                           (sections, ('AntiRecallMiuixPage','QQMusicOrderMainPage','SwipeQuoteMiuixPage','ScheduledTaskMainPage','ScheduledTaskEditorPage')),
                           (pages, ('ContactPickerPage','FavoritePickerPage','ScriptPluginManagerPage'))):

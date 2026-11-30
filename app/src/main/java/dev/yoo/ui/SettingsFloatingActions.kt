@@ -2,6 +2,7 @@ package dev.yoo.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,18 +35,23 @@ internal fun SettingsFloatingActions(actions: List<PageAction>) {
     ) {
         actions.forEachIndexed { index, action ->
             key(index, action.text) {
-                Text(
-                    text = action.text,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                Box(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(18.dp))
                         .background(if (action.emphasized) colors.primary else colors.surfaceContainerHighest)
-                        .settingsClick(enabled = action.enabled, onClick = action.onClick)
-                        .heightIn(min = 48.dp).padding(horizontal = 18.dp, vertical = 13.dp),
-                    color = (if (action.emphasized) colors.onPrimary else colors.onSurface)
-                        .copy(alpha = if (action.enabled) 1f else 0.42f),
-                    fontSize = 14.sp,
-                    fontWeight = if (action.emphasized) FontWeight.SemiBold else FontWeight.Medium,
-                    textAlign = TextAlign.Center
-                )
+                        .settingsClick(enabled = action.enabled, onClick = action.onClick),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = action.text,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+                        color = (if (action.emphasized) colors.onPrimary else colors.onSurface)
+                            .copy(alpha = if (action.enabled) 1f else 0.42f),
+                        fontSize = 14.sp,
+                        fontWeight = if (action.emphasized) FontWeight.SemiBold else FontWeight.Medium,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }

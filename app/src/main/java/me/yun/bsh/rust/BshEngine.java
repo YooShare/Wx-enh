@@ -45,6 +45,9 @@ public final class BshEngine implements Closeable {
     public void unsetVariable(String name) { access(() -> { Native.unsetVariable(handle, name); return null; }); }
     public void addClassLoader(ClassLoader loader) { access(() -> { Bridge.addScriptLoader(handle, loader); return null; }); }
     public void enablePluginCompatibility() { access(() -> { Bridge.enablePluginCompatibility(handle); return null; }); }
+    public String configurePluginDataDirectory(java.io.File pluginDir) {
+        return access(() -> Bridge.configurePluginDataDirectory(handle, pluginDir));
+    }
     public void setCallbackErrorHandler(java.util.function.BiConsumer<String, Throwable> handler) {
         access(() -> { Bridge.setCallbackErrorHandler(handle, handler); return null; });
     }

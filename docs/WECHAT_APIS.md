@@ -1,6 +1,6 @@
 # Hchat WeChat API
 
-2.0.1（Code 19）保留公开API；按目标版本修复视频号脚本详情解析、数据库wrapper局部补绑定与模块资源Context。没有新增视频号设置项或删除解析调度；真实设备边界见[2.0.1说明](YOO_201_RELEASE.md)。
+当前2.0.2（Code 20）保留公开API及2.0.1的视频号脚本详情解析、数据库wrapper局部补绑定与模块资源Context修复。没有新增视频号设置项或删除解析调度；修复及真实设备边界见[2.0.2说明](YOO_202_RELEASE.md)与[2.0.1历史记录](YOO_201_RELEASE.md)。
 
 本文档记录模块内公共微信 API 的分组、用途和调用方式。新增功能优先调用 `WeChatApis`，不要直接在业务功能里重复写 DexKit 定位、数据库查询或 Xposed hook。
 
@@ -28,15 +28,15 @@ WeChatApis.payment()
 - 8.0.78 原生链为 `gp0.j1.v(tn3.c4.class)` → `foundation.h2.lj()` → `storage.f9.yb(storage.e9)`，setter 为 `k1/u1/t1/b1/e1/setType/f1`、flag getter 为 `r0()`。8.0.80 对应 `zp0.j1.v(gp3.c4.class)` → `foundation.h2.Oj()` → `storage.g9.Zb(storage.f9)`，setter 为 `j1/t1/s1/a1/d1/setType/f1`、flag getter 为 `s0()`。由统一 `WeChatHostProfile` 精确分派，不按反射失败试另一套名字。两版均通过原生 setter 保留 ORM dirty 标记，status=6、flag=原值 `|8`。
 - 聊天撤回功能将“阻断撤回”与“提示插入完成”分开处理；提示失败仍保护原消息，且失败不记入提示成功去重。成功、并发与递归去重由 `RecallNoticeDelivery` 管理。
 
-同一个 Wx-enh 2.0.0 支持精确版本对 `8.0.78 (3180)` 和 `8.0.80 (3220)`；其它版本或 name/code 混搭失败关闭。两版分别以真实 APK 取证：见 `WECHAT_8078_NOTICE_FIX.md`、`WECHAT_8080_EVIDENCE.md` 与 `YOO_200_RELEASE.md`。离线夹具不证明 ART Hook、数据库持久化或设备界面效果。
+当前适配范围见[README](../README.md#当前适配范围)；其它版本或 name/code 混搭失败关闭。两版分别以真实 APK 取证：见 `WECHAT_8078_NOTICE_FIX.md`、`WECHAT_8080_EVIDENCE.md` 与 `YOO_200_RELEASE.md`。离线夹具不证明 ART Hook、数据库持久化或设备界面效果。
 
 ## Settings UI Boundary
 
-当前 **Wx-enh 2.0.0 / dev.yoo.wxenh** 是一个同时支持微信 **8.0.78（3180）和8.0.80（3220）** 的 APK，不按宿主版本拆成两款模块。两版均保留【我→设置】顶栏右上角原生 Wx-enh 文本入口，点击原设置页。绑定已按目标 APK 分别做静态与离线契约检查；十项功能和配置保留，仍待两版设备回归。旧插件边界见 `YOO_PLUGIN_COMPATIBILITY.md`，顶栏及目标证据见 `WECHAT_8078_TOPBAR_EVIDENCE.md` 与 `WECHAT_8080_EVIDENCE.md`。
+当前 **Wx-enh / dev.yoo.wxenh** 保留【我→设置】顶栏右上角原生 Wx-enh 文本入口，点击原设置页；适配范围见[README](../README.md#当前适配范围)。绑定已按目标 APK 分别做静态与离线契约检查；十项功能和配置保留，仍待两版设备回归。旧插件边界见 `YOO_PLUGIN_COMPATIBILITY.md`，顶栏及目标证据见 `WECHAT_8078_TOPBAR_EVIDENCE.md` 与 `WECHAT_8080_EVIDENCE.md`。
 
 当前产品只保留微信设置页配置入口；LauncherUI 加号菜单只按原开关显示快捷终止，模块配置、全部已读、Plugin Agent 和长按加号入口保持关闭。设置 Hook 在 `Yoo-Init` 功能安装阶段通过 `DexInstallScheduler.runDexKitTask(...)` 串行门安装，不能新增并发 DexKit 查询或每次无条件重定位。
 
-以下是**上游多版本入口的历史资料**，用于维护与结构参考，不是当前产品的备用路径；当前安装范围以本节开头、源码和 `YOO_200_RELEASE.md` 为准。
+以下是**上游多版本入口的历史资料**，用于维护与结构参考，不是当前产品的备用路径；当前安装范围以[README](../README.md#当前适配范围)和源码为准，历史适配记录见 `YOO_200_RELEASE.md`。
 
 新版微信设置入口使用 `Context.getString(fakeResId)` 给动态 SettingItem 提供标题时，`fakeResId` 必须使用 Hchat 独有负值，不要复用 WeKit/WA 等同源模块常见的 `-1337`。多个模块同时启用时，伪资源 ID 撞车会导致标题和点击代理串台，例如显示 Hchat 但实际打开其它模块页面。
 

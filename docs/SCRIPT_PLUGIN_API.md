@@ -1,10 +1,10 @@
 # Yoo 脚本插件接口
 
-## 2.0.1 当前产品与迁名说明
+## 2.0.2 当前产品与迁名说明
 
-2.0.1（Code 19）沿用2.0.0包名、签名和公开插件接口，修复模块资源加载、视频号详情在8.0.80的新CGI调用及数据库wrapper补绑定。共享视频号解析调度保留，不新增视频号设置项；具体修复/验证边界见[2.0.1说明](YOO_201_RELEASE.md)。下段记录2.0.0建立并继续沿用的安装身份，不表示任意用户插件已实测通过。
+2.0.2（Code 20）沿用2.0.0/2.0.1包名、签名和公开插件接口，修复脚本配置的Java builder／JNI字符串兼容，并提供限定的旧data路径复用。`pluginId`仍是实际文件夹名，所有者与目录变量不变；不修改或执行原Bot。两版微信支持及2.0.1资源／视频号／数据库修复保留。见[2.0.2说明](YOO_202_RELEASE.md)与[2.0.1历史说明](YOO_201_RELEASE.md)。下段记录2.0.0建立的安装身份，不表示任意用户插件已实测通过。
 
-当前源码配置为 **2.0.0（Code 18）**，同一 Wx-enh 安装包同时适配微信 **8.0.78（3180）与8.0.80（3220）** / ARM64 / libxposed API102，不拆分版本专用安装包。宿主只接受这两组版本名/版本Code精确配对，不放宽到其它版本或交叉错配。namespace、公开 API 声明及 JNI 命名保持 `dev.yoo.*`；接口保留不等于全部脚本或微信内部调用已经在两版实测。单一 Release APK 已构建及做结构/签名检查，具体用户插件与两版设备行为仍待回归，范围见[2.0.0 说明](YOO_200_RELEASE.md)、[8.0.78 静态证据](WECHAT_8078_EVIDENCE.md)与[8.0.80 静态证据](WECHAT_8080_EVIDENCE.md)。
+2.0.0（Code 18）建立安装身份 `dev.yoo.wxenh`。当前适配范围见[README](../README.md#当前适配范围)；宿主继续按精确版本名/Code配对，未知或交叉错配失败关闭。namespace、公开 API 声明及 JNI 命名保持 `dev.yoo.*`；接口保留不等于全部脚本或微信内部调用已经实测。2.0.0 Release APK 当时已构建并做结构/签名检查，具体用户插件与两版设备行为仍待回归，见[历史说明及静态证据](YOO_200_RELEASE.md)。
 
 历史 1.4.5 修复异步Java→脚本回调排队后无法继续执行的问题：按引擎独立串行，UI来源按Android Looper身份保留原线程，排队过期请求不在未来重放，close/reset拒绝旧代理。没有提高默认超时时间或吞掉onShow。getGroupList/getGroupListInfo沿用原签名与DTO/Map，通过同次群快照及每批最多200个ID的chatroom查询减少重复读取；好友列表API不改。历史解释器验证及当时设备验收边界见 `YOO_145_CALLBACKS.md`，不作为 2.0.0 已通过的证据。
 
@@ -274,7 +274,12 @@ useOnHandleMsg("iqfkOnHandleMsg");
 | `cacheDirFile` | 全局缓存目录 `File` 对象，适合保存临时文件。 |
 | `scriptDir` | 脚本插件根目录路径，也就是所有插件文件夹所在目录。 |
 | `scriptDirFile` | 脚本插件根目录 `File` 对象。 |
-| `pluginId` | 插件文件夹名。 |
+| `pluginId` | 插件实际文件夹名；2.0.2不因旧data子目录大小写而改写这个ID。 |
+
+> 2.0.2旧data兼容：只对已绑定插件引擎中的`java.io.File`构造，复用`pluginDir/data/<pluginId>`下唯一安全的大小写同名旧目录。精确目录有数据时优先保留；两处有数据、候选歧义或不安全链接则不重定向、不合并或覆盖。支持`File(String)`、`File(String,String)`及`File(File,String)`；不承诺直接`FileInputStream(String)`、URI或任意第三方IO库同样处理。这不是全局大小写不敏感文件系统；`pluginDir`、`pluginId`、菜单／Hook所有者与原文件都不改。
+
+| 代码 | 说明 |
+| --- | --- |
 | `pluginName` | 插件显示名，优先读取 `info.prop` 里的 `name`。 |
 | `pluginAuthor` | 插件作者，来自 `info.prop` 的 `author`。 |
 | `pluginVersion` | 插件版本，来自 `info.prop` 的 `version`。 |

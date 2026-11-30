@@ -1,8 +1,10 @@
 # Wx-enh 的 libxposed API102 入口
 
-当前修复版为 **2.0.1（Code 19）**，沿用下述2.0.0建立的安装身份及入口。模块资源Context现优先使用API102提供的权威APK路径，不要求微信PackageManager能看见模块包，也不额外加载模块代码；失败保留限频异常与恢复机会。详见[2.0.1说明](YOO_201_RELEASE.md)。
+当前修复版为 **2.0.2（Code 20）**；安装身份和入口沿用下述2.0.0基线，2.0.1的资源Context改进亦保留。模块资源Context优先使用API102提供的权威APK路径，不要求微信PackageManager能看见模块包，也不额外加载模块代码；失败保留限频异常与恢复机会。详见[2.0.2说明](YOO_202_RELEASE.md)和[2.0.1修复记录](YOO_201_RELEASE.md)。
 
-当前源码为 **2.0.0（Code 18）**，同一安装身份 `dev.yoo.wxenh` 同时适配微信 **8.0.78（3180）与8.0.80（3220）** / ARM64；不拆分版本专用安装包。宿主只接受这两组版本名/版本Code精确配对，不接受其它版本或交叉错配。Android namespace、公开 API 与 JNI 命名保持 `dev.yoo.*`。2.0.0 单一 Release APK 已完成构建及包/签名检查，**仍待两版设备回归**；不沿用旧版测试结果作为本版通过证明，范围见[2.0.0 说明](YOO_200_RELEASE.md)、[8.0.78 静态证据](WECHAT_8078_EVIDENCE.md)与[8.0.80 静态证据](WECHAT_8080_EVIDENCE.md)。
+## 2.0.0 安装身份基线
+
+2.0.0（Code 18）建立安装身份 `dev.yoo.wxenh`。当前适配范围见[README](../README.md#当前适配范围)；宿主按精确版本名和Code配对选择已证绑定。Android namespace、公开 API 与 JNI 命名保持 `dev.yoo.*`。2.0.0 Release APK 已完成构建及包/签名检查，**仍待两版设备回归**；不沿用旧版测试结果作为本版通过证明，详见[2.0.0历史说明](YOO_200_RELEASE.md)。
 
 ## 范围与生命周期
 

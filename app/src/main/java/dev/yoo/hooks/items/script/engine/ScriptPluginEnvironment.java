@@ -12,6 +12,7 @@ public final class ScriptPluginEnvironment {
         bind(interpreter, "scriptDir", scriptDir);
         bind(interpreter, "pluginDir", pluginDir);
         bind(interpreter, "cacheDir", cacheDir);
+        interpreter.configurePluginDataDirectory(pluginDir);
     }
 
     private static void bind(RustScriptInterpreter interpreter, String name, File directory) {
