@@ -1,6 +1,6 @@
 # Hchat WeChat API
 
-当前2.0.2（Code 20）保留公开API及2.0.1的视频号脚本详情解析、数据库wrapper局部补绑定与模块资源Context修复。没有新增视频号设置项或删除解析调度；修复及真实设备边界见[2.0.2说明](YOO_202_RELEASE.md)与[2.0.1历史记录](YOO_201_RELEASE.md)。
+当前版本2.0.3（Code 21）保留公开API及既有的视频号脚本解析、数据库wrapper补绑定、模块资源Context与脚本配置兼容。此版不变更微信API或设置入口；各修复和设备验证边界见[2.0.1](YOO_201_RELEASE.md)与[2.0.2](YOO_202_RELEASE.md)历史说明。
 
 本文档记录模块内公共微信 API 的分组、用途和调用方式。新增功能优先调用 `WeChatApis`，不要直接在业务功能里重复写 DexKit 定位、数据库查询或 Xposed hook。
 

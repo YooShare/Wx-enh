@@ -1,8 +1,8 @@
 # Wx-enh
 
-**Wx-enh 2.0.2（Code 20）** 修复 WA 风格脚本配置读取／保存的解释器兼容问题：宿主使用真实 Java StringBuilder/StringBuffer、JNI字符串保留中文／Emoji／NUL，并对无歧义旧data目录提供限定路径兼容。运行要求为 ARM64 / libxposed API102。
+**Wx-enh 2.0.3（Code 21）** — 微信功能增强模块。本版调整浅色图标、按钮文字布局及首页间距，保留此前兼容修复。变更及验证边界见[2.0.3说明](docs/YOO_203_RELEASE.md)。
 
-包名仍为 **`dev.yoo.wxenh`**，沿用2.0.0/2.0.1签名；公开 `pluginId`、插件目录及宿主所有者身份不改，不修改原插件或搬移／合并其配置。**保留2.0.1的视频号脚本解析、模块Context、数据库wrapper和统计修复，不新增视频号设置项**。已通过真实解释器的合成配置闭环及既有插件回归；最终构建/签名以随APK验证记录为准，未在真实微信执行用户Bot或其网络。见[2.0.2配置兼容说明](docs/YOO_202_RELEASE.md)及[2.0.1历史修复](docs/YOO_201_RELEASE.md)。本 README 仅供源码维护，不是模块内入口。
+包名 **`dev.yoo.wxenh`**，沿用既有签名。保留[脚本配置兼容](docs/YOO_202_RELEASE.md)和[前期运行时修复](docs/YOO_201_RELEASE.md)，不改变插件目录、公开接口或用户配置。运行要求为 ARM64 / libxposed API102；适配范围见下表，最终产物状态以随APK的验证记录为准。
 
 ## 当前适配范围
 
