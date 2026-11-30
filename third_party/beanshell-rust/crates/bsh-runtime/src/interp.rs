@@ -490,12 +490,29 @@ impl Interpreter {
         self.global.borrow_mut().vars.remove(name);
     }
 
+    /// An explicit import updates the namespace and its matching short-name
+    /// cache together. Merely resolving another FQN must not replace this alias.
+    pub(crate) fn bind_imported_class(&mut self, ns: &Ns, imported: &str, class: Rc<ClassValue>) {
+        let simple = class.name.rsplit(['.', '$']).next().unwrap_or(&class.name);
+        let imported_simple = imported.rsplit(['.', '$']).next().unwrap_or(imported);
+        let is_global = Rc::ptr_eq(ns, &self.global);
+        for alias in [simple, imported_simple] {
+            self.missing_classes.remove(alias);
+            ns.borrow_mut().classes.insert(alias.to_string(), class.clone());
+            if is_global {
+                self.classes.insert(alias.to_string(), class.clone());
+            }
+        }
+    }
+
     pub fn add_import_name(&mut self, name: &str) {
         self.missing_classes.clear();
         self.global.borrow_mut().imports.push(name.to_string());
         if !name.ends_with(".*") {
-            // Import a concrete class so its simple name resolves.
-            let _ = self.resolve_class(name);
+            if let Some(class) = self.resolve_class(name) {
+                let global = self.global.clone();
+                self.bind_imported_class(&global, name, class);
+            }
         }
     }
 

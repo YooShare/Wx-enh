@@ -351,24 +351,10 @@ impl Interpreter {
                 // also probes the JVM (and nested Outer.Inner forms).
                 if !imp.wildcard {
                     if let Some(class) = self.resolve_class(&name) {
-                        let simple = class
-                            .name
-                            .rsplit(['.', '$'])
-                            .next()
-                            .unwrap_or(&class.name)
-                            .to_string();
-                        // A host compatibility resolver may rename the owner
-                        // (e.g. HchatStorage -> YooStorage). Preserve the
-                        // original import's short spelling for older ASTs too.
-                        // Class aliases never replace script variable bindings.
-                        let imported_simple = name
-                            .rsplit(['.', '$'])
-                            .next()
-                            .unwrap_or(&name)
-                            .to_string();
-                        let mut scope = ns.borrow_mut();
-                        scope.classes.insert(simple, class.clone());
-                        scope.classes.insert(imported_simple, class);
+                        // Preserve legacy spelling while keeping explicit
+                        // import aliases consistent with the interpreter cache.
+                        // Variable bindings and fully qualified names stay intact.
+                        self.bind_imported_class(ns, &name, class);
                     }
                 }
                 Ok(Flow::Normal)
