@@ -6,14 +6,17 @@ import android.content.res.Resources
 import android.graphics.drawable.Drawable
 import dev.yoo.BuildConfig
 import dev.yoo.R
+import dev.yoo.loader.utils.NativeLibraryLoader
 import dev.yoo.utils.HLog
+import dev.yoo.utils.KavaReflector
 
 // 模块资源表兜底：用 R.string.app_name 探测哪张表能直接用编译期 id（反射取表有坑）
 object ModuleResources {
 
-    private const val PROBE_NAME = "text_select_handle_left_material"
+    private const val FAILURE_LOG_INTERVAL_NANOS = 60_000_000_000L
 
     private val PROBE_ID = R.string.app_name
+    private val failureLogAt = HashMap<String, Long>(2)
 
     @Volatile
     private var primary: Resources? = null
@@ -69,37 +72,61 @@ object ModuleResources {
             if (loaded) return
             val list = load(context.applicationContext ?: context)
             tables = list
-            primary = list.firstOrNull { idCapable(it) } ?: list.firstOrNull()
-            loaded = true
+            primary = list.firstOrNull()
+            loaded = primary != null
         }
     }
 
     private fun idCapable(table: Resources): Boolean =
-        runCatching { table.getResourceName(PROBE_ID) }.isSuccess
+        table.getResourceName(PROBE_ID) == "${BuildConfig.APPLICATION_ID}:string/app_name"
 
     private fun load(context: Context): List<Resources> {
-        val list = ArrayList<Resources>(2)
-
         runCatching {
-            val apk = ProotEnvironment.moduleApkPath()
-            if (apk != null) {
-                val am = AssetManager::class.java.getDeclaredConstructor().newInstance()
-                AssetManager::class.java.getMethod("addAssetPath", String::class.java).invoke(am, apk)
-                val host = context.resources
-                list += Resources(am, host.displayMetrics, host.configuration)
-            }
-        }.onFailure { HLog.e("挂载模块资源表(apk)失败", it) }
+            NativeLibraryLoader.getRegisteredModuleApkPath()?.let { loadApk(context, it) }
+        }.onSuccess { res ->
+            if (res != null) return listOf(res)
+        }.onFailure { logFailure("apk", it) }
 
+        // PM visibility is only a fallback; never ask it to load module code.
         runCatching {
             val res = context.createPackageContext(
                 BuildConfig.APPLICATION_ID,
                 Context.CONTEXT_IGNORE_SECURITY,
             ).resources
-            if (res.getIdentifier(PROBE_NAME, "drawable", BuildConfig.APPLICATION_ID) != 0) {
-                list += res
-            }
-        }.onFailure { HLog.e("挂载模块资源表(pkg)失败", it) }
+            check(idCapable(res)) { "模块资源 R.string.app_name 的名称或所属包不匹配" }
+            res
+        }.onSuccess { return listOf(it) }
+            .onFailure { logFailure("pkg", it) }
 
-        return list
+        return emptyList()
+    }
+
+    private fun loadApk(context: Context, apk: String): Resources {
+        val am = KavaReflector.newInstance(KavaReflector.findConstructor(AssetManager::class.java))
+            as? AssetManager ?: error("无法创建模块 AssetManager")
+        try {
+            val addAssetPath = KavaReflector.findMethod(
+                AssetManager::class.java, "addAssetPath", String::class.java,
+            ) ?: error("找不到 AssetManager.addAssetPath")
+            val cookie = (KavaReflector.invokeOrThrow(addAssetPath, am, apk) as? Number)?.toInt() ?: 0
+            check(cookie > 0) { "addAssetPath 未挂载模块 APK" }
+            val host = context.resources
+            val res = Resources(am, host.displayMetrics, host.configuration)
+            check(idCapable(res)) { "模块资源 R.string.app_name 的名称或所属包不匹配" }
+            return res
+        } catch (failure: Throwable) {
+            runCatching { am.close() }
+            throw failure
+        }
+    }
+
+    // Called under ensure's lock. Failures remain retryable without flooding each resource lookup.
+    private fun logFailure(source: String, failure: Throwable) {
+        val now = System.nanoTime()
+        val last = failureLogAt[source]
+        if (last == null || now - last >= FAILURE_LOG_INTERVAL_NANOS) {
+            failureLogAt[source] = now
+            HLog.e("挂载模块资源表($source)失败", failure)
+        }
     }
 }

@@ -305,6 +305,7 @@ public class DexFinder {
         networkQueueLocatorResolved = false;
         if (loadCache()) {
             resolvedAll = true;
+            resolveDatabaseWrapperApi();
             if (!isSendTextLocatorCacheCurrent()) {
                 resolveSendTextMsg();
                 saveCache();
@@ -2594,8 +2595,28 @@ public class DexFinder {
     }
 
     // ============ 数据库/联系人公共 API ============
+    /** Bounded reflection repair; a globally complete snapshot may still lack its wrapper. */
+    public synchronized void resolveDatabaseWrapperApi() {
+        if (dev.yoo.compat.DatabaseWrapperContract.accepts(sqliteDbWrapperClass, hostProfile)) return;
+        String name = dev.yoo.compat.DatabaseWrapperContract.className(hostProfile);
+        if (name == null) return;
+        Class<?> resolved = KavaReflector.loadClass(name, classLoader);
+        if (!dev.yoo.compat.DatabaseWrapperContract.accepts(resolved, hostProfile)) {
+            dev.yoo.utils.HLog.e(TAG + " 数据库wrapper签名不可用: " + name);
+            return;
+        }
+        sqliteDbWrapperClass = resolved;
+        if (cachePrefs != null) {
+            SharedPreferences.Editor editor = cachePrefs.edit();
+            putClass(editor, "sqliteDbWrapperClass", resolved);
+            editor.apply();
+        }
+    }
+
     public void resolveDatabaseApi() {
-        if (ensureSnapshotLoaded()) return;
+        boolean snapshotLoaded = ensureSnapshotLoaded();
+        resolveDatabaseWrapperApi();
+        if (snapshotLoaded) return;
         try {
             if (coreStorageGetter != null && sqliteDbWrapperClass != null && configStorageClass != null) return;
 
@@ -2627,9 +2648,10 @@ public class DexFinder {
                     "MicroMsg.ConfigStorage",
                     "shouldProcessEvent db is close :%s");
 
-            sqliteDbWrapperClass = findFirstClassByStrings(
-                    "MicroMsg.SqliteDB",
-                    "sql is null ");
+            if (hostProfile == null) {
+                sqliteDbWrapperClass = findFirstClassByStrings(
+                        "MicroMsg.SqliteDB", "sql is null ");
+            }
 
             logDetail("数据库API: kernel="
                     + (mmKernelClass != null ? mmKernelClass.getName() : "null")

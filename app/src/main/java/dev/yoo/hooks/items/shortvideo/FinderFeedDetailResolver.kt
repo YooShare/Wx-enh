@@ -2,14 +2,13 @@ package dev.yoo.hooks.items.shortvideo
 
 import android.os.Looper
 import dev.yoo.compat.xposed.XC_MethodHook
+import dev.yoo.compat.FinderDetailContract
 import dev.yoo.dexkit.DexMethodCache
 import dev.yoo.hooks.api.core.WeChatApis
 import dev.yoo.hooks.core.FeatureContext
 import dev.yoo.hooks.core.HookRegistry
 import dev.yoo.utils.HLog
 import dev.yoo.utils.KavaReflector
-import org.luckypray.dexkit.query.FindMethod
-import org.luckypray.dexkit.query.matchers.MethodMatcher
 import java.lang.reflect.Constructor
 import java.lang.reflect.Method
 import java.util.Collections
@@ -20,7 +19,9 @@ import java.util.concurrent.TimeUnit
 
 internal class FinderFeedDetailResolver private constructor(
     val runtimeKey: String,
-    private val requestConstructor: Constructor<*>
+    private val requestConstructor: Constructor<*>,
+    private val contract: FinderDetailContract,
+    private val dispatchMethod: Method?
 ) {
     private val cache = ConcurrentHashMap<String, CachedFeed>()
 
@@ -40,24 +41,25 @@ internal class FinderFeedDetailResolver private constructor(
             HLog.e("$TAG 视频号 objectId 无效: $objectId")
             return null
         }
-        val scene = KavaReflector.newInstance(
-            requestConstructor,
-            feedId,
-            objectNonceId,
-            commentScene.takeIf { it > 0 } ?: DEFAULT_COMMENT_SCENE,
-            System.identityHashCode(this)
-        ) ?: run {
-            HLog.e("$TAG 创建视频号详情请求失败: objectId=$objectId")
-            return null
-        }
+        val scene = runCatching {
+            val args = contract.arguments(feedId, objectNonceId,
+                commentScene.takeIf { it > 0 } ?: DEFAULT_COMMENT_SCENE, System.identityHashCode(this))
+            KavaReflector.newInstanceOrThrow(requestConstructor, *args)
+        }.onFailure { HLog.e("$TAG 创建视频号详情请求失败: ${requestConstructor.toGenericString()}", it) }
+            .getOrNull() ?: return null
         val request = PendingRequest(feedId)
         pending[scene] = request
-        val sent = runCatching { WeChatApis.network()?.sendRequest(scene) == true }
+        val sent = runCatching {
+            if (contract.usesCgi) {
+                // 8.0.80 uses FinderCgi.run(), not the removed four-argument NetScene queue path.
+                KavaReflector.invokeOrThrow(requireNotNull(dispatchMethod), scene) != null
+            } else WeChatApis.network()?.sendRequest(scene) == true
+        }
             .onFailure { request.failure = it }
             .getOrDefault(false)
         if (!sent) {
             pending.remove(scene)
-            HLog.e("$TAG 发送视频号详情请求失败: objectId=$objectId")
+            HLog.e("$TAG 发送视频号详情请求失败: ${contract.cacheVersion} objectId=$objectId", request.failure)
             return null
         }
         val finished = runCatching {
@@ -91,9 +93,9 @@ internal class FinderFeedDetailResolver private constructor(
     companion object {
         private const val TAG = "[Yoo:FinderDetail]"
         private const val PREFS_NAME = "Yoo_finder_feed_detail_cache"
-        private const val CACHE_CONSTRUCTOR = "request_constructor_v2"
-        private const val CACHE_CALLBACK = "request_callback_v2"
-        private const val CGI_URI = "/cgi-bin/micromsg-bin/findergetcommentdetail"
+        private const val CACHE_CONSTRUCTOR = "request_constructor_v3"
+        private const val CACHE_CALLBACK = "request_callback_v3"
+        private const val CACHE_DISPATCH = "request_dispatch_v3"
         private const val FINDER_OBJECT_CLASS = "com.tencent.mm.protocal.protobuf.FinderObject"
         private const val FEED_OBJECT_FIELD_INDEX = 2
         private const val REF_OBJECT_LIST_FIELD_INDEX = 10
@@ -104,6 +106,7 @@ internal class FinderFeedDetailResolver private constructor(
         private val hookedCallbacks = Collections.newSetFromMap(ConcurrentHashMap<Method, Boolean>())
 
         fun locate(context: FeatureContext): FinderFeedDetailResolver? {
+            val contract = FinderDetailContract.forHost(context.dexFinder().hostProfile) ?: return null
             val hostContext = context.hostContext()
             val classLoader = context.hostClassLoader()
             val runtimeKey = DexMethodCache.runtimeKey(hostContext, classLoader)
@@ -113,89 +116,56 @@ internal class FinderFeedDetailResolver private constructor(
                 runtimeKey,
                 classLoader,
                 CACHE_CONSTRUCTOR
-            )?.takeIf(::isRequestConstructor)
-            var callback = constructor?.let { owner ->
-                DexMethodCache.load(prefs, runtimeKey, classLoader, CACHE_CALLBACK)
-                    ?.takeIf { isCallbackMethod(it, owner.declaringClass) }
-                    ?: locateCallbackMethod(owner.declaringClass)
-            }
+            )?.takeIf { contract.matchesConstructor(it) }
+            var callback = DexMethodCache.load(prefs, runtimeKey, classLoader, CACHE_CALLBACK)
+                ?.takeIf { contract.matchesCallback(it) }
             if (constructor == null || callback == null) {
                 DexMethodCache.clear(prefs, runtimeKey, CACHE_CONSTRUCTOR)
                 DexMethodCache.clear(prefs, runtimeKey, CACHE_CALLBACK)
-                constructor = locateRequestConstructor(context) ?: return null
-                callback = locateCallbackMethod(constructor.declaringClass) ?: return null
+                val owner = KavaReflector.loadClass(contract.requestClassName, classLoader) ?: return null
+                constructor = KavaReflector.declaredConstructors(owner).singleOrNull { contract.matchesConstructor(it) }
+                callback = KavaReflector.declaredMethods(owner).singleOrNull { contract.matchesCallback(it) }
             }
-            val resolvedConstructor = constructor ?: return null
-            val resolvedCallback = callback ?: return null
-            if (!installCallbackHook(resolvedCallback)) return null
+            val resolvedConstructor = constructor ?: run {
+                HLog.e("$TAG ${contract.cacheVersion} 请求构造签名缺失: ${contract.requestClassName}")
+                return null
+            }
+            val resolvedCallback = callback ?: run {
+                HLog.e("$TAG ${contract.cacheVersion} 响应回调签名缺失: ${contract.requestClassName}")
+                return null
+            }
+            val dispatch = if (contract.usesCgi) {
+                DexMethodCache.load(prefs, runtimeKey, classLoader, CACHE_DISPATCH)
+                    ?.takeIf { contract.matchesDispatch(it) }
+                    ?: KavaReflector.declaredMethods(resolvedConstructor.declaringClass)
+                        .singleOrNull { contract.matchesDispatch(it) }
+                    ?: return null.also { HLog.e("$TAG ${contract.cacheVersion} CGI发送入口签名缺失") }
+            } else null
+            if (!installCallbackHook(resolvedCallback, contract)) return null
             DexMethodCache.saveConstructor(prefs, runtimeKey, CACHE_CONSTRUCTOR, resolvedConstructor)
             DexMethodCache.save(prefs, runtimeKey, CACHE_CALLBACK, resolvedCallback)
-            return FinderFeedDetailResolver(runtimeKey, resolvedConstructor)
+            if (dispatch != null) DexMethodCache.save(prefs, runtimeKey, CACHE_DISPATCH, dispatch)
+            else DexMethodCache.clear(prefs, runtimeKey, CACHE_DISPATCH)
+            return FinderFeedDetailResolver(runtimeKey, resolvedConstructor, contract, dispatch)
         }
 
-        private fun locateCallbackMethod(owner: Class<*>): Method? {
-            return KavaReflector.declaredMethods(owner)
-                .singleOrNull { isCallbackMethod(it, owner) }
-        }
-
-        private fun locateRequestConstructor(context: FeatureContext): Constructor<*>? {
-            val candidates = runCatching {
-                context.dexKitBridge().findMethod(
-                    FindMethod().apply {
-                        matcher(MethodMatcher().apply { usingEqStrings(CGI_URI) })
-                    }
-                ).mapNotNull { data ->
-                    if (!data.isConstructor) return@mapNotNull null
-                    runCatching { data.getConstructorInstance(context.hostClassLoader()) }.getOrNull()
-                }.filter(::isRequestConstructor)
-                    .distinctBy { it.toGenericString() }
-            }.onFailure {
-                HLog.e("$TAG DexKit定位视频号详情请求失败: ${it.message}", it)
-            }.getOrDefault(emptyList())
-            if (candidates.size != 1) {
-                HLog.e("$TAG 视频号详情请求候选数量异常: count=${candidates.size}")
-            }
-            return candidates.singleOrNull()
-        }
-
-        private fun isRequestConstructor(constructor: Constructor<*>): Boolean {
-            return constructor.parameterTypes.contentEquals(
-                arrayOf(
-                    java.lang.Long.TYPE,
-                    String::class.java,
-                    java.lang.Integer.TYPE,
-                    java.lang.Integer.TYPE
-                )
-            )
-        }
-
-        private fun isCallbackMethod(method: Method, owner: Class<*>): Boolean {
-            val types = method.parameterTypes
-            return method.declaringClass == owner &&
-                method.returnType == Void.TYPE &&
-                types.size == 6 &&
-                types[0] == java.lang.Integer.TYPE &&
-                types[1] == java.lang.Integer.TYPE &&
-                types[2] == java.lang.Integer.TYPE &&
-                types[3] == String::class.java &&
-                !types[4].isPrimitive &&
-                types[5] == ByteArray::class.java
-        }
-
-        private fun installCallbackHook(method: Method): Boolean {
+        private fun installCallbackHook(method: Method, contract: FinderDetailContract): Boolean {
             if (!hookedCallbacks.add(method)) return true
             return runCatching {
-                HookRegistry.get().hook(method, object : XC_MethodHook() {
+                checkNotNull(HookRegistry.get().hook(method, object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
                         val scene = param.thisObject ?: return
                         val request = pending.remove(scene) ?: return
-                        val errType = (param.args.getOrNull(1) as? Number)?.toInt() ?: -1
-                        val errCode = (param.args.getOrNull(2) as? Number)?.toInt() ?: -1
-                        if (errType == 0 && errCode == 0) {
+                        try {
+                        val errType = (param.args.getOrNull(contract.errorTypeIndex()) as? Number)?.toInt() ?: -1
+                        val errCode = (param.args.getOrNull(contract.errorCodeIndex()) as? Number)?.toInt() ?: -1
+                        if (param.hasThrowable()) {
+                            request.failure = param.throwable
+                        } else if (errType == 0 && errCode == 0) {
                             request.finderObject = extractFinderObject(
                                 scene,
-                                param.args.getOrNull(4),
-                                param.args.getOrNull(5) as? ByteArray,
+                                param.args.getOrNull(contract.responseIndex()),
+                                param.args.getOrNull(contract.rawResponseIndex()) as? ByteArray,
                                 request.feedId
                             )
                             if (request.finderObject == null) {
@@ -206,9 +176,13 @@ internal class FinderFeedDetailResolver private constructor(
                                 "Finder detail request failed: errType=$errType errCode=$errCode"
                             )
                         }
-                        request.completed.countDown()
+                        } catch (failure: Throwable) {
+                            request.failure = failure
+                        } finally {
+                            request.completed.countDown()
+                        }
                     }
-                })
+                })) { "视频号详情响应Hook没有返回句柄" }
                 true
             }.getOrElse {
                 hookedCallbacks.remove(method)

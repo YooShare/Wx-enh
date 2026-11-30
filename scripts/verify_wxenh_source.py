@@ -131,7 +131,7 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text()
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert '?: 18' in build and '?: "2.0.0"' in build
+    assert '?: 19' in build and '?: "2.0.1"' in build
     bootstrap=read('runtime/YooModule.java')
     assert 'WeChatHostProfile.supports(versionName, versionCode)' in bootstrap
     assert '!isSupportedHostVersion(info.versionName, code)' in bootstrap

@@ -15,6 +15,7 @@ import dev.yoo.compat.xposed.XC_MethodHook
 import dev.yoo.event.Events
 import dev.yoo.hooks.core.BaseFeature
 import dev.yoo.hooks.core.FeatureContext
+import dev.yoo.hooks.core.DexInstallScheduler
 import dev.yoo.hooks.core.HookRegistry
 import dev.yoo.hooks.items.script.ScriptSendButtonHook
 import dev.yoo.utils.KavaReflector
@@ -37,10 +38,10 @@ class InputHintFeature : BaseFeature() {
     override fun onFeatureInstall(context: FeatureContext) {
         runtime = InputHintRuntime(context.hostContext(), context.hostClassLoader(), ::logError)
         runtime?.installInputHook()
-        installStatistics()
+        scheduleStatistics()
         subscribe(Events.DexReady::class.java) {
             runtime?.installInputHook()
-            installStatistics()
+            scheduleStatistics()
         }
     }
 
@@ -50,11 +51,18 @@ class InputHintFeature : BaseFeature() {
         statisticsInstalled = false
     }
 
-    private fun installStatistics() {
-        if (statisticsInstalled) return
-        val subscription = runtime?.installStatistics() ?: return
+    private fun scheduleStatistics() {
+        DexInstallScheduler.schedule("$ID:statistics", "输入框真实发送统计", stage = DexInstallScheduler.Stage.WARMUP) {
+            if (runtime == null) true else installStatistics()
+        }
+    }
+
+    private fun installStatistics(): Boolean {
+        if (statisticsInstalled) return true
+        val subscription = runtime?.installStatistics() ?: return false
         trackSubscription(subscription)
         statisticsInstalled = true
+        return true
     }
 
     companion object {

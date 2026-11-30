@@ -129,8 +129,7 @@ public final class HostRuntime {
 
     private Context createModuleContext(Context hostContext) {
         try {
-            return hostContext.createPackageContext(BuildConfig.APPLICATION_ID,
-                    Context.CONTEXT_IGNORE_SECURITY | Context.CONTEXT_INCLUDE_CODE);
+            return dev.yoo.hooks.items.script.agent.ModuleResourceContext.createModuleContext(hostContext);
         } catch (Throwable failure) {
             HLog.e(TAG + " 创建模块 Context 失败", failure);
             return null;

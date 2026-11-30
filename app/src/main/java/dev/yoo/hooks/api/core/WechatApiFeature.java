@@ -108,6 +108,8 @@ public class WechatApiFeature implements Feature {
                 context.dexKitBridge(), networkApi, accountApi, contactApi, context, this::log);
         networkApi.installNetworkHook(context.dexFinder());
         messageEventApi.installAddMsgHook();
+        // Exact supported-host wrapper binding requires no DexKit query, even before warmup.
+        context.dexFinder().resolveDatabaseWrapperApi();
         installApiHook("databaseChanges", databaseListenerApi::install);
         installApiHook("messageChanges", messageChangeApi::install);
         installApiHook("conversationChanges", conversationChangeApi::install);

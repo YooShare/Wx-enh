@@ -34,6 +34,13 @@ public class NativeLibraryLoader {
             frameworkModuleApkPath = path;
         }
     }
+    /** Returns only a currently readable APK already registered by the framework. */
+    public static String getRegisteredModuleApkPath() {
+        String path = frameworkModuleApkPath;
+        File apk = path != null ? new File(path) : null;
+        return apk != null && apk.isAbsolute() && apk.isFile() && apk.canRead() ? path : null;
+    }
+
     private static final Object EXTRACTION_LOCK = new Object();
     private static final NativeLoadCache LOADED_LIBRARIES = new NativeLoadCache();
     private static final String DEXKIT_SO = "libdexkit.so";

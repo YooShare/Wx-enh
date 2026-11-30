@@ -168,6 +168,14 @@ object KavaReflector {
     }
 
     @JvmStatic
+    @Throws(Exception::class)
+    fun newInstanceOrThrow(constructor: Constructor<*>?, vararg args: Any?): Any {
+        if (constructor == null) throw NoSuchMethodException("constructor is null")
+        constructor.isAccessible = true
+        return constructor.newInstance(*args)
+    }
+
+    @JvmStatic
     fun newInstanceByArgs(clazz: Class<*>?, args: Array<Any?>): Any? {
         if (clazz == null) return null
         for (constructor in declaredConstructors(clazz)) {
