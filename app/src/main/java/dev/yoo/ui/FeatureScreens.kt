@@ -5,15 +5,11 @@ import androidx.compose.runtime.Composable
 import dev.yoo.product.FeatureCatalog
 import dev.yoo.ui.FeatureSettingsProvider
 import dev.yoo.ui.miuix.AntiRecallMiuixPage
-import dev.yoo.ui.miuix.CallMediaLimitMiuixPage
-import dev.yoo.ui.miuix.EmojiSaveMiuixPage
 import dev.yoo.ui.miuix.InputHintMiuixPage
-import dev.yoo.ui.miuix.ProfileIdMiuixPage
 import dev.yoo.ui.miuix.QQMusicOrderMiuixPage
 import dev.yoo.ui.miuix.ScheduledTaskMiuixPage
 import dev.yoo.ui.miuix.SnsAntiRecallMiuixPage
 import dev.yoo.ui.miuix.SwipeQuoteMiuixPage
-import dev.yoo.ui.miuix.TypingReportBlockMiuixPage
 import dev.yoo.ui.miuix.UnsupportedFeaturePage
 import dev.yoo.ui.miuix.YooLocalPluginPage
 
@@ -29,10 +25,6 @@ internal fun FeatureScreen(context: Context, provider: FeatureSettingsProvider, 
         FeatureCatalog.LOCAL_PLUGINS -> YooLocalPluginPage(context, provider, onBack)
         FeatureCatalog.GESTURES -> SwipeQuoteMiuixPage(context, provider, onBack)
         FeatureCatalog.INPUT_HINT -> InputHintMiuixPage(context, provider, onBack)
-        FeatureCatalog.TYPING_REPORT_BLOCK -> TypingReportBlockMiuixPage(context, provider, onBack)
-        FeatureCatalog.EMOJI_SAVE -> EmojiSaveMiuixPage(context, provider, onBack)
-        FeatureCatalog.CALL_MEDIA_LIMIT -> CallMediaLimitMiuixPage(context, provider, onBack)
-        FeatureCatalog.PROFILE_ID -> ProfileIdMiuixPage(context, provider, onBack)
         else -> UnsupportedFeaturePage(provider, onBack)
     }
     }

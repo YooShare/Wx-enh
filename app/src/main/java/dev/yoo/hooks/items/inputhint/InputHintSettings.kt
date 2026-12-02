@@ -17,6 +17,17 @@ data class InputHintStats(
     val fileMessages: Long = 0L
 )
 
+data class InputHintOwnership(
+    val nativeHint: CharSequence?,
+    val appliedHint: CharSequence? = null
+)
+
+data class InputHintDecision(
+    val ownership: InputHintOwnership,
+    val valueToWrite: CharSequence?,
+    val shouldWrite: Boolean
+)
+
 object InputHintSettings {
     const val PREFS_NAME = "Yoo_input_hint_config"
 
@@ -53,6 +64,61 @@ object InputHintSettings {
     )
 
     fun normalizeTemplate(value: String?): String = value.orEmpty().ifBlank { DEFAULT_TEMPLATE }
+
+    /** Apply module hint only while the composer is empty; restore native text only while we own it. */
+    fun decideHintForInput(
+        enabled: Boolean,
+        inputEmpty: Boolean,
+        currentHint: CharSequence?,
+        ownership: InputHintOwnership,
+        customHint: CharSequence
+    ): InputHintDecision {
+        val moduleOwnsCurrent = ownership.appliedHint != null && sameHint(currentHint, ownership.appliedHint)
+        val nativeHint = if (moduleOwnsCurrent) ownership.nativeHint else currentHint
+        return when {
+            !enabled -> InputHintDecision(
+                ownership = InputHintOwnership(nativeHint),
+                valueToWrite = nativeHint,
+                shouldWrite = moduleOwnsCurrent && !sameHint(currentHint, nativeHint)
+            )
+            inputEmpty -> InputHintDecision(
+                ownership = InputHintOwnership(nativeHint, customHint),
+                valueToWrite = customHint,
+                shouldWrite = !sameHint(currentHint, customHint)
+            )
+            else -> InputHintDecision(
+                ownership = InputHintOwnership(nativeHint),
+                valueToWrite = nativeHint,
+                shouldWrite = moduleOwnsCurrent && !sameHint(currentHint, nativeHint)
+            )
+        }
+    }
+
+    /** Keep a late ChatFooter hint write from replacing the module hint in an empty composer. */
+    fun decideHostHintWrite(
+        enabled: Boolean,
+        inputEmpty: Boolean,
+        currentHint: CharSequence?,
+        requestedHint: CharSequence?,
+        ownership: InputHintOwnership,
+        customHint: CharSequence
+    ): InputHintDecision {
+        if (!enabled) {
+            return InputHintDecision(InputHintOwnership(requestedHint), requestedHint, shouldWrite = false)
+        }
+        if (inputEmpty) {
+            val nativeHint = if (sameHint(requestedHint, ownership.appliedHint)) ownership.nativeHint else requestedHint
+            return InputHintDecision(
+                InputHintOwnership(nativeHint, customHint), customHint,
+                shouldWrite = !sameHint(requestedHint, customHint)
+            )
+        }
+        val nativeHint = if (sameHint(requestedHint, ownership.appliedHint)) ownership.nativeHint else requestedHint
+        return InputHintDecision(InputHintOwnership(nativeHint), nativeHint, shouldWrite = !sameHint(requestedHint, nativeHint))
+    }
+
+    private fun sameHint(left: CharSequence?, right: CharSequence?): Boolean =
+        left?.toString() == right?.toString()
 
     @Suppress("UNUSED_PARAMETER")
     fun readTodayStats(

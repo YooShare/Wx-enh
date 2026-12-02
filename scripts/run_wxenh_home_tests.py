@@ -16,7 +16,7 @@ import tempfile
 from run_notice_fix_tests import cached, local_test_jar
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED_TESTS = 16
+EXPECTED_TESTS = 17
 SUITE = '''package fixtures;
 import java.lang.reflect.Method;
 import org.junit.Test;

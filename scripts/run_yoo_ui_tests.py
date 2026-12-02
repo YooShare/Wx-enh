@@ -100,7 +100,7 @@ def main():
         runtime.append(annotations)
     java = shlex.split(os.environ.get('JAVA', 'java'))
     javac = shlex.split(os.environ.get('JAVAC', 'javac'))
-    print('Testing production UI policies: 14 features, 3 switches, 11 details and real action callbacks.',
+    print('Testing production UI policies: 14 features, 7 direct switches, 7 detail routes and real action callbacks.',
           flush=True)
     with tempfile.TemporaryDirectory(prefix='yoo-ui-interaction-') as temporary:
         temp = Path(temporary)

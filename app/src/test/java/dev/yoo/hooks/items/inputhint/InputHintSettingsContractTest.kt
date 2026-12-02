@@ -72,6 +72,176 @@ class InputHintSettingsContractTest {
         }
     }
 
+    @Test fun idleEmptyInputShowsCustomHintAndKeepsNativeHintForRestore() {
+        val decision = InputHintSettings.decideHintForInput(
+            enabled = true,
+            inputEmpty = true,
+            currentHint = "可按住 转文字",
+            ownership = InputHintOwnership("可按住 转文字"),
+            customHint = "今日已发3条"
+        )
+        assertTrue(decision.shouldWrite)
+        assertEquals("可按住 转文字", decision.ownership.nativeHint)
+        assertEquals("今日已发3条", decision.ownership.appliedHint)
+        assertEquals("今日已发3条", decision.valueToWrite)
+    }
+
+    @Test fun lateHostHintWriteWhileIdleIsInterceptedAndRemembered() {
+        val decision = InputHintSettings.decideHostHintWrite(
+            enabled = true,
+            inputEmpty = true,
+            currentHint = "今日已发3条",
+            requestedHint = "可按住 转文字",
+            ownership = InputHintOwnership("原生旧提示", "今日已发3条"),
+            customHint = "今日已发4条"
+        )
+        assertTrue(decision.shouldWrite)
+        assertEquals("可按住 转文字", decision.ownership.nativeHint)
+        assertEquals("今日已发4条", decision.ownership.appliedHint)
+        assertEquals("今日已发4条", decision.valueToWrite)
+    }
+
+    @Test fun nonEmptyInputLetsHostHintThroughAndClearingReclaimsCustomHint() {
+        val native = InputHintSettings.decideHostHintWrite(
+            enabled = true,
+            inputEmpty = false,
+            currentHint = "今日已发3条",
+            requestedHint = "可按住 转文字",
+            ownership = InputHintOwnership("原生旧提示", "今日已发3条"),
+            customHint = "今日已发4条"
+        )
+        assertFalse(native.shouldWrite)
+        assertEquals("可按住 转文字", native.valueToWrite)
+        assertEquals("可按住 转文字", native.ownership.nativeHint)
+        assertNull(native.ownership.appliedHint)
+
+        val cleared = InputHintSettings.decideHintForInput(
+            enabled = true,
+            inputEmpty = true,
+            currentHint = native.valueToWrite,
+            ownership = native.ownership,
+            customHint = "今日已发4条"
+        )
+        assertTrue(cleared.shouldWrite)
+        assertEquals("今日已发4条", cleared.valueToWrite)
+        assertEquals("可按住 转文字", cleared.ownership.nativeHint)
+    }
+
+    @Test fun footerSetterBeforeAndAfterStagesKeepOneConsistentOwnershipState() {
+        val before = InputHintSettings.decideHostHintWrite(
+            enabled = true,
+            inputEmpty = true,
+            currentHint = "原生提示",
+            requestedHint = "可按住 转文字",
+            ownership = InputHintOwnership("原生提示"),
+            customHint = "模块提示"
+        )
+        assertTrue(before.shouldWrite)
+        assertEquals("模块提示", before.valueToWrite)
+        val after = InputHintSettings.decideHostHintWrite(
+            enabled = true,
+            inputEmpty = true,
+            currentHint = "模块提示",
+            requestedHint = before.valueToWrite,
+            ownership = before.ownership,
+            customHint = "模块提示"
+        )
+        assertFalse(after.shouldWrite)
+        assertEquals("可按住 转文字", after.ownership.nativeHint)
+        assertEquals("模块提示", after.ownership.appliedHint)
+    }
+
+    @Test fun footerSetterAfterStageReclaimsCustomWhenHostClearsInput() {
+        val beforeWhileTyping = InputHintSettings.decideHostHintWrite(
+            enabled = true,
+            inputEmpty = false,
+            currentHint = "模块提示",
+            requestedHint = "可按住 转文字",
+            ownership = InputHintOwnership("原生提示", "模块提示"),
+            customHint = "模块提示"
+        )
+        assertFalse(beforeWhileTyping.shouldWrite)
+        val afterClear = InputHintSettings.decideHostHintWrite(
+            enabled = true,
+            inputEmpty = true,
+            currentHint = "可按住 转文字",
+            requestedHint = beforeWhileTyping.valueToWrite,
+            ownership = beforeWhileTyping.ownership,
+            customHint = "模块提示"
+        )
+        assertTrue(afterClear.shouldWrite)
+        assertEquals("模块提示", afterClear.valueToWrite)
+        assertEquals("可按住 转文字", afterClear.ownership.nativeHint)
+    }
+
+    @Test fun nonEmptyTextRestoresOnlyTheHintOwnedByTheModule() {
+        val owned = InputHintSettings.decideHintForInput(
+            enabled = true,
+            inputEmpty = false,
+            currentHint = "今日已发3条",
+            ownership = InputHintOwnership("可按住 转文字", "今日已发3条"),
+            customHint = "今日已发4条"
+        )
+        assertTrue(owned.shouldWrite)
+        assertEquals("可按住 转文字", owned.valueToWrite)
+        assertNull(owned.ownership.appliedHint)
+
+        val hostOwned = InputHintSettings.decideHintForInput(
+            enabled = true,
+            inputEmpty = false,
+            currentHint = "微信临时提示",
+            ownership = InputHintOwnership("旧提示", "今日已发3条"),
+            customHint = "今日已发4条"
+        )
+        assertFalse(hostOwned.shouldWrite)
+        assertEquals("微信临时提示", hostOwned.valueToWrite)
+        assertNull(hostOwned.ownership.appliedHint)
+    }
+
+    @Test fun disablingRestoresOwnedHintButNeverOverwritesLaterHostHint() {
+        val owned = InputHintSettings.decideHintForInput(
+            enabled = false,
+            inputEmpty = true,
+            currentHint = "今日已发3条",
+            ownership = InputHintOwnership("可按住 转文字", "今日已发3条"),
+            customHint = "今日已发4条"
+        )
+        assertTrue(owned.shouldWrite)
+        assertEquals("可按住 转文字", owned.valueToWrite)
+        assertNull(owned.ownership.appliedHint)
+
+        val hostChanged = InputHintSettings.decideHintForInput(
+            enabled = false,
+            inputEmpty = true,
+            currentHint = "微信刚设置的新提示",
+            ownership = InputHintOwnership("旧提示", "今日已发3条"),
+            customHint = "今日已发4条"
+        )
+        assertFalse(hostChanged.shouldWrite)
+        assertEquals("微信刚设置的新提示", hostChanged.valueToWrite)
+        assertNull(hostChanged.ownership.appliedHint)
+    }
+
+    @Test fun nativeNullHintCanBeRestoredAfterModuleHint() {
+        val shown = InputHintSettings.decideHintForInput(
+            enabled = true,
+            inputEmpty = true,
+            currentHint = null,
+            ownership = InputHintOwnership(null),
+            customHint = "自定义提示"
+        )
+        assertTrue(shown.shouldWrite)
+        val restored = InputHintSettings.decideHintForInput(
+            enabled = false,
+            inputEmpty = true,
+            currentHint = "自定义提示",
+            ownership = shown.ownership,
+            customHint = "自定义提示"
+        )
+        assertTrue(restored.shouldWrite)
+        assertNull(restored.valueToWrite)
+    }
+
     @Test fun naturalDayFollowsTheLocalTimezoneRatherThanUtc() {
         val previous = TimeZone.getDefault()
         try {

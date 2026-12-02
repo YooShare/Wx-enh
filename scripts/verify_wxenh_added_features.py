@@ -113,14 +113,19 @@ def main():
                   'snsApi.uploadTextAndVideo(content, video)', 'snsApi.uploadVideo(video)',
                   'ScheduledTaskSchedulePolicy.evaluate(', 'ScheduledTaskSendSupport.install()'):
         require(token in runtime, f'Missing scheduler runtime path: {token}')
+    policy = source('app/src/main/java/dev/yoo/ui/FeatureUiPolicy.kt')
+    controls = source('app/src/main/java/dev/yoo/ui/FeatureControlRow.kt')
     for feature_id in ('TYPING_REPORT_BLOCK', 'CALL_MEDIA_LIMIT', 'EMOJI_SAVE', 'PROFILE_ID'):
-        require(f'FeatureCatalog.{feature_id} ->' in screens, f'Missing detail route: {feature_id}')
-    require('FeatureCatalog.TYPING_REPORT_BLOCK' in home and 'FeatureCatalog.EMOJI_SAVE' in home and
-            'FeatureCatalog.CALL_MEDIA_LIMIT' in home and 'FeatureCatalog.PROFILE_ID' in home,
-            'New functions missing from categorized home index')
+        require(f'FeatureCatalog.{feature_id}' in policy and f'FeatureCatalog.{feature_id} ->' not in screens,
+                f'{feature_id} should be a direct homepage switch, not a detail route')
+        require(f'FeatureCatalog.{feature_id} to TogglePreference(' in controls,
+                f'{feature_id} direct switch is missing its existing preference mapping')
+    require('Spec("chat"' in home and 'Spec("moments"' in home and
+            'Spec("tools"' in home and 'Spec("enhance"' in home,
+            'New functions missing from the four classified homepage groups')
     require('Privacy' not in settings and 'visibleScope' not in settings,
             'Unexpected invented Moments visibility setting found')
-    print('Added-feature static gate PASS: target APK hashes 78/80; 4 feature registrations/defaults/routes; chat + Moments task model/runtime; no invented visibility setting.')
+    print('Added-feature static gate PASS: target APK hashes 78/80; 4 feature registrations/defaults/direct-switch mappings; four homepage groups; chat + Moments task model/runtime; no invented visibility setting.')
 
 if __name__ == '__main__':
     main()

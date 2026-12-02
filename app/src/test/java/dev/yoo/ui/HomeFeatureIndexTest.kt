@@ -26,19 +26,18 @@ class HomeFeatureIndexTest {
         sections.flatMap { section -> section.providers.map { it.featureId() } }
 
     private val canonicalIds = listOf(
-        listOf(FeatureCatalog.ANTI_RECALL, FeatureCatalog.MUSIC, FeatureCatalog.SCHEDULE,
-            FeatureCatalog.GESTURES, FeatureCatalog.INPUT_HINT, FeatureCatalog.TYPING_REPORT_BLOCK,
-            FeatureCatalog.EMOJI_SAVE),
+        listOf(FeatureCatalog.ANTI_RECALL, FeatureCatalog.INPUT_HINT,
+            FeatureCatalog.GESTURES, FeatureCatalog.TYPING_REPORT_BLOCK),
         listOf(FeatureCatalog.SNS_ANTI_RECALL, FeatureCatalog.MOMENTS_ADS),
-        listOf(FeatureCatalog.TERMINATE, FeatureCatalog.SCAN_CAMERA, FeatureCatalog.LOCAL_PLUGINS),
-        listOf(FeatureCatalog.CALL_MEDIA_LIMIT),
-        listOf(FeatureCatalog.PROFILE_ID)
+        listOf(FeatureCatalog.MUSIC, FeatureCatalog.SCHEDULE, FeatureCatalog.LOCAL_PLUGINS),
+        listOf(FeatureCatalog.EMOJI_SAVE, FeatureCatalog.TERMINATE, FeatureCatalog.SCAN_CAMERA,
+            FeatureCatalog.CALL_MEDIA_LIMIT, FeatureCatalog.PROFILE_ID)
     )
 
     @Test
     fun completeCatalogKeepsFourteenFeaturesInClassifiedSections() {
         val sections = HomeFeatureIndex.sections(catalogProviders())
-        assertEquals(listOf(7, 2, 3, 1, 1), sections.map { it.providers.size })
+        assertEquals(listOf(4, 2, 3, 5), sections.map { it.providers.size })
         assertEquals(14, ids(sections).size)
         assertEquals(FeatureCatalog.visibleIds().toSet(), ids(sections).toSet())
     }
@@ -46,8 +45,8 @@ class HomeFeatureIndexTest {
     @Test
     fun sectionKeysAndTitlesRemainStableAndClassified() {
         val sections = HomeFeatureIndex.sections(catalogProviders())
-        assertEquals(listOf("chat", "moments", "tools", "calls", "profile"), sections.map { it.key })
-        assertEquals(listOf("聊天与消息", "朋友圈", "工具与扩展", "通话与媒体", "资料页"), sections.map { it.title })
+        assertEquals(listOf("chat", "moments", "tools", "enhance"), sections.map { it.key })
+        assertEquals(listOf("聊天", "朋友圈", "工具与扩展", "增强"), sections.map { it.title })
     }
 
     @Test
@@ -100,6 +99,13 @@ class HomeFeatureIndexTest {
         val sections = HomeFeatureIndex.sections(catalogProviders(), "朋友圈")
         assertEquals(listOf("moments"), sections.map { it.key })
         assertEquals(canonicalIds[1], ids(sections))
+    }
+
+    @Test
+    fun enhanceGroupTitleMatchesEveryFeatureInThatGroup() {
+        val sections = HomeFeatureIndex.sections(catalogProviders(), "增强")
+        assertEquals(listOf("enhance"), sections.map { it.key })
+        assertEquals(canonicalIds[3], ids(sections))
     }
 
     @Test

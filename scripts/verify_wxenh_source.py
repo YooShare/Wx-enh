@@ -46,7 +46,16 @@ def main():
     assert 'providers.associateBy { it.featureId() }' in grouping
     grouped_ids=re.findall(r'FeatureCatalog\.(\w+)',grouping)
     assert len(grouped_ids)==14 and len(set(grouped_ids))==14,grouped_ids
-    assert all(f'Spec("{key}"' in grouping for key in ('chat','moments','tools','calls','profile'))
+    assert all(f'Spec("{key}"' in grouping for key in ('chat','moments','tools','enhance'))
+    expected_home_order={
+        'chat':['ANTI_RECALL','INPUT_HINT','GESTURES','TYPING_REPORT_BLOCK'],
+        'moments':['SNS_ANTI_RECALL','MOMENTS_ADS'],
+        'tools':['MUSIC','SCHEDULE','LOCAL_PLUGINS'],
+        'enhance':['EMOJI_SAVE','TERMINATE','SCAN_CAMERA','CALL_MEDIA_LIMIT','PROFILE_ID']}
+    for key, ids in expected_home_order.items():
+        section=grouping.split(f'Spec("{key}"',1)[1].split(')),',1)[0]
+        actual=re.findall(r'FeatureCatalog\.(\w+)',section)
+        assert actual==ids,(key,actual,ids)
     assert 'withContext(Dispatchers.IO)' in home and 'ScriptPluginManager.listForDisplay(appContext)' in home
     assert 'onDispose { subscription?.unsubscribe() }' in home
     info=(product/'ui/HostInfoCard.kt').read_text()
@@ -121,13 +130,15 @@ def main():
     screens=(product/'ui/FeatureScreens.kt').read_text()
     assert 'FeatureCatalog.LOCAL_PLUGINS -> YooLocalPluginPage(context, provider, onBack)' in screens
     assert 'dev.yoo.ui.FeatureScreen(context, provider, onBack)' in page
-    assert len(re.findall(r'FeatureCatalog\.\w+ ->',screens))==11
+    assert len(re.findall(r'FeatureCatalog\.\w+ ->',screens))==7
     for feature in ('TYPING_REPORT_BLOCK','EMOJI_SAVE','CALL_MEDIA_LIMIT','PROFILE_ID'):
-        assert f'FeatureCatalog.{feature} ->' in screens
-    for direct in ('MOMENTS_ADS', 'TERMINATE', 'SCAN_CAMERA'):
+        assert f'FeatureCatalog.{feature} ->' not in screens
+    for direct in ('MOMENTS_ADS', 'TERMINATE', 'SCAN_CAMERA', 'TYPING_REPORT_BLOCK',
+                   'EMOJI_SAVE', 'CALL_MEDIA_LIMIT', 'PROFILE_ID'):
         assert f'FeatureCatalog.{direct} ->' not in screens
     ui_policy=(product/'ui/FeatureUiPolicy.kt').read_text()
-    for direct in ('MOMENTS_ADS', 'TERMINATE', 'SCAN_CAMERA'):
+    for direct in ('MOMENTS_ADS', 'TERMINATE', 'SCAN_CAMERA', 'TYPING_REPORT_BLOCK',
+                   'EMOJI_SAVE', 'CALL_MEDIA_LIMIT', 'PROFILE_ID'):
         assert f'FeatureCatalog.{direct}' in ui_policy
     assert 'FeatureUiPolicy.hasDetails' in page
     for removed in ('AgentMiuixPage','AutoRedPacketFeature.ID','CodexTerminal'):
@@ -137,7 +148,24 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text()
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert '?: 24' in build and '?: "2.0.6"' in build
+    assert '?: 25' in build and '?: "2.0.7"' in build
+    input_hint=read('feature/input/InputHintFeature.kt')
+    for required in ('CHAT_FOOTER_CLASS = "com.tencent.mm.pluginsdk.ui.chat.ChatFooter"',
+                     '"setHint",\n            CharSequence::class.java',
+                     'method.returnType != Void.TYPE', 'method.declaringClass != footerClass',
+                     'XC_MethodHook(XCallback.PRIORITY_HIGHEST)',
+                     'override fun beforeHookedMethod(param: MethodHookParam)',
+                     'override fun afterHookedMethod(param: MethodHookParam)',
+                     'isInputEmpty(input)', 'param.args[0] = decision.valueToWrite',
+                     'if (afterOriginal) writeHint(input, decision.valueToWrite)',
+                     'InputHintOwnership(readHint(input))'):
+        assert required in input_hint, required
+    assert 'TextView.setHint' not in input_hint and 'findMethodRecursive(\n            TextView::class.java' not in input_hint
+    hint_settings=read('hooks/items/inputhint/InputHintSettings.kt')
+    for required in ('fun decideHintForInput(', 'fun decideHostHintWrite(',
+                     'sameHint(requestedHint, ownership.appliedHint)',
+                     'shouldWrite = moduleOwnsCurrent && !sameHint(currentHint, nativeHint)'):
+        assert required in hint_settings, required
     bootstrap=read('runtime/YooModule.java')
     assert 'WeChatHostProfile.supports(versionName, versionCode)' in bootstrap
     assert '!isSupportedHostVersion(info.versionName, code)' in bootstrap

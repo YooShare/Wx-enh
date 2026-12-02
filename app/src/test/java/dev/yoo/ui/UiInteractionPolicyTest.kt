@@ -13,13 +13,14 @@ import org.junit.Test
 /** Contracts against the production catalog and policies; callbacks simulate user taps only. */
 class UiInteractionPolicyTest {
     private val directSwitchIds = listOf(
-        FeatureCatalog.MOMENTS_ADS, FeatureCatalog.TERMINATE, FeatureCatalog.SCAN_CAMERA
+        FeatureCatalog.MOMENTS_ADS, FeatureCatalog.TERMINATE, FeatureCatalog.SCAN_CAMERA,
+        FeatureCatalog.TYPING_REPORT_BLOCK, FeatureCatalog.EMOJI_SAVE,
+        FeatureCatalog.CALL_MEDIA_LIMIT, FeatureCatalog.PROFILE_ID
     )
     private val detailIds = listOf(
         FeatureCatalog.ANTI_RECALL, FeatureCatalog.SNS_ANTI_RECALL, FeatureCatalog.MUSIC,
         FeatureCatalog.SCHEDULE, FeatureCatalog.LOCAL_PLUGINS, FeatureCatalog.GESTURES,
-        FeatureCatalog.INPUT_HINT, FeatureCatalog.TYPING_REPORT_BLOCK, FeatureCatalog.EMOJI_SAVE,
-        FeatureCatalog.CALL_MEDIA_LIMIT, FeatureCatalog.PROFILE_ID
+        FeatureCatalog.INPUT_HINT
     )
 
     @Test
@@ -38,16 +39,16 @@ class UiInteractionPolicyTest {
     }
 
     @Test
-    fun exactlyTheThreeDirectSwitchesLackDetails() {
+    fun exactlySevenDirectSwitchesLackDetails() {
         val actual = FeatureCatalog.visibleIds().filterNot { FeatureUiPolicy.hasDetails(it) }
-        assertEquals(3, actual.size)
+        assertEquals(7, actual.size)
         assertEquals(directSwitchIds.toSet(), actual.toSet())
     }
 
     @Test
-    fun exactlyElevenKnownFeaturesHaveDetails() {
+    fun exactlySevenKnownFeaturesHaveDetails() {
         val actual = FeatureCatalog.visibleIds().filter { FeatureUiPolicy.hasDetails(it) }
-        assertEquals(11, actual.size)
+        assertEquals(7, actual.size)
         assertEquals(detailIds, actual)
     }
 
@@ -69,7 +70,7 @@ class UiInteractionPolicyTest {
     }
 
     @Test
-    fun allThreeDirectSwitchesHaveNoDetailHint() {
+    fun allSevenDirectSwitchesHaveNoDetailHint() {
         directSwitchIds.forEach { id ->
             assertFalse(id, FeatureUiPolicy.hasDetails(id))
             assertNull(id, FeatureUiPolicy.detailHint(id))

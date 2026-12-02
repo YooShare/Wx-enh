@@ -113,6 +113,7 @@ def main():
         ROOT / 'app/src/main/java/dev/yoo/hooks/api/model/WeChatMessageTypes.kt',
         ROOT / 'app/src/main/java/dev/yoo/hooks/api/model/DatabaseChange.kt',
         ROOT / 'app/src/test/java/dev/yoo/stats/OutgoingMessageStatsAccumulatorTest.kt',
+        ROOT / 'app/src/test/java/dev/yoo/hooks/items/inputhint/InputHintSettingsContractTest.kt',
     ]
     fixture_sources = sorted(FIXTURES.glob('*.kt'))
     if not fixture_sources:
@@ -142,7 +143,8 @@ def main():
                        + list(map(str, sources + fixture_sources)), check=True)
         subprocess.run(java + ['-cp', cp, 'fixtures.OutgoingStatsSuite',
                                'dev.yoo.stats.OutgoingMessageStatsAccumulatorTest',
-                               'dev.yoo.hooks.items.inputhint.OutgoingMessageStatsRepositoryContractTest'], check=True)
+                               'dev.yoo.hooks.items.inputhint.OutgoingMessageStatsRepositoryContractTest',
+                                'dev.yoo.hooks.items.inputhint.InputHintSettingsContractTest'], check=True)
 
 
 if __name__ == '__main__':
