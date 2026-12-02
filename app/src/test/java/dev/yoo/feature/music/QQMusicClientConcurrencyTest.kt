@@ -21,7 +21,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 class QQMusicClientConcurrencyTest {
-    @Test fun independentClientsKeepLocalInputsAndResponsesSeparateWithScriptFixedGuid() {
+    @Test fun independentClientsKeepLocalInputsAndResponsesSeparateWithUpstreamFixedYunIdentity() {
         val server = ConcurrentMusicServer(barrierParticipants = 2)
         val first = QQMusicClient(
             client = server.newClient(),
@@ -55,7 +55,7 @@ class QQMusicClientConcurrencyTest {
         }
     }
 
-    @Test fun oneClientKeepsLocalInputsAndResponsesSeparateWithScriptFixedGuid() {
+    @Test fun oneClientKeepsLocalInputsAndResponsesSeparateWithUpstreamFixedYunIdentity() {
         val server = ConcurrentMusicServer(barrierParticipants = 2)
         val client = QQMusicClient(
             client = server.newClient(),
@@ -120,7 +120,7 @@ class QQMusicClientConcurrencyTest {
         private fun route(request: Request): JSONObject {
             if (request.method == "GET" && request.url.queryParameter("data") != null) {
                 val root = JSONObject(request.url.queryParameter("data")!!)
-                val keyword = root.getJSONObject("searchMusic").getJSONObject("param").getString("query")
+                val keyword = root.getJSONObject("req").getJSONObject("param").getString("query")
                 val song = songFor(keyword)
                 songsById[song.id] = song
                 return searchResponse(song)
@@ -199,7 +199,7 @@ class QQMusicClientConcurrencyTest {
             return JSONObject().put(
                 "code", 0
             ).put(
-                "searchMusic",
+                "req",
                 JSONObject().put(
                     "code", 0
                 ).put(

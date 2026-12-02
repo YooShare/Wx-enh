@@ -11,8 +11,10 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
+/** QQ request flow restored from Hchat-dev/Hchat-alt-entry@fed1f77e8e8c45f333a32dc62a92c453320d20bb. */
 internal class QQMusicClient(
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
@@ -25,26 +27,21 @@ internal class QQMusicClient(
         if (keyword.isBlank()) return QQMusicSearchResult.NotFound
         return try {
             val detail = searchDetail(keyword) ?: return QQMusicSearchResult.NotFound
-            val mid = detail.requiredString("mid")
-            // The supplied script uses Integer.parseInt(id), not a 64-bit songid.
-            val songId = detail.optString("id").toIntOrNull()
-                ?: throw JSONException("歌曲 id 必须为 32 位整数")
-            val title = detail.optionalString("name").ifBlank { keyword }
+            val mid = detail.optionalString("mid")
+            if (mid.isBlank()) return QQMusicSearchResult.NotFound
+            val albumMid = detail.optJSONObject("album")?.optionalString("pmid").orEmpty()
+            val mediaMid = detail.optJSONObject("file")?.optionalString("media_mid").orEmpty()
+            val title = detail.songTitle().ifBlank { keyword }
             val singer = detail.optJSONArray("singer")
                 ?.optJSONObject(0)
                 ?.optionalString("name")
                 .orEmpty()
-            val albumMid = detail.optJSONObject("album")?.optionalString("pmid").orEmpty()
-            val mediaMid = detail.optJSONObject("file")?.optionalString("media_mid").orEmpty()
+            val songId = detail.optLong("id", 0L)
 
-            // 顺序和分支沿用用户脚本：Obtain -> 歌词 -> 临时 vkey 或普通 vkey。
-            val ppurl = requestPpurl(songId)
+            // Upstream order: Desktop/smartbox search -> lyric -> Obtain/temp Vkey or ordinary Vkey.
             val lyric = requestLyric(mid)
-            val playUrl = if (ppurl.isNotEmpty()) {
-                requestTempPlayUrl(mid, ppurl)
-            } else {
-                requestVkeyPlayUrl(mediaMid, mid)
-            } ?: return QQMusicSearchResult.Unavailable
+            val playUrl = requestPlayUrl(songId, mediaMid, mid)
+                ?: return QQMusicSearchResult.Unavailable
             QQMusicSearchResult.Success(
                 QQMusicTrack(
                     title = title,
@@ -64,68 +61,145 @@ internal class QQMusicClient(
         } catch (error: JSONException) {
             logError("QQ点歌歌曲数据解析失败", error)
             QQMusicSearchResult.Unavailable
+        } catch (error: IllegalArgumentException) {
+            logError("QQ点歌请求参数无效", error)
+            QQMusicSearchResult.Unavailable
         }
     }
 
+    /** Desktop search remains preferred; smartbox + detail is the upstream fallback. */
     private fun searchDetail(keyword: String): JSONObject? {
-        val payload = JSONObject().apply {
-            put("comm", JSONObject().apply {
-                put("ct", "19")
-                put("cv", "1882")
-                put("uin", "3449496653")
-            })
-            put("searchMusic", JSONObject().apply {
-                put("method", "DoSearchForQQMusicDesktop")
-                put("module", "music.search.SearchCgiService")
-                put("param", JSONObject().apply {
-                    put("grp", "1")
-                    put("num_per_page", "1")
-                    put("page_num", "1")
-                    put("query", keyword)
-                    put("search_type", "0")
+        val headers = qqHeaders()
+        var desktopFailure: IOException? = null
+        val desktop = try {
+            val payload = JSONObject().apply {
+                put("comm", JSONObject().put("ct", "19").put("cv", "1882"))
+                put("req", JSONObject().apply {
+                    put("method", "DoSearchForQQMusicDesktop")
+                    put("module", "music.search.SearchCgiService")
+                    put("param", JSONObject().apply {
+                        put("num_per_page", 10)
+                        put("page_num", 1)
+                        put("query", keyword)
+                        put("search_type", 0)
+                    })
                 })
-            })
+            }
+            parseSearchSong(requestDetailUrl(payload, headers), keyword)
+        } catch (error: IOException) {
+            desktopFailure = error
+            logError("QQ点歌 Desktop 搜索失败，尝试 smartbox", error)
+            null
+        } catch (error: JSONException) {
+            desktopFailure = IOException("Desktop 搜索数据解析失败", error)
+            logError("QQ点歌 Desktop 搜索数据解析失败，尝试 smartbox", error)
+            null
         }
-        // Match the supplied script's raw JSON URL construction and absent headers.
-        // Request.Builder applies its normal URL canonicalization; do not form-encode again.
-        return readJson(getRequest("$MUSICU_URL?data=$payload", emptyMap()), "搜索") { root ->
-            // searchMusic 是脚本键；req 是旧客户端使用的响应键。
-            val search = root.optJSONObject("searchMusic") ?: root.optJSONObject("req")
-                ?: throw JSONException("缺少 searchMusic/req 搜索响应")
-            checkApiCode(search, "搜索")
-            val songs = search.getJSONObject("data")
-                .getJSONObject("body")
-                .getJSONObject("song")
-                .getJSONArray("list")
-            if (songs.length() == 0) null else songs.getJSONObject(0)
+        if (desktop != null) return desktop
+        return try {
+            searchBySmartbox(keyword, headers)
+        } catch (error: IOException) {
+            desktopFailure?.let(error::addSuppressed)
+            logError("QQ点歌 smartbox/歌曲详情回退失败", error)
+            throw error
+        } catch (error: JSONException) {
+            desktopFailure?.let(error::addSuppressed)
+            val wrapped = IOException("smartbox/歌曲详情响应解析失败", error)
+            logError("QQ点歌 smartbox/歌曲详情回退失败", wrapped)
+            throw wrapped
         }
     }
 
-    private fun requestPpurl(songId: Int): String {
+    private fun parseSearchSong(response: String, keyword: String): JSONObject? {
+        val root = JSONObject(response)
+        checkApiCode(root, "Desktop 搜索")
+        val search = root.optJSONObject("req") ?: root.optJSONObject("searchMusic") ?: return null
+        checkApiCode(search, "Desktop 搜索")
+        val songs = search.optJSONObject("data")
+            ?.optJSONObject("body")
+            ?.optJSONObject("song")
+            ?.optJSONArray("list")
+            ?: return null
+        val candidates = (0 until songs.length()).mapNotNull(songs::optJSONObject)
+        val index = QQMusicSongMatcher.selectIndex(keyword, candidates.map { it.songTitle() })
+        return candidates.getOrNull(index)
+    }
+
+    private fun searchBySmartbox(keyword: String, headers: Map<String, String>): JSONObject? {
+        val encoded = URLEncoder.encode(keyword, Charsets.UTF_8.name())
+        val response = get(
+            "$SMARTBOX_URL?format=json&inCharset=utf8&outCharset=utf-8&key=$encoded",
+            headers
+        )
+        val root = JSONObject(response)
+        checkApiCode(root, "smartbox 搜索")
+        val data = root.optJSONObject("data") ?: throw JSONException("smartbox 缺少 data")
+        val songData = data.optJSONObject("song") ?: throw JSONException("smartbox 缺少 song")
+        val songs = songData.optJSONArray("itemlist") ?: throw JSONException("smartbox 缺少 itemlist")
+        val candidates = (0 until songs.length()).mapNotNull(songs::optJSONObject)
+        val index = QQMusicSongMatcher.selectIndex(keyword, candidates.map { it.songTitle() })
+        val mid = candidates.getOrNull(index)?.optionalString("mid").orEmpty()
+        if (mid.isBlank()) return null
+
+        val detailRequest = JSONObject().apply {
+            put("comm", JSONObject().put("ct", "19").put("cv", "1882"))
+            put("req", JSONObject().apply {
+                put("module", "music.pf_song_detail_svr")
+                put("method", "get_song_detail")
+                put("param", JSONObject().put("song_mid", mid))
+            })
+        }
+        val detailRoot = JSONObject(requestDetailUrl(detailRequest, headers))
+        checkApiCode(detailRoot, "smartbox 歌曲详情")
+        val detailCall = detailRoot.optJSONObject("req") ?: return null
+        checkApiCode(detailCall, "smartbox 歌曲详情")
+        return detailCall.optJSONObject("data")?.optJSONObject("track_info")
+    }
+
+    private fun JSONObject.songTitle(): String = sequenceOf("name", "title", "songname", "song_name")
+        .map { optionalString(it).trim() }
+        .firstOrNull { it.isNotEmpty() }
+        .orEmpty()
+
+    private fun requestLyric(mid: String): String = runCatching {
+        val response = get("$LYRIC_URL&songmid=$mid", LYRIC_HEADERS)
+        JSONObject(response).optionalString("lyric")
+    }.onFailure { logError("QQ点歌歌词请求失败", it) }.getOrDefault("")
+
+    private fun requestPlayUrl(songId: Long, mediaMid: String, songMid: String): String? {
+        if (songId > 0L) {
+            val ppurl = runCatching { requestPpurl(songId) }
+                .onFailure { logError("QQ点歌 Obtain 请求失败，回退普通 Vkey", it) }
+                .getOrDefault("")
+            if (ppurl.isNotBlank()) {
+                val temporary = runCatching { requestTempPlayUrl(songMid, ppurl) }
+                    .onFailure { logError("QQ点歌临时 Vkey 失败，回退普通 Vkey", it) }
+                    .getOrNull()
+                if (!temporary.isNullOrBlank()) return temporary
+            }
+        }
+        if (mediaMid.isBlank()) return null
+        return runCatching { requestVkeyPlayUrl(mediaMid, songMid) }
+            .onFailure { logError("QQ点歌普通 Vkey 请求失败", it) }
+            .getOrNull()
+    }
+
+    private fun requestPpurl(songId: Long): String {
         val payload = JSONObject().apply {
             put("comm", liteComm())
             put("request", JSONObject().apply {
                 put("module", "music.qqmusiclite.MtLimitFreeSvr")
                 put("method", "Obtain")
-                put("param", JSONObject().apply {
-                    put("songid", JSONArray().put(songId))
-                    put("need_ppurl", true)
-                })
+                put("param", JSONObject().put("songid", JSONArray().put(songId)).put("need_ppurl", true))
             })
         }
         return readJson(postRequest(payload), "获取 PPURL") { root ->
-            val tracks = requestData(root, "获取 PPURL").getJSONArray("tracks")
-            if (tracks.length() == 0) {
-                ""
-            } else {
-                tracks.getJSONObject(0).getJSONObject("control").optionalString("ppurl")
-            }
-        }
-    }
-
-    private fun requestLyric(mid: String): String {
-        return readJson(getRequest("$LYRIC_URL&songmid=$mid", LYRIC_HEADERS), "获取歌词") { root ->
-            root.optionalString("lyric")
+            requestData(root, "获取 PPURL")
+                .optJSONArray("tracks")
+                ?.optJSONObject(0)
+                ?.optJSONObject("control")
+                ?.optionalString("ppurl")
+                .orEmpty()
         }
     }
 
@@ -144,12 +218,12 @@ internal class QQMusicClient(
         })
         val purl = readJson(postRequest(payload), "获取临时 Vkey") { root ->
             requestData(root, "获取临时 Vkey")
-                .getJSONObject("data")
-                .getJSONObject("Yun")
-                .optionalString("purl")
+                .optJSONObject("data")
+                ?.optJSONObject("Yun")
+                ?.optionalString("purl")
+                .orEmpty()
         }
-        // 临时 purl 已经是播放地址；保留其 HTTP/HTTPS 协议和签名参数。
-        return purl.takeIf { it.toHttpUrlOrNull() != null }
+        return purl.takeIf { it.toHttpUrlOrNull()?.scheme in setOf("http", "https") }
     }
 
     private fun requestVkeyPlayUrl(mediaMid: String, songMid: String): String? {
@@ -166,13 +240,15 @@ internal class QQMusicClient(
             })
         }
         val flowUrl = readJson(postRequest(payload), "获取 Vkey") { root ->
-            val urls = requestData(root, "获取 Vkey").getJSONArray("midurlinfo")
-            if (urls.length() == 0) "" else urls.getJSONObject(0).optionalString("flowurl")
+            requestData(root, "获取 Vkey")
+                .optJSONArray("midurlinfo")
+                ?.optJSONObject(0)
+                ?.optionalString("flowurl")
+                .orEmpty()
         }
-        if (flowUrl.isEmpty()) return null
-        // The supplied QQ branch always prefixes flowurl; preserve that construction.
+        if (flowUrl.isBlank()) return null
         val playUrl = "$STREAM_BASE_URL$flowUrl"
-        return playUrl.takeIf { it.toHttpUrlOrNull() != null }
+        return playUrl.takeIf { it.toHttpUrlOrNull()?.scheme in setOf("http", "https") }
     }
 
     private fun liteComm(): JSONObject = JSONObject().apply {
@@ -184,35 +260,53 @@ internal class QQMusicClient(
     }
 
     private fun requestData(root: JSONObject, stage: String): JSONObject {
-        val request = root.getJSONObject("request")
+        val request = root.optJSONObject("request") ?: throw JSONException("$stage 缺少 request")
         checkApiCode(request, stage)
-        return request.getJSONObject("data")
+        return request.optJSONObject("data") ?: throw JSONException("$stage 缺少 data")
     }
 
     private fun checkApiCode(root: JSONObject, stage: String) {
-        if (root.has("code")) {
-            val code = root.getInt("code")
-            if (code != 0) throw IOException("$stage 接口返回错误码 $code")
-        }
+        if (!root.has("code")) return
+        val code = root.optInt("code", Int.MIN_VALUE)
+        if (code != 0) throw IOException("$stage 接口返回错误码 $code")
     }
 
     private fun JSONObject.optionalString(key: String): String =
-        if (isNull(key)) "" else getString(key)
+        if (isNull(key)) "" else optString(key).takeUnless { it == "null" }.orEmpty()
 
-    private fun JSONObject.requiredString(key: String): String =
-        getString(key).takeIf { it.isNotBlank() && !isNull(key) }
-            ?: throw JSONException("缺少非空字段 $key")
-
-    private fun getRequest(url: String, headers: Map<String, String>): Request {
+    private fun get(url: String, headers: Map<String, String>): String {
         val builder = Request.Builder().url(url).get()
         headers.forEach { (name, value) -> builder.addHeader(name, value) }
-        return builder.build()
+        return execute(builder.build(), "GET")
     }
 
     private fun postRequest(payload: JSONObject): Request = Request.Builder()
         .url(MUSICU_URL)
         .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
         .build()
+
+    private fun execute(request: Request, stage: String): String {
+        return client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("$stage HTTP 状态码 ${response.code}")
+            val body = response.body ?: throw IOException("$stage 响应体缺失")
+            if (body.contentLength() > MAX_RESPONSE_BYTES) throw IOException("$stage 响应体超限")
+            val charset = body.contentType()?.charset(Charsets.UTF_8) ?: Charsets.UTF_8
+            body.byteStream().use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer, 0, minOf(buffer.size, MAX_RESPONSE_BYTES - total + 1))
+                    if (count < 0) break
+                    total += count
+                    if (total > MAX_RESPONSE_BYTES) throw IOException("$stage 响应体超限")
+                    output.write(buffer, 0, count)
+                }
+                if (total == 0) throw IOException("$stage 响应体为空")
+                String(output.toByteArray(), charset)
+            }
+        }
+    }
 
     private fun <T> readJson(request: Request, stage: String, read: (JSONObject) -> T): T {
         val response = execute(request, stage)
@@ -225,47 +319,27 @@ internal class QQMusicClient(
         }
     }
 
-    private fun execute(request: Request, stage: String): String {
-        return client.newCall(request).execute().use { response ->
-            if (response.code != 200) throw IOException("$stage HTTP 状态码 ${response.code}")
-            val body = response.body ?: throw IOException("$stage 响应体缺失")
-            if (body.contentLength() > MAX_RESPONSE_BYTES) {
-                throw IOException("$stage 响应体超过 $MAX_RESPONSE_BYTES 字节")
-            }
-            val charset = body.contentType()?.charset(Charsets.UTF_8) ?: Charsets.UTF_8
-            body.byteStream().use { input ->
-                val output = ByteArrayOutputStream()
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                var total = 0
-                while (true) {
-                    // 未声明长度或压缩传输也最多读取上限加一个检测字节。
-                    val count = input.read(buffer, 0, minOf(buffer.size, MAX_RESPONSE_BYTES - total + 1))
-                    if (count < 0) break
-                    total += count
-                    if (total > MAX_RESPONSE_BYTES) {
-                        throw IOException("$stage 响应体超过 $MAX_RESPONSE_BYTES 字节")
-                    }
-                    output.write(buffer, 0, count)
-                }
-                if (total == 0) throw IOException("$stage 响应体为空")
-                String(output.toByteArray(), charset)
-            }
-        }
+    private fun qqHeaders(): Map<String, String> = mapOf(
+        "User-Agent" to "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36",
+        "Referer" to "https://y.qq.com/",
+        "Origin" to "https://y.qq.com",
+        "Accept" to "application/json, text/plain, */*"
+    )
+
+    private fun requestDetailUrl(payload: JSONObject, headers: Map<String, String>): String {
+        val encoded = URLEncoder.encode(payload.toString(), Charsets.UTF_8.name())
+        return get("$MUSICU_URL?data=$encoded", headers)
     }
 
     companion object {
-        // Request constants and headers below match the supplied QQ script branch.
-        private const val STREAM_BASE_URL = "http://sjy.stream.qqmusic.qq.com/"
-        private const val MUSICU_URL = "http://u.y.qq.com/cgi-bin/musicu.fcg"
-        private const val PIC_URL = "http://y.gtimg.cn/music/photo_new/T002R500x500M000"
-        private const val LYRIC_URL =
-            "http://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?format=json&nobase64=1"
+        private const val MUSICU_URL = "https://u.y.qq.com/cgi-bin/musicu.fcg"
+        private const val SMARTBOX_URL = "https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg"
+        private const val STREAM_BASE_URL = "https://sjy.stream.qqmusic.qq.com/"
+        private const val PIC_URL = "https://y.gtimg.cn/music/photo_new/T002R500x500M000"
+        private const val LYRIC_URL = "https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?format=json&nobase64=1"
         private const val MAX_RESPONSE_BYTES = 1024 * 1024
-        private val JSON_MEDIA_TYPE = "application/json".toMediaType()
-        private val LYRIC_HEADERS = hashMapOf(
-            "user-agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.4515.105 Safari/537.36",
-            "referer" to "https://y.qq.com/"
-        )
+        private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+        private val LYRIC_HEADERS = mapOf("User-Agent" to "Mozilla/5.0", "Referer" to "https://y.qq.com/")
     }
 }
 
