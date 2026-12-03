@@ -7930,7 +7930,12 @@ internal fun SnsAntiRecallMiuixPage(
                     }
                     if (momentMarkEnabled) {
                         InsetDivider()
-                        InputRow("朋友圈提示文案", "默认 [已删除]", momentMarkText) { momentMarkText = it }
+                        InputRow(
+                            "朋友圈提示文案", "默认 [已删除]", momentMarkText,
+                            useSecondaryVariantSurface = true,
+                            minimumFieldHeight = 48.dp,
+                            useSettingsRowTypography = true
+                        ) { momentMarkText = it }
                     }
                     InsetDivider()
                     SwitchRow(
@@ -7951,7 +7956,12 @@ internal fun SnsAntiRecallMiuixPage(
                     }
                     if (commentMarkEnabled) {
                         InsetDivider()
-                        InputRow("评论提示文案", "默认 [已删除]", commentMarkText) { commentMarkText = it }
+                        InputRow(
+                            "评论提示文案", "默认 [已删除]", commentMarkText,
+                            useSecondaryVariantSurface = true,
+                            minimumFieldHeight = 48.dp,
+                            useSettingsRowTypography = true
+                        ) { commentMarkText = it }
                     }
                     InsetDivider()
                     SwitchRow(

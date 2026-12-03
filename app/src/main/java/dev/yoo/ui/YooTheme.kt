@@ -22,6 +22,7 @@ internal fun YooTheme(context: Context, content: @Composable () -> Unit) {
         onPrimaryVariant = if (dark) Color(0xFFE3E5E8) else Color(0xFF42474C),
         primaryContainer = accent.copy(alpha = if (dark) 0.20f else 0.10f),
         onPrimaryContainer = if (dark) Color(0xFFE3E5E8) else Color(0xFF42474C),
+        onSurfaceVariantSummary = accent,
         background = background,
         surface = surface,
         surfaceVariant = if (dark) Color(0xFF2C3033) else Color(0xFFF0F2F3),

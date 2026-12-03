@@ -18,4 +18,8 @@
 
 ## 发布边界
 
-本地 Release/R8 构建完成并核验后，按用户明确要求同步到 `YooShare/Wx-enh` 的 `main`，创建指向该版源码提交的 `v3.0.0` 标签并上传发布资源；不强推、不改仓库可见性、不触发 Actions。实际同步、Release URL 和远端资产哈希回读结果以最终交付记录为准。
+本地 Release/R8 构建完成并核验后，按用户明确要求同步到 `YooShare/Wx-enh` 的 `main`，创建指向该版源码提交的 `v3.0.0` 标签并上传发布资源；不强推、不改仓库可见性、不触发 Actions。Release URL 和远端资产哈希回读结果以对应 GitHub Release 为准。
+
+## 后续修正
+
+3.0.0 发布后根据最新截图发现，次级说明虽然调用 `onSurfaceVariantSummary` token，但浅色主题当时没有为该 token 指定 Wx-enh 中性灰，实际观感偏黑。该 token 映射与朋友圈输入框样式补正已纳入 3.0.1。

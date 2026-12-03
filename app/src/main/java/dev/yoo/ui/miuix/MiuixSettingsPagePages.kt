@@ -5107,6 +5107,9 @@ internal fun InputRow(
     summary: String,
     value: String,
     minLines: Int = 1,
+    useSecondaryVariantSurface: Boolean = false,
+    minimumFieldHeight: Dp? = null,
+    useSettingsRowTypography: Boolean = false,
     onValueChange: (String) -> Unit
 ) {
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
@@ -5124,8 +5127,19 @@ internal fun InputRow(
             .bringIntoViewRequester(bringIntoViewRequester)
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
-        Text(text = title, color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
-        Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
+        if (useSettingsRowTypography) SettingsRowTitle(title)
+        else Text(text = title, color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+        if (useSettingsRowTypography) FeatureSummaryText(summary)
+        else Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
+        val fieldModifier = Modifier.fillMaxWidth()
+            .onFocusChanged { focused = it.isFocused }
+            .padding(top = 8.dp)
+        val surfaceModifier = if (useSecondaryVariantSurface) {
+            fieldModifier.clip(RoundedCornerShape(10.dp))
+                .background(MiuixTheme.colorScheme.secondaryVariant)
+        } else {
+            fieldModifier.yooGlassSurface(radius = 16.dp, frosted = true)
+        }
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -5134,8 +5148,8 @@ internal fun InputRow(
                 fontSize = 14.sp
             ),
             minLines = minLines,
-            modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.padding(top = 8.dp)
-                .yooGlassSurface(radius = 16.dp, frosted = true)
+            modifier = surfaceModifier
+                .heightIn(min = minimumFieldHeight ?: 0.dp)
                 .padding(horizontal = 12.dp, vertical = 10.dp)
         )
     }

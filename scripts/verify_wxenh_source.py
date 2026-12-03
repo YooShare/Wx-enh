@@ -167,6 +167,14 @@ def main():
                    'EMOJI_SAVE', 'CALL_MEDIA_LIMIT', 'PROFILE_ID'):
         assert f'FeatureCatalog.{direct}' in ui_policy
     assert 'FeatureUiPolicy.hasDetails' in page
+    sns_page=function_body(page,'SnsAntiRecallMiuixPage')
+    assert sns_page.count('useSecondaryVariantSurface = true') == 2
+    assert sns_page.count('minimumFieldHeight = 48.dp') == 2
+    assert sns_page.count('useSettingsRowTypography = true') == 2
+    input_row=function_body(pages,'InputRow')
+    assert 'SettingsRowTitle(title)' in input_row and 'FeatureSummaryText(summary)' in input_row
+    assert 'background(MiuixTheme.colorScheme.secondaryVariant)' in input_row
+    assert 'heightIn(min = minimumFieldHeight ?: 0.dp)' in input_row
     input_hint_page=function_body(page,'InputHintMiuixPage')
     assert 'minLines = 1' in input_hint_page
     assert 'contentHorizontalPadding = 18.dp' in input_hint_page
@@ -181,7 +189,7 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text()
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert '?: 27' in build and '?: "3.0.0"' in build
+    assert '?: 30' in build and '?: "3.0.1"' in build
     input_hint=read('feature/input/InputHintFeature.kt')
     for required in ('CHAT_FOOTER_CLASS = "com.tencent.mm.pluginsdk.ui.chat.ChatFooter"',
                      '"setHint",\n            CharSequence::class.java',
@@ -227,6 +235,9 @@ def main():
     feature_summary=components.split('internal fun FeatureSummaryText(',1)[1].split('@Composable',1)[0]
     assert 'fontSize = 12.sp' in feature_summary
     assert 'MiuixTheme.colorScheme.onSurfaceVariantSummary' in feature_summary
+    yoo_theme=read('ui/YooTheme.kt')
+    assert 'onSurfaceVariantSummary = accent' in yoo_theme
+    assert 'val accent = if (dark) SettingsPalette.DarkAccent else SettingsPalette.LightAccent' in yoo_theme
     assert 'settingsSurface(accent = accent, radius = radius)' in glass
     assert 'SettingsSwitchRow(checked, title, summary, enabled, onCheckedChange)' in glass
     for removed in ('com.kyant.backdrop','RuntimeShader','blur(', 'lens(', 'radialGradient(', 'linearGradient('):
