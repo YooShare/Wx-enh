@@ -2765,10 +2765,17 @@ internal fun CustomFriendAvatarRow(
             }
         }
         Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(option.label, color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    option.label,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                dev.yoo.ui.InteractionHint()
+            }
             Text("点击更换或恢复微信头像", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
         }
-        dev.yoo.ui.InteractionHint()
     }
 }
 
@@ -9811,14 +9818,21 @@ internal fun FeatureGroupRow(group: FeatureGroupEntry, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = group.title, color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = group.title,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                dev.yoo.ui.InteractionHint()
+            }
             Text(
                 text = "${group.providers.size} 项功能",
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 fontSize = 12.sp
             )
         }
-        dev.yoo.ui.InteractionHint()
     }
 }
 
@@ -9838,10 +9852,17 @@ internal fun FeatureRow(provider: FeatureSettingsProvider, onClick: () -> Unit) 
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = provider.title(), color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = provider.title(),
+                    color = MiuixTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                dev.yoo.ui.InteractionHint()
+            }
             Text(text = provider.subtitle(), color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
         }
-        dev.yoo.ui.InteractionHint()
     }
 }
 
@@ -10214,7 +10235,6 @@ internal fun ScheduledTaskEditorPage(
                         summary = "用于在任务列表区分任务，可留空",
                         value = task.remark,
                         useSecondaryVariantSurface = true,
-                        minimumFieldHeight = 48.dp,
                         useSettingsRowTypography = true,
                         onValueChange = { onTaskChange(task.copy(remark = it)) }
                     )
@@ -10396,7 +10416,6 @@ internal fun ScheduledTaskEditorPage(
                             summary = "单位秒，多个聊天之间的等待时间",
                             value = task.intervalSeconds.toString(),
                             useSecondaryVariantSurface = true,
-                            minimumFieldHeight = 48.dp,
                             useSettingsRowTypography = true
                         ) {
                             onTaskChange(task.copy(intervalSeconds = it.toIntOrNull()?.coerceIn(0, 3600) ?: 0))
@@ -10408,7 +10427,6 @@ internal fun ScheduledTaskEditorPage(
                                 summary = "单位秒，同一聊天连续发送的等待时间",
                                 value = task.mediaIntervalSeconds.toString(),
                                 useSecondaryVariantSurface = true,
-                                minimumFieldHeight = 48.dp,
                                 useSettingsRowTypography = true
                             ) {
                                 onTaskChange(task.copy(mediaIntervalSeconds = it.toIntOrNull()?.coerceIn(0, 3600) ?: 0))
@@ -14091,13 +14109,17 @@ internal fun PluginMarketListRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = plugin.name.ifBlank { plugin.remotePluginId },
-                color = MiuixTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = plugin.name.ifBlank { plugin.remotePluginId },
+                    color = MiuixTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                dev.yoo.ui.InteractionHint()
+            }
             Text(
                 text = buildString {
                     append("作者: ").append(plugin.author.ifBlank { "未知" })
@@ -14113,7 +14135,6 @@ internal fun PluginMarketListRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        dev.yoo.ui.InteractionHint()
     }
 }
 

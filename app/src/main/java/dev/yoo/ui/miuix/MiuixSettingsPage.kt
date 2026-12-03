@@ -3249,14 +3249,21 @@ internal fun FeatureSearchResultRow(result: FeatureSearchResult, onClick: () -> 
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = result.provider.title(), color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = result.provider.title(),
+                    color = MiuixTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                dev.yoo.ui.InteractionHint()
+            }
             Text(
                 text = result.summary,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 fontSize = 12.sp
             )
         }
-        dev.yoo.ui.InteractionHint()
     }
 }
 

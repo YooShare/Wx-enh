@@ -574,20 +574,7 @@ import kotlin.random.Random
 
 @Composable
 internal fun ClickHintTag() {
-    Text(
-        text = "单击",
-        color = MiuixTheme.colorScheme.primary,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Medium,
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Clip,
-        modifier = Modifier
-            .defaultMinSize(minWidth = 40.dp)
-            .clip(RoundedCornerShape(999.dp))
-            .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f))
-            .padding(horizontal = 8.dp, vertical = 2.dp)
-    )
+    dev.yoo.ui.InteractionHint()
 }
 
 internal object ScriptPluginSettingsMiuixContent {
@@ -672,7 +659,7 @@ fun ScriptPluginSettingsContent(
         // onOpenAgent/onOpenMarket remain source-compatible arguments only.
         // This build has no route or network capability for either service.
         SettingsCard(modifier = Modifier.padding(top = 10.dp)) {
-            ActionRow("本地插件管理", "排序、置顶、导入、导出或批量管理插件") {
+            SettingsActionRow("本地插件管理", "排序、置顶、导入、导出或批量管理插件") {
                 onOpenManager()
             }
         }
@@ -1037,11 +1024,10 @@ fun ScriptPluginManagerPage(
             )
         ) {
             item {
-                SearchBarSurface(
+                HomeSearchField(
                     query = query,
-                    placeholder = "搜索本地插件",
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    onQueryChange = { query = it }
+                    onQueryChange = { query = it },
+                    placeholder = "搜索本地插件"
                 )
             }
             item { SmallTitle(modifier = Modifier.padding(top = 6.dp), text = "管理") }
@@ -1311,7 +1297,7 @@ internal fun ScriptPluginSelectionToolbar(
     onInvert: () -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -1324,11 +1310,13 @@ internal fun ScriptPluginSelectionToolbar(
         dev.yoo.ui.CompactSelectionAction(
             text = if (allVisibleSelected) "取消全选" else "全选",
             enabled = enabled,
+            visualMinHeight = 24.dp,
             onClick = onSelectAll
         )
         dev.yoo.ui.CompactSelectionAction(
             text = "反选",
             enabled = enabled,
+            visualMinHeight = 24.dp,
             onClick = onInvert
         )
     }
@@ -1448,7 +1436,7 @@ internal fun ScriptPluginManagerRow(
             .fillMaxWidth()
             .onSizeChanged { itemHeightPx = it.height.toFloat() }
             .clickable { onSelectedChange(!selected) }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SelectionMark(selected = selected, multiSelect = true)
@@ -1522,7 +1510,7 @@ internal fun ScriptPluginManagerRow(
                         onDrag = { change, dragAmount ->
                             change.consume()
                             dragDistanceY += dragAmount.y
-                            val step = itemHeightPx.takeIf { it > 0f } ?: with(density) { 62.dp.toPx() }
+                            val step = itemHeightPx.takeIf { it > 0f } ?: with(density) { 54.dp.toPx() }
                             while (dragDistanceY <= -step * 0.5f) {
                                 if (currentOnDragMove(-1)) {
                                     dragDistanceY += step
@@ -1900,10 +1888,12 @@ internal fun ScriptPluginRow(
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(start = 0.dp, top = 5.dp, end = 6.dp, bottom = 5.dp)) {
-            Text(title, color = MiuixTheme.colorScheme.onSurface, fontSize = 14.sp,
+            Text(title, color = MiuixTheme.colorScheme.onSurface, fontSize = 15.sp,
                 fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (summary.isNotBlank()) Text(summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (summary.isNotBlank()) {
+                Text(summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
         }
         if (showSettings) {
             Text("设置", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp,
@@ -6850,14 +6840,21 @@ internal fun MessageBlockLabelListCard(
                 )
             }
             Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(text = label.name, color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = label.name,
+                        color = MiuixTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    dev.yoo.ui.InteractionHint()
+                }
                 Text(
                     text = "${label.contactIds.size} 人",
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     fontSize = 12.sp
                 )
             }
-            dev.yoo.ui.InteractionHint()
         }
     }
 }
@@ -7664,28 +7661,29 @@ internal fun InfoRow(
     }
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = label,
-            color = MiuixTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Medium,
-            fontSize = fontSize
-        )
         Row(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.End,
+            modifier = Modifier.weight(1f, fill = false),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = value,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                textAlign = TextAlign.End,
+                text = label,
+                modifier = Modifier.weight(1f, fill = false),
+                color = MiuixTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Medium,
                 fontSize = fontSize
             )
             if (onClick != null) dev.yoo.ui.InteractionHint()
         }
+        Text(
+            text = value,
+            modifier = Modifier.weight(1f),
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            textAlign = TextAlign.End,
+            fontSize = fontSize
+        )
     }
 }
 

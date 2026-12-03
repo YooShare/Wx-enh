@@ -117,7 +117,7 @@ def main():
     assert scheduled_page.count('useHomeSearchStyle = true') == 2
     assert 'useHomeSearchStyle = true' in scheduled_page and 'FavoritePickerRequest(' in scheduled_page
     scheduled_editor=function_body(sections,'ScheduledTaskEditorPage')
-    assert 'minimumFieldHeight = 48.dp' in scheduled_editor
+    assert 'minimumFieldHeight = 48.dp' not in scheduled_editor
     assert scheduled_editor.count('useSecondaryVariantSurface = true') >= 2
     assert scheduled_editor.count('useSettingsRowTypography = true') >= 2
     chat_content=function_body(sections,'ScheduledTaskChatContentRows')
@@ -135,6 +135,16 @@ def main():
         assert 'dev.yoo.ui.SettingsSwitch(checked, title' in row
         assert 'imageVector' not in row and 'rememberPressFeedbackColor' not in row
         assert not re.search(r'(?<![\w.])Switch\(',row)
+    manager=function_body(pages,'ScriptPluginManagerPage')
+    manager_row=function_body(pages,'ScriptPluginManagerRow')
+    toolbar=function_body(pages,'ScriptPluginSelectionToolbar')
+    compact=(product/'ui/CompactSelectionAction.kt').read_text()
+    assert 'HomeSearchField(' in manager and 'placeholder = "搜索本地插件"' in manager
+    assert 'onQueryChange = { query = it }' in manager and 'SearchBarSurface(' not in manager
+    assert '.padding(horizontal = 14.dp, vertical = 8.dp)' in manager_row
+    assert 'detectDragGesturesAfterLongPress' in manager_row and 'contentDescription = "管理插件"' in manager_row
+    assert toolbar.count('visualMinHeight = 24.dp') == 2 and 'minHeight = 48.dp' in compact
+    assert 'SettingsActionRow("本地插件管理"' in pages and 'fontSize = 15.sp' in pages and 'fontSize = 12.sp' in pages
 
     controls=(product/'ui/FeatureControlRow.kt').read_text()
     toggle_ids=re.findall(r'FeatureCatalog\.(\w+) to TogglePreference',controls)
@@ -220,7 +230,7 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text()
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert '?: 32' in build and '?: "3.0.3"' in build
+    assert '?: 33' in build and '?: "3.0.4"' in build
     input_hint=read('feature/input/InputHintFeature.kt')
     for required in ('CHAT_FOOTER_CLASS = "com.tencent.mm.pluginsdk.ui.chat.ChatFooter"',
                      '"setHint",\n            CharSequence::class.java',

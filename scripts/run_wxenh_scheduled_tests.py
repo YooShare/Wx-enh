@@ -67,7 +67,7 @@ def static_scope_checks():
     feature_controls = (ROOT / 'app/src/main/java/dev/yoo/ui/FeatureControlRow.kt').read_text()
     assert 'FeatureCatalog.SCHEDULE to TogglePreference(ScheduledTaskSettings.PREFS_NAME, ScheduledTaskSettings.KEY_ENABLE' in feature_controls
     assert 'useHomeSearchStyle = true' in own and 'delimiter = "|"' in own
-    assert 'minLines = 1' in own and 'minimumFieldHeight = 48.dp' in own
+    assert 'minLines = 1' in own and 'minimumFieldHeight = 48.dp' not in own
     assert 'useSecondaryVariantSurface = true' in own and 'useSettingsRowTypography = true' in own
     assert 'SettingsActionRow(' in own
     print('Static scope PASS: task list/add control, external scheduler master, styled fields/selectors; chat/Moments plans retained.', flush=True)

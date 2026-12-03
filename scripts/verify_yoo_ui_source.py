@@ -46,10 +46,39 @@ def main():
     check('SelectRow title does not push badge to far edge', 'Modifier.weight(1f, fill = false)' in title_row)
     action = function(pages, 'ActionRow')
     check('ActionRow delegates to the same title/hint row', 'SelectRow(title = title, summary = summary, onClick = onClick)' in action)
+    search_result = function(root, 'FeatureSearchResultRow')
+    custom_avatar = function(sections, 'CustomFriendAvatarRow')
+    group_row = function(sections, 'FeatureGroupRow')
+    feature_row = function(sections, 'FeatureRow')
+    label_row = function(pages, 'MessageBlockLabelListCard')
+    market_row = function(sections, 'PluginMarketListRow')
+    info_row = pages.split('internal fun InfoRow(\n', 1)[1].split(
+        '\n@Composable\ninternal fun XiaozhiMcpStatusRow', 1)[0]
+    hint_placements = (
+        ('FeatureSearchResultRow', search_result, 'result.provider.title()', 'InteractionHint()', 'text = result.summary'),
+        ('CustomFriendAvatarRow', custom_avatar, 'option.label', 'InteractionHint()', '点击更换或恢复微信头像'),
+        ('FeatureGroupRow', group_row, 'group.title', 'InteractionHint()', 'group.providers.size'),
+        ('FeatureRow', feature_row, 'provider.title()', 'InteractionHint()', 'provider.subtitle()'),
+        ('MessageBlockLabelListCard', label_row, 'label.name', 'InteractionHint()', 'label.contactIds.size'),
+        ('InfoRow', info_row, 'text = label', 'InteractionHint()', 'text = value'),
+        ('PluginMarketListRow', market_row, 'plugin.name', 'InteractionHint()', 'buildString'),
+    )
+    check('Every single-tap hint follows the primary title and precedes its summary/value',
+          all(body.index(title) < body.index(hint) < body.index(summary)
+              for _, body, title, hint, summary in hint_placements))
+    path_row = function(pages, 'PathSwitchRow')
+    check('Path badge remains directly after its title',
+          path_row.index('Text(title') < path_row.index('InteractionHint("路径")') < path_row.index('if (summary.isNotBlank())'))
+    click_tag = function(pages, 'ClickHintTag')
+    check('Legacy click-tag wrapper delegates to shared hint component', 'InteractionHint()' in click_tag and 'text = "单击"' not in click_tag)
+    member_title = (ROOT/'app/src/main/java/dev/yoo/ui/miuix/MemberTitleMiuixDialog.kt').read_text()
+    member_color_row = member_title.split('text = label,',1)[1].split('Text(\n                        text = "${summary}',1)[0]
+    check('Member-title color hint remains after the title and uses shared hint component',
+          'dev.yoo.ui.InteractionHint()' in member_color_row and member_color_row.index('dev.yoo.ui.InteractionHint()') < len(member_color_row))
     qq = function(sections, 'QQMusicOrderMainPage')
     plugin = function(pages, 'ScriptPluginSettingsContent')
     check('QQ chat picker uses standardized ActionRow typography and original callback', '允许他人点歌的聊天' in qq and 'onPickTalkers' in qq and 'SettingsActionRow(' in qq)
-    check('Plugin management entry keeps its existing ActionRow', 'ActionRow("本地插件管理"' in plugin)
+    check('Plugin management entry uses standardized settings-row typography', 'SettingsActionRow("本地插件管理"' in plugin)
     check('QQ trigger/singer/AppID fields use unified settings typography and gray surface',
           qq.count('useSettingsRowTypography = true') == 3 and qq.count('useSecondaryVariantSurface = true') == 3)
     check('QQ AppID field keeps empty-value behavior and displays the built-in default as hint',
@@ -64,7 +93,38 @@ def main():
     check('Both selection buttons use compact component', toolbar.count('CompactSelectionAction(') == 2)
     check('Selection callbacks and enabled state preserved', 'onClick = onSelectAll' in toolbar and 'onClick = onInvert' in toolbar and toolbar.count('enabled = enabled') == 2)
     chip = (UI/'CompactSelectionAction.kt').read_text()
-    check('Compact visuals retain accessible hit size', 'minWidth = 48.dp, minHeight = 48.dp' in chip and 'min = 28.dp' in chip and 'fontSize = 12.sp' in chip)
+    check('Compact visuals retain accessible hit size and configurable chip height',
+          'minWidth = 48.dp, minHeight = 48.dp' in chip and 'visualMinHeight: Dp = 28.dp' in chip
+          and 'heightIn(min = visualMinHeight)' in chip and 'fontSize = 12.sp' in chip)
+    check('Plugin manager selection chips visually match text while preserving accessible touch bounds',
+          toolbar.count('visualMinHeight = 24.dp') == 2 and 'vertical = 8.dp' in toolbar
+          and 'sizeIn(minWidth = 48.dp, minHeight = 48.dp)' in chip)
+    manager = function(pages, 'ScriptPluginManagerPage')
+    check('Plugin manager search reuses the home field and original query/placeholder',
+          'HomeSearchField(' in manager and 'placeholder = "搜索本地插件"' in manager
+          and 'onQueryChange = { query = it }' in manager and 'SearchBarSurface(' not in manager)
+    plugin_home = function(pages, 'ScriptPluginSettingsContent')
+    plugin_row = function(pages, 'ScriptPluginRow')
+    manager_row = function(pages, 'ScriptPluginManagerRow')
+    check('Local plugin settings entry and feature row use unified 15/12sp typography',
+          'SettingsActionRow("本地插件管理"' in plugin_home and 'fontSize = 15.sp' in plugin_row
+          and 'fontSize = 12.sp' in plugin_row and 'maxLines = 2' in plugin_row)
+    check('Manager selection pills align visually with the no-selection label and retain a 48dp target',
+          'fontSize = 12.sp' in chip and 'visualMinHeight = 24.dp' in toolbar
+          and '.sizeIn(minWidth = 48.dp, minHeight = 48.dp)' in chip)
+    check('Plugin manager rows are denser but preserve selection, action, drag controls and metadata',
+          '.padding(horizontal = 14.dp, vertical = 8.dp)' in manager_row
+          and '.clickable { onSelectedChange(!selected) }' in manager_row
+          and 'contentDescription = "管理插件"' in manager_row and 'detectDragGesturesAfterLongPress' in manager_row
+          and 'plugin.id' in manager_row and 'plugin.author' in manager_row)
+    path_switch = function(pages, 'PathSwitchRow')
+    click_tag_wrapper = function(pages, 'ClickHintTag')
+    member_title = (ROOT/'app/src/main/java/dev/yoo/ui/miuix/MemberTitleMiuixDialog.kt').read_text()
+    member_hint = member_title.split('text = label,',1)[1].split('Text(\n                        text = "${summary}',1)[0]
+    check('Path and single-click badges all use the same shared chip style',
+          'InteractionHint("路径")' in path_switch and 'InteractionHint()' in click_tag_wrapper
+          and 'text = "单击"' not in click_tag_wrapper and 'dev.yoo.ui.InteractionHint()' in member_hint
+          and 'text = "单击"' not in member_title)
     host = function(root, 'show', 'originalSoftInputMode')
     check('Host retains non-adjust flags while requesting resize', 'SOFT_INPUT_MASK_ADJUST.inv()' in host and 'SOFT_INPUT_ADJUST_RESIZE' in host)
     close = function(host, 'closePage')

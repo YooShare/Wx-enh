@@ -320,7 +320,7 @@ object MemberTitleMiuixDialog {
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
                         )
-                        ClickHintTag()
+                        dev.yoo.ui.InteractionHint()
                     }
                     Text(
                         text = "$summary，支持 #RRGGBB / #AARRGGBB / #A,#B",
@@ -385,20 +385,6 @@ object MemberTitleMiuixDialog {
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
-    }
-
-    @Composable
-    private fun ClickHintTag() {
-        Text(
-            text = "单击",
-            color = MiuixTheme.colorScheme.primary,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f))
-                .padding(horizontal = 8.dp, vertical = 2.dp)
-        )
     }
 
     @Composable

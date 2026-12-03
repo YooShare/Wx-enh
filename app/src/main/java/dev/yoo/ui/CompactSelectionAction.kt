@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.yoo.ui.settingsClick
@@ -23,6 +24,7 @@ internal fun CompactSelectionAction(
     text: String,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
+    visualMinHeight: Dp = 28.dp,
     onClick: () -> Unit
 ) {
     val colors = MiuixTheme.colorScheme
@@ -32,9 +34,9 @@ internal fun CompactSelectionAction(
         contentAlignment = Alignment.Center
     ) {
         Box(
-            modifier = Modifier.heightIn(min = 28.dp).clip(RoundedCornerShape(14.dp))
+            modifier = Modifier.heightIn(min = visualMinHeight).clip(RoundedCornerShape(14.dp))
                 .background(colors.secondaryVariant)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .padding(horizontal = 8.dp, vertical = 3.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
