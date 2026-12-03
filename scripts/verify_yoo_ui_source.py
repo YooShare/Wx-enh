@@ -40,7 +40,7 @@ def main():
     pages = (UI/'miuix/MiuixSettingsPagePages.kt').read_text()
     sections = (UI/'miuix/MiuixSettingsPageSections.kt').read_text()
     root = (UI/'miuix/MiuixSettingsPage.kt').read_text()
-    select = function(pages, 'SelectRow')
+    select = function(pages, 'SettingsStyledSelectRow')
     title_row = select[select.index('Column('):]
     check('SelectRow hint is inside title column before summary', title_row.index('InteractionHint()') < title_row.index('if (summary.isNotBlank())'))
     check('SelectRow title does not push badge to far edge', 'Modifier.weight(1f, fill = false)' in title_row)
@@ -48,9 +48,14 @@ def main():
     check('ActionRow delegates to the same title/hint row', 'SelectRow(title = title, summary = summary, onClick = onClick)' in action)
     qq = function(sections, 'QQMusicOrderMainPage')
     plugin = function(pages, 'ScriptPluginSettingsContent')
-    check('QQ chat picker still uses ActionRow and original callback', '允许他人点歌的聊天' in qq and 'onPickTalkers' in qq and 'ActionRow(' in qq)
-    check('Plugin management entry uses same ActionRow', 'ActionRow("本地插件管理"' in plugin)
-    check('QQ singer and final AppID inputs remain editable', 'if (customSingerEnabled)' in qq and 'InputRow("AppID"' in qq and 'KEY_APP_ID, it).commit()' in qq)
+    check('QQ chat picker uses standardized ActionRow typography and original callback', '允许他人点歌的聊天' in qq and 'onPickTalkers' in qq and 'SettingsActionRow(' in qq)
+    check('Plugin management entry keeps its existing ActionRow', 'ActionRow("本地插件管理"' in plugin)
+    check('QQ trigger/singer/AppID fields use unified settings typography and gray surface',
+          qq.count('useSettingsRowTypography = true') == 3 and qq.count('useSecondaryVariantSurface = true') == 3)
+    check('QQ AppID field keeps empty-value behavior and displays the built-in default as hint',
+          'mutableStateOf(sp.getString(QQMusicOrderSettings.KEY_APP_ID, "").orEmpty())' in qq
+          and 'title = "AppID"' in qq and 'placeholder = QQMusicOrderSettings.DEFAULT_APP_ID' in qq
+          and 'KEY_APP_ID, it).commit()' in qq)
     field = function(pages, 'InputRow')
     check('Focused inputs react to keyboard height', 'LaunchedEffect(focused, imeBottom)' in field and 'if (focused)' in field and 'WindowInsets.ime.getBottom' in field)
     check('Relocation follows layout without stealing focus', 'withFrameNanos' in field and 'bringIntoViewRequester.bringIntoView()' in field and 'requestFocus' not in field)
@@ -75,6 +80,24 @@ def main():
     check('Regular action labels use the same centered button geometry', 'contentAlignment = Alignment.Center' in button and 'Box(' in button and '.heightIn(min = 48.dp)' in button and button.index('Box(') < button.index('Text('))
     home = (UI/'SettingsHome.kt').read_text()
     check('Home search gap remains compact', 'calculateTopPadding() + 2.dp' in home and 'padding(horizontal = 12.dp, vertical = 6.dp)' in home)
+    home_search = function(home, 'HomeSearchField')
+    check('Reusable home search field keeps its icon, rounded gray surface, single-line field, and clear action',
+          'HomeSearchIcon()' in home_search and 'RoundedCornerShape(18.dp)' in home_search
+          and 'secondaryVariant' in home_search and 'singleLine = true' in home_search and '清除' in home_search)
+    contact_picker = function(pages, 'ContactPickerPage')
+    qq_route = function(sections, 'QQMusicOrderMiuixPage')
+    check('Only QQ allowed-chat picker opts into home search style',
+          'useHomeSearchStyle = true' in qq_route and sections.count('useHomeSearchStyle = true') == 1
+          and 'useHomeSearchStyle: Boolean = false' in pages)
+    check('QQ picker retains its copy, query callback, and focus/IME relocation with home search surface',
+          'HomeSearchField(' in contact_picker and 'placeholder = searchSummary' in contact_picker
+          and '昵称 / 群聊备注 / wxid' in contact_picker and 'onQueryChange = { query = it }' in contact_picker
+          and 'homeSearchBringIntoViewRequester.bringIntoView()' in contact_picker
+          and 'fieldModifier = Modifier.onFocusChanged' in contact_picker)
+    settings_action = function(pages, 'SettingsActionRow')
+    check('QQ standardized action row shares click hint and 15/12sp row typography',
+          'SettingsStyledSelectRow(title, summary, useSettingsRowTypography = true' in settings_action
+          and 'InteractionHint()' in select and 'SettingsRowTitle(title' in select and 'FeatureSummaryText(summary)' in select)
     for source, names in ((root, ('InputHintMiuixPage','SnsAntiRecallMiuixPage')),
                           (sections, ('AntiRecallMiuixPage','QQMusicOrderMainPage','SwipeQuoteMiuixPage','ScheduledTaskMainPage','ScheduledTaskEditorPage')),
                           (pages, ('ContactPickerPage','FavoritePickerPage','ScriptPluginManagerPage'))):

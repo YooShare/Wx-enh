@@ -6,6 +6,7 @@ import dev.yoo.hooks.api.core.WeChatTestState
 import dev.yoo.hooks.api.message.WeChatMessageChangeApi
 import dev.yoo.hooks.api.model.WeChatMessage
 import dev.yoo.hooks.items.script.ScriptSendButtonHook
+import dev.yoo.hooks.items.musicorder.QQMusicOrderSettings
 import dev.yoo.preferences.TestStorage
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -20,6 +21,16 @@ fun main() {
         body()
         cases++
         println("PASS $name")
+    }
+
+    test("blank AppID falls back to the built-in default and custom values are trimmed") {
+        TestStorage.reset()
+        val settings = QQMusicOrderSettings(Context())
+        check(settings.appId() == QQMusicOrderSettings.DEFAULT_APP_ID)
+        TestStorage.strings[QQMusicOrderSettings.KEY_APP_ID] = ""
+        check(settings.appId() == QQMusicOrderSettings.DEFAULT_APP_ID)
+        TestStorage.strings[QQMusicOrderSettings.KEY_APP_ID] = "  custom-app-id  "
+        check(settings.appId() == "custom-app-id")
     }
 
     test("gate aliases local-to-server and server-to-local") {
@@ -219,7 +230,7 @@ fun main() {
     println("QQMusicOrderRuntime fixture cases passed: $cases; skipped=0")
 }
 
-private const val EXPECTED_CASES = 11
+private const val EXPECTED_CASES = 12
 
 private data class Harness(
     val state: WeChatTestState,

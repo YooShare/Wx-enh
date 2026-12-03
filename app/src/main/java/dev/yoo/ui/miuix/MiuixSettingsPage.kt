@@ -7933,7 +7933,6 @@ internal fun SnsAntiRecallMiuixPage(
                         InputRow(
                             "朋友圈提示文案", "默认 [已删除]", momentMarkText,
                             useSecondaryVariantSurface = true,
-                            minimumFieldHeight = 48.dp,
                             useSettingsRowTypography = true
                         ) { momentMarkText = it }
                     }
@@ -7959,7 +7958,6 @@ internal fun SnsAntiRecallMiuixPage(
                         InputRow(
                             "评论提示文案", "默认 [已删除]", commentMarkText,
                             useSecondaryVariantSurface = true,
-                            minimumFieldHeight = 48.dp,
                             useSettingsRowTypography = true
                         ) { commentMarkText = it }
                     }

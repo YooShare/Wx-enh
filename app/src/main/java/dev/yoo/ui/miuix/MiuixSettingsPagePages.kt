@@ -477,6 +477,7 @@ import dev.yoo.hooks.items.statuslimit.StatusTextLimitFeature
 import dev.yoo.hooks.items.statuslimit.StatusTextLimitSettings
 import dev.yoo.feature.gesture.SwipeQuoteFeature
 import dev.yoo.ui.FeatureSummaryText
+import dev.yoo.ui.HomeSearchField
 import dev.yoo.ui.SettingsRowTitle
 import dev.yoo.ui.settingsClick
 import dev.yoo.hooks.items.swipequote.SwipeQuoteSettings
@@ -4187,6 +4188,16 @@ internal fun ContactPickerPage(
     }
     val listState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
+    val homeSearchBringIntoViewRequester = remember(request) { BringIntoViewRequester() }
+    var homeSearchFocused by remember(request) { mutableStateOf(false) }
+    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
+
+    LaunchedEffect(request.useHomeSearchStyle, homeSearchFocused, imeBottom) {
+        if (request.useHomeSearchStyle && homeSearchFocused) {
+            androidx.compose.runtime.withFrameNanos { }
+            homeSearchBringIntoViewRequester.bringIntoView()
+        }
+    }
 
     LaunchedEffect(request) {
         loadContacts(context, request.mode, request.enableLabels) { result, throwable ->
@@ -4445,17 +4456,31 @@ internal fun ContactPickerPage(
                 }
             }
             item {
-                SettingsCard {
-                    InputRow(
-                        title = "搜索",
-                        summary = when {
-                            scopeSelectionEnabled && scopeTab == ContactPickerScopeTab.LABELS -> "好友标签名称"
-                            scopeSelectionEnabled && scopeTab == ContactPickerScopeTab.CONVERSATION_GROUPS -> "聊天分组名称"
-                            else -> "昵称 / 群聊备注 / wxid"
-                        },
-                        value = query,
-                        onValueChange = { query = it }
-                    )
+                val searchSummary = when {
+                    scopeSelectionEnabled && scopeTab == ContactPickerScopeTab.LABELS -> "好友标签名称"
+                    scopeSelectionEnabled && scopeTab == ContactPickerScopeTab.CONVERSATION_GROUPS -> "聊天分组名称"
+                    else -> "昵称 / 群聊备注 / wxid"
+                }
+                if (request.useHomeSearchStyle) {
+                    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+                        SettingsRowTitle("搜索", modifier = Modifier.padding(start = 20.dp, top = 8.dp))
+                        HomeSearchField(
+                            query = query,
+                            onQueryChange = { query = it },
+                            placeholder = searchSummary,
+                            modifier = Modifier.bringIntoViewRequester(homeSearchBringIntoViewRequester),
+                            fieldModifier = Modifier.onFocusChanged { homeSearchFocused = it.isFocused }
+                        )
+                    }
+                } else {
+                    SettingsCard {
+                        InputRow(
+                            title = "搜索",
+                            summary = searchSummary,
+                            value = query,
+                            onValueChange = { query = it }
+                        )
+                    }
                 }
             }
             item {
@@ -5102,6 +5127,29 @@ internal fun PopupOptionRow(
 }
 
 @Composable
+private fun SettingsTextFieldSurface(
+    modifier: Modifier,
+    useSecondaryVariantSurface: Boolean,
+    minimumFieldHeight: Dp? = null,
+    content: @Composable () -> Unit
+) {
+    val surfaceModifier = if (useSecondaryVariantSurface) {
+        Modifier.clip(RoundedCornerShape(10.dp))
+            .background(MiuixTheme.colorScheme.secondaryVariant)
+    } else {
+        Modifier.yooGlassSurface(radius = 16.dp, frosted = true)
+    }
+    Box(
+        modifier = modifier.fillMaxWidth()
+            .then(surfaceModifier)
+            .heightIn(min = minimumFieldHeight ?: 0.dp)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        content()
+    }
+}
+
+@Composable
 internal fun InputRow(
     title: String,
     summary: String,
@@ -5110,6 +5158,7 @@ internal fun InputRow(
     useSecondaryVariantSurface: Boolean = false,
     minimumFieldHeight: Dp? = null,
     useSettingsRowTypography: Boolean = false,
+    placeholder: String = "",
     onValueChange: (String) -> Unit
 ) {
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
@@ -5131,27 +5180,34 @@ internal fun InputRow(
         else Text(text = title, color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
         if (useSettingsRowTypography) FeatureSummaryText(summary)
         else Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
-        val fieldModifier = Modifier.fillMaxWidth()
-            .onFocusChanged { focused = it.isFocused }
-            .padding(top = 8.dp)
-        val surfaceModifier = if (useSecondaryVariantSurface) {
-            fieldModifier.clip(RoundedCornerShape(10.dp))
-                .background(MiuixTheme.colorScheme.secondaryVariant)
-        } else {
-            fieldModifier.yooGlassSurface(radius = 16.dp, frosted = true)
+        SettingsTextFieldSurface(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            useSecondaryVariantSurface = useSecondaryVariantSurface,
+            minimumFieldHeight = minimumFieldHeight
+        ) {
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                textStyle = TextStyle(
+                    color = MiuixTheme.colorScheme.onSurface,
+                    fontSize = 14.sp
+                ),
+                minLines = minLines,
+                modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+                decorationBox = { input ->
+                    Box {
+                        if (value.isEmpty() && placeholder.isNotEmpty()) {
+                            Text(
+                                text = placeholder,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                fontSize = 14.sp
+                            )
+                        }
+                        input()
+                    }
+                }
+            )
         }
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            textStyle = TextStyle(
-                color = MiuixTheme.colorScheme.onSurface,
-                fontSize = 14.sp
-            ),
-            minLines = minLines,
-            modifier = surfaceModifier
-                .heightIn(min = minimumFieldHeight ?: 0.dp)
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-        )
     }
 }
 
@@ -5594,22 +5650,24 @@ internal fun VariableInputRow(
             if (useSettingsRowTypography) FeatureSummaryText(summary)
             else Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
         }
-        BasicTextField(
-            value = fieldValue,
-            onValueChange = {
-                fieldValue = it
-                onValueChange(it.text)
-            },
-            textStyle = TextStyle(
-                color = MiuixTheme.colorScheme.onSurface,
-                fontSize = 14.sp
-            ),
-            minLines = minLines,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MiuixTheme.colorScheme.secondaryVariant)
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-        )
+        SettingsTextFieldSurface(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            useSecondaryVariantSurface = true
+        ) {
+            BasicTextField(
+                value = fieldValue,
+                onValueChange = {
+                    fieldValue = it
+                    onValueChange(it.text)
+                },
+                textStyle = TextStyle(
+                    color = MiuixTheme.colorScheme.onSurface,
+                    fontSize = 14.sp
+                ),
+                minLines = minLines,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         VariableChipRow(
             variables = variables,
             onInsert = { token ->
@@ -6668,7 +6726,22 @@ internal fun ActionRow(title: String, summary: String, onClick: () -> Unit) {
 }
 
 @Composable
+internal fun SettingsActionRow(title: String, summary: String, onClick: () -> Unit) {
+    SettingsStyledSelectRow(title, summary, useSettingsRowTypography = true, onClick = onClick)
+}
+
+@Composable
 internal fun SelectRow(title: String, summary: String, onClick: () -> Unit) {
+    SettingsStyledSelectRow(title, summary, useSettingsRowTypography = false, onClick = onClick)
+}
+
+@Composable
+private fun SettingsStyledSelectRow(
+    title: String,
+    summary: String,
+    useSettingsRowTypography: Boolean,
+    onClick: () -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth()
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
@@ -6681,16 +6754,24 @@ internal fun SelectRow(title: String, summary: String, onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = title,
-                    modifier = Modifier.weight(1f, fill = false),
-                    color = MiuixTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium
-                )
+                if (useSettingsRowTypography) {
+                    SettingsRowTitle(title, modifier = Modifier.weight(1f, fill = false))
+                } else {
+                    Text(
+                        text = title,
+                        modifier = Modifier.weight(1f, fill = false),
+                        color = MiuixTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
                 dev.yoo.ui.InteractionHint()
             }
             if (summary.isNotBlank()) {
-                Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 13.sp)
+                if (useSettingsRowTypography) {
+                    FeatureSummaryText(summary)
+                } else {
+                    Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 13.sp)
+                }
             }
         }
     }
@@ -7780,7 +7861,8 @@ internal data class ContactPickerRequest(
     val enableLabels: Boolean = false,
     val enableGroupLabels: Boolean = true,
     val enableScopeSelection: Boolean = false,
-    val singleConfirmText: String = "发送"
+    val singleConfirmText: String = "发送",
+    val useHomeSearchStyle: Boolean = false
 )
 
 internal enum class AutoMessageForwardRoute {

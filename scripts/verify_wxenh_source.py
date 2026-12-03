@@ -169,12 +169,26 @@ def main():
     assert 'FeatureUiPolicy.hasDetails' in page
     sns_page=function_body(page,'SnsAntiRecallMiuixPage')
     assert sns_page.count('useSecondaryVariantSurface = true') == 2
-    assert sns_page.count('minimumFieldHeight = 48.dp') == 2
+    assert 'minimumFieldHeight = 48.dp' not in sns_page
     assert sns_page.count('useSettingsRowTypography = true') == 2
     input_row=function_body(pages,'InputRow')
     assert 'SettingsRowTitle(title)' in input_row and 'FeatureSummaryText(summary)' in input_row
-    assert 'background(MiuixTheme.colorScheme.secondaryVariant)' in input_row
-    assert 'heightIn(min = minimumFieldHeight ?: 0.dp)' in input_row
+    assert 'SettingsTextFieldSurface(' in input_row
+    field_surface=function_body(pages,'SettingsTextFieldSurface')
+    assert 'background(MiuixTheme.colorScheme.secondaryVariant)' in field_surface
+    assert 'heightIn(min = minimumFieldHeight ?: 0.dp)' in field_surface
+    variable_input=function_body(pages,'VariableInputRow')
+    assert 'SettingsTextFieldSurface(' in variable_input
+    qq_page=function_body(sections,'QQMusicOrderMainPage')
+    assert qq_page.count('useSettingsRowTypography = true') == 3
+    assert qq_page.count('useSecondaryVariantSurface = true') == 3
+    assert 'placeholder = QQMusicOrderSettings.DEFAULT_APP_ID' in qq_page
+    qq_route=function_body(sections,'QQMusicOrderMiuixPage')
+    assert 'useHomeSearchStyle = true' in qq_route
+    contact_picker=function_body(pages,'ContactPickerPage')
+    assert 'if (request.useHomeSearchStyle)' in contact_picker
+    assert 'placeholder = searchSummary' in contact_picker
+    assert '昵称 / 群聊备注 / wxid' in contact_picker
     input_hint_page=function_body(page,'InputHintMiuixPage')
     assert 'minLines = 1' in input_hint_page
     assert 'contentHorizontalPadding = 18.dp' in input_hint_page
@@ -189,7 +203,7 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text()
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert '?: 30' in build and '?: "3.0.1"' in build
+    assert '?: 31' in build and '?: "3.0.2"' in build
     input_hint=read('feature/input/InputHintFeature.kt')
     for required in ('CHAT_FOOTER_CLASS = "com.tencent.mm.pluginsdk.ui.chat.ChatFooter"',
                      '"setHint",\n            CharSequence::class.java',

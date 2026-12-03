@@ -63,7 +63,7 @@ def main():
         if not source.is_file():
             raise SystemExit(f'Missing source: {source}')
     print('Compiling production Runtime + settings + gate with host/API fixtures (offline).', flush=True)
-    print(f'Fixture regression cases: 11; fixture source files: {len(fixture_sources)}.', flush=True)
+    print(f'Fixture regression cases: 12; fixture source files: {len(fixture_sources)}.', flush=True)
     with tempfile.TemporaryDirectory(prefix='qq-music-runtime-') as temporary:
         classes = Path(temporary) / 'classes'
         classes.mkdir()

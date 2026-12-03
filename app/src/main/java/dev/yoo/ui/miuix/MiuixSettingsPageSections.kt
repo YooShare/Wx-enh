@@ -622,7 +622,8 @@ internal fun QQMusicOrderMiuixPage(
                             multiSelect = true,
                             existingValue = allowedTalkers.joinToString("|"),
                             onValue = {},
-                            enableLabels = true
+                            enableLabels = true,
+                            useHomeSearchStyle = true
                         )
                     )
                 }
@@ -662,7 +663,7 @@ internal fun QQMusicOrderMainPage(
         mutableStateOf(sp.getString(QQMusicOrderSettings.KEY_DEFAULT_SINGER, QQMusicOrderSettings.DEFAULT_SINGER).orEmpty())
     }
     var appId by remember {
-        mutableStateOf(sp.getString(QQMusicOrderSettings.KEY_APP_ID, QQMusicOrderSettings.DEFAULT_APP_ID).orEmpty())
+        mutableStateOf(sp.getString(QQMusicOrderSettings.KEY_APP_ID, "").orEmpty())
     }
 
     PageScaffold(
@@ -714,7 +715,7 @@ internal fun QQMusicOrderMainPage(
                         QQMusicOrderSettings.DEFAULT_SEND_AS_VOICE
                     )
                     InsetDivider()
-                    ActionRow(
+                    SettingsActionRow(
                         "允许他人点歌的聊天",
                         if (allowedTalkers.isEmpty()) "未选择" else "已选 ${allowedTalkers.size} 个聊天",
                         onPickTalkers
@@ -724,7 +725,13 @@ internal fun QQMusicOrderMainPage(
             item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "指令") }
             item {
                 SettingsCard {
-                    InputRow("触发词", "多个触发词用逗号分隔", triggers) {
+                    InputRow(
+                        title = "触发词",
+                        summary = "多个触发词用逗号分隔",
+                        value = triggers,
+                        useSecondaryVariantSurface = true,
+                        useSettingsRowTypography = true
+                    ) {
                         triggers = it
                         sp.edit().putString(QQMusicOrderSettings.KEY_TRIGGERS, it).commit()
                     }
@@ -760,13 +767,26 @@ internal fun QQMusicOrderMainPage(
                     )
                     if (customSingerEnabled) {
                         InsetDivider()
-                        InputRow("默认 singer", "留空时使用原歌手或点歌人昵称", defaultSinger) {
+                        InputRow(
+                            title = "默认 singer",
+                            summary = "留空时使用原歌手或点歌人昵称",
+                            value = defaultSinger,
+                            useSecondaryVariantSurface = true,
+                            useSettingsRowTypography = true
+                        ) {
                             defaultSinger = it
                             sp.edit().putString(QQMusicOrderSettings.KEY_DEFAULT_SINGER, it).commit()
                         }
                     }
                     InsetDivider()
-                    InputRow("AppID", "留空时使用 QQ 音乐默认 AppID", appId) {
+                    InputRow(
+                        title = "AppID",
+                        summary = "留空时使用 QQ 音乐默认 AppID",
+                        value = appId,
+                        useSecondaryVariantSurface = true,
+                        useSettingsRowTypography = true,
+                        placeholder = QQMusicOrderSettings.DEFAULT_APP_ID
+                    ) {
                         appId = it
                         sp.edit().putString(QQMusicOrderSettings.KEY_APP_ID, it).commit()
                     }

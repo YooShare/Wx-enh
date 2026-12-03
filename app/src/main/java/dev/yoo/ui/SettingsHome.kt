@@ -161,21 +161,33 @@ internal fun HomeSearchIcon() {
 /** Editable on the current page: focusing this field never changes the navigation stack. */
 @Composable
 private fun InlineHomeSearch(query: String, onQueryChange: (String) -> Unit) {
+    HomeSearchField(query, onQueryChange, placeholder = "搜索功能、分类或描述")
+}
+
+/** Shared visual and interaction contract for home-style search fields. */
+@Composable
+internal fun HomeSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    fieldModifier: Modifier = Modifier
+) {
     val keyboard = LocalSoftwareKeyboardController.current
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+    Row(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
         .clip(RoundedCornerShape(18.dp)).background(MiuixTheme.colorScheme.secondaryVariant)
         .heightIn(min = 46.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         HomeSearchIcon()
         Spacer(Modifier.width(10.dp))
         BasicTextField(value = query, onValueChange = onQueryChange, singleLine = true,
-            modifier = Modifier.weight(1f).padding(vertical = 13.dp),
+            modifier = Modifier.weight(1f).then(fieldModifier).padding(vertical = 13.dp),
             textStyle = TextStyle(color = MiuixTheme.colorScheme.onSurface, fontSize = 15.sp),
             cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
             decorationBox = { input ->
                 Box {
-                    if (query.isEmpty()) Text("搜索功能、分类或描述", fontSize = 15.sp,
+                    if (query.isEmpty()) Text(placeholder, fontSize = 15.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                     input()
                 }
