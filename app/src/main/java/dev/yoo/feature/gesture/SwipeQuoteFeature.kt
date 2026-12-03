@@ -1454,17 +1454,19 @@ private class SwipeQuoteAdapter(
 
     private fun isQuoteEnabled(): Boolean {
         val sp = YooStorage.preferences(context.hostContext(), SwipeQuoteSettings.PREFS_NAME)
-        return sp.getBoolean(SwipeQuoteSettings.KEY_ENABLE, SwipeQuoteSettings.DEFAULT_ENABLE)
+        return SwipeQuoteSettings.homeEnabled(sp) &&
+            sp.getBoolean(SwipeQuoteSettings.KEY_ENABLE, SwipeQuoteSettings.DEFAULT_ENABLE)
     }
 
     private fun isRepeatEnabled(): Boolean {
         val sp = YooStorage.preferences(context.hostContext(), SwipeQuoteSettings.PREFS_NAME)
-        return sp.getBoolean(SwipeQuoteSettings.KEY_REPEAT_ENABLE, SwipeQuoteSettings.DEFAULT_REPEAT_ENABLE)
+        return SwipeQuoteSettings.homeEnabled(sp) &&
+            sp.getBoolean(SwipeQuoteSettings.KEY_REPEAT_ENABLE, SwipeQuoteSettings.DEFAULT_REPEAT_ENABLE)
     }
 
     private fun isRepeatMenuEnabled(): Boolean {
         val sp = YooStorage.preferences(context.hostContext(), SwipeQuoteSettings.PREFS_NAME)
-        return sp.getBoolean(
+        return SwipeQuoteSettings.homeEnabled(sp) && sp.getBoolean(
             SwipeQuoteSettings.KEY_REPEAT_MENU_ENABLE,
             SwipeQuoteSettings.DEFAULT_REPEAT_MENU_ENABLE
         )

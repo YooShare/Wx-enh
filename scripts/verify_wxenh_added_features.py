@@ -115,6 +115,12 @@ def main():
         require(token in runtime, f'Missing scheduler runtime path: {token}')
     policy = source('app/src/main/java/dev/yoo/ui/FeatureUiPolicy.kt')
     controls = source('app/src/main/java/dev/yoo/ui/FeatureControlRow.kt')
+    for feature_id, settings_object in (('GESTURES', 'SwipeQuoteSettings'),
+                                        ('SNS_ANTI_RECALL', 'SnsAntiRecallSettings')):
+        require(f'FeatureCatalog.{feature_id} to TogglePreference(' in controls,
+                f'{feature_id} homepage master switch is missing')
+        require(f'readValue = {settings_object}::homeEnabled' in controls,
+                f'{feature_id} homepage master must preserve legacy child state')
     for feature_id in ('TYPING_REPORT_BLOCK', 'CALL_MEDIA_LIMIT', 'EMOJI_SAVE', 'PROFILE_ID'):
         require(f'FeatureCatalog.{feature_id}' in policy and f'FeatureCatalog.{feature_id} ->' not in screens,
                 f'{feature_id} should be a direct homepage switch, not a detail route')

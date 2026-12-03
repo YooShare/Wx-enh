@@ -2,18 +2,7 @@ package dev.yoo.ui
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.yoo.product.FeatureCatalog
 import dev.yoo.hooks.items.antirecall.AntiRecallSettings
 import dev.yoo.hooks.items.callmedialimit.CallMediaLimitSettings
@@ -24,7 +13,9 @@ import dev.yoo.hooks.items.fakescancamera.FakeScanCameraSettings
 import dev.yoo.hooks.items.inputhint.InputHintSettings
 import dev.yoo.hooks.items.moments.RemoveMomentsAdsSettings
 import dev.yoo.hooks.items.musicorder.QQMusicOrderSettings
+import dev.yoo.hooks.items.moments.SnsAntiRecallSettings
 import dev.yoo.hooks.items.quickterminate.QuickTerminateSettings
+import dev.yoo.hooks.items.swipequote.SwipeQuoteSettings
 import dev.yoo.hooks.items.scheduledtask.ScheduledTaskSettings
 import dev.yoo.hooks.items.script.ScriptPluginSettings
 import dev.yoo.preferences.YooStorage
@@ -32,12 +23,43 @@ import dev.yoo.ui.FeatureSettingsProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private data class TogglePreference(val file: String, val key: String, val default: Boolean)
+private data class TogglePreference(
+    val file: String,
+    val key: String,
+    val default: Boolean,
+    val observedKeys: Set<String> = setOf(key),
+    val readValue: ((SharedPreferences) -> Boolean)? = null
+) {
+    fun value(preferences: SharedPreferences): Boolean =
+        readValue?.invoke(preferences) ?: preferences.getBoolean(key, default)
+}
+
 private val toggles = mapOf(
     FeatureCatalog.ANTI_RECALL to TogglePreference(AntiRecallSettings.PREFS_NAME, AntiRecallSettings.KEY_ENABLE, AntiRecallSettings.DEFAULT_ENABLE),
+    FeatureCatalog.GESTURES to TogglePreference(
+        SwipeQuoteSettings.PREFS_NAME,
+        SwipeQuoteSettings.KEY_HOME_ENABLE,
+        SwipeQuoteSettings.DEFAULT_HOME_ENABLE,
+        observedKeys = setOf(
+            SwipeQuoteSettings.KEY_HOME_ENABLE,
+            SwipeQuoteSettings.KEY_ENABLE,
+            SwipeQuoteSettings.KEY_REPEAT_ENABLE,
+            SwipeQuoteSettings.KEY_REPEAT_MENU_ENABLE
+        ),
+        readValue = SwipeQuoteSettings::homeEnabled
+    ),
+    FeatureCatalog.SNS_ANTI_RECALL to TogglePreference(
+        SnsAntiRecallSettings.PREFS_NAME,
+        SnsAntiRecallSettings.KEY_HOME_ENABLE,
+        SnsAntiRecallSettings.DEFAULT_HOME_ENABLE,
+        observedKeys = setOf(
+            SnsAntiRecallSettings.KEY_HOME_ENABLE,
+            SnsAntiRecallSettings.KEY_ENABLE,
+            SnsAntiRecallSettings.KEY_COMMENT_ENABLE
+        ),
+        readValue = SnsAntiRecallSettings::homeEnabled
+    ),
     FeatureCatalog.MUSIC to TogglePreference(QQMusicOrderSettings.PREFS_NAME, QQMusicOrderSettings.KEY_ENABLE, QQMusicOrderSettings.DEFAULT_ENABLE),
     FeatureCatalog.SCHEDULE to TogglePreference(ScheduledTaskSettings.PREFS_NAME, ScheduledTaskSettings.KEY_ENABLE, ScheduledTaskSettings.DEFAULT_ENABLE),
     FeatureCatalog.TERMINATE to TogglePreference(QuickTerminateSettings.PREFS_NAME, QuickTerminateSettings.KEY_ENABLE, QuickTerminateSettings.DEFAULT_ENABLE),
@@ -51,7 +73,7 @@ private val toggles = mapOf(
     FeatureCatalog.PROFILE_ID to TogglePreference(ProfileIdSettings.PREFS_NAME, ProfileIdSettings.KEY_ENABLE, ProfileIdSettings.DEFAULT_ENABLE)
 )
 
-/** Feature rows share their existing master keys; details remain independently navigable. */
+/** Home switches reuse legacy masters or preserve existing children behind new feature gates. */
 @Composable
 internal fun FeatureControlRow(context: Context, provider: FeatureSettingsProvider, onOpen: () -> Unit) {
     val featureId = provider.featureId()
@@ -60,10 +82,12 @@ internal fun FeatureControlRow(context: Context, provider: FeatureSettingsProvid
     var busy by remember(featureId) { mutableStateOf(false) }
     val spec = toggles[featureId]
     val preferences = remember(context, spec) { spec?.let { YooStorage.preferences(context, it.file) } }
-    var checked by remember(preferences, spec) { mutableStateOf(spec != null && preferences?.getBoolean(spec.key, spec.default) == true) }
+    var checked by remember(preferences, spec) {
+        mutableStateOf(spec != null && preferences?.let(spec::value) == true)
+    }
     DisposableEffect(preferences, spec) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
-            if (key == null || key == spec?.key) checked = spec != null && prefs.getBoolean(spec.key, spec.default)
+            if (spec != null && (key == null || key in spec.observedKeys)) checked = spec.value(prefs)
         }
         preferences?.registerOnSharedPreferenceChangeListener(listener)
         onDispose { preferences?.unregisterOnSharedPreferenceChangeListener(listener) }
@@ -79,7 +103,7 @@ internal fun FeatureControlRow(context: Context, provider: FeatureSettingsProvid
                                 dev.yoo.hooks.items.script.ScriptPluginRuntime.setGlobalEnabled(appContext, next).getOrThrow()
                             }
                         }
-                        checked = preferences.getBoolean(spec.key, spec.default)
+                        checked = spec.value(preferences)
                         result.exceptionOrNull()?.let { error ->
                             android.widget.Toast.makeText(appContext, "切换失败: ${error.message}", android.widget.Toast.LENGTH_SHORT).show()
                         }
@@ -94,24 +118,14 @@ internal fun FeatureControlRow(context: Context, provider: FeatureSettingsProvid
             }
         }
     }
-    if (!FeatureUiPolicy.hasDetails(featureId)) {
-        // A single toggle target, with no inert entry label or secondary settings route.
-        SettingsSwitchRow(checked, provider.title(), provider.subtitle(), !busy, onToggle)
-    } else {
-        Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).settingsClick(onClick = onOpen)
-                .padding(start = 18.dp, end = 12.dp, top = 11.dp, bottom = 11.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(provider.title(), modifier = Modifier.weight(1f, fill = false), fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onSurface)
-                    FeatureUiPolicy.detailHint(featureId)?.let { InteractionHint(it) }
-                }
-                if (provider.subtitle().isNotBlank()) Text(provider.subtitle(), fontSize = 12.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-            }
-            if (spec != null && preferences != null) {
-                SettingsSwitch(checked, provider.title(), enabled = !busy, onCheckedChange = onToggle)
-            }
-        }
-    }
+    val hasDetails = FeatureUiPolicy.hasDetails(featureId)
+    HomeFeatureRow(
+        checked = checked,
+        title = provider.title(),
+        summary = provider.subtitle(),
+        enabled = !busy,
+        detailHint = FeatureUiPolicy.detailHint(featureId),
+        onOpen = if (hasDetails) onOpen else null,
+        onCheckedChange = onToggle
+    )
 }

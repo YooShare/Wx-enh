@@ -476,6 +476,8 @@ import dev.yoo.hooks.items.shortvideo.FinderMediaDownloadSettings
 import dev.yoo.hooks.items.statuslimit.StatusTextLimitFeature
 import dev.yoo.hooks.items.statuslimit.StatusTextLimitSettings
 import dev.yoo.feature.gesture.SwipeQuoteFeature
+import dev.yoo.ui.FeatureSummaryText
+import dev.yoo.ui.SettingsRowTitle
 import dev.yoo.ui.settingsClick
 import dev.yoo.hooks.items.swipequote.SwipeQuoteSettings
 import dev.yoo.hooks.items.tablet.WeChatTabletFeature
@@ -5559,6 +5561,8 @@ internal fun VariableInputRow(
     value: String,
     variables: List<TemplateVariable>,
     minLines: Int = 1,
+    contentHorizontalPadding: Dp = 16.dp,
+    useSettingsRowTypography: Boolean = false,
     onValueChange: (String) -> Unit
 ) {
     var fieldValue by remember {
@@ -5569,10 +5573,12 @@ internal fun VariableInputRow(
             fieldValue = TextFieldValue(value, TextRange(value.length))
         }
     }
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
-        Text(text = title, color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = contentHorizontalPadding, vertical = 14.dp)) {
+        if (useSettingsRowTypography) SettingsRowTitle(title)
+        else Text(text = title, color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
         if (summary.isNotBlank()) {
-            Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
+            if (useSettingsRowTypography) FeatureSummaryText(summary)
+            else Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
         }
         BasicTextField(
             value = fieldValue,
@@ -7508,6 +7514,16 @@ internal fun ThanksCard(context: Context) {
 
 @Composable
 internal fun InfoRow(label: String, value: String, onClick: (() -> Unit)? = null) {
+    InfoRow(label, value, androidx.compose.ui.unit.TextUnit.Unspecified, onClick)
+}
+
+@Composable
+internal fun InfoRow(
+    label: String,
+    value: String,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    onClick: (() -> Unit)? = null
+) {
     val modifier = if (onClick != null) {
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 15.dp)
     } else {
@@ -7521,14 +7537,20 @@ internal fun InfoRow(label: String, value: String, onClick: (() -> Unit)? = null
         Text(
             text = label,
             color = MiuixTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Medium,
+            fontSize = fontSize
         )
         Row(
             modifier = Modifier.weight(1f),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = value, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, textAlign = TextAlign.End)
+            Text(
+                text = value,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                textAlign = TextAlign.End,
+                fontSize = fontSize
+            )
             if (onClick != null) dev.yoo.ui.InteractionHint()
         }
     }

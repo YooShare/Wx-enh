@@ -94,7 +94,15 @@ def main():
             assert 'bottom = padding.calculateBottomPadding() + 84.dp' not in body,name
     assert 'floatingActions = {' in local and 'onBack = ::requestBack' in local
     assert 'text = "返回"' not in local
+    anti_recall=function_body(sections,'AntiRecallMiuixPage')
+    assert 'contentHorizontalPadding = 18.dp' in anti_recall
+    assert 'useSettingsRowTypography = true' in anti_recall
     hint=function_body(page,'InputHintMiuixPage')
+    assert 'minLines = 1' in hint
+    assert 'contentHorizontalPadding = 18.dp' in hint
+    assert 'useSettingsRowTypography = true' in hint
+    assert 'InfoRow("当前提示", preview, 15.sp)' in hint
+    assert 'fontSize = fontSize' in pages
     for text in ('primaryText = "保存"','secondaryText = "重置"','middleText = "取消"'):
         assert text in hint,text
     assert 'PageActionColumn(' in hint
@@ -113,14 +121,32 @@ def main():
 
     controls=(product/'ui/FeatureControlRow.kt').read_text()
     toggle_ids=re.findall(r'FeatureCatalog\.(\w+) to TogglePreference',controls)
-    assert len(toggle_ids)==12 and 'GESTURES' not in toggle_ids and 'SNS_ANTI_RECALL' not in toggle_ids
-    assert {'TYPING_REPORT_BLOCK','EMOJI_SAVE','CALL_MEDIA_LIMIT','PROFILE_ID'} <= set(toggle_ids)
+    assert len(toggle_ids)==14 and len(set(toggle_ids))==14,toggle_ids
+    assert {'GESTURES','SNS_ANTI_RECALL','TYPING_REPORT_BLOCK','EMOJI_SAVE','CALL_MEDIA_LIMIT','PROFILE_ID'} <= set(toggle_ids)
+    assert 'readValue = SwipeQuoteSettings::homeEnabled' in controls
+    assert 'readValue = SnsAntiRecallSettings::homeEnabled' in controls
+    assert 'key in spec.observedKeys' in controls
+    swipe_settings=read('hooks/items/swipequote/SwipeQuoteSettings.kt')
+    for key in ('KEY_HOME_ENABLE', 'KEY_ENABLE', 'KEY_REPEAT_ENABLE', 'KEY_REPEAT_MENU_ENABLE'):
+        assert key in swipe_settings, key
+    assert 'preferences.contains(KEY_HOME_ENABLE)' in swipe_settings
+    assert 'KEY_REPEAT_ENABLE, DEFAULT_REPEAT_ENABLE' in swipe_settings
+    swipe_runtime=read('feature/gesture/SwipeQuoteFeature.kt')
+    assert swipe_runtime.count('SwipeQuoteSettings.homeEnabled(sp)') == 3
+    sns_settings=read('hooks/items/moments/SnsAntiRecallSettings.kt')
+    for key in ('KEY_HOME_ENABLE', 'KEY_ENABLE', 'KEY_COMMENT_ENABLE'):
+        assert key in sns_settings, key
+    assert 'preferences.contains(KEY_HOME_ENABLE)' in sns_settings
+    assert 'KEY_COMMENT_ENABLE, DEFAULT_COMMENT_ENABLE' in sns_settings
+    sns_runtime=read('hooks/items/moments/SnsAntiRecallFeature.kt')
+    assert sns_runtime.count('SnsAntiRecallSettings.homeEnabled(prefs)') == 2
     assert 'FeatureUiPolicy.detailHint(featureId)' in controls
     assert '"配置"' not in controls
-    assert 'if (!FeatureUiPolicy.hasDetails(featureId))' in controls
-    assert 'SettingsSwitchRow(checked, provider.title(), provider.subtitle(), !busy, onToggle)' in controls
-    assert 'SettingsSwitch(checked, provider.title(), enabled = !busy' in controls
-    assert '.settingsClick(onClick = onOpen)' in controls
+    assert 'val hasDetails = FeatureUiPolicy.hasDetails(featureId)' in controls
+    assert 'HomeFeatureRow(' in controls
+    assert 'summary = provider.subtitle()' in controls
+    assert 'detailHint = FeatureUiPolicy.detailHint(featureId)' in controls
+    assert 'onOpen = if (hasDetails) onOpen else null' in controls
     assert 'ScriptPluginRuntime.setGlobalEnabled(appContext, next).getOrThrow()' in controls
     assert 'ScheduledTaskRuntimeCoordinator.reload()' in controls
     assert 'withContext(Dispatchers.IO)' in controls and 'finally { busy = false }' in controls
@@ -141,6 +167,13 @@ def main():
                    'EMOJI_SAVE', 'CALL_MEDIA_LIMIT', 'PROFILE_ID'):
         assert f'FeatureCatalog.{direct}' in ui_policy
     assert 'FeatureUiPolicy.hasDetails' in page
+    input_hint_page=function_body(page,'InputHintMiuixPage')
+    assert 'minLines = 1' in input_hint_page
+    assert 'contentHorizontalPadding = 18.dp' in input_hint_page
+    assert 'useSettingsRowTypography = true' in input_hint_page
+    assert 'InfoRow("当前提示", preview, 15.sp)' in input_hint_page
+    gesture_page=function_body(sections,'SwipeQuoteMiuixPage')
+    assert gesture_page.count('SwitchRow(') == 3
     for removed in ('AgentMiuixPage','AutoRedPacketFeature.ID','CodexTerminal'):
         assert removed not in screens
     assert 'page is DetailPage.ScriptPluginAgent || page is DetailPage.ScriptPluginMarket' in page
@@ -148,7 +181,7 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text()
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert '?: 26' in build and '?: "2.0.8"' in build
+    assert '?: 27' in build and '?: "3.0.0"' in build
     input_hint=read('feature/input/InputHintFeature.kt')
     for required in ('CHAT_FOOTER_CLASS = "com.tencent.mm.pluginsdk.ui.chat.ChatFooter"',
                      '"setHint",\n            CharSequence::class.java',
@@ -179,6 +212,21 @@ def main():
     glass=read('ui/miuix/YooGlass.kt')
     scaffold=(product/'ui/SettingsScaffold.kt').read_text()
     components=(product/'ui/SettingsComponents.kt').read_text()
+    home_row=components.split('internal fun HomeFeatureRow(',1)[1].split('@Composable',1)[0]
+    assert 'SettingsRowTitle(title, enabled' in home_row
+    assert 'FeatureSummaryText(summary, enabled)' in home_row
+    assert 'SettingsSwitch(checked, title, enabled, onCheckedChange)' in home_row
+    assert 'SettingsToggleVisual(checked, enabled)' in home_row
+    assert '.settingsToggleable(checked, enabled, onCheckedChange)' in home_row
+    assert 'detailHint?.let { InteractionHint(it) }' in home_row
+    assert 'Modifier.settingsClick(enabled, onOpen)' in home_row
+    assert 'SettingsRowTitle(title, enabled)' in components
+    assert 'FeatureSummaryText(summary, enabled)' in components
+    feature_title=components.split('internal fun SettingsRowTitle(',1)[1].split('@Composable',1)[0]
+    assert 'fontSize = 15.sp' in feature_title and 'FontWeight.Medium' in feature_title
+    feature_summary=components.split('internal fun FeatureSummaryText(',1)[1].split('@Composable',1)[0]
+    assert 'fontSize = 12.sp' in feature_summary
+    assert 'MiuixTheme.colorScheme.onSurfaceVariantSummary' in feature_summary
     assert 'settingsSurface(accent = accent, radius = radius)' in glass
     assert 'SettingsSwitchRow(checked, title, summary, enabled, onCheckedChange)' in glass
     for removed in ('com.kyant.backdrop','RuntimeShader','blur(', 'lens(', 'radialGradient(', 'linearGradient('):

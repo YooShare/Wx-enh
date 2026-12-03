@@ -105,11 +105,12 @@ private class SnsAntiRecallHooker(
     }
 
     private fun isMomentAntiRecallEnabled(): Boolean {
-        return prefs.getBoolean(SnsAntiRecallSettings.KEY_ENABLE, SnsAntiRecallSettings.DEFAULT_ENABLE)
+        return SnsAntiRecallSettings.homeEnabled(prefs) &&
+            prefs.getBoolean(SnsAntiRecallSettings.KEY_ENABLE, SnsAntiRecallSettings.DEFAULT_ENABLE)
     }
 
     private fun isCommentAntiRecallEnabled(): Boolean {
-        return prefs.getBoolean(
+        return SnsAntiRecallSettings.homeEnabled(prefs) && prefs.getBoolean(
             SnsAntiRecallSettings.KEY_COMMENT_ENABLE,
             SnsAntiRecallSettings.DEFAULT_COMMENT_ENABLE
         )

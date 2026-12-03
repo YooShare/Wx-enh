@@ -97,6 +97,64 @@ internal fun SettingsSwitch(checked: Boolean, title: String, enabled: Boolean = 
     }
 }
 
+/** Shared title typography for setting rows. */
+@Composable
+internal fun SettingsRowTitle(text: String, enabled: Boolean = true, modifier: Modifier = Modifier) {
+    Text(text, modifier = modifier, fontSize = 15.sp, fontWeight = FontWeight.Medium,
+        color = MiuixTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.46f))
+}
+
+/** Shared typography/color token for setting-row descriptions. */
+@Composable
+internal fun FeatureSummaryText(text: String, enabled: Boolean = true) {
+    if (text.isNotBlank()) {
+        Text(text, fontSize = 12.sp,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = if (enabled) 1f else 0.46f))
+    }
+}
+
+@Composable
+internal fun HomeFeatureRow(
+    checked: Boolean,
+    title: String,
+    summary: String,
+    enabled: Boolean,
+    detailHint: String?,
+    onOpen: (() -> Unit)?,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val hasDetails = onOpen != null
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 62.dp)
+            .then(if (hasDetails) Modifier else Modifier
+                .semantics(mergeDescendants = true) {
+                    stateDescription = if (checked) "已开启" else "已关闭"
+                }
+                .settingsToggleable(checked, enabled, onCheckedChange))
+            .padding(end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            Modifier.weight(1f)
+                .then(if (onOpen != null) Modifier.settingsClick(enabled, onOpen) else Modifier)
+                .padding(start = 18.dp, end = 12.dp, top = 11.dp, bottom = 11.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SettingsRowTitle(title, enabled, Modifier.weight(1f, fill = false))
+                detailHint?.let { InteractionHint(it) }
+            }
+            FeatureSummaryText(summary, enabled)
+        }
+        if (hasDetails) {
+            SettingsSwitch(checked, title, enabled, onCheckedChange)
+        } else {
+            Box(Modifier.size(52.dp, 48.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+                SettingsToggleVisual(checked, enabled)
+            }
+        }
+    }
+}
+
 @Composable
 internal fun SettingsSwitchRow(checked: Boolean, title: String, summary: String, enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit) {
@@ -105,10 +163,8 @@ internal fun SettingsSwitchRow(checked: Boolean, title: String, summary: String,
         .settingsToggleable(checked, enabled, onCheckedChange).padding(horizontal = 18.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 14.dp)) {
-            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.46f))
-            if (summary.isNotBlank()) Text(summary, fontSize = 12.sp,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = if (enabled) 1f else 0.46f))
+            SettingsRowTitle(title, enabled)
+            FeatureSummaryText(summary, enabled)
         }
         SettingsToggleVisual(checked, enabled)
     }

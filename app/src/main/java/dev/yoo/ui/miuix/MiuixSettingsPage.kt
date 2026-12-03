@@ -5304,12 +5304,14 @@ internal fun InputHintMiuixPage(
                             },
                             value = template,
                             variables = if (statisticsEnabled) inputHintTemplateVariables else emptyList(),
-                            minLines = 2
+                            minLines = 1,
+                            contentHorizontalPadding = 18.dp,
+                            useSettingsRowTypography = true
                         ) {
                             template = it
                         }
                         InsetDivider()
-                        InfoRow("当前提示", preview)
+                        InfoRow("当前提示", preview, 15.sp)
                     }
                 }
             }

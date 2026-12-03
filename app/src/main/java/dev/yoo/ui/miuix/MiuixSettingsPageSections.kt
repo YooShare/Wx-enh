@@ -12791,6 +12791,8 @@ internal fun AntiRecallMiuixPage(
                         summary = "点击下方变量插入到光标位置",
                         value = noticeText,
                         variables = antiRecallTemplateVariables,
+                        contentHorizontalPadding = 18.dp,
+                        useSettingsRowTypography = true,
                         onValueChange = { noticeText = it }
                     )
                     if (usesTimeVariable) {
