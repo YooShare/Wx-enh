@@ -165,6 +165,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -9850,16 +9852,7 @@ internal fun ScheduledTaskMiuixPage(
     onBack: () -> Unit
 ) {
     val settings = remember { ScheduledTaskSettings(context) }
-    val sp = remember { YooStorage.preferences(context, ScheduledTaskSettings.PREFS_NAME) }
     var route by remember { mutableStateOf<ScheduledTaskRoute>(ScheduledTaskRoute.Main) }
-    var enabled by remember {
-        mutableStateOf(
-            sp.getBoolean(
-                ScheduledTaskSettings.KEY_ENABLE,
-                ScheduledTaskSettings.DEFAULT_ENABLE
-            )
-        )
-    }
     var tasks by remember { mutableStateOf(settings.tasks()) }
     var draft by remember { mutableStateOf(ScheduledTaskSettings.newDraft()) }
     var editingTaskId by remember { mutableStateOf<String?>(null) }
@@ -9962,15 +9955,9 @@ internal fun ScheduledTaskMiuixPage(
             ScheduledTaskRoute.Main -> {
                 ScheduledTaskMainPage(
                     provider = provider,
-                    enabled = enabled,
                     tasks = tasks,
                     listState = mainListState,
                     onBack = onBack,
-                    onEnabledChange = { checked ->
-                        enabled = checked
-                        sp.edit().putBoolean(ScheduledTaskSettings.KEY_ENABLE, checked).apply()
-                        ScheduledTaskRuntimeCoordinator.reload()
-                    },
                     onAdd = {
                         editingTaskId = null
                         draft = ScheduledTaskSettings.newDraft()
@@ -10024,7 +10011,8 @@ internal fun ScheduledTaskMiuixPage(
                                         draft = updateScheduledTaskContentItemValue(draft, itemIndex, value)
                                     },
                                     multiSelect = false,
-                                    delimiter = "|"
+                                    delimiter = "|",
+                                    useHomeSearchStyle = true
                                 )
                             )
                         }
@@ -10064,7 +10052,8 @@ internal fun ScheduledTaskMiuixPage(
                         multiSelect = true,
                         existingValue = formatIds(draft.targetIds),
                         onValue = {},
-                        enableLabels = true
+                        enableLabels = true,
+                        useHomeSearchStyle = true
                     ),
                     onBack = { route = ScheduledTaskRoute.Editor },
                     onConfirm = { selected ->
@@ -10086,11 +10075,9 @@ internal fun ScheduledTaskMiuixPage(
 @Composable
 internal fun ScheduledTaskMainPage(
     provider: FeatureSettingsProvider,
-    enabled: Boolean,
     tasks: List<ScheduledTaskItem>,
     listState: LazyListState,
     onBack: () -> Unit,
-    onEnabledChange: (Boolean) -> Unit,
     onAdd: () -> Unit,
     onEdit: (ScheduledTaskItem) -> Unit
 ) {
@@ -10099,13 +10086,7 @@ internal fun ScheduledTaskMainPage(
         title = provider.title(),
         largeTitle = provider.title(),
         scrollBehavior = scrollBehavior,
-        onBack = onBack,
-        floatingActions = {
-            PageActionColumn(
-                primaryText = "新增任务",
-                onPrimaryClick = onAdd
-            )
-        }
+        onBack = onBack
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -10115,29 +10096,22 @@ internal fun ScheduledTaskMainPage(
                 bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
-            item { SmallTitle(text = "发送计划") }
             item {
-                SettingsCard {
-                    SwitchRow(
-                        checked = enabled,
-                        title = "启用定时任务",
-                        summary = "开启后按计划发送聊天消息或自动发布朋友圈"
-                    ) { onEnabledChange(it) }
-                    InsetDivider()
-                    InfoRow("当前任务", if (tasks.isEmpty()) "暂无任务" else "${tasks.size} 个")
-                }
+                SmallTitle(
+                    text = if (tasks.isEmpty()) "任务列表(0)" else "任务列表(${tasks.size})"
+                )
             }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "任务列表") }
-            when {
-                tasks.isEmpty() -> item {
+            if (tasks.isEmpty()) {
+                item {
                     SettingsCard {
-                        EmptyText("还没有定时任务，点击右下角“新增任务”。")
+                        EmptyText("还没有任务，点击下方加号创建定时任务。")
                     }
                 }
-                else -> tasks.forEach { task ->
+            } else {
+                tasks.forEach { task ->
                     item {
                         SettingsCard {
-                            ActionRow(
+                            SettingsActionRow(
                                 scheduledTaskTitle(task),
                                 scheduledTaskSummary(task)
                             ) {
@@ -10146,6 +10120,47 @@ internal fun ScheduledTaskMainPage(
                         }
                     }
                 }
+            }
+            item {
+                ScheduledTaskAddButton(onClick = onAdd)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScheduledTaskAddButton(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier.size(56.dp)
+                .clip(CircleShape)
+                .background(MiuixTheme.colorScheme.secondaryVariant)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+                .semantics { contentDescription = "新增任务" },
+            contentAlignment = Alignment.Center
+        ) {
+            val plusColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+            Canvas(Modifier.size(22.dp)) {
+                val stroke = 2.dp.toPx()
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val radius = size.minDimension * 0.34f
+                drawLine(
+                    color = plusColor,
+                    start = Offset(center.x - radius, center.y),
+                    end = Offset(center.x + radius, center.y),
+                    strokeWidth = stroke,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                )
+                drawLine(
+                    color = plusColor,
+                    start = Offset(center.x, center.y - radius),
+                    end = Offset(center.x, center.y + radius),
+                    strokeWidth = stroke,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                )
             }
         }
     }
@@ -10198,6 +10213,9 @@ internal fun ScheduledTaskEditorPage(
                         title = "任务备注",
                         summary = "用于在任务列表区分任务，可留空",
                         value = task.remark,
+                        useSecondaryVariantSurface = true,
+                        minimumFieldHeight = 48.dp,
+                        useSettingsRowTypography = true,
                         onValueChange = { onTaskChange(task.copy(remark = it)) }
                     )
                 }
@@ -10241,7 +10259,7 @@ internal fun ScheduledTaskEditorPage(
                             }
                         )
                         InsetDivider()
-                        ActionRow(
+                        SettingsActionRow(
                             if (task.sendChannel == ScheduledTaskSettings.SEND_CHANNEL_OFFICIAL) {
                                 "选择好友"
                             } else {
@@ -10285,7 +10303,7 @@ internal fun ScheduledTaskEditorPage(
                     val planTimes = ScheduledTaskSettings.normalizedPlanTimes(task)
                     planTimes.forEachIndexed { index, planTime ->
                         if (index > 0) InsetDivider()
-                        ActionRow("计划时间 ${index + 1}", scheduledTaskTimeText(planTime)) {
+                        SettingsActionRow("计划时间 ${index + 1}", scheduledTaskTimeText(planTime)) {
                             val activity = context as? Activity
                             if (activity == null) {
                                 Toast.makeText(context, "当前页面无法打开时间选择器", Toast.LENGTH_SHORT).show()
@@ -10312,7 +10330,7 @@ internal fun ScheduledTaskEditorPage(
                         }
                     }
                     InsetDivider()
-                    ActionRow("新增计划时间", "同一任务可在多个时间分别执行") {
+                    SettingsActionRow("新增计划时间", "同一任务可在多个时间分别执行") {
                         val activity = context as? Activity
                         if (activity == null) {
                             Toast.makeText(context, "当前页面无法打开时间选择器", Toast.LENGTH_SHORT).show()
@@ -10373,12 +10391,26 @@ internal fun ScheduledTaskEditorPage(
                 item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "发送节奏") }
                 item {
                     SettingsCard {
-                        NumberInputRow("聊天间隔", "单位秒，多个聊天之间的等待时间", task.intervalSeconds.toString()) {
+                        NumberInputRow(
+                            title = "聊天间隔",
+                            summary = "单位秒，多个聊天之间的等待时间",
+                            value = task.intervalSeconds.toString(),
+                            useSecondaryVariantSurface = true,
+                            minimumFieldHeight = 48.dp,
+                            useSettingsRowTypography = true
+                        ) {
                             onTaskChange(task.copy(intervalSeconds = it.toIntOrNull()?.coerceIn(0, 3600) ?: 0))
                         }
                         if (scheduledTaskHasOrderedItems(task)) {
                             InsetDivider()
-                            NumberInputRow(scheduledTaskItemIntervalTitle(), "单位秒，同一聊天连续发送的等待时间", task.mediaIntervalSeconds.toString()) {
+                            NumberInputRow(
+                                title = scheduledTaskItemIntervalTitle(),
+                                summary = "单位秒，同一聊天连续发送的等待时间",
+                                value = task.mediaIntervalSeconds.toString(),
+                                useSecondaryVariantSurface = true,
+                                minimumFieldHeight = 48.dp,
+                                useSettingsRowTypography = true
+                            ) {
                                 onTaskChange(task.copy(mediaIntervalSeconds = it.toIntOrNull()?.coerceIn(0, 3600) ?: 0))
                             }
                         }
@@ -10386,6 +10418,26 @@ internal fun ScheduledTaskEditorPage(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ScheduledTaskInfoRow(label: String, summary: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = label,
+            color = MiuixTheme.colorScheme.onSurface,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium
+        )
+        Text(
+            text = summary,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            fontSize = 12.sp
+        )
     }
 }
 
@@ -10421,14 +10473,14 @@ internal fun ScheduledTaskChatContentRows(
     items.forEachIndexed { index, item ->
         if (index > 0) InsetDivider()
         if (item.type == ScheduledTaskSettings.TYPE_SELECTED_MESSAGE) {
-            InfoRow(
+            ScheduledTaskInfoRow(
                 label = if (items.size == 1) "发送类型" else "发送类型 ${index + 1}",
-                value = scheduledTaskTypeLabel(item.type)
+                summary = scheduledTaskTypeLabel(item.type)
             )
             InsetDivider()
-            InfoRow(
+            ScheduledTaskInfoRow(
                 label = "消息",
-                value = SelectedMessageSnapshot.decode(item.value)?.label() ?: "不可用"
+                summary = SelectedMessageSnapshot.decode(item.value)?.label() ?: "不可用"
             )
         } else {
             PopupChoiceRow(
@@ -10465,43 +10517,44 @@ internal fun ScheduledTaskChatContentRows(
                 },
                 value = item.value,
                 variables = if (massSendOnly) emptyList() else scheduledTaskTemplateVariables,
-                minLines = if (item.type == ScheduledTaskSettings.TYPE_XML) 4 else 2
+                minLines = 1,
+                useSettingsRowTypography = true
             ) {
                 onTaskChange(updateScheduledTaskContentItemValue(task, index, it))
             }
         } else if (item.type != ScheduledTaskSettings.TYPE_SELECTED_MESSAGE &&
             item.type == ScheduledTaskSettings.TYPE_FAVORITE
         ) {
-            ActionRow(scheduledTaskPickerTitle(item.type), favoriteSummary(item.value)) {
+            SettingsActionRow(scheduledTaskPickerTitle(item.type), favoriteSummary(item.value)) {
                 onPickFavorite(index)
             }
             if (item.value.isNotBlank()) {
                 InsetDivider()
-                ActionRow("清空收藏", "移除当前收藏") {
+                SettingsActionRow("清空收藏", "移除当前收藏") {
                     onTaskChange(updateScheduledTaskContentItemValue(task, index, ""))
                 }
             }
         } else if (item.type != ScheduledTaskSettings.TYPE_SELECTED_MESSAGE) {
-            ActionRow("选择文件", scheduledTaskMediaSummary(item.type, listOf(item.value))) {
+            SettingsActionRow("选择文件", scheduledTaskMediaSummary(item.type, listOf(item.value))) {
                 onPickFiles(index, item.type)
             }
             if (item.value.isNotBlank()) {
                 InsetDivider()
-                ActionRow("清空文件", "移除当前文件") {
+                SettingsActionRow("清空文件", "移除当前文件") {
                     onTaskChange(updateScheduledTaskContentItemValue(task, index, ""))
                 }
             }
         }
         if (items.size > 1) {
             InsetDivider()
-            ActionRow("删除本条", "移除第 ${index + 1} 条内容") {
+            SettingsActionRow("删除本条", "移除第 ${index + 1} 条内容") {
                 onTaskChange(removeScheduledTaskContentItem(task, index))
             }
         }
     }
     if (items.none { it.type == ScheduledTaskSettings.TYPE_SELECTED_MESSAGE }) {
         InsetDivider()
-        ActionRow("新增内容", "添加一条按顺序发送的内容") {
+        SettingsActionRow("新增内容", "添加一条按顺序发送的内容") {
             onTaskChange(
                 appendScheduledTaskContentItem(
                     task,
@@ -10565,38 +10618,40 @@ internal fun ScheduledTaskMomentsContentRows(
             title = "朋友圈文字",
             summary = "输入要发布的文字",
             value = text,
-            minLines = 3,
+            minLines = 1,
+            useSecondaryVariantSurface = true,
+            useSettingsRowTypography = true,
             onValueChange = { onTaskChange(updateScheduledTaskMomentsText(task, it)) }
         )
         InsetDivider()
     }
     if (type in setOf(ScheduledTaskSettings.MOMENTS_TEXT_IMAGE, ScheduledTaskSettings.MOMENTS_IMAGE)) {
-        ActionRow("选择朋友圈图片", scheduledTaskMediaSummary(ScheduledTaskSettings.TYPE_IMAGE, images)) {
+        SettingsActionRow("选择朋友圈图片", scheduledTaskMediaSummary(ScheduledTaskSettings.TYPE_IMAGE, images)) {
             onPickFiles(-1, ScheduledTaskSettings.TYPE_IMAGE)
         }
         if (images.isNotEmpty()) {
             InsetDivider()
-            ActionRow("清空朋友圈图片", "移除已选择的 ${images.size} 张图片") {
+            SettingsActionRow("清空朋友圈图片", "移除已选择的 ${images.size} 张图片") {
                 onTaskChange(removeScheduledTaskMomentsMedia(task, ScheduledTaskSettings.TYPE_IMAGE))
             }
         }
         InsetDivider()
     }
     if (type in setOf(ScheduledTaskSettings.MOMENTS_TEXT_VIDEO, ScheduledTaskSettings.MOMENTS_VIDEO)) {
-        ActionRow("选择朋友圈视频", scheduledTaskMediaSummary(ScheduledTaskSettings.TYPE_VIDEO, listOf(video))) {
+        SettingsActionRow("选择朋友圈视频", scheduledTaskMediaSummary(ScheduledTaskSettings.TYPE_VIDEO, listOf(video))) {
             onPickFiles(-1, ScheduledTaskSettings.TYPE_VIDEO)
         }
         if (video.isNotBlank()) {
             InsetDivider()
-            ActionRow("清空朋友圈视频", "移除已选择的视频") {
+            SettingsActionRow("清空朋友圈视频", "移除已选择的视频") {
                 onTaskChange(removeScheduledTaskMomentsMedia(task, ScheduledTaskSettings.TYPE_VIDEO))
             }
         }
         InsetDivider()
     }
-    InfoRow("自动发布", "到达计划时间后自动提交朋友圈发布；重复计划会再次发布")
+    ScheduledTaskInfoRow("自动发布", "到达计划时间后自动提交朋友圈发布；重复计划会再次发布")
     InsetDivider()
-    InfoRow("可见范围", "本任务不单独设置，按微信发布通道默认行为处理")
+    ScheduledTaskInfoRow("可见范围", "本任务不单独设置，按微信发布通道默认行为处理")
 }
 
 internal fun scheduledTaskUsesText(type: Int): Boolean {

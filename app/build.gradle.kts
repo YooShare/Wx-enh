@@ -10,8 +10,8 @@ android {
     namespace = "dev.yoo"
     compileSdk = 37
 
-    val autoVersionCode = System.getenv("HCAT_VERSION_CODE")?.toIntOrNull() ?: 31
-    val autoVersionName = System.getenv("HCAT_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "3.0.2"
+    val autoVersionCode = System.getenv("HCAT_VERSION_CODE")?.toIntOrNull() ?: 32
+    val autoVersionName = System.getenv("HCAT_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "3.0.3"
 
     defaultConfig {
         applicationId = "dev.yoo.wxenh"

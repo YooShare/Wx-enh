@@ -106,9 +106,26 @@ def main():
     for text in ('primaryText = "保存"','secondaryText = "重置"','middleText = "取消"'):
         assert text in hint,text
     assert 'PageActionColumn(' in hint
-    assert '点击右下角“新增任务”' in sections
-    for name in ('ScheduledTaskMainPage','ScheduledTaskEditorPage'):
-        assert 'floatingActions =' in function_body(sections,name),name
+    schedule_main=function_body(sections,'ScheduledTaskMainPage')
+    assert '任务列表(${tasks.size})' in schedule_main
+    assert 'ScheduledTaskAddButton(onClick = onAdd)' in schedule_main
+    assert '还没有任务，点击下方加号创建定时任务。' in schedule_main
+    assert '发送计划' not in schedule_main and 'floatingActions =' not in schedule_main
+    assert '启用定时任务' not in schedule_main and 'onEnabledChange' not in schedule_main
+    assert 'FeatureCatalog.SCHEDULE to TogglePreference(ScheduledTaskSettings.PREFS_NAME, ScheduledTaskSettings.KEY_ENABLE' in (product/'ui/FeatureControlRow.kt').read_text()
+    scheduled_page=function_body(sections,'ScheduledTaskMiuixPage')
+    assert scheduled_page.count('useHomeSearchStyle = true') == 2
+    assert 'useHomeSearchStyle = true' in scheduled_page and 'FavoritePickerRequest(' in scheduled_page
+    scheduled_editor=function_body(sections,'ScheduledTaskEditorPage')
+    assert 'minimumFieldHeight = 48.dp' in scheduled_editor
+    assert scheduled_editor.count('useSecondaryVariantSurface = true') >= 2
+    assert scheduled_editor.count('useSettingsRowTypography = true') >= 2
+    chat_content=function_body(sections,'ScheduledTaskChatContentRows')
+    assert 'minLines = 1' in chat_content and 'minLines = if (item.type == ScheduledTaskSettings.TYPE_XML)' not in chat_content
+    assert 'useSettingsRowTypography = true' in chat_content
+    moments_content=function_body(sections,'ScheduledTaskMomentsContentRows')
+    assert 'minLines = 1' in moments_content and 'useSecondaryVariantSurface = true' in moments_content
+    assert 'floatingActions =' in function_body(sections,'ScheduledTaskEditorPage')
     assert 'floatingActions =' in function_body(pages,'ScriptPluginManagerPage')
     assert 'ScriptPluginReadmeDialog(' not in pages and 'readme' not in local.lower()
     for token in ('ScriptPluginRuntime.callOpenSettings(plugin.id)', 'ScriptPluginRuntime.setPluginEnabled(context, plugin.id, next)'):
@@ -203,7 +220,7 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text()
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert '?: 31' in build and '?: "3.0.2"' in build
+    assert '?: 32' in build and '?: "3.0.3"' in build
     input_hint=read('feature/input/InputHintFeature.kt')
     for required in ('CHAT_FOOTER_CLASS = "com.tencent.mm.pluginsdk.ui.chat.ChatFooter"',
                      '"setHint",\n            CharSequence::class.java',

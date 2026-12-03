@@ -4597,6 +4597,16 @@ internal fun FavoritePickerPage(
     var selectedIds by remember(request) { mutableStateOf(initialSelectedIds) }
     val listState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
+    val homeSearchBringIntoViewRequester = remember(request) { BringIntoViewRequester() }
+    var homeSearchFocused by remember(request) { mutableStateOf(false) }
+    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
+
+    LaunchedEffect(request.useHomeSearchStyle, homeSearchFocused, imeBottom) {
+        if (request.useHomeSearchStyle && homeSearchFocused) {
+            androidx.compose.runtime.withFrameNanos { }
+            homeSearchBringIntoViewRequester.bringIntoView()
+        }
+    }
 
     LaunchedEffect(request) {
         loading = favorites.isEmpty()
@@ -4699,10 +4709,30 @@ internal fun FavoritePickerPage(
                 bottom = padding.calculateBottomPadding() + 24.dp
             )
         ) {
-            item {
-                SettingsCard {
-                    InputRow("搜索", "标题 / 来源 / 标签", query) { query = it }
-                    FavoritePickerFilterRow(selected = filter, onSelected = { filter = it })
+            if (request.useHomeSearchStyle) {
+                item {
+                    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+                        SettingsRowTitle("搜索", modifier = Modifier.padding(start = 20.dp, top = 8.dp))
+                        HomeSearchField(
+                            query = query,
+                            onQueryChange = { query = it },
+                            placeholder = "标题 / 来源 / 标签",
+                            modifier = Modifier.bringIntoViewRequester(homeSearchBringIntoViewRequester),
+                            fieldModifier = Modifier.onFocusChanged { homeSearchFocused = it.isFocused }
+                        )
+                    }
+                }
+                item {
+                    SettingsCard {
+                        FavoritePickerFilterRow(selected = filter, onSelected = { filter = it })
+                    }
+                }
+            } else {
+                item {
+                    SettingsCard {
+                        InputRow("搜索", "标题 / 来源 / 标签", query) { query = it }
+                        FavoritePickerFilterRow(selected = filter, onSelected = { filter = it })
+                    }
                 }
             }
             item {
@@ -6141,14 +6171,22 @@ internal fun NumberInputRow(
     title: String,
     summary: String,
     value: String,
-    // 必须排在 onValueChange 之前：Kotlin 的尾随 lambda 只认最后一个参数，
-    // 把带默认值的 Boolean 放到最后，所有 `NumberInputRow(a, b, c) { ... }` 都会报 onValueChange 缺失。
+    // 必须排在 onValueChange 之前：Kotlin 的尾随 lambda 只认最后一个参数。
     allowNegative: Boolean = false,
+    useSecondaryVariantSurface: Boolean = false,
+    minimumFieldHeight: Dp? = null,
+    useSettingsRowTypography: Boolean = false,
     onValueChange: (String) -> Unit
 ) {
-    InputRow(title, summary, normalizeNumberInput(value, allowNegative), onValueChange = { next ->
-        onValueChange(normalizeNumberInput(next, allowNegative))
-    })
+    InputRow(
+        title = title,
+        summary = summary,
+        value = normalizeNumberInput(value, allowNegative),
+        useSecondaryVariantSurface = useSecondaryVariantSurface,
+        minimumFieldHeight = minimumFieldHeight,
+        useSettingsRowTypography = useSettingsRowTypography,
+        onValueChange = { next -> onValueChange(normalizeNumberInput(next, allowNegative)) }
+    )
 }
 
 /** 只留数字；允许负数时保留开头的一个负号，按住负号还没输数字的中间态也要留住。 */
@@ -7885,7 +7923,8 @@ internal data class FavoritePickerRequest(
     val existingValue: String,
     val onValue: (String) -> Unit,
     val multiSelect: Boolean = true,
-    val delimiter: String = "|"
+    val delimiter: String = "|",
+    val useHomeSearchStyle: Boolean = false
 )
 
 internal enum class FavoritePickerFilter(val label: String) {

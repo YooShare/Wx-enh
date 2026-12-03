@@ -59,7 +59,18 @@ def static_scope_checks():
                      'showScheduledTaskDateTimePicker(', 'showScheduledTaskSecondPicker(',
                      '新增计划时间', '每周', '超时补发', '立即执行', '删除任务', '朋友圈发布'):
         assert required in own, f'Missing scheduled-task UI contract: {required}'
-    print('Static scope PASS: chat editor/channels/plans retained; Moments editor/publisher wired.', flush=True)
+    sections = own.split('internal fun ScheduledTaskMainPage(', 1)[1].split(
+        '@Composable\nprivate fun ScheduledTaskAddButton', 1)[0]
+    assert '任务列表(${tasks.size})' in sections and 'ScheduledTaskAddButton(onClick = onAdd)' in sections
+    assert '还没有任务，点击下方加号创建定时任务。' in sections
+    assert '发送计划' not in sections and '启用定时任务' not in sections and 'floatingActions =' not in sections
+    feature_controls = (ROOT / 'app/src/main/java/dev/yoo/ui/FeatureControlRow.kt').read_text()
+    assert 'FeatureCatalog.SCHEDULE to TogglePreference(ScheduledTaskSettings.PREFS_NAME, ScheduledTaskSettings.KEY_ENABLE' in feature_controls
+    assert 'useHomeSearchStyle = true' in own and 'delimiter = "|"' in own
+    assert 'minLines = 1' in own and 'minimumFieldHeight = 48.dp' in own
+    assert 'useSecondaryVariantSurface = true' in own and 'useSettingsRowTypography = true' in own
+    assert 'SettingsActionRow(' in own
+    print('Static scope PASS: task list/add control, external scheduler master, styled fields/selectors; chat/Moments plans retained.', flush=True)
 
 
 STUBS = {

@@ -86,14 +86,31 @@ def main():
           and 'secondaryVariant' in home_search and 'singleLine = true' in home_search and '清除' in home_search)
     contact_picker = function(pages, 'ContactPickerPage')
     qq_route = function(sections, 'QQMusicOrderMiuixPage')
-    check('Only QQ allowed-chat picker opts into home search style',
-          'useHomeSearchStyle = true' in qq_route and sections.count('useHomeSearchStyle = true') == 1
+    check('Only QQ allowed-chat route uses its existing home search opt-in',
+          'useHomeSearchStyle = true' in qq_route and qq_route.count('useHomeSearchStyle = true') == 1
           and 'useHomeSearchStyle: Boolean = false' in pages)
     check('QQ picker retains its copy, query callback, and focus/IME relocation with home search surface',
           'HomeSearchField(' in contact_picker and 'placeholder = searchSummary' in contact_picker
           and '昵称 / 群聊备注 / wxid' in contact_picker and 'onQueryChange = { query = it }' in contact_picker
           and 'homeSearchBringIntoViewRequester.bringIntoView()' in contact_picker
           and 'fieldModifier = Modifier.onFocusChanged' in contact_picker)
+    scheduled_route = function(sections, 'ScheduledTaskMiuixPage')
+    favorite_request = pages.split('internal data class FavoritePickerRequest(', 1)[1].split('internal enum class FavoritePickerFilter', 1)[0]
+    favorite_picker = function(pages, 'FavoritePickerPage')
+    check('Scheduled task contact and favorite pickers opt into home-style search without changing other defaults',
+          'title = if (official) "选择原生群发好友" else "选择发送对象"' in scheduled_route
+          and 'enableLabels = true' in scheduled_route and 'useHomeSearchStyle = true' in scheduled_route
+          and scheduled_route.count('useHomeSearchStyle = true') == 2
+          and 'useHomeSearchStyle: Boolean = false' in favorite_request)
+    check('Scheduled favorite picker keeps its search copy, query/filter/selection logic and IME visibility',
+          'if (request.useHomeSearchStyle)' in favorite_picker and 'placeholder = "标题 / 来源 / 标签"' in favorite_picker
+          and 'onQueryChange = { query = it }' in favorite_picker
+          and 'homeSearchBringIntoViewRequester.bringIntoView()' in favorite_picker
+          and 'FavoritePickerFilterRow(selected = filter' in favorite_picker
+          and 'item.displayTitle().lowercase(Locale.US).contains(lower)' in favorite_picker
+          and 'item.displaySummary().lowercase(Locale.US).contains(lower)' in favorite_picker
+          and 'item.tags.any { it.lowercase(Locale.US).contains(lower) }' in favorite_picker
+          and 'selectedIds.contains(id)' in favorite_picker)
     settings_action = function(pages, 'SettingsActionRow')
     check('QQ standardized action row shares click hint and 15/12sp row typography',
           'SettingsStyledSelectRow(title, summary, useSettingsRowTypography = true' in settings_action
