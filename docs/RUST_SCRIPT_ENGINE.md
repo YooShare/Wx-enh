@@ -28,7 +28,7 @@ python3 scripts/build_rust_bsh.py --target-dir /绝对路径/独立构建目录 
 
 ## 字符串与内部类兼容
 
-字符串的 `replaceAll`、`replaceFirst`、`split`、`matches` 使用当前 Android/JVM 的 Java 正则实现，保留分组替换、limit 参数和异常类型；Rust 未实现的字符串方法通过 Java 互操作执行，不引入 Java BeanShell 解释器。
+字符串的 `replaceAll`、`replaceFirst`、`split`、`matches` 使用当前 Android/JVM 的 Java 正则实现，保留分组替换、limit 参数和异常类型；JVM 模式的 `String.getBytes(...)` 同样委托真实 Java String，保留默认编码、指定 charset 及 `byte[]` 返回类型，避免将未类型化脚本数组作为 `Object[]` 传给 `OutputStream.write(byte[])`。无 JVM 内建行为不变。Rust 未实现的字符串方法通过 Java 互操作执行，不引入 Java BeanShell 解释器。
 
 导入外部类后，`Outer.Inner` 按外部类的真实包名继续解析；缓存同时记录脚本别名与真实类名，新增导入清理失败查找缓存。此规则同样用于快照里的类构造。
 

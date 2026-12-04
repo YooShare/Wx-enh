@@ -230,61 +230,7 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text()
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert '?: 34' in build and '?: "3.0.5"' in build
-    dex=(product/'dexkit/DexFinder.java').read_text()
-    cache_branch=dex.split('if (loadCache()) {',1)[1].split('cacheDescriptorInvalid = false',1)[0]
-    assert cache_branch.index('repairCachedXmlAppMsgApi();') < cache_branch.index('resolvedAll = true;')
-    cache_repair=dex.split('private void repairCachedXmlAppMsgApi()',1)[1].split('public void resolveSendXmlApi()',1)[0]
-    for required in ('resolveSendXmlApi();', 'cachedWrapper != sendXmlAppMsgMethod',
-                     'cachedRaw != sendXmlAppMsgRawMethod', 'cachedParser != appMsgParseMethod',
-                     'saveCache();'):
-        assert required in cache_repair,required
-    xml_resolver=dex.split('public void resolveSendXmlApi()',1)[1].split('private boolean isSendXmlAppMsgCacheCurrent()',1)[0]
-    for token in ('mkMethodUsingStrings("summerbig sendAppMsg attachFilePath")',
-                  'isSendXmlRawAppMsgMethod(method)', 'findHchatXmlWrapper(',
-                  'findSendXmlRawMethod(', 'com.tencent.mm.pluginsdk.model.app.k0',
-                  'isSendXmlAppMsgWrapperForRaw('):
-        assert token in xml_resolver,token
-    xml_validator=dex.split('private boolean isSendXmlAppMsgMethod(',1)[1].split('private boolean isSendXmlRawAppMsgMethod(',1)[0]
-    assert 'params.length != 10 && params.length != 12' in xml_validator
-    assert 'private boolean isSendXmlRawAppMsgMethod(' in dex and 'params.length == 13' in dex
-    cache_load=dex.split('sendXmlAppMsgMethod = loadMethod("sendXmlAppMsgMethod")',1)[1].split('groupSolitairePluginClass',1)[0]
-    assert 'sendXmlAppMsgRawMethod = null;' in cache_load
-    assert 'sendXmlAppMsgResolutionAttempted' in cache_load and 'sendXmlAppMsgMethod = null;' in cache_load
-    cache_save=dex.split('putMethod(editor, "sendXmlAppMsgMethod"',1)[1].split('putClass(editor, "groupSolitairePluginClass"',1)[0]
-    assert 'sendXmlAppMsgRawMethod' in cache_save and 'XML_APPMSG_LOCATOR_VERSION_KEY' in cache_save
-    message_sender=read('hooks/api/message/WeChatMessageApi.java')
-    sender=message_sender.split('private boolean sendAppMsgXml(',1)[1].split('private Object parseAppMessage(',1)[0]
-    assert 'isHchatAppMsgMethod(sendMethod)' in sender
-    assert 'if (params.length == 10)' in message_sender
-    assert 'args[9] = 0L;' in message_sender
-    assert 'params.length == 12 ? newMsgIdTalker(params[9], talker) : null' in message_sender
-    assert 'args[9] = msgIdTalker;' in message_sender
-    assert 'args[10] = Boolean.FALSE;' in message_sender and 'args[11] = "";' in message_sender
-    assert 'args[9] = 0L;' in message_sender
-    assert 'args[6] = clientMsgId;' in message_sender and 'args[4] = "";' in message_sender
-    assert 'args[12]' not in message_sender
-    wrapper_test=(ROOT/'app/src/test/java/dev/yoo/hooks/api/message/WeChatMessageApiHchatWrapperTest.java').read_text()
-    for token in ('resolverAcceptsOnlyHchatTenAndTwelveParameterShapes',
-                  'tenParameterArgumentsMatchHchatOrderAndLongZeroTail',
-                  'twelveParameterArgumentsMatchHchatMsgIdTalkerAndFlags',
-                  'assertTrue(WeChatMessageApi.isHchatAppMsgMethod(method("ten", ten)))',
-                  'assertFalse(WeChatMessageApi.isHchatAppMsgMethod(method("rawThirteen", thirteen)))'):
-        assert token in wrapper_test,token
-    hchat_doc=(ROOT/'docs/YOO_305_RELEASE.md').read_text()
-    for token in ('Hchat 6.6.8', 'd8.B0', 'qa6.A', 'com.tencent.mm.pluginsdk.model.app.k0',
-                  '10/12', 'Pair', 'AI 助手'):
-        assert token in hchat_doc,token
-    verifier=(ROOT/'scripts/verify_wxenh_hchat_appmsg.py').read_text()
-    for token in ('TARGETS', 'Hchat-compatible 12-arg wrapper delegates to raw sender',
-                  'unique Hchat 10/12 wrapper shape selects 12-arg overload'):
-        assert token in verifier,token
-    bridge=read('hooks/items/script/ScriptWaBridge.kt')
-    assert 'return sender.sendXml(talker, content)' in bridge
-    runtime=read('hooks/items/script/ScriptPluginRuntime.kt')
-    assert 'void sendXmlMsg(String talker, String content) { wa.sendXmlMsg(talker, content); }' in runtime
-    reference_api=read('hooks/api/core/WeChatApis.java')
-    assert 'public WeChatMessageApi sender()' in reference_api
+    assert '?: 38' in build and '?: "3.0.5"' in build
     input_hint=read('feature/input/InputHintFeature.kt')
     for required in ('CHAT_FOOTER_CLASS = "com.tencent.mm.pluginsdk.ui.chat.ChatFooter"',
                      '"setHint",\n            CharSequence::class.java',

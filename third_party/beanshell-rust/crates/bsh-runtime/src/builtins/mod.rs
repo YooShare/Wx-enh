@@ -1311,7 +1311,7 @@ pub fn string_method(
     name: &str,
     args: Vec<Value>,
 ) -> Result<Value> {
-    if matches!(name, "replaceAll" | "replaceFirst" | "split" | "matches") && interp.jvm().is_some() {
+    if matches!(name, "replaceAll" | "replaceFirst" | "split" | "matches" | "getBytes") && interp.jvm().is_some() {
         return java_string_method(interp, s, name, &args);
     }
     let chars: Vec<char> = s.chars().collect();
