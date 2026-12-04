@@ -230,7 +230,7 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text()
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert '?: 37' in build and '?: "3.0.5"' in build
+    assert '?: 39' in build and '?: "3.0.5"' in build
     dex=(product/'dexkit/DexFinder.java').read_text()
     cache_branch=dex.split('if (loadCache()) {',1)[1].split('cacheDescriptorInvalid = false',1)[0]
     assert cache_branch.index('repairCachedXmlAppMsgApi();') < cache_branch.index('resolvedAll = true;')
@@ -266,26 +266,24 @@ def main():
     for token in ('tenParameterArgumentsMatchHchatOrderAndLongZeroTail',
                   'twelveParameterArgumentsMatchHchatMsgIdTalkerAndFlags'):
         assert token in wrapper_test,token
-    hchat_doc=(ROOT/'docs/YOO_305_LOCAL_REBUILD.md').read_text()
-    for token in ('feat/libxposed-102', '选取首个 10/12 参数 wrapper', '未上传 GitHub'):
-        assert token in hchat_doc,token
+    hchat_doc=(ROOT/'docs/YOO_305_RELEASE.md').read_text()
+    assert ('Code 37' in hchat_doc or 'Code37' in hchat_doc), 'missing tested Code37 base'
+    assert 'Code39' in hchat_doc and '临时日志' in hchat_doc
     verifier=(ROOT/'scripts/verify_wxenh_hchat_appmsg.py').read_text()
     for token in ('TARGETS', 'Hchat-compatible 12-arg wrapper delegates to raw sender',
                   'unique Hchat 10/12 wrapper shape selects 12-arg overload'):
         assert token in verifier,token
     bridge=read('hooks/items/script/ScriptWaBridge.kt')
     assert 'val result = sender.sendXml(talker, content)' in bridge
-    assert 'logAiDiagnostic("sendXmlMsg returned=$result")' in bridge
     runtime=read('hooks/items/script/ScriptPluginRuntime.kt')
     assert 'void sendXmlMsg(String talker, String content) { wa.sendXmlMsg(talker, content); }' in runtime
-    for token in ('onHandleMsg enter kind=', 'onHandleMsg returned', 'logAiCallbackDiagnostic'):
-        assert token in runtime,token
     message_hook=read('hooks/items/script/ScriptMessageHook.kt')
-    for token in ('AI诊断: 消息变更监听已安装', 'AI诊断: 消息事件到达',
-                  'quote-prefix-near', '消息进入 onHandleMsg 异步队列'):
-        assert token in message_hook,token
-    for token in ('sendXmlMsg called', 'sendXmlMsg returned=$result', 'sendXmlMsg sender unavailable'):
-        assert token in bridge,token
+    for source in (bridge, runtime, message_hook):
+        for removed in ('AI诊断', 'logAiDiagnostic', 'logAiCallbackDiagnostic',
+                        'diagnosticKind', 'aiCommandKind', 'onHandleMsg enter kind='):
+            assert removed not in source,removed
+    assert 'fun captureHandleMsgDispatch(msgInfoBean: ScriptMessageBean)' in runtime
+    assert 'ScriptPluginRuntime.captureHandleMsgDispatch(message)' in message_hook
     reference_api=read('hooks/api/core/WeChatApis.java')
     assert 'public WeChatMessageApi sender()' in reference_api
     input_hint=read('feature/input/InputHintFeature.kt')

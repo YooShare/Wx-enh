@@ -854,10 +854,7 @@ object ScriptPluginRuntime {
     }
 
     // 入队时固定插件实例，排队期间重载不会把旧消息交给新解释器。
-    fun captureHandleMsgDispatch(
-        msgInfoBean: ScriptMessageBean,
-        diagnosticKind: String? = null
-    ): Runnable? {
+    fun captureHandleMsgDispatch(msgInfoBean: ScriptMessageBean): Runnable? {
         val targets = loadedPlugins.values
             .asSequence()
             .filter { it.hasHandleMsgCallback }
@@ -867,26 +864,17 @@ object ScriptPluginRuntime {
         return Runnable {
             for (loaded in targets) {
                 if (loadedPlugins[loaded.plugin.id] !== loaded) continue
-                if (diagnosticKind != null) {
-                    logAiCallbackDiagnostic(loaded, "onHandleMsg enter kind=$diagnosticKind")
-                }
                 try {
                     withInterpreterLock(loaded.interpreter) {
                         if (loadedPlugins[loaded.plugin.id] !== loaded) return@withInterpreterLock
                         loaded.interpreter.set("__yoo_msg_info", msgInfoBean)
                         try {
                             loaded.interpreter.eval("onHandleMsg(__yoo_msg_info);")
-                            if (diagnosticKind != null) {
-                                logAiCallbackDiagnostic(loaded, "onHandleMsg returned")
-                            }
                         } finally {
                             loaded.interpreter.unset("__yoo_msg_info")
                         }
                     }
                 } catch (t: Throwable) {
-                    if (diagnosticKind != null) {
-                        logAiCallbackDiagnostic(loaded, "onHandleMsg threw ${t::class.java.simpleName}")
-                    }
                     if (!isMissingCallbackError(t, "onHandleMsg")) {
                         dev.yoo.utils.HLog.e(TAG + " 消息监听回调失败: " + loaded.plugin.name + " " + t.message, t)
                         bridge?.log(loaded.plugin.name, loaded.plugin.dir, "消息监听回调失败: " + t)
@@ -894,12 +882,6 @@ object ScriptPluginRuntime {
                 }
             }
         }
-    }
-
-    private fun logAiCallbackDiagnostic(loaded: LoadedPlugin, stage: String) {
-        val line = "AI诊断: $stage"
-        dev.yoo.utils.HLog.e("$TAG [${loaded.plugin.name}] $line")
-        runCatching { bridge?.log(loaded.plugin.name, loaded.plugin.dir, line) }
     }
 
     fun hasImageDownloadCallback(): Boolean {
