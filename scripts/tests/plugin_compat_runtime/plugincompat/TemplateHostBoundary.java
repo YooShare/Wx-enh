@@ -17,4 +17,10 @@ public final class TemplateHostBoundary {
         return true;
     }
     public static void deliver(Consumer<Object> callback, Object value) { callback.accept(value); }
+    public static String acceptBytes(byte[] value) {
+        return new String(value, java.nio.charset.StandardCharsets.UTF_8);
+    }
+    public static String[] selectBytes(Object value) { return new String[] {"object"}; }
+    public static String[] selectBytes(byte[] value) { return new String[] {"bytes"}; }
+    public static String byteArrayClassName(byte[] value) { return value.getClass().getName(); }
 }

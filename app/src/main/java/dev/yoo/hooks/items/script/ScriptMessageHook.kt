@@ -55,14 +55,25 @@ object ScriptMessageHook {
     fun install(context: FeatureContext): Boolean {
         if (installed) return true
         val changeApi = runCatching { WeChatApis.message().changes() }.getOrNull()
-        if (changeApi == null || !changeApi.isAvailable()) return false
+        if (changeApi == null) {
+            HLog.e("[Yoo:Script] AI诊断: 消息变更 API 不可用")
+            return false
+        }
+        if (!changeApi.isAvailable()) {
+            HLog.e("[Yoo:Script] AI诊断: 消息变更监听能力不可用")
+            return false
+        }
         try {
             changeApi.install()
         } catch (t: Throwable) {
             HLog.e("[Yoo:Script] 消息监听安装失败: ${t.message}", t)
             return false
         }
-        if (!changeApi.isInstalled) return false
+        if (!changeApi.isInstalled) {
+            HLog.e("[Yoo:Script] AI诊断: 消息变更监听未安装")
+            return false
+        }
+        HLog.e("[Yoo:Script] AI诊断: 消息变更监听已安装")
         changeApi.subscribe { change ->
             val handleMessage = ScriptPluginRuntime.hasHandleMsgCallbacks()
             val imageCallback = ScriptPluginRuntime.hasImageDownloadCallback()
@@ -71,11 +82,22 @@ object ScriptMessageHook {
             if (!handleMessage && !imageCallback && !videoCallback && !finderCallback) return@subscribe
             val message = change.message ?: return@subscribe
             val scriptMessage = ScriptMessageBean(message)
+            val aiCommandKind = aiCommandKind(scriptMessage)
+            if (aiCommandKind != null) {
+                HLog.e(
+                    "[Yoo:Script] AI诊断: 消息事件到达 kind=$aiCommandKind " +
+                        "type=${scriptMessage.getMsgType()} outgoing=${scriptMessage.isSend()} " +
+                        "handleMsgRegistered=$handleMessage"
+                )
+            }
             val image = imageCallback && scriptMessage.isImage()
             val video = videoCallback && scriptMessage.isVideo()
             val finder = finderCallback && scriptMessage.isVideoNumberVideo()
             dispatchMedia(scriptMessage, image, video, finder)
-            if (handleMessage) dispatchMessageDedup(scriptMessage)
+            if (handleMessage) dispatchMessageDedup(scriptMessage, aiCommandKind)
+            else if (aiCommandKind != null) {
+                HLog.e("[Yoo:Script] AI诊断: 消息已到达但没有 onHandleMsg 回调")
+            }
         }
         installed = true
         return true
@@ -86,8 +108,29 @@ object ScriptMessageHook {
         recentMessages.clear()
     }
 
-    private fun dispatchMessageDedup(message: ScriptMessageBean) {
-        if (!ScriptPluginRuntime.hasHandleMsgCallbacks()) return
+    private fun aiCommandKind(message: ScriptMessageBean): String? = runCatching {
+        if (message.isQuote()) {
+            val title = (message.getQuoteMsg() as? ScriptQuoteMsgBean)?.getTitle().orEmpty()
+            if (title.trimStart().startsWith("/ai")) {
+                return@runCatching if (title.startsWith("/ai ")) "quote" else "quote-prefix-near"
+            }
+        }
+        val content = message.getContent()
+        if (!content.trimStart().startsWith("/ai")) return@runCatching null
+        when {
+            !message.isText() -> "non-text-prefix"
+            content.startsWith("/ai ") -> "text"
+            else -> "text-prefix-near"
+        }
+    }.getOrNull()
+
+    private fun dispatchMessageDedup(message: ScriptMessageBean, diagnosticKind: String?) {
+        if (!ScriptPluginRuntime.hasHandleMsgCallbacks()) {
+            if (diagnosticKind != null) {
+                HLog.e("[Yoo:Script] AI诊断: onHandleMsg 回调注册标记为 false")
+            }
+            return
+        }
         val now = System.currentTimeMillis()
         cleanup(now)
         val keys = dedupKeys(message)
@@ -95,14 +138,23 @@ object ScriptMessageHook {
                 val previous = recentMessages[key]
                 previous != null && now - previous < dedupWindowMs(key)
             }) {
+            if (diagnosticKind != null) HLog.e("[Yoo:Script] AI诊断: 消息被去重层跳过")
             return
         }
-        val dispatch = ScriptPluginRuntime.captureHandleMsgDispatch(message) ?: return
+        val dispatch = ScriptPluginRuntime.captureHandleMsgDispatch(message, diagnosticKind)
+        if (dispatch == null) {
+            if (diagnosticKind != null) HLog.e("[Yoo:Script] AI诊断: 无法捕获 onHandleMsg 目标插件")
+            return
+        }
         keys.forEach { key -> recentMessages[key] = now }
         trimRecentMessages()
+        if (diagnosticKind != null) HLog.e("[Yoo:Script] AI诊断: 消息进入 onHandleMsg 异步队列")
         try {
             dispatchExecutor.execute {
-                if (!ScriptPluginRuntime.hasHandleMsgCallbacks()) return@execute
+                if (!ScriptPluginRuntime.hasHandleMsgCallbacks()) {
+                    if (diagnosticKind != null) HLog.e("[Yoo:Script] AI诊断: 出队前回调已卸载")
+                    return@execute
+                }
                 try {
                     dispatch.run()
                 } catch (t: Throwable) {
@@ -118,6 +170,7 @@ object ScriptMessageHook {
             ) {
                 HLog.e("[Yoo:Script] 消息分发队列已满，累计丢弃 $dropped 个新事件")
             }
+            if (diagnosticKind != null) HLog.e("[Yoo:Script] AI诊断: 消息分发队列已满")
         }
     }
 

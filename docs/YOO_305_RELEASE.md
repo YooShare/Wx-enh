@@ -1,38 +1,27 @@
-# Wx-enh 3.0.5 / Code 38：v3.0.4 基线最小修复重发
+# Wx-enh 3.0.5
 
-## 基线与范围
+版本：**3.0.5 / Code 34**，基于 3.0.4 / Code 33。保持 `dev.yoo.wxenh`、8.0.78/3180 与 8.0.80/3220 精确宿主范围、用户配置及 WA 风格脚本 API。本地 Release/R8 后按用户要求同步至 `YooShare/Wx-enh`；签名材料、`local.properties` 和构建缓存不入源码归档。
 
-本包从原始 `v3.0.4`（`c65d7600bf99e3981d0bff20c484dde2d65fca64`，Code33）独立工作树构建。版本名保持 **3.0.5**，安装序号升至 **38**，高于先前本地 Code34–37；应用 ID、签名及宿主支持范围不变。
+## 本版修复
 
-生产逻辑仅修改 `third_party/beanshell-rust/crates/bsh-runtime/src/builtins/mod.rs` 的一行：把 `getBytes` 加入已有 JVM 字符串方法委派集合。重建 `app/src/main/jniLibs/arm64-v8a/libbsh_rs.so` 使修复进入 APK。无 JVM fallback、通用 Java Bridge、反射选择器与数组转换实现不改。
+- 将 XML/AppMsg sender 从 3.0.4 误选的 13 参数 raw 方法改为 Hchat 6.6.8 已运行代码所用的静态 `Pair` 10/12 参数兼容包装器。匹配逻辑按首参 AppMessage、接续 8 个参数类型及尾部 `(long)` 或 `(reference, boolean, String)` 结构选择；不依赖硬编码混淆方法名。
+- `sendXml(talker, xml)` 先用微信 AppMessage parser 解析原始 XML，按 Hchat `qa6.c` 构造 `[parsed, appId, sourcedisplayname, talker, "", thumbBytes, Hchat_xml_timestamp, "", msgsource, ...]`。10 参数 wrapper 末参传 `0L`；12 参数 wrapper 构造 `(0L,talker)` 的 MsgIdTalker，传 `false`、空 source override。由 wrapper 自己委托到微信 13 参数实现。
+- Hchat reference ZIP/APK 中的 `d8.B0(Method)` 对应 10/12 参数 exact matcher；`DexFinder.resolveSendXmlApi` 在 raw 锚点 query 后，以相同 owner 的首个 wrapper 结构匹配；若锚点查询未命中，再按 APK 中确认的 AppMsgLogic owner `com.tencent.mm.pluginsdk.model.app.k0` 做同签名回退。对应脚本 `ScriptWaBridge.sendXmlMsg(String,String)` 原样保持 `qa6.A(talker,content)` 的桥接语义，定时任务也继续复用同一 `WeChatMessageApi.sendXml`。
+- 为 3.0.4 缓存增加独立 XML/AppMsg locator 版本。旧 `sendXmlAppMsgMethod` raw descriptor 不满足新 wrapper 形状时仅清除/重解析 XML sender 与 parser，不清除其它 API cache。
 
-全部生产 Java/Kotlin、资源、原生库（Rust 引擎除外）、脚本接口、XML sender/resolver/cache、模块和插件日志、定时任务代码与 v3.0.4 字节及路径集合一致。**不携入原 GitHub v3.0.5 / Code34 或本地 Code35–37 的 XML wrapper、缓存修复、诊断日志或其它生产修改**。版本/文档、独立针对性回归及验证器的版本预期为必要配套变更。
+## Hchat 6.6.8 证据
 
-## 根因
+- 输入 APK 为用户提供的 `/root/workspace/hchat_re/Hchat_6.6.8.apk`（version 6.6.8 / 1031；SHA-256 `0d3cc82cfb9aa26b81d3a0e6f243d2d2add3969046d7cf0135b652560912dbd2`）。本机 JADX Java 输出 `hchat_re/jadx_out/sources/defpackage/d8.java:287-295` 的 `B0(Method)` 正是静态 Pair + 参数 10/12 形状过滤。
+- `hchat_re/jadx_out/sources/h/Hchat/dexkit/DexFinder.java:5941-5975` 以 `summerbig sendAppMsg attachFilePath` 查询，并在不命中时遍历 `com.tencent.mm.pluginsdk.model.app.k0` 方法选取首个 `d8.B0` 候选。
+- `hchat_re/jadx_out/sources/defpackage/qa6.java:357-520` 是共享 XML sender `A(talker,xml)`：包装裸 `<appmsg>`、要求 AppMsg XML、解析对象、构造参数并按 Pair code 返回。`qa6.java:525-598` 构造 10/12 参数；`ScriptWaBridge.java:3545-3551` 将脚本 `sendXmlMsg` 直接转交给 `qa6.A`。
+- 此证据说明 Wx-enh 的代码结构与本地 Hchat 6.6.8 相同。Hchat 逆向实现是兼容参照，不替代目标微信 APK 本身的逐版本静态定义或真实设备验收。
 
-AI 助手在 `os.write(jsonBody.toString().getBytes("UTF-8"))` 写请求体。原解释器内建 `getBytes` 返回 `component=None` 的脚本数组，跨 JNI 变成 `Object[]`，不能作为 Java `OutputStream.write(byte[])` 的参数。JVM 委派让 Java String 返回真正 `byte[]`，并保留 charset 重载和异常语义，不修改用户插件或请求业务逻辑。
+## 验证与边界
 
-## 验证口径
-
-- 对同一合成测试，原始 v3.0.4 host 库在 `JVM byte[] type` 断言预期失败；单行修复后的 host 库通过 14 项断言。
-- 覆盖中文、Emoji、NUL、空串、默认编码、编码名、Charset 对象、非法编码异常、Object/byte[] 重载选择及普通/引用式 JSON 请求体写入；全部在内存字节流中执行，不联网。
-- 复用 v3.0.4 原有插件兼容、数组回归和源码范围检查；原有生产 Java/Kotlin 未修改。
-- ARM64 引擎通过项目离线构建脚本的 ELF/JNI/16KB LOAD 对齐检查；最终 APK 的包版本、API102、scope、ARM64-only、V2 签名与内嵌库一致性逐项核对。
-- 实际测试数量、最终 APK/native SHA-256、冻结路径审计和远端回读结果以随包 validation JSON/TXT、SHA256SUMS 为准。
-
-先前本地 Code37 的普通/引用 `/ai` 已由用户报告成功，但该包包含其它排障改动，**不能将其整体实测结果挪用于本次严格 v3.0.4 最小修复包**。本包仍须用户安装、彻底重启微信后重测；不承诺定时任务 XML 发送，也未独立检验真实数据库写入、服务端内部送达或其他未测版本。
-
-## 构建与发布
-
-新鲜源码中的 Rust 内嵌 Java 类由本基线源文件生成（不复制本机旧版本 class）：
-
-```sh
-javac -encoding UTF-8 --release 17 \
-  -d third_party/beanshell-rust/crates/bsh-jvm/java-classes \
-  third_party/beanshell-rust/crates/bsh-jvm/java/bshrs/Bridge.java \
-  third_party/beanshell-rust/crates/bsh-jvm/java/bshrs/Native.java
-```
-
-随后按 `docs/RUST_SCRIPT_ENGINE.md` 的 `scripts/build_rust_bsh.py` 使用原有仓库外共享 target 构建；APK 按 `docs/WX8078_BUILD.md` 的 ARM64 AAPT2、低内存 Gradle Release/R8 和原本机签名配置打包。签名、密码、本机配置和构建缓存不入 Git/源码 ZIP。
-
-用户明确授权：原 GitHub v3.0.5 可覆盖则替换，否则发 3.0.6。本次预检原发布 `immutable=false` 且维护权限可用，故选择 3.0.5 / Code38 重发。发布时更新标签到本次精简源码提交，替换 APK/源码 ZIP/验证附件与 SHA 清单，并下载回读核验；不触发 Actions、不改变仓库可见性、不强推 main 历史。
+- `verify_wxenh_source.py`：PASS；`run_wxenh_scheduled_tests.py`：27/27；`run_wx8080_binding_tests.py`：228 assertions；`WeChatMessageApiHchatWrapperTest`：3/3。
+- Hchat wrapper 针对 8.0.78 与 8.0.80 目标 APK 的静态验证：每版 31 项。8.0.80 总目标 DEX verifier：168 项。均只证明精确 descriptor 和静态委托边存在。
+- 完整 `testDebugUnitTest`：310 项，7 项在 `DefaultNativeRuntimeLoader` 初始化 native 时失败（LinkParse/MessageClaims 测试），19 项 skipped；不能报告为全绿。
+- Release/R8：构建成功，`dev.yoo.wxenh` 3.0.5/Code34，使用 ARM64 AAPT2；R8 和资源压缩开启。APK 结构/DEX/API102/微信 scope/ARM64-only 与 V2 签名检查通过；V2 证书与 3.0.4 相同，5 个 native library 与 3.0.4 一致。
+- 本地 APK SHA-256：`dbf027099b7dd08621cfe9e1ed0198a1f10b7eb6935c479f1746f77f90f776de`（4,390,558 bytes）。详细验证记录、源码 ZIP、R8 mapping 和 SHA-256 清单随包提供。
+- 没有本版真实微信运行、AI助手插件执行、定时发送、消息入库、服务端送达或接收端展示证据；仍需用户在支持的 8.0.78/80 实机验收。静态/Dex、合同测试、构建通过不等于真实发送成功。
+- 用户明确要求上传 GitHub；提交、tag、Release 和资产上传完成后必须回读验证远端 commit/ref/asset 哈希，未完成前不得宣称已发布。

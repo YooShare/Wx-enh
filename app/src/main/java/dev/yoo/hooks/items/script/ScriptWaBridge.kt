@@ -878,9 +878,25 @@ class ScriptWaBridge @JvmOverloads internal constructor(
     }
 
     fun sendXmlMsg(talker: String?, content: String?): Boolean {
-        if (talker.isNullOrBlank() || content.isNullOrBlank()) return false
-        val sender = WeChatApis.message().sender() ?: return false
-        return sender.sendXml(talker, content)
+        if (talker.isNullOrBlank() || content.isNullOrBlank()) {
+            logAiDiagnostic("sendXmlMsg skipped: blank argument")
+            return false
+        }
+        logAiDiagnostic("sendXmlMsg called")
+        return try {
+            val sender = WeChatApis.message().sender()
+            if (sender == null) {
+                logAiDiagnostic("sendXmlMsg sender unavailable")
+                false
+            } else {
+                val result = sender.sendXml(talker, content)
+                logAiDiagnostic("sendXmlMsg returned=$result")
+                result
+            }
+        } catch (error: Throwable) {
+            logAiDiagnostic("sendXmlMsg threw ${error::class.java.simpleName}")
+            false
+        }
     }
 
     fun sendLocation(
@@ -1530,6 +1546,16 @@ class ScriptWaBridge @JvmOverloads internal constructor(
             }
         }
         return file.isFile && file.length() > 0L
+    }
+
+    private fun logAiDiagnostic(message: String) {
+        val pluginDir = currentPluginDir
+        val line = "AI诊断: $message"
+        if (pluginDir != null) {
+            bridge.log(currentPluginName, pluginDir, line)
+        } else {
+            bridge.log(line)
+        }
     }
 
     private fun logDownload(message: String) {

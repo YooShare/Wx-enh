@@ -2,8 +2,8 @@
 """Run real Rust JNI + Java bridge/interpreter compatibility tests, never installed plugins.
 
 Requires a caller-built HOST libbsh_rs.so (--native-library), not the Android artifact.
-The original 24 contracts remain unchanged; ten extra tests cover canonical legacy ASTs,
-production API102 facade subclasses and extracted 281-method/12-callback script text.
+The original 24 contracts remain unchanged; twelve extra tests cover canonical legacy ASTs,
+production API102 facade subclasses, extracted callback wrappers, async Thread lambdas and Java byte-array overloads.
 The Runtime object itself, ART and WeChat are never started. Android/Kava and imported
 host-only classes are explicit synthetic boundaries; no network or Gradle is used.
 """
@@ -88,7 +88,7 @@ def main():
               for source in sources + [RUNTIME_SOURCE]}
     template, signatures, wrappers = extracted_runtime_text()
     print('Fresh-compiling production Java bridge/interpreter/environment with real host Rust JNI.', flush=True)
-    print('Original 24 tests unchanged + 10 extensions = strict 34 JUnit, no skips.', flush=True)
+    print('Original 24 tests unchanged + 12 extensions = strict 36 JUnit, no skips.', flush=True)
     print('Actual API102 facades compiled; framework Chain/Android/Kava/other imported host classes are synthetic boundaries.', flush=True)
     print('Actual Runtime text: 281 whole global declarations + 12 callback wrappers; Runtime object/ART/WeChat never executed.', flush=True)
     with tempfile.TemporaryDirectory(prefix='yoo-plugin-compat-') as temporary:

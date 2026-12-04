@@ -1311,8 +1311,22 @@ pub fn string_method(
     name: &str,
     args: Vec<Value>,
 ) -> Result<Value> {
-    if matches!(name, "replaceAll" | "replaceFirst" | "split" | "matches" | "getBytes") && interp.jvm().is_some() {
+    if matches!(name, "replaceAll" | "replaceFirst" | "split" | "matches" | "getBytes")
+        && interp.jvm().is_some()
+    {
         return java_string_method(interp, s, name, &args);
+    }
+    if name == "getBytes" {
+        return Ok(Value::Array(Rc::new(RefCell::new(ArrayValue {
+            dims: 1,
+            component: Some(bsh_syntax::ast::TypeRef {
+                name: Vec::new(),
+                primitive: Some(bsh_syntax::ast::PrimKind::Byte),
+                dims: 0,
+                span: Default::default(),
+            }),
+            items: s.as_bytes().iter().map(|b| Value::Byte(*b as i8)).collect(),
+        }))));
     }
     let chars: Vec<char> = s.chars().collect();
     let arg_str = |i: usize| args.get(i).map(display_java).unwrap_or_default();
@@ -1431,7 +1445,12 @@ pub fn string_method(
         })))),
         "getBytes" => Ok(Value::Array(Rc::new(RefCell::new(ArrayValue {
             dims: 1,
-            component: None,
+            component: Some(bsh_syntax::ast::TypeRef {
+                name: Vec::new(),
+                primitive: Some(bsh_syntax::ast::PrimKind::Byte),
+                dims: 0,
+                span: Default::default(),
+            }),
             items: s.as_bytes().iter().map(|b| Value::Byte(*b as i8)).collect(),
         })))),
         "repeat" if args.len() == 1 => {

@@ -217,6 +217,38 @@ public final class RuntimeCompatibilityExtendedTest {
         }
     }
 
+    @Test public void stringGetBytesUsesTypedByteArrayAndSelectsByteOverload() throws Exception {
+        try (Environment e = new Environment()) {
+            assertEquals("[B", e.interpreter.eval(
+                    "plugincompat.TemplateHostBoundary.byteArrayClassName(\"用户提问🙂\".getBytes(\"UTF-8\"));"));
+            assertEquals("用户提问🙂", e.interpreter.eval(
+                    "plugincompat.TemplateHostBoundary.acceptBytes(\"用户提问🙂\".getBytes(\"UTF-8\"));"));
+            assertEquals("bytes", e.interpreter.eval(
+                    "plugincompat.TemplateHostBoundary.selectBytes(\"payload\".getBytes(\"UTF-8\"))[0];"));
+            assertEquals("plain text", e.interpreter.eval(
+                    "plugincompat.TemplateHostBoundary.acceptBytes(\"plain text\".getBytes());"));
+        }
+    }
+
+    @Test public void javaThreadLambdaRetainsCapturedTalkerAndPromptAfterCallbackReturns() throws Exception {
+        try (Environment e = new Environment()) {
+            java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+            java.util.concurrent.atomic.AtomicReference<String> result =
+                    new java.util.concurrent.atomic.AtomicReference<>();
+            e.interpreter.set("diagnosticLatch", latch);
+            e.interpreter.set("diagnosticResult", result);
+            e.interpreter.eval(
+                    "final String capturedTalker = \"synthetic-room\"; " +
+                    "final String capturedPrompt = \"synthetic-query\"; " +
+                    "new Thread(() -> { diagnosticResult.set(capturedTalker + \"|\" + capturedPrompt); " +
+                    "diagnosticLatch.countDown(); }).start(); " +
+                    "diagnosticLatch.await(5, java.util.concurrent.TimeUnit.SECONDS);"
+            );
+            assertEquals("The Java Thread lambda must run and retain callback locals after eval returns",
+                    "synthetic-room|synthetic-query", result.get());
+        }
+    }
+
     private static String requiredProperty(String key) {
         String value = System.getProperty(key);
         if (value == null || value.isBlank()) throw new AssertionError("Runner must provide " + key);

@@ -3905,6 +3905,21 @@ mod overload_tests {
     }
 
     #[test]
+    fn string_get_bytes_without_jvm_keeps_typed_utf8_byte_array() {
+        let mut interp = interpreter();
+        let value = interp.eval_source("\"用户提问🙂\".getBytes();").unwrap();
+        let array = match value {
+            Value::Array(array) => array,
+            other => panic!("expected byte array, got {}", other.type_name()),
+        };
+        let array = array.borrow();
+        let ty = array.component.as_ref().expect("array component type");
+        assert_eq!(ty.primitive, Some(bsh_syntax::ast::PrimKind::Byte));
+        let actual: Vec<u8> = array.items.iter().map(|value| value.as_i64().unwrap() as u8).collect();
+        assert_eq!(actual, "用户提问🙂".as_bytes());
+    }
+
+    #[test]
     fn script_overload_primitives_and_untyped() {
         let mut interp = interpreter();
         interp.eval_source(r#"

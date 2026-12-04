@@ -17,11 +17,11 @@ public final class CompatSuite {
         }
         Result result = JUnitCore.runClasses(types);
         for (org.junit.runner.notification.Failure failure : result.getFailures()) System.err.println(failure.getTrace());
-        if (discovered != 34 || !result.wasSuccessful() || result.getRunCount() != discovered
+        if (discovered != 36 || !result.wasSuccessful() || result.getRunCount() != discovered
                 || result.getIgnoreCount() != 0 || result.getAssumptionFailureCount() != 0) {
             throw new AssertionError("Plugin runtime suite incomplete: discovered=" + discovered
                     + ", ran=" + result.getRunCount() + ", failed=" + result.getFailureCount());
         }
-        System.out.println("Yoo real Rust plugin compatibility PASS: discovered=34; ran=34; ignored=0; assumptions=0");
+        System.out.println("Yoo real Rust plugin compatibility PASS: discovered=36; ran=36; ignored=0; assumptions=0");
     }
 }
