@@ -221,19 +221,14 @@ boolean rawOk = WeChatApis.message().sender().sendRaw(talker, xml, 49);
 
 规则：
 
-- `sendXml(talker, xml)` 对 `<msg><appmsg>...</appmsg></msg>` 先调用微信内部 AppMessage 解析器，再走 AppMsgLogic 的 raw AppMsg 发送链路。
-- AppMsg 发送链路会插入 `message` 和 `appmsg` 记录，并创建微信自己的发送任务；不要用 `NetSceneSendMsg type=49` 硬发 AppMsg，否则部分小程序/卡片 XML 会一直转圈。
-- `sendXml()` 不替调用方生成业务 XML，也不包装 XML；微信解析后会按 AppMessage 模型重新生成本地 content。
-- XML 卡片的缩略图使用内存缓存；缓存未命中时后台预取，当前发送不会同步等待网络，因此首次发送可能没有缩略图，后续发送可复用缓存。
-- `sendRaw(talker, content, type)` 只保留给明确知道消息类型和 NetSceneSendMsg 行为的低层调试场景。
-- 如果 XML 本身格式不符合微信某类 AppMsg 的要求，微信可能发送失败或接收端无法正确展示；API 不替调用者生成业务 XML。
+- `sendXml(talker, xml)` 对 `<msg><appmsg>...</appmsg></msg>` 先调用微信内部 AppMessage parser，再调用动态解析出的 Hchat-compatible AppMsgLogic wrapper。3.0.5 根据用户提供的 Hchat 6.6.8 实际代码改为 10/12 参数静态 `Pair` 包装器；不再把目标 8.0.78/80 的 13 参数 raw 方法当作外部 XML sender 直接调用。
+- 参数顺序对应 `[parsed AppMessage, appId, sourceDisplayName, target talker, attachPath="", thumbBytes, clientMsgId, extension="", msgsource, ...]`。10 参数尾部传 `0L`；12 参数尾部传 `(0L,talker)` MsgIdTalker、`false`、空 sourceOverride。wrapper 委托给微信自己的 13 参数 raw sender。
+- AppMsgLogic 负责按微信原生逻辑写入本地 `message`/`appmsg` 记录并建立发送任务；不要以 `NetSceneSendMsg type=49` 代替 AppMsgLogic。
+- `sendXml()` 不替调用方生成业务 XML、不额外包装完整 `<msg>`；只对裸 `<appmsg>...</appmsg>` 加外层 `<msg>`，然后将原 XML 交给微信 parser。缩略图从 XML 常见 thumb URL 查内存缓存，未命中后台预取，不阻塞当前调用。
+- `sendRaw(talker, content, type)` 只保留给明确知道 NetSceneSendMsg 行为的低层调试场景；XML/AppMsg 应走 `sendXml()`。
+- 若 XML 不符合对应 AppMsg 类型结构，可能被 parser 拒绝或接收端展示错误；sender 不会代替调用方生成业务 XML。
 
-已用 DexClub 确认的 AppMsg raw 发送锚点：
-
-- 8.0.49: `summerbig sendAppMsg attachFilePath`，签名末尾为 `long`。
-- 8.0.58/8.0.68/8.0.72/8.0.74: 同一锚点，签名末尾为引用消息对象、`boolean`、`String`。
-
-新增或修复 XML 发送时必须先逆向目标微信版本确认签名变化，不能固定混淆类名。
+Hchat 6.6.8 参考 APK 的 `d8.B0(Method)` 精确接受静态 `Pair` 10 参数（最后参数 `long/Long`）或 12 参数（`MsgIdTalker`、`boolean/Boolean`、`String`），共享 `qa6.A(talker,xml)` 按此形状选择并构造参数；Wx-enh 3.0.5 按同一类型形状和先后顺序动态查找，不硬编码方法名。目标微信 8.0.78/80 的 10 参数同 owner overload 尾参是 `MsgIdTalker` 而不是 `long`，不能误选；须选 12 参数 compatibility wrapper。目标 APK 的 owner/raw/parser 存在性另由静态 verifier 核验。
 
 `WeChatApis.message().store()`
 

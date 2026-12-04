@@ -17,6 +17,18 @@ from apk_evidence.dex import Dex
 
 TARGET_SHA256 = '024c53bfc192c463d56b66a676d9133f6d5b1cdcd435601d02d4f6632a333152'
 TARGET_BYTES = 286320088
+APPMSG_LOGIC = 'Lcom/tencent/mm/pluginsdk/model/app/k0;'
+APPMSG = 'Lxx0/r;'
+APPMSG_BASE = APPMSG + 'Ljava/lang/String;' * 4 + '[B'
+APPMSG_WRAPPERS = {
+    'K': APPMSG_BASE + ')Landroid/util/Pair;',
+    'L': APPMSG_BASE + 'Ljava/lang/String;)Landroid/util/Pair;',
+    'M': APPMSG_BASE + 'Ljava/lang/String;' * 3 + 'Lcom/tencent/mm/plugin/msg/MsgIdTalker;)Landroid/util/Pair;',
+    'N': APPMSG_BASE + 'Ljava/lang/String;' * 3 + 'Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;)Landroid/util/Pair;',
+    'O': APPMSG_BASE + 'Ljava/lang/String;' * 3 + 'Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;Ljava/lang/String;)Landroid/util/Pair;',
+}
+APPMSG_SIGNATURES = {name: APPMSG_LOGIC + '->' + name + '(' + proto for name, proto in APPMSG_WRAPPERS.items()}
+APPMSG_PARSER = APPMSG + '->v(Ljava/lang/String;)' + APPMSG
 MSG = 'Lcom/tencent/mm/storage/f9;'
 STORE = 'Lcom/tencent/mm/storage/g9;'
 FOOTER = 'Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;'
@@ -40,6 +52,7 @@ SETTERS = {'j1(I)V': 'field_isSend:I', 't1(Ljava/lang/String;)V': 'field_talker:
            's1(I)V': 'field_status:I', 'a1(Ljava/lang/String;)V': 'field_content:Ljava/lang/String;',
            'd1(J)V': 'field_createTime:J', 'setType(I)V': 'field_type:I', 'f1(I)V': 'field_flag:I'}
 REQUIRED = {LOCAL_ROOT, RECALL, INSERT, LOOKUP, SEQUENCE, SERVICE, REGISTRY, CLOCK, QUOTE, QBAR, ROUTER,
+            *APPMSG_SIGNATURES.values(), APPMSG_PARSER,
             GET_TIME, SET_TIME, TIME + '->op(I[Ljava/lang/Object;)I',
             MSG + '-><init>()V', MSG + '->a1(Ljava/lang/String;)V', MSG + '->s1(I)V',
             ADAPTER + '->C0(Lqw5/s0;I)V', ADAPTER + '->getItem(I)Ljava/lang/Object;', ADAPTER + '->W0(I)' + MSG,
@@ -90,8 +103,14 @@ def run(apk):
         check(item['code_off'] != '0x0' and not item['access'] & 0x400, 'concrete method ' + signature)
     for signature in (INSERT, LOOKUP, QUOTE, QBAR, ROUTER, SERVICE):
         check(not found[signature]['access'] & 8, 'instance method ' + signature)
-    for signature in (REGISTRY, CLOCK):
+    for signature in (REGISTRY, CLOCK, *APPMSG_SIGNATURES.values(), APPMSG_PARSER):
         check(bool(found[signature]['access'] & 8), 'static method ' + signature)
+    hchat_chain = ('K', 'L', 'M', 'N', 'O')
+    for caller_name, callee_name in zip(hchat_chain, hchat_chain[1:]):
+        check(APPMSG_SIGNATURES[callee_name] in found[APPMSG_SIGNATURES[caller_name]]['invokes'],
+              'Hchat AppMsg overload delegate ' + caller_name + ' -> ' + callee_name)
+    check(any(APPMSG_SIGNATURES['O'] == edge for edge in found[APPMSG_SIGNATURES['N']]['invokes']),
+          '12-parameter Hchat wrapper delegates to raw 13-parameter sender')
     for callee in (SERVICE, REGISTRY, INSERT, CLOCK):
         check(callee in found[LOCAL_ROOT]['invokes'], 'native system-message root calls ' + callee)
     check(LOOKUP in found[RECALL]['invokes'], 'native recall uses server-ID lookup U3')

@@ -44,6 +44,9 @@ public class DexFinder {
     private static final String CACHE_KEY = "cache.key";
     private static final String CACHE_SNAPSHOT_VERSION_KEY = "cache.snapshot.version";
     private static final String CACHE_SNAPSHOT_VERSION = "2";
+    private static final String XML_APPMSG_LOCATOR_VERSION_KEY = "xml.appmsg.locator.version";
+    private static final String XML_APPMSG_LOCATOR_FOUND_KEY = "xml.appmsg.locator.found";
+    private static final String XML_APPMSG_LOCATOR_VERSION = "1";
     private static final String LOCAL_MESSAGE_LOCATOR_VERSION_KEY = "local.message.locator.version";
     public final dev.yoo.compat.WeChatHostProfile hostProfile;
     private boolean localMessageLocatorResolved;
@@ -141,9 +144,11 @@ public class DexFinder {
     // 微信消息描述文本方法（签名 (Context, boolean)→String；微信对该类方法内部对 null 调 isEmpty() 会崩，用于防崩兜底）
     // 跨版本通用：不依赖混淆类名/方法名，按签名定位（各版本这类方法极少，8.0.76 实测仅 3 个）
     public List<Method> msgDescTextMethods = new java.util.ArrayList<>();
-    // XML/AppMsg 原始发送入口
+    // XML/AppMsg: Hchat-compatible 10/12-argument wrapper plus raw 13-argument owner anchor.
     public Method sendXmlAppMsgMethod;
+    public Method sendXmlAppMsgRawMethod;
     public Method appMsgParseMethod;
+    private boolean sendXmlAppMsgResolutionAttempted;
     public Class<?> groupSolitairePluginClass;
     public Method groupSolitaireSendMethod;
     // 本地消息插入
@@ -304,6 +309,7 @@ public class DexFinder {
         openUnionLocatorResolved = false;
         networkQueueLocatorResolved = false;
         if (loadCache()) {
+            repairCachedXmlAppMsgApi();
             resolvedAll = true;
             resolveDatabaseWrapperApi();
             if (!isSendTextLocatorCacheCurrent()) {
@@ -1316,32 +1322,153 @@ public class DexFinder {
         }
     }
 
+    private void repairCachedXmlAppMsgApi() {
+        Method cachedWrapper = sendXmlAppMsgMethod;
+        Method cachedRaw = sendXmlAppMsgRawMethod;
+        Method cachedParser = appMsgParseMethod;
+        boolean cachedAttempted = sendXmlAppMsgResolutionAttempted;
+        resolveSendXmlApi();
+        if (cachedWrapper != sendXmlAppMsgMethod
+                || cachedRaw != sendXmlAppMsgRawMethod
+                || cachedParser != appMsgParseMethod
+                || cachedAttempted != sendXmlAppMsgResolutionAttempted) {
+            saveCache();
+        }
+    }
+
     public void resolveSendXmlApi() {
-        if (ensureSnapshotLoaded()) return;
+        if (!cacheLoadAttempted) ensureSnapshotLoaded();
+        if (isSendXmlAppMsgCacheCurrent()) {
+            sendXmlAppMsgResolutionAttempted = true;
+            return;
+        }
+
+        if (!isSendXmlAppMsgMethod(sendXmlAppMsgMethod)) sendXmlAppMsgMethod = null;
+        if (!isSendXmlRawAppMsgMethod(sendXmlAppMsgRawMethod)) sendXmlAppMsgRawMethod = null;
+        if (sendXmlAppMsgMethod != null
+                && !isSendXmlAppMsgWrapperForRaw(sendXmlAppMsgMethod, sendXmlAppMsgRawMethod)) {
+            sendXmlAppMsgMethod = null;
+        }
+        Class<?> cachedAppMsgClass = sendXmlAppMsgMethod != null
+                ? sendXmlAppMsgMethod.getParameterTypes()[0]
+                : sendXmlAppMsgRawMethod != null
+                    ? sendXmlAppMsgRawMethod.getParameterTypes()[0] : null;
+        if (!isAppMsgParseMethod(appMsgParseMethod, cachedAppMsgClass)) appMsgParseMethod = null;
+
+        sendXmlAppMsgResolutionAttempted = false;
         try {
-            if (isSendXmlAppMsgMethod(sendXmlAppMsgMethod)) {
-                resolveAppMsgParseMethod(sendXmlAppMsgMethod.getParameterTypes()[0]);
-                return;
-            }
-
-            List<MethodData> methods = dexKit.findMethod(
+            List<MethodData> candidates = dexKit.findMethod(
                     mkMethodUsingStrings("summerbig sendAppMsg attachFilePath"));
-            for (MethodData methodData : methods) {
-                try {
-                    Method method = methodData.getMethodInstance(classLoader);
-                    if (!isSendXmlAppMsgMethod(method)) continue;
-                    KavaReflector.accessible(method);
-                    sendXmlAppMsgMethod = method;
-                    resolveAppMsgParseMethod(method.getParameterTypes()[0]);
-                    break;
-                } catch (Throwable ignored) {}
+            List<Method> rawCandidates = new ArrayList<>();
+            if (candidates != null) {
+                for (MethodData candidate : candidates) {
+                    try {
+                        Method method = candidate.getMethodInstance(classLoader);
+                        if (isSendXmlRawAppMsgMethod(method) && !rawCandidates.contains(method)) {
+                            rawCandidates.add(method);
+                        }
+                    } catch (Throwable ignored) {}
+                }
             }
 
-            logDetail("XML发送方法: " + methodName(sendXmlAppMsgMethod)
+            Method selectedRaw = null;
+            Method selectedWrapper = null;
+            for (Method raw : rawCandidates) {
+                Method wrapper = findHchatXmlWrapper(raw.getDeclaringClass(), raw.getParameterTypes()[0]);
+                if (wrapper == null) continue;
+                // Mirror Hchat 6.6.8's d8.B0 resolver: first matching declared method wins.
+                // 8.0.80 has both 10-arg M and 12-arg N; rejecting multiple shapes here
+                // would make a working Hchat-compatible owner appear unavailable.
+                selectedRaw = raw;
+                selectedWrapper = wrapper;
+                break;
+            }
+
+            if (selectedWrapper == null) {
+                // Hchat 6.6.8 falls back to the verified AppMsgLogic owner when the
+                // string-based query returns no usable overload. The owner is stable
+                // and confirmed in both supported 8.0.78/80 target APKs.
+                Class<?> owner = KavaReflector.loadClass(
+                        "com.tencent.mm.pluginsdk.model.app.k0", classLoader);
+                if (owner != null) {
+                    Method wrapper = findHchatXmlWrapper(owner, null);
+                    if (wrapper != null) {
+                        Class<?> appMsgClass = wrapper.getParameterTypes()[0];
+                        Method raw = findSendXmlRawMethod(owner, appMsgClass);
+                        if (raw != null) {
+                            selectedRaw = raw;
+                            selectedWrapper = wrapper;
+                        }
+                    }
+                }
+            }
+
+            sendXmlAppMsgRawMethod = selectedRaw != null
+                    ? KavaReflector.accessible(selectedRaw) : null;
+            sendXmlAppMsgMethod = selectedWrapper != null
+                    ? KavaReflector.accessible(selectedWrapper) : null;
+            Class<?> appMsgClass = sendXmlAppMsgMethod != null
+                    ? sendXmlAppMsgMethod.getParameterTypes()[0]
+                    : sendXmlAppMsgRawMethod != null
+                        ? sendXmlAppMsgRawMethod.getParameterTypes()[0] : null;
+            if (appMsgClass != null) resolveAppMsgParseMethod(appMsgClass);
+            sendXmlAppMsgResolutionAttempted = true;
+
+            logDetail("XML Hchat兼容方法: " + methodName(sendXmlAppMsgMethod)
+                    + " raw锚点=" + methodName(sendXmlAppMsgRawMethod)
                     + " parse=" + methodName(appMsgParseMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveSendXmlApi 失败: " + e.getMessage(), e);
         }
+    }
+
+    private boolean isSendXmlAppMsgCacheCurrent() {
+        if (cachePrefs == null
+                || !XML_APPMSG_LOCATOR_VERSION.equals(
+                        cachePrefs.getString(XML_APPMSG_LOCATOR_VERSION_KEY, ""))
+                || !sendXmlAppMsgResolutionAttempted) return false;
+        boolean found = cachePrefs.getBoolean(XML_APPMSG_LOCATOR_FOUND_KEY, false);
+        if (!found) {
+            return sendXmlAppMsgMethod == null
+                    && sendXmlAppMsgRawMethod == null
+                    && appMsgParseMethod == null;
+        }
+        return isSendXmlRawAppMsgMethod(sendXmlAppMsgRawMethod)
+                && isSendXmlAppMsgWrapperForRaw(sendXmlAppMsgMethod, sendXmlAppMsgRawMethod)
+                && isAppMsgParseMethod(
+                        appMsgParseMethod, sendXmlAppMsgRawMethod.getParameterTypes()[0]);
+    }
+
+    private Method findHchatXmlWrapper(Class<?> owner, Class<?> appMsgClass) {
+        if (owner == null) return null;
+        try {
+            for (Method method : KavaReflector.declaredMethods(owner)) {
+                if (!isSendXmlAppMsgMethod(method)) continue;
+                if (appMsgClass != null && method.getParameterTypes()[0] != appMsgClass) continue;
+                return method;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private Method findSendXmlRawMethod(Class<?> owner, Class<?> appMsgClass) {
+        if (owner == null || appMsgClass == null) return null;
+        try {
+            for (Method method : KavaReflector.declaredMethods(owner)) {
+                if (isSendXmlRawAppMsgMethod(method)
+                        && method.getParameterTypes()[0] == appMsgClass) return method;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private boolean isSendXmlAppMsgWrapperForRaw(Method wrapper, Method raw) {
+        return isSendXmlAppMsgMethod(wrapper)
+                && isSendXmlRawAppMsgMethod(raw)
+                && wrapper.getDeclaringClass() == raw.getDeclaringClass()
+                && wrapper.getParameterTypes()[0] == raw.getParameterTypes()[0];
     }
 
     public void resolveMsgDescTextApi() {
@@ -3646,7 +3773,18 @@ public class DexFinder {
             sendFileAttachDirMethod = loadMethod("sendFileAttachDirMethod");
             sendFileAttachPathMethod = loadMethod("sendFileAttachPathMethod");
             sendXmlAppMsgMethod = loadMethod("sendXmlAppMsgMethod");
+            sendXmlAppMsgResolutionAttempted = XML_APPMSG_LOCATOR_VERSION.equals(
+                    cachePrefs.getString(XML_APPMSG_LOCATOR_VERSION_KEY, ""));
+            sendXmlAppMsgRawMethod = sendXmlAppMsgResolutionAttempted
+                    ? loadMethod("sendXmlAppMsgRawMethod") : null;
             appMsgParseMethod = loadMethod("appMsgParseMethod");
+            if (!sendXmlAppMsgResolutionAttempted) {
+                // 3.0.4 cached the 13-argument raw method in sendXmlAppMsgMethod.
+                // Force only the XML/AppMsg capability to resolve the Hchat 12/10 wrapper.
+                sendXmlAppMsgMethod = null;
+                sendXmlAppMsgRawMethod = null;
+                appMsgParseMethod = null;
+            }
             groupSolitairePluginClass = loadClass("groupSolitairePluginClass");
             groupSolitaireSendMethod = loadMethod("groupSolitaireSendMethod");
             localSystemMessageMethod = loadMethod("localSystemMessageMethod");
@@ -4199,10 +4337,31 @@ public class DexFinder {
         if (!"android.util.Pair".equals(method.getReturnType().getName())) return false;
         if (!KavaReflector.isStatic(method)) return false;
         Class<?>[] params = method.getParameterTypes();
-        // Verified in 8.0.78 (3180): AppMsgLogic.k0.M has 13 parameters.
-        if (params.length != 13) return false;
+        if (params.length != 10 && params.length != 12) return false;
         if (params[0].isPrimitive()) return false;
-        return params[1] == String.class
+        if (params[1] != String.class
+                || params[2] != String.class
+                || params[3] != String.class
+                || params[4] != String.class
+                || params[5] != byte[].class
+                || params[6] != String.class
+                || params[7] != String.class
+                || params[8] != String.class) return false;
+        if (params.length == 10) {
+            return params[9] == long.class || params[9] == Long.class;
+        }
+        return !params[9].isPrimitive()
+                && (params[10] == boolean.class || params[10] == Boolean.class)
+                && params[11] == String.class;
+    }
+
+    private boolean isSendXmlRawAppMsgMethod(Method method) {
+        if (method == null || !"android.util.Pair".equals(method.getReturnType().getName())) return false;
+        if (!KavaReflector.isStatic(method)) return false;
+        Class<?>[] params = method.getParameterTypes();
+        return params.length == 13
+                && !params[0].isPrimitive()
+                && params[1] == String.class
                 && params[2] == String.class
                 && params[3] == String.class
                 && params[4] == String.class
@@ -4916,7 +5075,19 @@ public class DexFinder {
             putMethod(editor, "sendFileAttachDirMethod", sendFileAttachDirMethod);
             putMethod(editor, "sendFileAttachPathMethod", sendFileAttachPathMethod);
             putMethod(editor, "sendXmlAppMsgMethod", sendXmlAppMsgMethod);
+            putMethod(editor, "sendXmlAppMsgRawMethod", sendXmlAppMsgRawMethod);
             putMethod(editor, "appMsgParseMethod", appMsgParseMethod);
+            if (sendXmlAppMsgResolutionAttempted) {
+                editor.putString(XML_APPMSG_LOCATOR_VERSION_KEY, XML_APPMSG_LOCATOR_VERSION);
+                editor.putBoolean(XML_APPMSG_LOCATOR_FOUND_KEY,
+                        isSendXmlAppMsgMethod(sendXmlAppMsgMethod)
+                                && isSendXmlRawAppMsgMethod(sendXmlAppMsgRawMethod)
+                                && isSendXmlAppMsgWrapperForRaw(
+                                        sendXmlAppMsgMethod, sendXmlAppMsgRawMethod)
+                                && isAppMsgParseMethod(
+                                        appMsgParseMethod,
+                                        sendXmlAppMsgRawMethod.getParameterTypes()[0]));
+            }
             putClass(editor, "groupSolitairePluginClass", groupSolitairePluginClass);
             putMethod(editor, "groupSolitaireSendMethod", groupSolitaireSendMethod);
             putMethod(editor, "localSystemMessageMethod", localSystemMessageMethod);

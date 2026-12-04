@@ -699,7 +699,29 @@ public final class WeChatMessageApi {
     }
 
     public boolean canSendXml() {
-        return dexFinder != null && dexFinder.sendXmlAppMsgMethod != null;
+        return dexFinder != null
+                && isHchatAppMsgMethod(dexFinder.sendXmlAppMsgMethod)
+                && dexFinder.appMsgParseMethod != null;
+    }
+
+    static boolean isHchatAppMsgMethod(Method method) {
+        if (method == null || method.getReturnType() != Pair.class
+                || !KavaReflector.isStatic(method)) return false;
+        Class<?>[] params = method.getParameterTypes();
+        if (params.length != 10 && params.length != 12) return false;
+        if (params[0].isPrimitive()
+                || params[1] != String.class
+                || params[2] != String.class
+                || params[3] != String.class
+                || params[4] != String.class
+                || params[5] != byte[].class
+                || params[6] != String.class
+                || params[7] != String.class
+                || params[8] != String.class) return false;
+        if (params.length == 10) return params[9] == long.class || params[9] == Long.class;
+        return !params[9].isPrimitive()
+                && (params[10] == boolean.class || params[10] == Boolean.class)
+                && params[11] == String.class;
     }
 
     public boolean sendAt(String talker, String wxId, String text) {
@@ -862,6 +884,13 @@ public final class WeChatMessageApi {
 
         try {
             Method sendMethod = dexFinder.sendXmlAppMsgMethod;
+            if (!isHchatAppMsgMethod(sendMethod)) {
+                log("发送XML失败: Hchat AppMsg sender 签名无效"
+                        + (dexFinder.hostProfile != null
+                            ? " 微信=" + dexFinder.hostProfile.versionName + "(" + dexFinder.hostProfile.versionCode + ")"
+                            : ""));
+                return false;
+            }
             Object appMessage = parseAppMessage(sendMethod.getParameterTypes()[0], xml);
             if (appMessage == null) {
                 log("发送XML失败: 微信解析AppMsg失败");
@@ -870,7 +899,7 @@ public final class WeChatMessageApi {
 
             String msgSource = extractMsgSource(xml);
             Object[] args = buildSendAppMsgArgs(sendMethod, appMessage, talker, xml, msgSource);
-            if (args.length != 13 || args[9] == null) {
+            if ((args.length == 12 && args[9] == null)) {
                 log("发送XML失败: MsgIdTalker参数创建失败");
                 return false;
             }
@@ -927,23 +956,54 @@ public final class WeChatMessageApi {
 
     private Object[] buildSendAppMsgArgs(Method method, Object appMessage, String talker, String xml, String msgSource) {
         Class<?>[] params = method.getParameterTypes();
+        Object msgIdTalker = params.length == 12 ? newMsgIdTalker(params[9], talker) : null;
+        return buildHchatAppMsgArgs(
+                method,
+                appMessage,
+                extractAppId(xml),
+                extractSource(xml),
+                talker,
+                cachedThumbData(xml),
+                "Hchat_xml_" + System.currentTimeMillis(),
+                msgSource != null ? msgSource : "",
+                msgIdTalker);
+    }
+
+    static Object[] buildHchatAppMsgArgs(Method method,
+                                         Object appMessage,
+                                         String appId,
+                                         String sourceDisplayName,
+                                         String talker,
+                                         byte[] thumbData,
+                                         String clientMsgId,
+                                         String msgSource,
+                                         Object msgIdTalker) {
+        if (method == null) {
+            throw new IllegalArgumentException("AppMsg wrapper method is null");
+        }
+        Class<?>[] params = method.getParameterTypes();
+        if (params.length != 10 && params.length != 12) {
+            throw new IllegalArgumentException("Unsupported Hchat AppMsg wrapper argument count: " + params.length);
+        }
         Object[] args = new Object[params.length];
         args[0] = appMessage;
-        args[1] = extractAppId(xml);
-        args[2] = extractSource(xml);
+        args[1] = appId;
+        args[2] = sourceDisplayName;
         args[3] = talker;
         args[4] = "";
-        args[5] = cachedThumbData(xml);
-        args[6] = "Yoo_xml_" + System.currentTimeMillis();
+        args[5] = thumbData;
+        args[6] = clientMsgId;
         args[7] = "";
-        args[8] = msgSource != null ? msgSource : "";
-
-        if (params.length != 13) throw new IllegalArgumentException("Expected WeChat 8.0.78 AppMsg signature");
-        args[9] = newMsgIdTalker(params[9], talker);
-        args[10] = false;
-        args[11] = "";
-        // k0.L delegates to M with const/4 v12, 0: native default is null.
-        args[12] = null;
+        args[8] = msgSource;
+        if (params.length == 10) {
+            // Hchat 6.6.8's d8.B0 accepts the legacy wrapper whose final parameter is long.
+            args[9] = 0L;
+        } else {
+            // Hchat 6.6.8 invokes the 12-arg k0.L/N wrapper, which supplies raw sender's 13th null.
+            args[9] = msgIdTalker;
+            args[10] = Boolean.FALSE;
+            args[11] = "";
+        }
         return args;
     }
 
