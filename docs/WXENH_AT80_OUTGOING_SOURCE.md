@@ -1,6 +1,15 @@
 # 微信 8.0.80：自己发送 @成员的回调来源补齐
 
-日期：2026-12-05。基线：`fix/shengtu-bot-compat` 的 Code40 源码提交 `7c4daa8c3b4a69fb3b3cb1200f7944a7facec2f1`。本项是后续源码修复，不在已交付 Code40 APK 中；未据此宣称新包真机通过。
+日期：2026-12-05。基线：`fix/shengtu-bot-compat` 的 Code40 源码提交 `7c4daa8c3b4a69fb3b3cb1200f7944a7facec2f1`。本项为Code40后的修复：Code41仍失败，Code42已本地构建交付并由用户确认目标场景成功，详见下述验收记录。
+
+## Code42 用户真机验收（2026-12-05）
+
+在询问“手动安装Code42并彻底重启微信后，自己通过成员选择器发送 `/gpt 描述 @成员`，能否使用被@成员头像作图”时，用户明确选择：**已成功使用成员头像**。据此记录微信8.0.80中本次故障目标已通过用户真机验收；这不是助手自动操作设备或独立观察成图的结果。
+
+- 对应构建源码：`7765a5bdc6967af9582897c85f744f94a60f0474`，`3.0.6-test / Code42`，原签名V2、R8及资源压缩；5个native库与Code41逐字节一致。
+- APK SHA-256：`10f22f5b639bc98424a5a7f89859ec43fe3e3ed2a074f27ae1018a57395962d2`。
+- 代码和已交付APK、精确构建源码ZIP、原验证报告/校验和均保持不变；此后提交仅补验收文档，不重建或覆盖包，也不改正式main、标签、Release或触发Actions。
+- 范围仅为用户本次确认的8.0.80自己@成员取头像生图。正常入站/Bot、8.0.78、引用图及82条预设保持实现/配置现状；不据此声称Code42对双@、引用图+@、所有系统/版本或边界场景已新增真机验收，也不取消软等待、账号缓存等已知限制。
 
 ## 已取得的证据与范围
 
@@ -26,7 +35,7 @@
 
 本样本支持“首次回调时来源尚不含名单，稍后可读取并增强”的时序问题，不支持本样本由BLOB转换或列名大小写丢失引起。人工调用发生在原dispatch之后，且多次SELECT不是原子快照；未精确测量落库时刻，也未观测pre-dedup update，不能据此承诺所有消息在1500ms内就绪。
 
-以下新调度改动在Code41之后，只作为待新包真机验收的候选修复；Code41的既有一次来源补读和严格身份/显式空保护保持不变。
+以下调度改动位于Code41之后，已包含在用户确认目标场景成功的Code42中；Code41的既有一次来源补读和严格身份/显式空保护保持不变。
 
 ## 最小实现
 
@@ -43,7 +52,7 @@
 
 `python3 scripts/run_message_snapshot_compat_tests.py --native-library <已有Code40 Linux JNI库>`：使用实际生产 capture Runnable、prepare、Store/Reader、模型、ScriptMessageBean 及真实 JNI；数据库/加载映射/锁/日志是明确的合成边界。先在未修复生产代码上复现同条 RAW 有名单、实际回调为空的失败；修复后通过 41 个用例、324 项检查。
 
-新增完整时序回归：`python3 scripts/run_outgoing_mention_settle_tests.py --native-library <已有Code40 Linux JNI库>`。它贯通当前生产 `ScriptMessageHook` 完整订阅入口、dedup、capture/prepare、Store、真实 `WeChatDatabaseApi.query/cursorValue`、fresh Cursor、Reader、模型、bean和Rust JNI；虚拟时钟确定性验证1499ms前不执行、1500ms点只从timer转交worker，producer侧零查询/零回调，落库由0变1后恰好一次更新source、双插件共用同一增强bean；并覆盖App/全角@与分表、入站/已有@/all/announcement/显式空、无名单昵称不伪造、1500ms后仍未落库不重试、late update不重放、clear和已出队task取消、强身份冲突。最终通过8组、18个finite cases、526 assertions（日志：`/root/workspace/Wx-enh-at80-settle-20261205/end-to-end-settle-final.log`；输入/fixture/native SHA稳定）。另外 `MessageRegression` 生命周期补充虚拟Handler饱和、post false/抛错回退、移除Handler队列后晚到Runnable和消费者卸载。所有数据库、计时调度、账号、发送/CDN均为合成边界。虚拟时钟及Android Handler替身不代表真实Looper墙钟上界、同步屏障、休眠/ANR行为。此时 Code42尚未构建，尚无新包真机结论。
+新增完整时序回归：`python3 scripts/run_outgoing_mention_settle_tests.py --native-library <已有Code40 Linux JNI库>`。它贯通当前生产 `ScriptMessageHook` 完整订阅入口、dedup、capture/prepare、Store、真实 `WeChatDatabaseApi.query/cursorValue`、fresh Cursor、Reader、模型、bean和Rust JNI；虚拟时钟确定性验证1499ms前不执行、1500ms点只从timer转交worker，producer侧零查询/零回调，落库由0变1后恰好一次更新source、双插件共用同一增强bean；并覆盖App/全角@与分表、入站/已有@/all/announcement/显式空、无名单昵称不伪造、1500ms后仍未落库不重试、late update不重放、clear和已出队task取消、强身份冲突。最终通过8组、18个finite cases、526 assertions（日志：`/root/workspace/Wx-enh-at80-settle-20261205/end-to-end-settle-final.log`；输入/fixture/native SHA稳定）。另外 `MessageRegression` 生命周期补充虚拟Handler饱和、post false/抛错回退、移除Handler队列后晚到Runnable和消费者卸载。所有数据库、计时调度、账号、发送/CDN均为合成边界。虚拟时钟及Android Handler替身不代表真实Looper墙钟上界、同步屏障、休眠/ANR行为。该离线验证完成后，Code42已按授权构建并由用户确认上述目标场景成功；离线夹具自身仍不能替代其它未测场景的真机验证。
 
 覆盖 capture 时不查库、capture 后改变存储再运行真实 Runnable、单行 SQL 谓词/参数/LIMIT（含同 msgId 不同 talker 干扰行）、只回调一次、多个捕获目标共用一次准备/同一个 bean、卸载与重载实例隔离；账号缺失/不一致/API值变化、身份字段冲突、无行/查询失败/非法表、主/分表无行不串读、非 BLOB/坏 UTF-8/空名单、有序多成员/全体候选、普通/全体/公告/显式空源保护、入站不变和除 source 外字段不变。
 
