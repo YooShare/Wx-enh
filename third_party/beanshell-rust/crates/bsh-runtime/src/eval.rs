@@ -1883,11 +1883,12 @@ impl Interpreter {
     }
 
     pub fn construct(&mut self, class: Rc<ClassValue>, args: Vec<Value>, ns: &Ns) -> Result<Value> {
-        // In a Java host retain real mutable builders, including their full UTF-16,
-        // CharSequence, substring and fluent-return contracts. The small Rust builder
-        // remains available only in standalone no-JVM mode, like the collection shims.
+        // In a Java host retain real String constructors (byte/char arrays,
+        // charset, offset/count and exceptions), not the Rust display-only shim.
+        // Real mutable builders also retain their UTF-16/CharSequence and fluent
+        // contracts. These Rust shims remain available in standalone no-JVM mode.
         if class.builtin == Some("java")
-            || (matches!(class.builtin, Some("list" | "set" | "map" | "builder")) && self.jvm().is_some())
+            || (matches!(class.builtin, Some("list" | "set" | "map" | "builder" | "string")) && self.jvm().is_some())
         {
             let jvm = self.jvm().ok_or_else(|| Error::eval("No JVM available"))?;
             let params = jvm.ctor_params(self.runtime_id, &class.name, args.len());

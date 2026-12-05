@@ -150,7 +150,7 @@ public final class WeChatMessageChangeApi {
         long msgId = resolveMsgId(change);
         if (msgId > 0 && messageStoreApi != null) {
             WeChatMessage stored = messageStoreApi.getMessageById(msgId);
-            if (stored != null) return stored;
+            if (stored != null) return withEventMessageSource(stored, change.values);
         }
         if (change.values == null) return null;
         return new WeChatMessage(
@@ -166,8 +166,35 @@ public final class WeChatMessageChangeApi {
                 str(change.values, "reserved"),
                 str(change.values, "transContent"),
                 intValue(change.values, "flag"),
-                str(change.values, "msgSource"),
+                messageSource(change.values),
                 selfWxId());
+    }
+
+    private WeChatMessage withEventMessageSource(WeChatMessage stored, ContentValues values) {
+        if (!stored.getMsgSource().trim().isEmpty()) return stored;
+        String source = messageSource(values);
+        if (source.trim().isEmpty()) return stored;
+        // Keep the authoritative stored record; only fill the source omitted by readback.
+        return new WeChatMessage(
+                stored.msgId,
+                stored.msgSvrId,
+                stored.type,
+                stored.status,
+                stored.isSend,
+                stored.createTime,
+                stored.talker,
+                stored.content,
+                stored.imagePath,
+                stored.reserved,
+                stored.translatedContent,
+                stored.flag,
+                source,
+                stored.selfWxId);
+    }
+
+    private static String messageSource(ContentValues values) {
+        return values == null ? "" : MessageSourceReader.read(
+                values.get("msgSource"), values.get("lvbuffer"));
     }
 
     private String selfWxId() {

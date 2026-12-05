@@ -29,6 +29,7 @@ import android.widget.Toast
 import dev.yoo.compat.xposed.XC_MethodHook
 import dev.yoo.dexkit.DexMethodCache
 import dev.yoo.event.Events
+import dev.yoo.hooks.api.message.MessageSourceReader
 import dev.yoo.hooks.api.model.WeChatMessage
 import dev.yoo.hooks.api.model.WeChatMessageTypes
 import dev.yoo.hooks.api.core.WeChatApis
@@ -49,7 +50,6 @@ import java.lang.ref.WeakReference
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
-import java.nio.ByteBuffer
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -2533,28 +2533,7 @@ private class YooExtraHooker(
     private fun readMessageSourceFromLvBuffer(message: Any): String {
         val buffer = readMessageValue(message, "getLvBuffer", "field_lvbuffer", "lvbuffer") as? ByteArray
             ?: return ""
-        if (buffer.size < 9 || buffer.first() != '{'.code.toByte() || buffer.last() != '}'.code.toByte()) {
-            return ""
-        }
-        return runCatching {
-            val bytes = ByteBuffer.wrap(buffer).apply { position(1) }
-            val firstLength = readLvBufferLength(bytes) ?: return@runCatching ""
-            if (bytes.remaining() < firstLength) return@runCatching ""
-            bytes.position(bytes.position() + firstLength)
-            if (bytes.remaining() < 4) return@runCatching ""
-            bytes.position(bytes.position() + 4)
-            val sourceLength = readLvBufferLength(bytes) ?: return@runCatching ""
-            if (sourceLength == 0 || bytes.remaining() < sourceLength) return@runCatching ""
-            val sourceBytes = ByteArray(sourceLength)
-            bytes.get(sourceBytes)
-            sourceBytes.toString(Charsets.UTF_8)
-        }.getOrDefault("")
-    }
-
-    private fun readLvBufferLength(buffer: ByteBuffer): Int? {
-        if (buffer.remaining() < 2) return null
-        val length = buffer.short.toInt() and 0xffff
-        return length.takeIf { it <= LV_BUFFER_STRING_MAX_LENGTH }
+        return MessageSourceReader.fromLvBuffer(buffer)
     }
 
     private fun configuredAvatarHidden(isSelf: Boolean): Boolean {
@@ -3134,7 +3113,6 @@ private class YooExtraHooker(
 
         /** 记录上次布局参数签名，命中时跳过 setLayoutParams 与同步测量。 */
         private const val TAG_MESSAGE_DETAILS_LAYOUT = 0x4A484354
-        private const val LV_BUFFER_STRING_MAX_LENGTH = 3072
         private val MESSAGE_DETAILS_TOKEN_PATTERN = Regex("\\$\\{([A-Za-z][A-Za-z0-9]*)\\}|\\$([A-Za-z][A-Za-z0-9]*)")
         private val AT_USER_LIST_PATTERN = Regex(
             "<atuserlist><!\\[CDATA\\[(.*?)]]></atuserlist>|<atuserlist>(.*?)</atuserlist>",

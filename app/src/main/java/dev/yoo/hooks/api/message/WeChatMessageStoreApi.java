@@ -28,7 +28,7 @@ public final class WeChatMessageStoreApi {
 
     private static final String MESSAGE_COLUMNS =
             "msgId, msgSvrId, type, status, isSend, createTime, talker, content, "
-                    + "imgPath, reserved, transContent, flag";
+                    + "imgPath, reserved, transContent, flag, lvbuffer";
 
     private final WeChatDatabaseApi databaseApi;
     private final WeChatAccountApi accountApi;
@@ -215,6 +215,31 @@ public final class WeChatMessageStoreApi {
         if (TextUtils.isEmpty(talker)) return new ArrayList<>();
         if (startTime <= 0L) return getRecentMessages(talker, count);
         return getMessagesAfter(talker, startTime, count);
+    }
+
+    /** WA compatibility: isAsc controls ordering, startTime is an exclusive lower bound. */
+    public List<WeChatMessage> queryHistoryMsg(String talker, long startTime, boolean isAsc, int count) {
+        if (TextUtils.isEmpty(talker) || count <= 0) return new ArrayList<>();
+        int safeCount = Math.min(count, 10000);
+        String order = isAsc ? " ASC" : " DESC";
+        String timeFilter = startTime > 0L ? "createTime>?" : "";
+        String suffix = " ORDER BY createTime" + order + ", msgId" + order + " LIMIT ?";
+        String[] timeArgs = startTime > 0L
+                ? new String[]{String.valueOf(startTime), String.valueOf(safeCount)}
+                : new String[]{String.valueOf(safeCount)};
+        String table = messageTable(talker);
+        if (!TextUtils.isEmpty(table)) {
+            List<WeChatMessage> rows = queryMessages(
+                    "SELECT " + selectColumns() + " FROM " + table
+                            + (timeFilter.isEmpty() ? "" : " WHERE " + timeFilter) + suffix,
+                    timeArgs);
+            if (!rows.isEmpty()) return rows;
+        }
+        String[] args = startTime > 0L
+                ? new String[]{talker, String.valueOf(startTime), String.valueOf(safeCount)}
+                : new String[]{talker, String.valueOf(safeCount)};
+        return queryMessages("SELECT " + selectColumns() + " FROM message WHERE talker=?"
+                + (timeFilter.isEmpty() ? "" : " AND " + timeFilter) + suffix, args);
     }
 
     public List<WeChatMessage> getOutgoingMessages(long startTime, long endTime) {
@@ -578,7 +603,8 @@ public final class WeChatMessageStoreApi {
                 str(row, "reserved"),
                 str(row, "transContent"),
                 intValue(row, "flag"),
-                str(row, "msgSource"),
+                MessageSourceReader.read(row != null ? row.get("msgSource") : null,
+                        row != null ? row.get("lvbuffer") : null),
                 selfWxId());
     }
 

@@ -945,14 +945,12 @@ object CustomNotificationRuntime {
 
     private fun nativeLikeDetail(raw: String): String {
         val body = stripGroupSenderPrefix(raw).trim()
-        val title = sanitizeDetail(
-            firstNotBlank(
-                WeChatMessage.xmlTag(body, "title"),
-                WeChatMessage.xmlTag(body, "des"),
-                WeChatMessage.xmlTag(body, "description"),
-                WeChatMessage.xmlTag(body, "content")
-            )
-        )
+        val title = firstNotBlank(
+            WeChatMessage.xmlTag(body, "title"),
+            WeChatMessage.xmlTag(body, "des"),
+            WeChatMessage.xmlTag(body, "description"),
+            WeChatMessage.xmlTag(body, "content")
+        ).replace(Regex("\\s+"), " ").trim()
         if (title.isNotBlank()) return title
         if (body.startsWith("<")) return "[收到一条新消息]"
         return sanitizeDetail(body)

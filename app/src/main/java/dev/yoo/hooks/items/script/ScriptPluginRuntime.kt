@@ -875,10 +875,8 @@ object ScriptPluginRuntime {
                         }
                     }
                 } catch (t: Throwable) {
-                    if (!isMissingCallbackError(t, "onHandleMsg")) {
-                        dev.yoo.utils.HLog.e(TAG + " 消息监听回调失败: " + loaded.plugin.name + " " + t.message, t)
-                        bridge?.log(loaded.plugin.name, loaded.plugin.dir, "消息监听回调失败: " + t)
-                    }
+                    dev.yoo.utils.HLog.e(TAG + " 消息监听回调失败: " + loaded.plugin.name + " " + t.message, t)
+                    bridge?.log(loaded.plugin.name, loaded.plugin.dir, "消息监听回调失败: " + t)
                 }
             }
         }
@@ -927,17 +925,15 @@ object ScriptPluginRuntime {
                                 )
                             }
                         } catch (t: Throwable) {
-                            if (!isMissingCallbackError(t, "onImageDownload")) {
-                                dev.yoo.utils.HLog.e(
-                                    "$TAG 图片下载回调失败: ${loaded.plugin.name} ${t.message}",
-                                    t
-                                )
-                                bridge?.log(
-                                    loaded.plugin.name,
-                                    loaded.plugin.dir,
-                                    "图片下载回调失败: ${t.message}"
-                                )
-                            }
+                            dev.yoo.utils.HLog.e(
+                                "$TAG 图片下载回调失败: ${loaded.plugin.name} ${t.message}",
+                                t
+                            )
+                            bridge?.log(
+                                loaded.plugin.name,
+                                loaded.plugin.dir,
+                                "图片下载回调失败: ${t.message}"
+                            )
                         }
                     }
                     imageDownloadTasks[taskKey] = System.currentTimeMillis()
@@ -1030,17 +1026,15 @@ object ScriptPluginRuntime {
                                     )
                                 }
                             } catch (t: Throwable) {
-                                if (!isMissingCallbackError(t, "onVideoDownload")) {
-                                    dev.yoo.utils.HLog.e(
-                                        "$TAG 视频下载回调失败: ${loaded.plugin.name} ${t.message}",
-                                        t
-                                    )
-                                    bridge?.log(
-                                        loaded.plugin.name,
-                                        loaded.plugin.dir,
-                                        "视频下载回调失败: ${t.message}"
-                                    )
-                                }
+                                dev.yoo.utils.HLog.e(
+                                    "$TAG 视频下载回调失败: ${loaded.plugin.name} ${t.message}",
+                                    t
+                                )
+                                bridge?.log(
+                                    loaded.plugin.name,
+                                    loaded.plugin.dir,
+                                    "视频下载回调失败: ${t.message}"
+                                )
                             }
                         }
                     } finally {
@@ -1137,17 +1131,15 @@ object ScriptPluginRuntime {
                                         )
                                     }
                                 } catch (t: Throwable) {
-                                    if (!isMissingCallbackError(t, "onFinderMediaDownload")) {
-                                        dev.yoo.utils.HLog.e(
-                                            "$TAG 视频号媒体下载回调失败: ${loaded.plugin.name} ${t.message}",
-                                            t
-                                        )
-                                        bridge?.log(
-                                            loaded.plugin.name,
-                                            loaded.plugin.dir,
-                                            "视频号媒体下载回调失败: ${t.message}"
-                                        )
-                                    }
+                                    dev.yoo.utils.HLog.e(
+                                        "$TAG 视频号媒体下载回调失败: ${loaded.plugin.name} ${t.message}",
+                                        t
+                                    )
+                                    bridge?.log(
+                                        loaded.plugin.name,
+                                        loaded.plugin.dir,
+                                        "视频号媒体下载回调失败: ${t.message}"
+                                    )
                                 }
                             }
                         } finally {
@@ -1296,17 +1288,15 @@ object ScriptPluginRuntime {
                             loaded.interpreter.eval("onProtobufPacket(__yoo_protobuf_packet);")
                         }
                     } catch (t: Throwable) {
-                        if (!isMissingCallbackError(t, "onProtobufPacket")) {
-                            dev.yoo.utils.HLog.e(
-                                "$TAG 数据包监听回调失败: ${loaded.plugin.name} ${t.message}",
-                                t
-                            )
-                            bridge?.log(
-                                loaded.plugin.name,
-                                loaded.plugin.dir,
-                                "数据包监听回调失败: $t"
-                            )
-                        }
+                        dev.yoo.utils.HLog.e(
+                            "$TAG 数据包监听回调失败: ${loaded.plugin.name} ${t.message}",
+                            t
+                        )
+                        bridge?.log(
+                            loaded.plugin.name,
+                            loaded.plugin.dir,
+                            "数据包监听回调失败: $t"
+                        )
                     }
                 }
             }
@@ -1561,9 +1551,6 @@ object ScriptPluginRuntime {
             if (!prefs.getBoolean(ScriptPluginSettings.KEY_ENABLE, ScriptPluginSettings.DEFAULT_ENABLE)) {
                 throw IllegalStateException("脚本插件总开关未开启")
             }
-            val scriptText = runCatching { plugin.mainFile.readText(Charsets.UTF_8) }.getOrElse {
-                throw IllegalStateException("读取脚本失败: ${it.message}", it)
-            }
             val waBridge = ScriptWaBridge(currentBridge, delayOnMainThread = runtimeProcess == PROCESS_MAIN)
             pendingWaBridge = waBridge
             waBridge.bindPluginLog(plugin.name, plugin.dir)
@@ -1573,16 +1560,8 @@ object ScriptPluginRuntime {
                 interpreter.source(plugin.mainFile.absolutePath)
             }
             callLifecycle(interpreter, "onLoad")
-            val interpreterFlags = detectCallbacks(interpreter)
-            val sourceFlags = detectCallbacks(scriptText)
-            val callbackFlags = sourceFlags
-                .merge(interpreterFlags)
-                .copy(
-                    hasVideoDownload = interpreterFlags.hasVideoDownload ||
-                        sourceFlags.hasVideoDownload,
-                    hasFinderMediaDownload = interpreterFlags.hasFinderMediaDownload ||
-                        sourceFlags.hasFinderMediaDownload
-                )
+            // Only executable methods subscribe loaded plugins; source text may contain comments/examples.
+            val callbackFlags = detectCallbacks(interpreter)
             loadedPlugins[plugin.id] = LoadedPlugin(
                 plugin,
                 interpreter,
@@ -1985,6 +1964,7 @@ object ScriptPluginRuntime {
                 void sendLocation(String talker, JSONObject jsonObj) { wa.sendLocation(talker, jsonObj); }
                 long insertSystemMsg(String talker, String content, long createTime) { return wa.insertSystemMsg(talker, content, createTime); }
                 List queryHistoryMsg(String talker, long startTime, int count) { return wa.queryHistoryMsg(talker, startTime, count); }
+                List queryHistoryMsg(String talker, long startTime, boolean isAsc, int count) { return wa.queryHistoryMsg(talker, startTime, isAsc, count); }
                 int getUnreadCount(String talker) { return wa.getUnreadCount(talker); }
                 boolean deleteConversation(String talker) { return wa.deleteConversation(talker); }
                 int getAllUnreadCount() { return wa.getAllUnreadCount(); }
@@ -2526,20 +2506,6 @@ object ScriptPluginRuntime {
             "onProtobufPacket" -> "void onProtobufPacket(Object packet) { $methodName(packet); }"
             else -> throw IllegalArgumentException("不支持的回调名: $callbackName")
         }
-    }
-
-    private fun isMissingCallbackError(throwable: Throwable, callbackName: String): Boolean {
-        val message = buildString {
-            append(throwable.message.orEmpty())
-            throwable.cause?.message?.let {
-                append('\n')
-                append(it)
-            }
-        }
-        if (!message.contains(callbackName, ignoreCase = true)) return false
-        return message.contains("Command not found", ignoreCase = true) ||
-            message.contains("undefined", ignoreCase = true) ||
-            message.contains("not found", ignoreCase = true)
     }
 
     private fun resolvePluginFile(pluginDir: File, path: String): File {

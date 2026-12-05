@@ -526,7 +526,7 @@ boolean onLongClickSendBtn(String text) {
 | `getText()` | 文本内容，当前等同于 `getContent()`。 |
 | `getXml()` | XML 内容。应用消息、红包、转账、引用等消息常用。 |
 | `getMsgSource()` | 微信消息来源字段，常用于解析 @ 列表、群消息来源等。 |
-| `getAtUserList()` | 被 @ 的 wxid 列表。 |
+| `getAtUserList()` | 按消息来源中的名单顺序返回被 @ 的 wxid 列表，兼容逗号、分号、竖线、普通空白和微信 `U+2005` 空格分隔。来源优先使用消息字段；字段缺失时只读解析 8.0.78/3180、8.0.80/3220 已核实的 `message.lvbuffer` MsgInfo 前缀，不把不存在的 `msgSource` 列加入 SQL。 |
 | `getSelfWxId()` | 当前登录账号 wxid。 |
 | `getNativeUrl()` | 红包等消息里的 `nativeUrl`，没有时为空字符串。 |
 | `getSource()` | 消息来源标识。 |
@@ -535,7 +535,7 @@ boolean onLongClickSendBtn(String text) {
 | `getStoredMessage()` | 数据库消息对象。 |
 | `getImageMsg()` | 图片消息结构。不是图片消息时可能为 `null`。 |
 | `getVideoMsg()` | 视频消息结构。支持消息类型 `43/62`，不是视频消息时可能为 `null`。 |
-| `getQuoteMsg()` | 引用消息结构。不是引用消息时可能为 `null`。 |
+| `getQuoteMsg()` | 引用消息结构。不是引用消息时可能为 `null`；当前引用标题只从外层 AppMsg `title` 读取，原消息的类型、内容和图片元数据只从 `refermsg` 子结构读取，CDATA、转义文本与嵌套 XML 均按节点边界解析。 |
 | `getPatMsg()` | 拍一拍消息结构。不是拍一拍时可能为 `null`。 |
 | `getFileMsg()` | 文件消息结构。不是文件消息时可能为 `null`。 |
 | `getTransferMsg()` | 转账消息结构。不是转账消息时可能为 `null`。 |
@@ -1398,7 +1398,8 @@ if (!posts.isEmpty()) {
 | 代码 | 说明 |
 | --- | --- |
 | `insertSystemMsg(String talker, String content, long createTime)` | 往指定会话插入一条本地系统消息，返回本地消息 ID。 |
-| `queryHistoryMsg(String talker, long startTime, int count)` | 查询指定会话历史消息，返回 `List<MsgInfoBean>`。 |
+| `queryHistoryMsg(String talker, long startTime, int count)` | 查询指定会话历史消息，返回 `List<MsgInfoBean>`。WA 兼容旧重载。 |
+| `queryHistoryMsg(String talker, long startTime, boolean isAsc, int count)` | WA 兼容重载；`startTime > 0` 时从该毫秒时间之后（不含起点）查询，`isAsc` 控制时间/msgId 同向排序；`count` 最大为 10000。 |
 | `getUnreadCount(String talker)` | 获取指定会话的普通未读消息数。 |
 | `getAllUnreadCount()` | 获取所有会话的普通未读消息总数。 |
 | `clearUnread(String talker)` | 将指定会话标记为已读，成功返回 `true`。 |
@@ -1411,7 +1412,7 @@ if (!posts.isEmpty()) {
 | `talker` | 会话 ID。 |
 | `content` | 系统消息内容。 |
 | `createTime` | 创建时间，通常传 `System.currentTimeMillis()`。 |
-| `startTime` | 查询起始时间（毫秒）；大于 `0` 时从该时间之后按时间正序查询，传 `0L` 时从最近消息开始按数量倒序取。 |
+| `startTime` | 查询起始时间（毫秒）；大于 `0` 时只返回严格晚于该时间的消息。旧三参重载传 `0L` 时返回最近消息；四参 WA 重载的顺序由 `isAsc` 决定。 |
 | `count` | 查询数量。 |
 
 示例：

@@ -53,12 +53,12 @@ def extracted_runtime_text():
         raise SystemExit('Cannot find the actual Runtime bootstrap triple-quoted eval block')
     template = textwrap.dedent(match.group(1)).strip()
     declarations = DECLARATION.findall(template)
-    if len(declarations) != 281:
-        raise SystemExit(f'Actual template inventory drift: {len(declarations)} != 281; no methods may be dropped')
+    if len(declarations) != 282:
+        raise SystemExit(f'Actual template inventory drift: {len(declarations)} != 282; no methods may be dropped')
     signatures = [f'{name}|{0 if not params.strip() else len(params.split(","))}'
                   for name, params in declarations]
     wrapper_start = text.index('private fun callbackWrapper(')
-    wrapper_end = text.index('private fun isMissingCallbackError(', wrapper_start)
+    wrapper_end = text.index('private fun resolvePluginFile(', wrapper_start)
     wrappers = dict(re.findall(r'^\s*"([A-Za-z_]\w*)"\s*->\s*"([^"\n]+)"\s*$',
                                text[wrapper_start:wrapper_end], re.M))
     if set(wrappers) != CALLBACKS or len(wrappers) != 12:
@@ -90,7 +90,7 @@ def main():
     print('Fresh-compiling production Java bridge/interpreter/environment with real host Rust JNI.', flush=True)
     print('Original 24 tests unchanged + 12 extensions = strict 36 JUnit, no skips.', flush=True)
     print('Actual API102 facades compiled; framework Chain/Android/Kava/other imported host classes are synthetic boundaries.', flush=True)
-    print('Actual Runtime text: 281 whole global declarations + 12 callback wrappers; Runtime object/ART/WeChat never executed.', flush=True)
+    print('Actual Runtime text: 282 whole global declarations + 12 callback wrappers; Runtime object/ART/WeChat never executed.', flush=True)
     with tempfile.TemporaryDirectory(prefix='yoo-plugin-compat-') as temporary:
         temp = Path(temporary)
         classes = temp / 'classes'

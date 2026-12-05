@@ -315,13 +315,14 @@ void uploadTextAndVideo(String content, String videoPath, String sdkId, String s
 void uploadTextAndVideo(JSONObject jsonObj);
 long insertSystemMsg(String talker, String content, long createTime);
 List<MsgInfoBean> queryHistoryMsg(String talker, long startTime, int count);
+List<MsgInfoBean> queryHistoryMsg(String talker, long startTime, boolean isAsc, int count);
 int getUnreadCount(String talker);
 int getAllUnreadCount();
 boolean clearUnread(String talker);
 boolean clearAllUnread();
 ```
 
-`queryHistoryMsg(...)` 的 `startTime` 使用毫秒时间戳；大于 `0` 时查询该时间之后的消息，传 `0L` 时返回最近消息。返回列表项与 `onHandleMsg(...)` 的 `MsgInfoBean` 用法一致。`getUnreadCount(...)` 返回指定会话的普通未读消息数，`getAllUnreadCount()` 返回所有会话的普通未读消息总数。`clearUnread(...)` 通过微信原生入口清空指定会话的普通未读、免打扰未读和 @ 计数；`clearAllUnread()` 对所有未读会话执行同样操作并清理微信通知。清空接口会刷新会话列表。
+`queryHistoryMsg(...)` 的 `startTime` 使用毫秒时间戳；大于 `0` 时仅返回严格晚于该时间的消息。三参旧重载保留上限 200 条、`0L` 返回最近消息的语义；四参 WA 重载用 `isAsc` 控制时间及同毫秒 `msgId` 的升/降序，`startTime <= 0` 不设时间下界，`count <= 0` 返回空、最多 10000 条。`getAtUserList()` 优先使用消息显式来源字段；字段缺失时，支持的 8.0.78/8.0.80 历史消息可从 `lvbuffer` 的 MsgInfo 来源前缀只读恢复，不向 SQL 虚构 `msgSource` 列。引用消息 `getQuoteMsg()` 的标题取当前外层 AppMsg，图片类型与内容取 `refermsg`，避免嵌套原图 XML 内部字段覆盖指令。返回列表项与 `onHandleMsg(...)` 的 `MsgInfoBean` 用法一致。`getUnreadCount(...)` 返回指定会话的普通未读消息数，`getAllUnreadCount()` 返回所有会话的普通未读消息总数。`clearUnread(...)` 通过微信原生入口清空指定会话的普通未读、免打扰未读和 @ 计数；`clearAllUnread()` 对所有未读会话执行同样操作并清理微信通知。清空接口会刷新会话列表。
 
 朋友圈读取只覆盖当前账号本机已经缓存的内容。`getSnsPostList()` 默认取最近 50 条，显式 `limit` 最大 200；按发布者查询传 wxid。返回记录提供 `getSnsId/getUserName/getDisplayName/getCreateTimeSeconds/getStorageType/getContentType/getType/getText/getMediaList` 和 `isText/isImage/isVideo/isLivePhoto/isCard/isSelf`，媒体提供 `getId/getType/getUrl/getThumbUrl/isLivePhoto/getLiveVideo`。网页链接、音乐和已确认扩展协议类型的 `getType()` 返回 `card`，未识别类型返回 `unknown`，需要原始值时读取 `getContentType()`。不要尝试读取微信 `SnsInfo` 或混淆 Protobuf 字段。
 

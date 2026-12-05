@@ -240,7 +240,11 @@ class WeChatMessage(
 
     fun isMiniProgram(): Boolean = isApp() && (appMsgType() == 33 || appMsgType() == 36)
 
-    fun appMsgType(): Int = xmlTag(bodyContent(), "type").toIntOrNull() ?: 0
+    fun appMsgType(): Int {
+        val root = MessageXml.parse(bodyContent()) ?: return 0
+        val container = root.child("msg") ?: root
+        return (container.child("appmsg") ?: container).value("type").toIntOrNull() ?: 0
+    }
 
     fun getAppMsgType(): Int = appMsgType()
 
@@ -276,27 +280,27 @@ class WeChatMessage(
 
     fun getQuoteMsg(): WeChatQuoteMsg? {
         if (!isQuote()) return null
-        val raw = bodyContent()
-        val refer = firstNotBlank(xmlSection(raw, "refermsg"), raw)
-        val fromUser = cleanXmlText(firstNotBlank(xmlTag(refer, "fromusr"), xmlTag(raw, "referfromusr"), xmlTag(raw, "fromusername")))
-        val chatUser = cleanXmlText(firstNotBlank(xmlTag(refer, "chatusr"), xmlTag(raw, "refertowusr")))
-        val referContent = cleanXmlText(firstNotBlank(xmlTag(refer, "content"), xmlTag(raw, "refermsgcontent")))
-        val emojiSender = cleanXmlText(firstNotBlank(
-            xmlAttr(referContent, "fromusername"),
-            xmlAttr(refer, "fromusername"),
-            xmlAttr(raw, "fromusername")
-        ))
+        val root = MessageXml.parse(bodyContent()) ?: return null
+        val container = root.child("msg") ?: root
+        val app = container.child("appmsg") ?: container
+        // Read direct children only: a referenced image/card can contain its own
+        // title/type/content (including literal XML inside CDATA).
+        val refer = app.child("refermsg")
+        val fromUser = firstNotBlank(refer?.value("fromusr"), app.value("referfromusr"), app.value("fromusername"))
+        val chatUser = firstNotBlank(refer?.value("chatusr"), app.value("refertowusr"))
+        val referContent = firstNotBlank(refer?.value("content"), app.value("refermsgcontent"))
+        val emojiSender = cleanXmlText(xmlAttr(referContent, "fromusername"))
         return WeChatQuoteMsg(
-            title = cleanXmlText(xmlTag(raw, "title")),
-            msgSource = cleanXmlText(xmlTag(refer, "msgsource")),
+            title = app.value("title"),
+            msgSource = refer?.value("msgsource").orEmpty(),
             sendTalker = quoteSender(fromUser, chatUser, emojiSender),
-            displayName = cleanXmlText(xmlTag(refer, "displayname")),
+            displayName = refer?.value("displayname").orEmpty(),
             talker = quoteTalker(fromUser, chatUser),
-            type = firstNotBlank(xmlTag(raw, "refermsgtype"), xmlTag(refer, "type")).toIntOrNull() ?: 0,
+            type = firstNotBlank(app.value("refermsgtype"), refer?.value("type")).toIntOrNull() ?: 0,
             content = referContent,
-            svrId = firstNotBlank(xmlTag(refer, "svrid"), xmlTag(raw, "refermsgid")).toLongOrNull() ?: 0L,
-            strId = cleanXmlText(xmlTag(refer, "strid")),
-            createTime = xmlTag(refer, "createtime").toLongOrNull() ?: 0L
+            svrId = firstNotBlank(refer?.value("svrid"), app.value("refermsgid")).toLongOrNull() ?: 0L,
+            strId = refer?.value("strid").orEmpty(),
+            createTime = refer?.value("createtime")?.toLongOrNull() ?: 0L
         )
     }
 
@@ -399,7 +403,7 @@ class WeChatMessage(
                 msgSourceValue(source, "atuserlist")
             )
             if (atUsers.isBlank()) return emptyList()
-            return atUsers.split(',', ';', '|', ' ')
+            return atUsers.split(Regex("[,;|\\s\\u2005]+"))
                 .map { it.trim() }
                 .filter { it.isNotBlank() }
         }
@@ -640,20 +644,13 @@ class WeChatMessage(
         @JvmStatic
         fun xmlTag(xml: String?, tag: String): String {
             if (xml.isNullOrBlank() || tag.isBlank()) return ""
-            val cdata = Regex("<$tag><!\\[CDATA\\[(.*?)]]></$tag>", RegexOption.IGNORE_CASE)
-                .find(xml)
-            if (cdata != null) return cdata.groupValues[1]
-            val plain = Regex("<$tag>(.*?)</$tag>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-                .find(xml)
-            return plain?.groupValues?.getOrNull(1)?.trim().orEmpty()
+            return MessageXml.parse(xml)?.find(tag)?.value().orEmpty()
         }
 
         @JvmStatic
         fun xmlSection(xml: String?, tag: String): String {
             if (xml.isNullOrBlank() || tag.isBlank()) return ""
-            val section = Regex("<$tag\\b[^>]*>(.*?)</$tag>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-                .find(xml)
-            return section?.groupValues?.getOrNull(1)?.trim().orEmpty()
+            return MessageXml.parse(xml)?.find(tag)?.innerXml().orEmpty()
         }
 
         @JvmStatic
@@ -741,6 +738,113 @@ class WeChatMessage(
                 .replace("&quot;", "\"")
                 .replace("&apos;", "'")
                 .replace("&amp;", "&")
+        }
+    }
+}
+
+/** Bounded, non-resolving XML reader for message fragments; CDATA is never markup. */
+private object MessageXml {
+    private const val MAX_CHARS = 4 * 1024 * 1024
+    private const val MAX_DEPTH = 64
+    private const val MAX_NODES = 16384
+    private val NAME = Regex("[A-Za-z_][A-Za-z0-9_.:-]*")
+    private val ENTITY = Regex("&(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-fA-F]+);")
+
+    class Node(val name: String, private val xml: String, private val start: Int) {
+        var end: Int = start
+        val children = ArrayList<Node>()
+        val text = StringBuilder()
+        fun child(name: String): Node? = children.firstOrNull { it.name.equals(name, true) }
+        fun find(name: String): Node? {
+            if (this.name.equals(name, true)) return this
+            for (child in children) child.find(name)?.let { return it }
+            return null
+        }
+        fun value(name: String): String = child(name)?.value().orEmpty()
+        fun value(): String = if (children.isEmpty()) text.toString().trim() else innerXml()
+        fun innerXml(): String = xml.substring(start, end).trim()
+    }
+
+    fun parse(xml: String): Node? {
+        if (xml.isBlank() || xml.length > MAX_CHARS) return null
+        val root = Node("", xml, 0)
+        val stack = ArrayList<Node>().apply { add(root) }
+        var cursor = 0
+        var nodes = 0
+        while (cursor < xml.length) {
+            val next = xml.indexOf('<', cursor).let { if (it < 0) xml.length else it }
+            if (next > cursor) stack.last().text.append(decode(xml.substring(cursor, next)))
+            if (next == xml.length) break
+            cursor = next
+            when {
+                xml.startsWith("<![CDATA[", cursor) -> {
+                    val end = xml.indexOf("]]>", cursor + 9)
+                    if (end < 0) return null
+                    stack.last().text.append(xml, cursor + 9, end)
+                    cursor = end + 3
+                }
+                xml.startsWith("<!--", cursor) -> {
+                    val end = xml.indexOf("-->", cursor + 4)
+                    if (end < 0) return null
+                    cursor = end + 3
+                }
+                xml.startsWith("<?", cursor) -> {
+                    val end = xml.indexOf("?>", cursor + 2)
+                    if (end < 0) return null
+                    cursor = end + 2
+                }
+                xml.startsWith("<!", cursor) -> return null // No DTD, entities or external resources.
+                else -> {
+                    var end = cursor + 1
+                    var quote: Char? = null
+                    while (end < xml.length) {
+                        val c = xml[end]
+                        if (quote != null) {
+                            if (c == quote) quote = null
+                        } else if (c == '\'' || c == '"') {
+                            quote = c
+                        } else if (c == '>') break
+                        end++
+                    }
+                    if (end == xml.length || quote != null) return null
+                    val token = xml.substring(cursor + 1, end).trim()
+                    if (token.startsWith('/')) {
+                        val name = token.substring(1).trim()
+                        if (!NAME.matches(name) || stack.size <= 1 || !stack.last().name.equals(name, true)) return null
+                        stack.removeAt(stack.lastIndex).end = cursor
+                    } else {
+                        val selfClosing = token.endsWith('/')
+                        val declaration = if (selfClosing) token.dropLast(1).trimEnd() else token
+                        val name = declaration.takeWhile { !it.isWhitespace() }
+                        if (!NAME.matches(name) || ++nodes > MAX_NODES || stack.size > MAX_DEPTH) return null
+                        val node = Node(name, xml, end + 1)
+                        stack.last().children.add(node)
+                        if (!selfClosing) stack.add(node)
+                    }
+                    cursor = end + 1
+                }
+            }
+        }
+        if (stack.size != 1) return null
+        root.end = xml.length
+        return root
+    }
+
+    private fun decode(text: String): String = ENTITY.replace(text) { match ->
+        when (val token = match.value) {
+            "&amp;" -> "&"
+            "&lt;" -> "<"
+            "&gt;" -> ">"
+            "&quot;" -> "\""
+            "&apos;" -> "'"
+            else -> {
+                val hex = token.startsWith("&#x")
+                val code = token.substring(if (hex) 3 else 2, token.length - 1).toIntOrNull(if (hex) 16 else 10)
+                if (code != null && (code == 9 || code == 10 || code == 13 || code in 0x20..0xD7FF ||
+                        code in 0xE000..0xFFFD || code in 0x10000..0x10FFFF)) {
+                    String(Character.toChars(code))
+                } else token
+            }
         }
     }
 }

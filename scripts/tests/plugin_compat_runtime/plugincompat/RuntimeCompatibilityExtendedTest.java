@@ -158,10 +158,10 @@ public final class RuntimeCompatibilityExtendedTest {
         assertEquals(0, SyntheticHookHost.activeCount());
     }
 
-    @Test public void wholeProductionTemplateBootstrapsAll281DeclarationsAndQuoteOverloads() throws Exception {
+    @Test public void wholeProductionTemplateBootstrapsAll282DeclarationsAndQuoteOverloads() throws Exception {
         String template = Files.readString(Path.of(requiredProperty("plugincompat.runtimeTemplate")));
         List<String> entries = Files.readAllLines(Path.of(requiredProperty("plugincompat.templateSignatures")));
-        assertEquals("Do not delete a template method to make bootstrap pass", 281, entries.size());
+        assertEquals("Do not delete a template method to make bootstrap pass", 282, entries.size());
         Set<String> expected = new HashSet<>(entries);
         try (Environment e = new Environment()) {
             TemplateHostBoundary boundary = new TemplateHostBoundary();

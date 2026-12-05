@@ -933,6 +933,14 @@ class ScriptWaBridge @JvmOverloads internal constructor(
             ?: emptyList()
     }
 
+    fun queryHistoryMsg(talker: String?, startTime: Long, isAsc: Boolean, count: Int): List<MsgInfoBean> {
+        if (talker.isNullOrBlank()) return emptyList()
+        return WeChatApis.message().store()
+            ?.queryHistoryMsg(talker, startTime, isAsc, count)
+            ?.map { ScriptMessageBean(it) }
+            ?: emptyList()
+    }
+
     fun getUnreadCount(talker: String?): Int {
         val target = talker?.trim().orEmpty()
         if (target.isEmpty()) return 0
