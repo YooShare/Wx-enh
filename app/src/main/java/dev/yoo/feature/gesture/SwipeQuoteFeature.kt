@@ -17,9 +17,6 @@ import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.inputmethod.InputMethodManager
-import android.widget.TextView
-import android.widget.EditText
 import android.widget.Toast
 import dev.yoo.compat.xposed.XC_MethodHook
 import dev.yoo.dexkit.DexMethodCache
@@ -100,6 +97,12 @@ private class SwipeQuoteAdapter(
     private val voiceContentGetterCache = ConcurrentHashMap<Class<*>, Method?>()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val workScope = SwipeQuoteWorkScope()
+    private val inputFocus = SwipeQuoteInputFocus(
+        mainHandler,
+        { workScope.isActive() && isQuoteEnabled() },
+        { WeChatApis.chatPage()?.currentTalker().orEmpty() },
+        logger
+    )
     @Volatile private var dexQuoteMethod: Method? = null
     @Volatile private var lastFooterRef = WeakReference<Any>(null)
     private val rootTargets = Collections.synchronizedMap(WeakHashMap<View, QuoteTarget>())
@@ -119,6 +122,7 @@ private class SwipeQuoteAdapter(
     @Synchronized
     fun destroy() {
         workScope.close()
+        inputFocus.close()
         mainHandler.removeCallbacksAndMessages(null)
         synchronized(recyclerStates) {
             recyclerStates.forEach { (view, state) ->
@@ -437,7 +441,7 @@ private class SwipeQuoteAdapter(
             HookRegistry.get().hook(onAttached, object : XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val footer = param.thisObject
-                    if (workScope.isActive() && footer is View) {
+                    if (workScope.isActive() && footer is View && footer.isAttachedToWindow && footer.isShown) {
                         lastFooterRef = WeakReference(footer)
                     }
                 }
@@ -445,6 +449,7 @@ private class SwipeQuoteAdapter(
             if (onDetached != null) {
                 HookRegistry.get().hook(onDetached, object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
+                        (param.thisObject as? View)?.let(inputFocus::onFooterDetached)
                         if (lastFooterRef.get() === param.thisObject) {
                             lastFooterRef = WeakReference(null)
                         }
@@ -737,13 +742,14 @@ private class SwipeQuoteAdapter(
     }
 
     private fun showNativeQuote(row: View, target: QuoteTarget): Boolean {
-        if (!workScope.isActive()) return false
+        inputFocus.cancel()
+        if (!workScope.isActive() || !isQuoteEnabled()) return false
         val talker = WeChatApis.chatPage()?.currentTalker().orEmpty()
         if (talker.isEmpty() || talker != target.talker) return false
         val footer = findChatFooterForQuote(row) ?: return false
         if (!invokeNewQuoteMethod(footer, talker, target.msgId)) return false
         refreshQuoteUi(footer)
-        focusChatInput(footer)
+        focusChatInput(footer, row, talker)
         return true
     }
 
@@ -1010,18 +1016,10 @@ private class SwipeQuoteAdapter(
         }
     }
 
-    private fun findChatFooterForQuote(row: View): Any? {
-        val cached = lastFooterRef.get()
-        if (cached is View && cached.isAttachedToWindow) return cached
-        row.rootView?.let { root ->
-            findChatFooterInView(root)?.let { return it }
-        }
-        val activity = WeChatApis.currentActivity()?.currentActivity()
-        val decor = activity?.window?.decorView
-        if (decor != null) {
-            findChatFooterInView(decor)?.let { return it }
-        }
-        return null
+    private fun findChatFooterForQuote(row: View): View? {
+        val footer = SwipeQuoteInputFocus.findFooter(row, lastFooterRef.get() as? View, ::isChatFooter)
+        lastFooterRef = WeakReference(footer)
+        return footer
     }
 
     private fun locateAdapterBindMethod(): Method? {
@@ -1242,19 +1240,6 @@ private class SwipeQuoteAdapter(
         }
     }
 
-    private fun findChatFooterInView(view: View): Any? {
-        if (isChatFooter(view)) {
-            lastFooterRef = WeakReference(view)
-            return view
-        }
-        if (view is ViewGroup) {
-            for (i in 0 until view.childCount) {
-                findChatFooterInView(view.getChildAt(i))?.let { return it }
-            }
-        }
-        return null
-    }
-
     private fun isChatFooter(value: Any): Boolean {
         var current: Class<*>? = value.javaClass
         while (current != null && current != Any::class.java) {
@@ -1308,28 +1293,9 @@ private class SwipeQuoteAdapter(
         }
     }
 
-    private fun focusChatInput(footer: Any) {
+    private fun focusChatInput(footer: View, row: View, talker: String) {
         switchTextInputMode(footer)
-        val footerView = footer as? View ?: return
-        requestKeyboardLater(footerView, 80L, 0)
-    }
-
-    private fun requestKeyboardLater(footer: View, delay: Long, retry: Int) {
-        val ref = WeakReference(footer)
-        mainHandler.postDelayed({
-            if (!workScope.isActive()) return@postDelayed
-            val target = ref.get()?.takeIf { it.isAttachedToWindow } ?: return@postDelayed
-            val input = findNativeQuoteInput(target) ?: return@postDelayed
-            input.isFocusable = true
-            input.isFocusableInTouchMode = true
-            input.requestFocusFromTouch()
-            input.requestFocus()
-            if (input is EditText) input.setSelection(input.text?.length ?: 0)
-            input.performClick()
-            input.context.getSystemService(InputMethodManager::class.java)
-                ?.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
-            if (retry < 2 && !input.hasFocus()) requestKeyboardLater(target, 120L, retry + 1)
-        }, delay)
+        inputFocus.request(footer, row, talker)
     }
 
     private fun switchTextInputMode(footer: Any) {
@@ -1339,11 +1305,6 @@ private class SwipeQuoteAdapter(
             ?: return
         if (KavaReflector.invokeSuccessfully(method, footer, 1)) return
         KavaReflector.invokeSuccessfully(method, footer, 0)
-    }
-
-    private fun findNativeQuoteInput(footer: Any): View? {
-        // 8.0.80/3220: ChatFooter.getToSendEt() returns nu5.i; its j() API returns Boolean, not View.
-        return (dev.yoo.hooks.items.script.ScriptSendButtonHook.findInputView(footer) as? View)
     }
 
     private fun findQuoteVisibilityMethod(clazz: Class<*>): Method? {

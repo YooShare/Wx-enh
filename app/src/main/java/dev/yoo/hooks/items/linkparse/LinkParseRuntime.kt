@@ -1,8 +1,6 @@
 package dev.yoo.hooks.items.linkparse
 
-import android.media.MediaMetadataRetriever
 import android.os.SystemClock
-import android.util.Log
 import dev.yoo.hooks.api.core.WeChatApis
 import dev.yoo.hooks.api.media.WeChatModernVideoSender
 import dev.yoo.hooks.api.message.WeChatMessageChangeApi
@@ -48,14 +46,6 @@ internal class LinkParseRuntime(private val context: FeatureContext) {
     @Volatile private var messageWriteHookInstalled = false
     private var modern: WeChatModernVideoSender? = null
 
-    private data class VideoMetadata(
-        val durationMs: Long,
-        val width: Int,
-        val height: Int,
-        val rotation: Int,
-        val codec: String
-    )
-
     private enum class UploadKind(val label: String) { VIDEO("video"), IMAGE("image") }
 
     private data class PendingUpload(
@@ -81,7 +71,6 @@ internal class LinkParseRuntime(private val context: FeatureContext) {
             val subscription = changes.subscribe(::onChange)
             if (subscription == null) HLog.e("[Yoo:LinkParse] 数据库订阅失败") else {
                 track(subscription)
-                info("[Yoo:LinkParse] 数据库订阅已注册")
             }
         }
     }
@@ -149,7 +138,6 @@ internal class LinkParseRuntime(private val context: FeatureContext) {
             }
         })
         messageWriteHookInstalled = true
-        info("[Yoo:LinkParse] 消息写入观察已安装")
         return true
     }
 
@@ -178,16 +166,8 @@ internal class LinkParseRuntime(private val context: FeatureContext) {
         } else ""
         val atMe = self.isNotEmpty() && message.isAtMe(self)
         val content = message.bodyContent()
-        info("[Yoo:LinkParse] 收到数据库文本")
-        val match = WorkLinkMatcher.find(content) ?: run {
-            info(
-                "[Yoo:LinkParse] 未识别作品链接 chars=${content.length} " +
-                    "has_http=${content.contains("http", true)} has_douyin=${content.contains("douyin", true)}"
-            )
-            return
-        }
+        val match = WorkLinkMatcher.find(content) ?: return
         if (!settings.allows(match.platform, message.talker, group, outgoing, atMe)) {
-            info("[Yoo:LinkParse] 设置拒绝触发")
             return
         }
         val key = key(message.talker, message.msgId)
@@ -259,7 +239,7 @@ internal class LinkParseRuntime(private val context: FeatureContext) {
         }
         when (resolved) {
             is WorkResolution.Video -> processVideo(talker, match, group, outgoing, atMe, enqueuedAt, queueWaitMs, resolveMs, resolved.candidates, dir)
-            is WorkResolution.Gallery -> processGallery(talker, match, group, outgoing, atMe, enqueuedAt, queueWaitMs, resolveMs, resolved.images, dir)
+            is WorkResolution.Gallery -> processGallery(talker, match, group, outgoing, atMe, enqueuedAt, resolved.images, dir)
         }
     }
 
@@ -290,31 +270,14 @@ internal class LinkParseRuntime(private val context: FeatureContext) {
             }
             if (stopped || !settings.allows(match.platform, talker, group, outgoing, atMe)) return
 
-            val bytes = target.length()
-            val metadata = readVideoMetadata(target)
-            val rate = if (downloadMs > 0) bytes.toDouble() / 1024.0 / (downloadMs / 1000.0) else 0.0
-            info(
-                "[Yoo:LinkParse] timing media=video platform=${match.platform} queue_ms=$queueWaitMs " +
-                    "resolve_ms=$resolveMs download_ms=$downloadMs bytes=$bytes avg_kib_s=${String.format(Locale.US, "%.1f", rate)} " +
-                    "width=${metadata.width} height=${metadata.height} rotation=${metadata.rotation} codec=${metadata.codec} duration_ms=${metadata.durationMs}"
-            )
-
             val videos = WeChatApis.media()?.videos() ?: run { HLog.e("[Yoo:LinkParse] 发送接口不可用"); return }
-            val digestStart = SystemClock.elapsedRealtime()
             val fileMd5 = md5File(target)
-            val digestMs = (SystemClock.elapsedRealtime() - digestStart).coerceAtLeast(0L)
             val taskId = nextTaskId.incrementAndGet()
             tracked = fileMd5?.let { registerUpload(talker, UploadKind.VIDEO, it, taskId, enqueuedAt, target) }
-            val submitStart = SystemClock.elapsedRealtime()
             submitted = if (videos.canSendSilently()) videos.send(talker, target.absolutePath) else {
                 val sender = modern ?: WeChatModernVideoSender(context, videos).also { modern = it }
                 sender.send(talker, target.absolutePath)
             }
-            val submitMs = (SystemClock.elapsedRealtime() - submitStart).coerceAtLeast(0L)
-            info(
-                "[Yoo:LinkParse] timing send_submit media=video platform=${match.platform} " +
-                    "submit_ms=$submitMs digest_ms=$digestMs accepted=$submitted bytes=$bytes task=$taskId"
-            )
             if (!submitted) {
                 tracked?.let(::removeUpload)
                 HLog.e("[Yoo:LinkParse] 发送失败")
@@ -332,13 +295,10 @@ internal class LinkParseRuntime(private val context: FeatureContext) {
         outgoing: Boolean,
         atMe: Boolean,
         enqueuedAt: Long,
-        queueWaitMs: Long,
-        resolveMs: Long,
         sources: List<WorkImageSource>,
         dir: File
     ) {
         if (!LinkParseGallerySupport.isVerified(match.platform)) {
-            info("[Yoo:LinkParse] 图集发送未验收 platform=${match.platform}")
             return
         }
         if (sources.isEmpty() || sources.size > WorkImageExtractor.MAX_IMAGES) return
@@ -346,7 +306,6 @@ internal class LinkParseRuntime(private val context: FeatureContext) {
         var totalBytes = 0L
         var submittedCount = 0
         try {
-            val downloadStart = SystemClock.elapsedRealtime()
             for ((index, source) in sources.withIndex()) {
                 if (stopped || !settings.allows(match.platform, talker, group, outgoing, atMe)) return
                 val base = File(dir, "image_${System.currentTimeMillis()}_${System.nanoTime()}_$index")
@@ -362,32 +321,16 @@ internal class LinkParseRuntime(private val context: FeatureContext) {
                 }
                 images += downloaded
             }
-            val downloadMs = (SystemClock.elapsedRealtime() - downloadStart).coerceAtLeast(0L)
-            val rate = if (downloadMs > 0) totalBytes.toDouble() / 1024.0 / (downloadMs / 1000.0) else 0.0
-            info(
-                "[Yoo:LinkParse] timing media=gallery platform=${match.platform} queue_ms=$queueWaitMs " +
-                    "resolve_ms=$resolveMs download_ms=$downloadMs images=${images.size} bytes=$totalBytes " +
-                    "avg_kib_s=${String.format(Locale.US, "%.1f", rate)}"
-            )
             if (stopped || !settings.allows(match.platform, talker, group, outgoing, atMe)) return
             val imageApi = WeChatApis.media()?.images() ?: run { HLog.e("[Yoo:LinkParse] 图片发送接口不可用"); return }
             if (!imageApi.canSendSilently()) { HLog.e("[Yoo:LinkParse] 图片发送接口未就绪"); return }
 
             for ((index, image) in images.withIndex()) {
                 if (stopped || !settings.allows(match.platform, talker, group, outgoing, atMe)) return
-                val digestStart = SystemClock.elapsedRealtime()
                 val fileMd5 = md5File(image.file)
-                val digestMs = (SystemClock.elapsedRealtime() - digestStart).coerceAtLeast(0L)
                 val taskId = nextTaskId.incrementAndGet()
                 val tracked = fileMd5?.let { registerUpload(talker, UploadKind.IMAGE, it, taskId, enqueuedAt, image.file) }
-                val submitStart = SystemClock.elapsedRealtime()
                 val accepted = imageApi.sendOriginal(talker, image.file.absolutePath)
-                val submitMs = (SystemClock.elapsedRealtime() - submitStart).coerceAtLeast(0L)
-                info(
-                    "[Yoo:LinkParse] timing send_submit media=image platform=${match.platform} " +
-                        "index=${index + 1}/${images.size} format=${image.format} bytes=${image.bytes} " +
-                        "submit_ms=$submitMs digest_ms=$digestMs accepted=$accepted task=$taskId"
-                )
                 if (!accepted) {
                     tracked?.let(::removeUpload)
                     HLog.e("[Yoo:LinkParse] 图片发送失败 platform=${match.platform} index=${index + 1}")
@@ -399,24 +342,6 @@ internal class LinkParseRuntime(private val context: FeatureContext) {
         } finally {
             // Accepted images remain available to WeChat's asynchronous sender; unsent files are removed now.
             images.drop(submittedCount).forEach { image -> if (image.file.exists()) image.file.delete() }
-        }
-    }
-
-    private fun readVideoMetadata(file: File): VideoMetadata {
-        val retriever = MediaMetadataRetriever()
-        return try {
-            retriever.setDataSource(file.absolutePath)
-            VideoMetadata(
-                durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L,
-                width = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0,
-                height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0,
-                rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0,
-                codec = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE).orEmpty().ifBlank { "unknown" }
-            )
-        } catch (_: Throwable) {
-            VideoMetadata(0L, 0, 0, 0, "unknown")
-        } finally {
-            runCatching { retriever.release() }
         }
     }
 
@@ -475,13 +400,6 @@ internal class LinkParseRuntime(private val context: FeatureContext) {
                 first
             }
             .firstOrNull() ?: return
-        val result = if (status == 2) "success" else "failed"
-        val elapsed = (SystemClock.elapsedRealtime() - upload.createdAt).coerceAtLeast(0L)
-        val totalElapsed = (SystemClock.elapsedRealtime() - upload.enqueuedAt).coerceAtLeast(0L)
-        info(
-            "[Yoo:LinkParse] timing send_complete media=${kind.label} result=$result " +
-                "after_submit_ms=$elapsed total_ms=$totalElapsed task=${upload.taskId}"
-        )
         if (status == 5 && upload.file.exists()) upload.file.delete()
     }
 
@@ -519,10 +437,6 @@ internal class LinkParseRuntime(private val context: FeatureContext) {
 
     private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
-
-    private fun info(message: String) {
-        Log.i("Yoo", message)
-    }
 
     private fun key(talker: String, id: Long): String = MessageDigest.getInstance("SHA-256")
         .digest("$talker\u0000$id".toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }

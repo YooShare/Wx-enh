@@ -337,13 +337,21 @@ public final class ImageRouteSuite {
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--native-library', required=True, type=Path)
-    p.add_argument('--shengtu-zip', required=True, type=Path)
-    p.add_argument('--bot-zip', required=True, type=Path)
+    shengtu_input = p.add_mutually_exclusive_group(required=True)
+    shengtu_input.add_argument('--shengtu-zip', type=Path)
+    shengtu_input.add_argument('--shengtu-source', type=Path,
+                               help='Explicitly supplied pre-reviewed, sanitized source; no installed plugin/config access')
+    bot_input = p.add_mutually_exclusive_group(required=True)
+    bot_input.add_argument('--bot-zip', type=Path)
+    bot_input.add_argument('--bot-source', type=Path,
+                           help='Explicitly supplied pre-reviewed, sanitized source; only selected methods execute')
     p.add_argument('--json-jar', type=Path, default=ROOT.parent/'toolchain/json-20240303.jar')
     args = p.parse_args()
     native = args.native_library.resolve(strict=True)
-    shengtu = plugin_source(args.shengtu_zip.resolve(strict=True))
-    bot = plugin_source(args.bot_zip.resolve(strict=True))
+    shengtu = (args.shengtu_source.resolve(strict=True).read_text(encoding='utf-8')
+               if args.shengtu_source else plugin_source(args.shengtu_zip.resolve(strict=True)))
+    bot = (args.bot_source.resolve(strict=True).read_text(encoding='utf-8')
+           if args.bot_source else plugin_source(args.bot_zip.resolve(strict=True)))
     shengtu_logic = '\n'.join(method(shengtu, s) for s in (
         'String readPresets()', 'void writePresets(String data)',
         'void onHandleMsg(Object msgInfoBean)',

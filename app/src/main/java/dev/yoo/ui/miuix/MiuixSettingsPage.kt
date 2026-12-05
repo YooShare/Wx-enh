@@ -3566,7 +3566,7 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
         )
         MomentsFakeLikeSettingsProvider.ID -> listOf("朋友圈伪集赞", "伪集赞[H]", "本地点赞", "使用非好友", "群成员", "随机排序", "自动勾选好友", "排除名单", "随机选择好友", "凭空生成点赞", "虚拟点赞人", "伪造点赞数量", "隐藏长按菜单", "自定义文本")
         MomentsFakeCommentSettingsProvider.ID -> listOf("朋友圈伪评论", "伪评论[H]", "使用非好友", "群成员", "多选好友", "全选好友", "随机评论", "添加新评论", "评论池", "评论时间", "评论顺序", "隐藏长按菜单", "自定义文本", "清除伪评论")
-        MomentsFakeForwardSettingsProvider.ID -> listOf("朋友圈伪转发", "伪转发[H]", "本地朋友圈", "日期", "时间", "重复转发", "隐藏长按菜单", "自定义文本", "清空伪转发", "调试日志")
+        MomentsFakeForwardSettingsProvider.ID -> listOf("朋友圈伪转发", "伪转发[H]", "本地朋友圈", "日期", "时间", "重复转发", "隐藏长按菜单", "自定义文本", "清空伪转发")
         RemoveMomentsAdsFeature.ID -> listOf("去除朋友圈广告", "朋友圈广告", "广告屏蔽")
         MessageBubbleFeature.ID -> listOf("消息气泡", "聊天气泡", "自定义气泡", "左侧气泡", "右侧气泡", "红包气泡", "转账气泡", "系统消息气泡", "浅色模式", "深色模式", "NinePatch", "九宫格")
         MessageTextColorFeature.ID -> listOf("消息文本颜色", "文字颜色", "聊天气泡文字", "取色器", "浅色模式", "深色模式")
@@ -8112,14 +8112,6 @@ internal fun MomentsFakeInteractionMiuixPage(
     var menuText by remember(provider.featureId()) {
         mutableStateOf(sp.getString(menuTextKey, defaultMenuText).orEmpty().ifBlank { defaultMenuText })
     }
-    var forwardDebugLog by remember(provider.featureId()) {
-        mutableStateOf(
-            sp.getBoolean(
-                MomentsFakeInteractionSettings.KEY_FAKE_FORWARD_DEBUG_LOG,
-                MomentsFakeInteractionSettings.DEFAULT_FAKE_FORWARD_DEBUG_LOG
-            )
-        )
-    }
     val listState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
 
@@ -8328,24 +8320,6 @@ internal fun MomentsFakeInteractionMiuixPage(
                 }
             }
             if (isForward) {
-                item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "诊断") }
-                item {
-                    SettingsCard {
-                        SwitchRow(
-                            checked = forwardDebugLog,
-                            title = "调试日志",
-                            summary = "输出伪转发创建、分页、刷新和清理诊断到 LSPosed 日志"
-                        ) {
-                            if (sp.edit().putBoolean(
-                                    MomentsFakeInteractionSettings.KEY_FAKE_FORWARD_DEBUG_LOG,
-                                    it
-                                ).commit()
-                            ) {
-                                forwardDebugLog = it
-                            }
-                        }
-                    }
-                }
                 item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "操作") }
                 item {
                     SettingsCard {

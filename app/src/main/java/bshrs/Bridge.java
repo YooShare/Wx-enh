@@ -16,6 +16,7 @@ import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -60,6 +61,14 @@ public final class Bridge {
     private static final java.util.concurrent.ConcurrentHashMap<Long, EngineContext> GENERATED_OWNERS =
             new java.util.concurrent.ConcurrentHashMap<Long, EngineContext>();
 
+    private static final int REFLECTION_CLASS_CACHE_LIMIT = 64;
+
+    /** Metadata only: never retain a receiver, arguments, or an invocation result. */
+    private static final class ReflectionCandidates {
+        Map<String, List<Method>> methodsByName;
+        Constructor<?>[] constructors;
+    }
+
     private static final class EngineContext {
         final long id;
         volatile boolean closed;
@@ -72,8 +81,58 @@ public final class Bridge {
         final Map<String, Class<?>> generatedClasses = new HashMap<String, Class<?>>();
         final Map<Long, Throwable> errors = new HashMap<Long, Throwable>();
         final Map<Long, java.lang.ref.WeakReference<Object>> boxedObjects = new HashMap<>();
+        // Class uses identity equality, so equal names from different loaders cannot collide.
+        // Access order is guarded by this context's monitor, including hits and eviction.
+        final LinkedHashMap<Class<?>, ReflectionCandidates> reflectionCandidates =
+                new LinkedHashMap<Class<?>, ReflectionCandidates>(16, 0.75f, true);
 
         EngineContext(long id) { this.id = id; }
+
+        private ReflectionCandidates candidates(Class<?> type) {
+            checkOpen();
+            ReflectionCandidates candidates = reflectionCandidates.get(type);
+            if (candidates == null) {
+                candidates = new ReflectionCandidates();
+                reflectionCandidates.put(type, candidates);
+                if (reflectionCandidates.size() > REFLECTION_CLASS_CACHE_LIMIT) {
+                    reflectionCandidates.remove(reflectionCandidates.keySet().iterator().next());
+                }
+            }
+            return candidates;
+        }
+
+        synchronized List<Method> methodCandidates(Class<?> type, String name) {
+            ReflectionCandidates candidates = candidates(type);
+            if (candidates.methodsByName == null) {
+                Map<String, List<Method>> byName = new HashMap<String, List<Method>>();
+                // Preserve the old public-then-declared traversal, including duplicates
+                // and ties. Only enumeration is cached; argument scoring stays per call.
+                for (Method method : type.getMethods()) addMethodCandidate(byName, method);
+                for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+                    for (Method method : c.getDeclaredMethods()) addMethodCandidate(byName, method);
+                }
+                // Publish only after all enumeration succeeds; failed lookups can retry.
+                candidates.methodsByName = byName;
+            }
+            List<Method> methods = candidates.methodsByName.get(name);
+            return methods == null ? java.util.Collections.<Method>emptyList() : methods;
+        }
+
+        synchronized Constructor<?>[] constructorCandidates(Class<?> type) {
+            ReflectionCandidates candidates = candidates(type);
+            // Do not resolve constructor-only signature types on a method-only call.
+            if (candidates.constructors == null) candidates.constructors = type.getDeclaredConstructors();
+            return candidates.constructors;
+        }
+
+        private static void addMethodCandidate(Map<String, List<Method>> byName, Method method) {
+            List<Method> methods = byName.get(method.getName());
+            if (methods == null) {
+                methods = new ArrayList<Method>();
+                byName.put(method.getName(), methods);
+            }
+            methods.add(method);
+        }
 
         void checkOpen() {
             if (closed || ENGINES.get(id) != this) {
@@ -93,6 +152,7 @@ public final class Bridge {
             ClassLoader[] next = java.util.Arrays.copyOf(loaders, loaders.length + 1);
             next[loaders.length] = loader;
             loaders = next;
+            reflectionCandidates.clear();
         }
 
         synchronized void close() {
@@ -102,6 +162,7 @@ public final class Bridge {
             generatedClasses.clear();
             errors.clear();
             boxedObjects.clear();
+            reflectionCandidates.clear();
             pluginDataPaths = null;
             callbackErrorHandler = null;
         }
@@ -943,7 +1004,7 @@ public final class Bridge {
     static Constructor<?> selectCtor(Class<?> c, Object[] args) throws NoSuchMethodException {
         Constructor<?> best = null;
         int bestScore = -1;
-        for (Constructor<?> ctor : c.getDeclaredConstructors()) {
+        for (Constructor<?> ctor : current().constructorCandidates(c)) {
             if (!matchesArity(ctor.isVarArgs(), ctor.getParameterCount(), args.length)) continue;
             int score = ctor.isVarArgs()
                     ? scoreVarargs(ctor.getParameterTypes(), args)
@@ -966,24 +1027,10 @@ public final class Bridge {
     static Method selectMethod(Class<?> c, String name, Object[] args, boolean staticOnly) {
         Method best = null;
         int bestScore = -1;
-        List<Method> candidates = new ArrayList<Method>();
-        for (Method m : c.getMethods()) {
-            if (!m.getName().equals(name)) continue;
+        for (Method m : current().methodCandidates(c, name)) {
             if (staticOnly && !Modifier.isStatic(m.getModifiers())) continue;
-            if (!staticOnly && Modifier.isStatic(m.getModifiers()) && !m.getDeclaringClass().isInterface()) {
-            }
+            // The original instance path also allowed static candidates.
             if (!matchesArity(m.isVarArgs(), m.getParameterCount(), args.length)) continue;
-            candidates.add(m);
-        }
-        for (Class<?> k = c; k != null && k != Object.class; k = k.getSuperclass()) {
-            for (Method m : k.getDeclaredMethods()) {
-                if (!m.getName().equals(name)) continue;
-                if (staticOnly && !Modifier.isStatic(m.getModifiers())) continue;
-                if (!matchesArity(m.isVarArgs(), m.getParameterCount(), args.length)) continue;
-                candidates.add(m);
-            }
-        }
-        for (Method m : candidates) {
             int score = m.isVarArgs()
                     ? scoreVarargs(m.getParameterTypes(), args)
                     : score(m.getParameterTypes(), args);
@@ -1170,14 +1217,9 @@ public final class Bridge {
         try {
             if (target != null) target = compatibleReceiver(target, name, argc);
             Class<?> type = target == null ? resolve(cn) : target.getClass();
-            List<Method> methods = new ArrayList<Method>();
-            java.util.Collections.addAll(methods, type.getMethods());
-            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-                java.util.Collections.addAll(methods, c.getDeclaredMethods());
-            }
             List<String[]> signatures = new ArrayList<String[]>();
             Set<String> seen = new HashSet<String>();
-            for (Method method : methods) {
+            for (Method method : current().methodCandidates(type, name)) {
                 if (!method.getName().equals(name) || method.isBridge() || method.isSynthetic()) continue;
                 if (isStatic && !Modifier.isStatic(method.getModifiers())) continue;
                 if (!matchesArity(method.isVarArgs(), method.getParameterCount(), argc)) continue;

@@ -37,7 +37,7 @@ cd /data/data/com.termux/files/home/Hchat-alt-entry
 
 ## Wx-enh 持续维护约定（本项目优先）
 
-- 当前正式仓库是 `YooShare/Wx-enh`，保持私有。后续源码修改、相关文档与 CHANGELOG 同步到该项目；正式发版还须提交对应源码标签、详细中文 Release notes 和 APK/源码包/验证记录，回读远端提交及 SHA-256 后才称同步完成。
+- 当前正式仓库是 `YooShare/Wx-enh`，不改变现有可见性；唯一正式本地目录为 `/root/workspace/Hchat-alt-entry`，源码与共用 Git 统一存放，不再按测试版本复制整套工作树与编译缓存。后续源码修改、相关文档与 CHANGELOG 同步到该项目；正式发版还须提交对应源码标签、详细中文 Release notes 和 APK/源码包/验证记录，回读远端提交及 SHA-256 后才称同步完成。
 - 不把其它文件仓库当正式源码上游，不强推已有历史或重新指向已发版标签；发布前排除签名材料、本机配置、用户数据和构建缓存，GitHub 认证只通过用户确认的官方授权流程。
 - 清理本地项目优先删可重建编译/转换缓存和已核验的重复产物，保留源码、Git、未提交成果、签名与必要测试基线。复用固定构建目录，避免每版复制整套 Rust/Android target；不使用 `git clean -fdx` 或 `git reset --hard` 清理。
 - 上述 Wx-enh 约定优先于下文保留的上游 Hchat 双分支发布规则；未经用户另外要求不向上游两个分支散布本专版改动。

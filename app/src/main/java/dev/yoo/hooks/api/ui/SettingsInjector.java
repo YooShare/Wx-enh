@@ -43,8 +43,6 @@ public class SettingsInjector {
     private static final String TAG = "[Yoo:SettingsInjector]";
     private static final String PREFS_TITLE = "Wx-enh";
     private static final String MODULE_TAG = "Yoo";
-    private static final boolean VERBOSE = false;
-
     private static final int YOO_PLUS_MENU_ID = -1464350002;
     private static final int YOO_PLUS_LONG_PRESS_TAG = -1464350003;
     private static final int QUICK_READ_PLUS_MENU_ID = -1464350004;
@@ -73,11 +71,9 @@ public class SettingsInjector {
      * 安装全部注入 Hook（对应 WeKit onEnable）。
      */
     public void hookSettings() {
-        logDetail("hookSettings start");
         SettingsTopBarEntry.hook(dex.mainSettingsUIClass);
         // Module configuration stays in native Settings; the plus menu only adds QuickTerminate.
         hookLauncherPlusMenu();
-        logDetail("hookSettings end");
     }
 
     private boolean isPlusMenuEnabled() {
@@ -154,7 +150,6 @@ public class SettingsInjector {
                         }
                     }));
 
-            logDetail("[LauncherUI] 已安装");
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " [LauncherUI] Hook 失败: " + e.getMessage(), e);
         }
@@ -166,11 +161,7 @@ public class SettingsInjector {
 
     private void hookLauncherPlusLongPress() {
         try {
-            if (hookLauncherPlusActionViewConstructors()) {
-                logDetail("[PlusLongPress] 已安装");
-            } else {
-                logDetail("[PlusLongPress] PlusActionView 未安装");
-            }
+            hookLauncherPlusActionViewConstructors();
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " [PlusLongPress] Hook 失败: " + e.getMessage(), e);
         }
@@ -197,7 +188,6 @@ public class SettingsInjector {
             }
             return true;
         } catch (Throwable e) {
-            logDetail("[PlusLongPress] PlusActionView 直接 Hook 不可用: " + e.getMessage());
             return false;
         }
     }
@@ -263,7 +253,6 @@ public class SettingsInjector {
         if (dex.plusSubMenuHelperClass == null
                 || dex.plusSubMenuAdapterMethod == null
                 || dex.plusSubMenuOnItemClickMethod == null) {
-            logDetail("[PlusMenu] PlusSubMenuHelper 未解析，跳过");
             return;
         }
 
@@ -317,7 +306,6 @@ public class SettingsInjector {
 
             hookPlusMenuPopulateAndShowMethods(dex.plusSubMenuHelperClass);
 
-            logDetail("[PlusMenu] 已安装: " + dex.plusSubMenuHelperClass.getName());
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " [PlusMenu] Hook 失败: " + e.getMessage(), e);
         }
@@ -846,7 +834,6 @@ public class SettingsInjector {
     private void dismissPlusMenu(Object helper) {
         try {
             Object result = KavaReflector.invokeMethod(helper, "a");
-            logDetail("[PlusMenu] dismiss result=" + result);
         } catch (Throwable ignored) {
         }
     }
@@ -863,9 +850,4 @@ public class SettingsInjector {
         SettingsUI.showScriptPluginAgent(context);
     }
 
-    private void logDetail(String message) {
-        if (VERBOSE) {
-            XposedBridge.log(TAG + " " + message);
-        }
-    }
 }

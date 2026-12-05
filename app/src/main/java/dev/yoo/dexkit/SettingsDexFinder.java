@@ -21,7 +21,6 @@ import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
 
-import dev.yoo.compat.xposed.XposedBridge;
 
 /**
  * 微信 8.0.78 (3180) 设置顶栏与 LauncherUI 加号菜单的定位和缓存。
@@ -39,8 +38,6 @@ public class SettingsDexFinder {
     private static final String CACHE_KEY = "cache.key";
     private static final String CACHE_CORE_COMPLETE = "cache.core.complete";
     private static final String CACHE_PLUS_COMPLETE = "cache.plus.complete";
-    private static final boolean VERBOSE = false;
-
     private final DexKitBridge dexKit;
     private final ClassLoader classLoader;
     private final SharedPreferences cachePrefs;
@@ -89,7 +86,6 @@ public class SettingsDexFinder {
             resolvePlusSubMenuHelper();
             if (!resolutionFailed) saveCache(true);
         }
-        logDetail("设置Dex 缓存处理完成: " + shortKey(runtimeCacheKey));
     }
 
     private void resolveMissingTargets() {
@@ -127,13 +123,10 @@ public class SettingsDexFinder {
                     plusSubMenuHelperClass = cl;
                     plusSubMenuOnItemClickMethod = clickMethod;
                     plusSubMenuAdapterMethod = adapterMethod;
-                    logDetail("PlusSubMenuHelper: " + cl.getName()
-                            + ", adapter=" + adapterMethod.getName());
                     return;
                 } catch (Throwable ignored) {
                 }
             }
-            logDetail("PlusSubMenuHelper 未找到");
         } catch (Throwable e) {
             resolutionFailed = true;
             dev.yoo.utils.HLog.e(TAG + " PlusSubMenuHelper 失败: " + e.getMessage(), e);
@@ -176,11 +169,6 @@ public class SettingsDexFinder {
         return false;
     }
 
-    private void logDetail(String message) {
-        if (VERBOSE) {
-            XposedBridge.log(TAG + " " + message);
-        }
-    }
 
     private boolean loadCache(boolean includePlusMenu) {
         if (cachePrefs == null || runtimeCacheKey == null || runtimeCacheKey.length() == 0) return false;
@@ -209,7 +197,6 @@ public class SettingsDexFinder {
                     || mainSettingsUIClass == null) return false;
             return !includePlusMenu || (plusComplete && cacheFieldsValid(PLUS_CACHE_FIELDS));
         } catch (Throwable e) {
-            logDetail("读取设置Dex缓存失败: " + e.getMessage());
             return false;
         }
     }
@@ -268,7 +255,6 @@ public class SettingsDexFinder {
             editor.putString(CACHE_COMPLETE, CACHE_SCHEMA_VERSION);
             editor.apply();
         } catch (Throwable e) {
-            logDetail("保存设置Dex缓存失败: " + e.getMessage());
         }
     }
 
@@ -349,8 +335,4 @@ public class SettingsDexFinder {
         return KavaReflector.loadClass(name, classLoader);
     }
 
-    private String shortKey(String key) {
-        if (key == null) return "";
-        return key.length() <= 80 ? key : key.substring(0, 80) + "...";
-    }
 }

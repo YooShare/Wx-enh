@@ -30,7 +30,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
-import dev.yoo.compat.xposed.XposedBridge;
 
 /**
  * DexFinder - 使用 DexKit 定位微信混淆后的类和方法
@@ -64,7 +63,6 @@ public class DexFinder {
     private static final String RED_PACKET_UNION_LOCATOR_VERSION = "1";
     private static final String NETWORK_QUEUE_LOCATOR_VERSION_KEY = "network.queue.locator.version";
     private static final String NETWORK_QUEUE_LOCATOR_VERSION = "2";
-    private static final boolean VERBOSE = false;
     private final DexKitBridge dexKit;
     private final ClassLoader classLoader;
     private final SharedPreferences cachePrefs;
@@ -301,7 +299,6 @@ public class DexFinder {
 
     public synchronized void resolveAll() {
         if (resolvedAll) {
-            logDetail("resolveAll 已完成，跳过重复解析");
             return;
         }
         receiveUnionLocatorResolved = false;
@@ -315,7 +312,6 @@ public class DexFinder {
                 resolveSendTextMsg();
                 saveCache();
             }
-            logDetail("命中缓存: " + shortKey(runtimeCacheKey));
             return;
         }
         cacheDescriptorInvalid = false;
@@ -364,7 +360,6 @@ public class DexFinder {
         logMissingCritical();
         saveCache();
         resolvedAll = true;
-        logDetail("解析完成并缓存: " + shortKey(runtimeCacheKey));
     }
 
     public synchronized boolean isResolvedAll() {
@@ -429,7 +424,6 @@ public class DexFinder {
                 collectMethodOwnerClass(methods2, addMsgClasses);
             }
 
-            logDetail("AddMsg类: " + addMsgClasses.size());
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveAddMsg 失败: " + e.getMessage(), e);
         }
@@ -472,10 +466,6 @@ public class DexFinder {
 
             resolveReceiveLuckyMoneyUnion();
 
-            logDetail("收红包类: " +
-                    (receiveLuckyMoneyClass != null ? receiveLuckyMoneyClass.getName() : "null")
-                    + " Union=" + (receiveLuckyMoneyUnionClass != null
-                    ? receiveLuckyMoneyUnionClass.getName() : "null"));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveReceive 失败: " + e.getMessage(), e);
         }
@@ -500,9 +490,6 @@ public class DexFinder {
             }
             receiveUnionLocatorResolved = receiveLuckyMoneyUnionClass != null
                     && unionReceiveCtor != null;
-            logDetail("Union收红包类: " + (receiveLuckyMoneyUnionClass != null
-                    ? receiveLuckyMoneyUnionClass.getName() : "null")
-                    + " ctor6=" + (unionReceiveCtor != null));
             return receiveUnionLocatorResolved;
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveReceiveUnion 失败: " + e.getMessage(), e);
@@ -555,10 +542,6 @@ public class DexFinder {
 
             resolveOpenLuckyMoneyUnion();
 
-            logDetail("拆红包类: " +
-                    (openLuckyMoneyClass != null ? openLuckyMoneyClass.getName() : "null")
-                    + " Union=" + (openLuckyMoneyUnionClass != null
-                    ? openLuckyMoneyUnionClass.getName() : "null"));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveOpen 失败: " + e.getMessage(), e);
         }
@@ -586,10 +569,6 @@ public class DexFinder {
             }
             openUnionLocatorResolved = openLuckyMoneyUnionClass != null
                     && (unionOpenCtor10 != null || unionOpenCtor9 != null);
-            logDetail("Union拆红包类: " + (openLuckyMoneyUnionClass != null
-                    ? openLuckyMoneyUnionClass.getName() : "null")
-                    + " ctor10=" + (unionOpenCtor10 != null)
-                    + " ctor9=" + (unionOpenCtor9 != null));
             return openUnionLocatorResolved;
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveOpenUnion 失败: " + e.getMessage(), e);
@@ -648,9 +627,6 @@ public class DexFinder {
             networkQueueLocatorResolved = netQueueClass != null
                     && hasQueueSendMethodForRequests(netQueueClass);
 
-            logDetail("网络队列类: " +
-                    (netQueueClass != null ? netQueueClass.getName() : "null")
-                    + " candidates=" + netQueueCandidateClasses.size());
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveQueue 失败: " + e.getMessage(), e);
         }
@@ -684,8 +660,6 @@ public class DexFinder {
                 }
                 if (wishWxHbClass != null) break;
             }
-            logDetail("祝福语类: " +
-                    (wishWxHbClass != null ? wishWxHbClass.getName() : "null"));
             wishLocatorResolved = true;
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveWish 失败: " + e.getMessage(), e);
@@ -708,7 +682,6 @@ public class DexFinder {
                     break;
                 } catch (Throwable ignored) {}
             }
-            logDetail("服务容器方法: " + methodName(serviceGetterMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveServiceManagerApi 失败: " + e.getMessage(), e);
         }
@@ -751,10 +724,6 @@ public class DexFinder {
                 }
             }
 
-            logDetail("文本发送类: "
-                    + (sendTextMsgClass != null ? sendTextMsgClass.getName() : "null")
-                    + " longCtor=" + (sendTextMsgCtorLong != null)
-                    + " objectCtor=" + (sendTextMsgCtorObject != null));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveSendText 失败: " + e.getMessage(), e);
         }
@@ -806,7 +775,6 @@ public class DexFinder {
             if (getContactServiceGetters.isEmpty()) {
                 collectGetContactServiceGetters();
             }
-            logDetail("联系人资料服务方法: " + getContactAddMethods.size());
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveGetContactServiceApi 失败: " + e.getMessage(), e);
         }
@@ -893,7 +861,6 @@ public class DexFinder {
                 }
             }
 
-            logDetail("图片发送方法: " + methodName(sendImageMethod));
             resolveSendImageAsyncAppInfoApi();
             resolveImageBestPathApi();
         } catch (Throwable e) {
@@ -1022,9 +989,6 @@ public class DexFinder {
                 }
             }
 
-            logDetail("图片CDN下载API: task=" + className(imageCdnTaskClass)
-                    + " submit=" + methodName(imageCdnSubmitMethod)
-                    + " getter=" + methodName(imageCdnServiceGetterMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveImageCdnDownloadApi 失败: " + e.getMessage(), e);
         }
@@ -1096,10 +1060,6 @@ public class DexFinder {
                     break;
                 }
             }
-            logDetail("Mars CDN下载API: manager=" + className(marsCdnManagerClass)
-                    + " request=" + className(marsCdnDownloadRequestClass)
-                    + " callback=" + className(marsCdnDownloadCallbackClass)
-                    + " start=" + methodName(marsCdnStartDownloadMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveMarsCdnDownloadApi 失败: " + e.getMessage(), e);
         }
@@ -1175,9 +1135,6 @@ public class DexFinder {
                     } catch (Throwable ignored) {}
                 }
             }
-            logDetail("图片原图路径API: path=" + methodName(imageBestPathMethod)
-                    + " storage=" + methodName(imageStorageGetterMethod)
-                    + " token=" + methodName(imageTokenPathMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveImageBestPathApi 失败: " + e.getMessage(), e);
         }
@@ -1212,10 +1169,6 @@ public class DexFinder {
             if (!isSendImageAsyncSubmitMethod(sendImageAsyncSubmitMethod)) {
                 sendImageAsyncSubmitMethod = findSendImageAsyncSubmitMethod();
             }
-            logDetail("图片新版appid链路: params=" + className(sendImageAsyncParamsClass)
-                    + " cross=" + className(sendImageCrossParamsClass)
-                    + " appinfo=" + className(sendImageAppInfoClass)
-                    + " submit=" + methodName(sendImageAsyncSubmitMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveSendImageAsyncAppInfoApi 失败: " + e.getMessage(), e);
         }
@@ -1315,7 +1268,6 @@ public class DexFinder {
                 resolveSendFileAttachHelpers(sendFileMethod.getDeclaringClass());
             }
 
-            logDetail("文件发送方法: " + methodName(sendFileMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveSendFileApi 失败: " + e.getMessage(), e);
         }
@@ -1383,8 +1335,6 @@ public class DexFinder {
             }
 
             sendXmlAppMsgResolutionAttempted = true;
-            logDetail("XML发送方法: " + methodName(sendXmlAppMsgMethod)
-                    + " parse=" + methodName(appMsgParseMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveSendXmlApi 失败: " + e.getMessage(), e);
         }
@@ -1419,7 +1369,6 @@ public class DexFinder {
                 } catch (Throwable ignored) {}
             }
             if (!msgDescTextMethods.isEmpty()) {
-                logDetail("消息描述文本兜底方法: " + msgDescTextMethods.size() + " 个");
             }
             msgDescLocatorResolved = true;
             saveCache();
@@ -1502,7 +1451,6 @@ public class DexFinder {
                 } catch (Throwable ignored) {}
             }
 
-            logDetail("视频发送方法: " + methodName(sendVideoMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveSendVideoApi 失败: " + e.getMessage(), e);
         }
@@ -1515,8 +1463,6 @@ public class DexFinder {
             sendVideoTaskClass = findFirstClassByStrings(
                     "MicroMsg.MsgRetransmitUI",
                     "CopyVideoTask ori[%s] status[%d] new[%s]");
-            logDetail("视频静默Task: "
-                    + (sendVideoTaskClass != null ? sendVideoTaskClass.getName() : "null"));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveSendVideoTaskApi 失败: " + e.getMessage(), e);
         }
@@ -1556,8 +1502,6 @@ public class DexFinder {
             } else {
                 videoPathOwnerGetterMethod = null;
             }
-            logDetail("视频消息路径API: path=" + methodName(videoPathMethod)
-                    + " owner=" + methodName(videoPathOwnerGetterMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveVideoPathApi 失败: " + e.getMessage(), e);
         }
@@ -1625,7 +1569,6 @@ public class DexFinder {
             if (candidates.size() == 1) {
                 videoInfoByFileNameMethod = candidates.get(0);
             }
-            logDetail("视频信息查询API: " + methodName(videoInfoByFileNameMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveVideoInfoApi 失败: " + e.getMessage(), e);
         }
@@ -1732,13 +1675,6 @@ public class DexFinder {
 
             resolveVoicePlaybackApi();
 
-            logDetail("语音发送API: start=" + methodName(voiceStartRecordMethod)
-                    + " path=" + methodName(voiceFullPathMethod)
-                    + " messagePath=" + methodName(voiceMessagePathMethod)
-                    + " finish=" + methodName(voiceFinishRecordMethod)
-                    + " info=" + methodName(voiceInfoQueryMethod)
-                    + " upload=" + (voiceUploadClass != null ? voiceUploadClass.getName() : "null")
-                    + " cdnCtor=" + (voiceUploadCdnCtor != null));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveSendVoiceApi 失败: " + e.getMessage(), e);
         }
@@ -1773,10 +1709,6 @@ public class DexFinder {
             voicePlaybackStopMethod = findVoicePlaybackMethod(
                     owner, "stop player failed cause player is null %s", void.class, boolean.class);
         }
-        logDetail("语音播放API: start=" + methodName(voicePlaybackStartMethod)
-                + " pause=" + methodName(voicePlaybackPauseMethod)
-                + " resume=" + methodName(voicePlaybackResumeMethod)
-                + " stop=" + methodName(voicePlaybackStopMethod));
     }
 
     private Method findVoicePlaybackMethod(Class<?> owner,
@@ -1998,12 +1930,6 @@ public class DexFinder {
                 }
             }
 
-            logDetail("表情发送API: send=" + methodName(emojiSendMethod)
-                    + " managerSend=" + methodName(emojiManagerSendMethod)
-                    + " getByMd5=" + methodName(emojiGetByMd5Method)
-                    + " create=" + methodName(emojiCreateInfoMethod)
-                    + " accPath=" + methodName(emojiAccPathMethod)
-                    + " decode=" + methodName(emojiDecodeDataMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveSendEmojiApi 失败: " + e.getMessage(), e);
         }
@@ -2015,11 +1941,6 @@ public class DexFinder {
             resolveFavoriteItemApi();
             resolveFavoriteListApi();
             resolveFavoriteSendApi();
-            logDetail("收藏API: item="
-                    + (favoriteItemClass != null ? favoriteItemClass.getName() : "null")
-                    + " convert=" + methodName(favoriteItemConvertFromCursorMethod)
-                    + " list=" + methodName(favoriteListMethod)
-                    + " send=" + methodName(favoriteSendMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveFavoriteApi 失败: " + e.getMessage(), e);
         }
@@ -2343,7 +2264,6 @@ public class DexFinder {
                         "com.tencent.mm.plugin.remittance.model.n0", classLoader);
                 if (isTransferOperationClass(direct)) {
                     transferOperationClass = direct;
-                    logDetail("转账操作类: " + transferOperationClass.getName());
                     return;
                 }
             } catch (Throwable ignored) {}
@@ -2373,8 +2293,6 @@ public class DexFinder {
                 }
             }
 
-            logDetail("转账操作类: "
-                    + (transferOperationClass != null ? transferOperationClass.getName() : "null"));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveTransferOperationApi 失败: " + e.getMessage(), e);
         }
@@ -2399,9 +2317,6 @@ public class DexFinder {
                     break;
                 } catch (Throwable ignored) {}
             }
-            logDetail("转账查询类: "
-                    + (transferQueryClass != null ? transferQueryClass.getName() : "null")
-                    + " response=" + methodName(transferQueryResponseMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveTransferQueryApi 失败: " + e.getMessage(), e);
         }
@@ -2437,8 +2352,6 @@ public class DexFinder {
                 }
             }
 
-            logDetail("好友申请验证类: "
-                    + (verifyUserClass != null ? verifyUserClass.getName() : "null"));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveVerifyUserApi 失败: " + e.getMessage(), e);
         }
@@ -2472,7 +2385,6 @@ public class DexFinder {
                 }
             }
 
-            logDetail("名片XML方法: " + methodName(contactCardXmlMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveContactCardApi 失败: " + e.getMessage(), e);
         }
@@ -2496,11 +2408,6 @@ public class DexFinder {
                 }
             }
             resolvePatSendApi();
-            logDetail("拍一拍API: template=" + methodName(patDisplayTemplateMethod)
-                    + " extension=" + (patExtensionClass != null ? patExtensionClass.getName() : "null")
-                    + " create=" + methodName(patCreatePairMethod)
-                    + " suffix=" + methodName(patSuffixMethod)
-                    + " scene=" + (sendPatSceneClass != null ? sendPatSceneClass.getName() : "null"));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolvePatMessageApi 失败: " + e.getMessage(), e);
         }
@@ -2708,12 +2615,6 @@ public class DexFinder {
                         "MicroMsg.SqliteDB", "sql is null ");
             }
 
-            logDetail("数据库API: kernel="
-                    + (mmKernelClass != null ? mmKernelClass.getName() : "null")
-                    + " storageGetter=" + (coreStorageGetter != null ? coreStorageGetter.getName() : "null")
-                    + " coreStorage=" + (coreStorageClass != null ? coreStorageClass.getName() : "null")
-                    + " config=" + (configStorageClass != null ? configStorageClass.getName() : "null")
-                    + " sqlite=" + (sqliteDbWrapperClass != null ? sqliteDbWrapperClass.getName() : "null"));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveDatabaseApi 失败: " + e.getMessage(), e);
         }
@@ -2740,7 +2641,6 @@ public class DexFinder {
             }
             if (candidates.size() == 1) {
                 conversationDeleteMethod = candidates.get(0);
-                logDetail("原生会话删除API: " + methodName(conversationDeleteMethod));
             } else {
                 dev.yoo.utils.HLog.e(TAG + " 原生会话删除API定位失败: candidates="
                         + candidates.size() + " key=" + shortKey(runtimeCacheKey));
@@ -2801,8 +2701,6 @@ public class DexFinder {
                 if (singleCandidates.size() == 1) {
                     messageClearBatchMethod = batch;
                     messageClearByTalkerMethod = singleCandidates.get(0);
-                    logDetail("原生消息清理API: single=" + methodName(messageClearByTalkerMethod)
-                            + " batch=" + methodName(messageClearBatchMethod));
                     return;
                 }
                 dev.yoo.utils.HLog.e(TAG + " 原生单会话消息清理API定位失败: candidates="
@@ -2862,14 +2760,6 @@ public class DexFinder {
             if (!isChatroomMuteApiReady()) {
                 resolveChatroomMuteApi();
             }
-            logDetail("原生免打扰API: state=" + methodName(contactMuteStateMethod)
-                    + " enable=" + methodName(contactMuteEnableMethod)
-                    + " disable=" + methodName(contactMuteDisableMethod)
-                    + " contactStorageGetter=" + methodName(contactStorageGetterMethod)
-                    + " contactStorageQuery=" + methodName(contactStorageQueryMethod)
-                    + " roomGetter=" + methodName(chatroomMuteServiceGetterMethod)
-                    + " roomBuild=" + methodName(chatroomMuteBuildMethod)
-                    + " roomSubmit=" + methodName(chatroomMuteSubmitMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveConversationMuteApi 失败: " + e.getMessage(), e);
         }
@@ -3155,11 +3045,6 @@ public class DexFinder {
                     break;
                 } catch (Throwable ignored) {}
             }
-            logDetail("群成员昵称方法: "
-                    + (groupMemberDisplayNameMethod != null
-                    ? groupMemberDisplayNameMethod.getDeclaringClass().getName()
-                    + "#" + groupMemberDisplayNameMethod.getName()
-                    : "null"));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveGroupMemberDisplayName 失败: " + e.getMessage(), e);
         }
@@ -3191,8 +3076,6 @@ public class DexFinder {
                 inviteChatroomMemberCtor = ctor;
                 break;
             }
-            logDetail("邀请群成员API: "
-                    + (inviteChatroomMemberClass != null ? inviteChatroomMemberClass.getName() : "null"));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveInviteChatroomMemberApi 失败: " + e.getMessage(), e);
         }
@@ -3224,8 +3107,6 @@ public class DexFinder {
                 addChatroomMemberCtor = ctor;
                 break;
             }
-            logDetail("添加群成员API: "
-                    + (addChatroomMemberClass != null ? addChatroomMemberClass.getName() : "null"));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveAddChatroomMemberApi 失败: " + e.getMessage(), e);
         }
@@ -3255,8 +3136,6 @@ public class DexFinder {
                 delChatroomMemberCtor = ctor;
                 break;
             }
-            logDetail("移除群成员API: "
-                    + (delChatroomMemberClass != null ? delChatroomMemberClass.getName() : "null"));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveDelChatroomMemberApi 失败: " + e.getMessage(), e);
         }
@@ -3287,8 +3166,6 @@ public class DexFinder {
                 revokeMsgCtor = ctor;
                 break;
             }
-            logDetail("撤回消息API: "
-                    + (revokeMsgClass != null ? revokeMsgClass.getName() : "null"));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveRevokeMsgApi 失败: " + e.getMessage(), e);
         }
@@ -3319,8 +3196,6 @@ public class DexFinder {
                 uploadDeviceStepCtor = ctor;
                 break;
             }
-            logDetail("上传步数API: "
-                    + (uploadDeviceStepClass != null ? uploadDeviceStepClass.getName() : "null"));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveUploadDeviceStepApi 失败: " + e.getMessage(), e);
         }
@@ -3382,10 +3257,6 @@ public class DexFinder {
                     break;
                 }
             }
-            logDetail("联系人标签网络API: add="
-                    + (addContactLabelClass != null ? addContactLabelClass.getName() : "null")
-                    + " modify="
-                    + (modifyContactLabelListClass != null ? modifyContactLabelListClass.getName() : "null"));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveContactLabelNetworkApi 失败: " + e.getMessage(), e);
         }
@@ -3448,17 +3319,6 @@ public class DexFinder {
 
             resolveSnsUploadMethods();
 
-            logDetail("朋友圈发布API: helper="
-                    + (snsUploadPackHelperClass != null ? snsUploadPackHelperClass.getName() : "null")
-                    + " manager="
-                    + (snsUploadManagerClass != null ? snsUploadManagerClass.getName() : "null")
-                    + " getter=" + methodName(snsUploadManagerGetterMethod)
-                    + " content=" + methodName(snsSetContentMethod)
-                    + " addImage=" + methodName(snsAddImageMethod)
-                    + " addVideo=" + methodName(snsAddVideoMethod)
-                    + " commit=" + methodName(snsCommitMethod)
-                    + " shareAppMsg=" + methodName(snsShareAppMsgMethod)
-                    + " check=" + methodName(snsUploadCheckMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveSnsUploadApi 失败: " + e.getMessage(), e);
         }
@@ -3493,9 +3353,7 @@ public class DexFinder {
                         putMethod(videoLocatorEditor, "snsAddVideoMethod", found);
                         videoLocatorEditor.putString(
                                 SNS_VIDEO_LOCATOR_VERSION_KEY, SNS_VIDEO_LOCATOR_VERSION);
-                        if (!videoLocatorEditor.commit()) {
-                            logDetail("朋友圈视频定位缓存写入失败");
-                        }
+                        videoLocatorEditor.commit();
                     }
                 }
             }
@@ -3567,10 +3425,6 @@ public class DexFinder {
                 }
             }
 
-            logDetail("聊天页API: start="
-                    + methodName(chatPageStartMethod)
-                    + " fragmentEnter=" + methodName(chatPageFragmentEnterMethod)
-                    + " fragmentExit=" + methodName(chatPageFragmentExitMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveChatPageApi 失败: " + e.getMessage(), e);
         }
@@ -3607,7 +3461,6 @@ public class DexFinder {
                     } catch (Throwable ignored) {}
                 }
             }
-            logDetail("脚本发送按钮API: click=" + methodName(chatFooterSendClickMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveScriptSendHookApi 失败: " + e.getMessage(), e);
         }
@@ -3850,9 +3703,7 @@ public class DexFinder {
                     putMethod(videoLocatorEditor, "snsAddVideoMethod", found);
                     videoLocatorEditor.putString(
                             SNS_VIDEO_LOCATOR_VERSION_KEY, SNS_VIDEO_LOCATOR_VERSION);
-                    if (!videoLocatorEditor.commit()) {
-                        logDetail("朋友圈视频定位缓存写入失败");
-                    }
+                    videoLocatorEditor.commit();
                 }
             }
             snsCommitMethod = loadMethod("snsCommitMethod");
@@ -3864,7 +3715,6 @@ public class DexFinder {
             chatFooterSendClickMethod = loadMethod("chatFooterSendClickMethod");
             return !cacheDescriptorInvalid;
         } catch (Throwable e) {
-            logDetail("读取缓存失败，重新解析: " + e.getMessage());
             return false;
         }
     }
@@ -4737,8 +4587,6 @@ public class DexFinder {
             }
         }
         if (!anchorsComplete || candidates.size() != 1) {
-            logDetail("朋友圈视频helper定位拒绝: anchorsComplete=" + anchorsComplete
-                    + " uniqueAnchoredCandidates=" + candidates.size());
             return null;
         }
         Method found = KavaReflector.accessible(candidates.iterator().next());
@@ -5286,9 +5134,6 @@ public class DexFinder {
                             {"sendMsgXml"}
                     });
 
-            logDetail("包兼容类: base=" + packetBaseClasses.size()
-                    + " queue=" + packetQueueClasses.size()
-                    + " fake=" + fakePacketClasses.size());
             packetCompatLocatorResolved = true;
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolvePacketCompat 失败: " + e.getMessage(), e);
@@ -5409,9 +5254,6 @@ public class DexFinder {
                 groupSolitaireSendMethod = method;
                 break;
             }
-            logDetail("接龙发送API: "
-                    + (groupSolitairePluginClass != null ? groupSolitairePluginClass.getName() : "null")
-                    + " method=" + methodName(groupSolitaireSendMethod));
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveGroupSolitaireApi 失败: " + e.getMessage(), e);
         }
@@ -5639,11 +5481,9 @@ public class DexFinder {
                     ecsGiftTaskClass = task;
                     ecsGiftServiceClass = svc;
                     ecsGiftMsgClass = msg;
-                    logDetail("ECS礼物静默类: task=" + task.getName() + " svc=" + svc.getName() + " msg=" + msg.getName());
                     return;
                 }
             }
-            logDetail("ECS礼物静默类未定位到");
             ecsGiftLocatorResolved = true;
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveEcsGiftApi 失败: " + e.getMessage(), e);
@@ -5676,17 +5516,6 @@ public class DexFinder {
             if (protobufSceneEndMethods == null || protobufSceneEndMethods.isEmpty()) {
                 protobufSceneEndMethods = findProtobufSceneEndMethods();
             }
-            logDetail("Protobuf包API: raw=" + className(protobufRawReqClass)
-                    + " sendMsg=" + className(protobufNewSendMsgReqClass)
-                    + " oplog=" + className(protobufOplogReqClass)
-                    + " resp=" + className(protobufGenericRespClass)
-                    + " builder=" + className(protobufConfigBuilderClass)
-                    + " reqResp=" + className(protobufReqRespClass)
-                    + " cb=" + className(protobufCallbackClass)
-                    + " gy=" + className(protobufOnGYNetEndClass)
-                    + " scene=" + className(protobufNetSceneBaseClass)
-                    + " dispatch=" + methodName(protobufStaticDispatchMethod)
-                    + " sceneEnd=" + (protobufSceneEndMethods == null ? 0 : protobufSceneEndMethods.size()));
             protobufLocatorResolved = true;
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveProtobufPacketApi 失败: " + e.getMessage(), e);
@@ -5828,7 +5657,6 @@ public class DexFinder {
             for (ClassData cd : dexKit.findClass(fc)) {
                 Class<?> cl = KavaReflector.loadClass(cd.getName(), classLoader);
                 if (isNativeNetSceneCandidate(cl, cgiId)) {
-                    logDetail("原生NetScene定位: uri=" + uri + " type=" + cgiId + " class=" + cl.getName());
                     return cl;
                 }
             }
@@ -5839,7 +5667,6 @@ public class DexFinder {
             for (MethodData md : dexKit.findMethod(fm)) {
                 Class<?> cl = KavaReflector.loadClass(md.getClassName(), classLoader);
                 if (isNativeNetSceneCandidate(cl, cgiId)) {
-                    logDetail("原生NetScene定位: uri=" + uri + " type=" + cgiId + " class=" + cl.getName());
                     return cl;
                 }
             }
@@ -6241,11 +6068,6 @@ public class DexFinder {
         return clazz != null ? clazz.getName() : "null";
     }
 
-    private void logDetail(String message) {
-        if (VERBOSE) {
-            XposedBridge.log(TAG + " " + message);
-        }
-    }
 
     private void collectKnownNetworkQueueClasses() {
         String[] names = {
