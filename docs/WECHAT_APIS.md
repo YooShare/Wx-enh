@@ -391,6 +391,8 @@ WeChatApis.message().observe().subscribe(message -> {
 
 `getAtMentionType()` 将普通 @ 我、@ 全体、群公告全体和其他成员艾特归为互斥类型；`isNotifyAll()`、`isAnnounceAll()` 优先于 `isAtMe()`，因此服务端展开后的 @ 全体不会同时命中 @ 我。`getAtUserList()` 保留原始名单，`getEffectiveAtUserList()` 返回恢复后的语义名单。
 
+`WeChatMessageStoreApi.enrichOutgoingMentionSource(snapshot)` 是脚本普通出站回调分发前的有界准备步骤，不改变历史/事件 source 选择器。仅对自己发送的群文本/App、可见 @、正ID/时间、原模型NONE且缺名单标记的消息，以实际会话表的同msgId/talker单行lvbuffer核对完整身份后只增强source；原有普通/全体/公告/显式空及入站不变，缺数据/不一致返回原对象，不扫描或重放。self与既有账号API的前后返回值比较并不绕过其缓存，不能当作实时账号切换校验。证据、SQL边界及回归见 `docs/WXENH_AT80_OUTGOING_SOURCE.md`。
+
 注意：`isFile()` 只认文件类 AppMsg，优先依据 `<appmsg><type>6</type>` 和文件字段。不能因为 XML 里出现 `<appattach>` 就判定为文件，因为接龙/笔记等 AppMsg 也可能带附件节点。接龙通过 `isNote()` 识别，依据是 `<appmsg><type>53</type>`、`solitaire` 或接龙特征。
 
 红包助手当前也按这个规则接入：优先订阅 `observe()`，只有当公共消息观察 API 不可用时才回退到自己的 AddMsg/数据库检测 Hook。红包过滤使用的发送者必须优先取红包 XML 的 `fromusername`，其次取 nativeUrl 的 `sendusername` 和消息前缀，最后才使用观察层 `sender`，避免“跳过自己的红包”误判。

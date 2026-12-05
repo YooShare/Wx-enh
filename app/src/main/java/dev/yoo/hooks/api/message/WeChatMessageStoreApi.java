@@ -134,6 +134,57 @@ public final class WeChatMessageStoreApi {
         return rows.isEmpty() ? null : rows.get(0);
     }
 
+    /**
+     * One post-enqueue read for an outgoing mention callback with an incomplete source.
+     * This is NOT the history/event source selector: existing lists, all-mentions and
+     * explicit empty declarations remain authoritative. Never refresh other fields,
+     * scan tables, wait for an update, or replay the callback on a later mutation.
+     */
+    public WeChatMessage enrichOutgoingMentionSource(WeChatMessage snapshot) {
+        if (snapshot == null || databaseApi == null || !snapshot.isOutgoing()
+                || !snapshot.isGroupChat() || snapshot.msgId <= 0L || snapshot.createTime <= 0L
+                || (!snapshot.isText() && !snapshot.isApp())) return snapshot;
+        String content = snapshot.content;
+        // A visible @ only gates the query; identity always comes from the stored source.
+        if (content.indexOf('@') < 0 && content.indexOf('\uFF20') < 0) return snapshot;
+        if (snapshot.getAtMentionType() != WeChatMessage.AtMentionType.NONE) return snapshot;
+        String originalSource = snapshot.getMsgSource();
+        // An intentionally empty list is not the same as an omitted list. Be conservative.
+        if (originalSource.toLowerCase(java.util.Locale.US).contains("atuserlist")) return snapshot;
+        // Compare with the existing account API, which may cache a nonblank identity.
+        // This guard does not bypass that cache or introduce account-switch detection.
+        if (snapshot.selfWxId.isEmpty() || !snapshot.selfWxId.equals(selfWxId())) return snapshot;
+
+        String rawTable = rawMessageTable(snapshot.talker);
+        if (TextUtils.isEmpty(rawTable)) rawTable = "message";
+        if (!rawTable.matches("[A-Za-z0-9_]+")) return snapshot;
+        String table = quoteMessageTable(rawTable);
+        if (TextUtils.isEmpty(table)) return snapshot;
+        List<Map<String, Object>> rows = queryRows(
+                "SELECT msgId,msgSvrId,type,isSend,createTime,talker,content,lvbuffer FROM " + table
+                        + " WHERE msgId=? AND talker=? LIMIT 1",
+                new String[]{String.valueOf(snapshot.msgId), snapshot.talker});
+        if (rows.size() != 1) return snapshot;
+        Map<String, Object> row = rows.get(0);
+        // Same local ID alone is insufficient across shards, replacements or account changes.
+        long currentSvrId = longValue(row, "msgSvrId");
+        if (longValue(row, "msgId") != snapshot.msgId
+                || !snapshot.talker.equals(str(row, "talker"))
+                || intValue(row, "type") != snapshot.type
+                || intValue(row, "isSend") != snapshot.isSend
+                || longValue(row, "createTime") != snapshot.createTime
+                || !snapshot.content.equals(str(row, "content"))
+                || (snapshot.msgSvrId > 0L && currentSvrId > 0L && snapshot.msgSvrId != currentSvrId)) return snapshot;
+        Object buffer = row.get("lvbuffer");
+        String source = buffer instanceof byte[] ? MessageSourceReader.fromLvBuffer((byte[]) buffer) : "";
+        if (WeChatMessage.parseAtUserList(source).isEmpty()
+                || !snapshot.selfWxId.equals(selfWxId())) return snapshot;
+        return new WeChatMessage(
+                snapshot.msgId, snapshot.msgSvrId, snapshot.type, snapshot.status, snapshot.isSend,
+                snapshot.createTime, snapshot.talker, snapshot.content, snapshot.imagePath,
+                snapshot.reserved, snapshot.translatedContent, snapshot.flag, source, snapshot.selfWxId);
+    }
+
     public WeChatMessage getMessageBySvrId(String talker, long msgSvrId) {
         if (TextUtils.isEmpty(talker) || msgSvrId <= 0L) return null;
         List<WeChatMessage> rows = queryMessagesBySvrIdInTalker(talker, msgSvrId);

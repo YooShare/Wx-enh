@@ -862,12 +862,15 @@ object ScriptPluginRuntime {
             .toList()
         if (targets.isEmpty()) return null
         return Runnable {
+            if (targets.none { loadedPlugins[it.plugin.id] === it }) return@Runnable
+            // The database hook runs this on its message worker: prepare once per event.
+            val dispatchMessage = prepareHandleMsgSnapshot(msgInfoBean)
             for (loaded in targets) {
                 if (loadedPlugins[loaded.plugin.id] !== loaded) continue
                 try {
                     withInterpreterLock(loaded.interpreter) {
                         if (loadedPlugins[loaded.plugin.id] !== loaded) return@withInterpreterLock
-                        loaded.interpreter.set("__yoo_msg_info", msgInfoBean)
+                        loaded.interpreter.set("__yoo_msg_info", dispatchMessage)
                         try {
                             loaded.interpreter.eval("onHandleMsg(__yoo_msg_info);")
                         } finally {
@@ -879,6 +882,21 @@ object ScriptPluginRuntime {
                     bridge?.log(loaded.plugin.name, loaded.plugin.dir, "消息监听回调失败: " + t)
                 }
             }
+        }
+    }
+
+    private fun prepareHandleMsgSnapshot(msgInfoBean: ScriptMessageBean): ScriptMessageBean {
+        val stored = msgInfoBean.getStoredMessage() as? dev.yoo.hooks.api.model.WeChatMessage
+            ?: return msgInfoBean
+        // The confirmed gap is outgoing only; do not change the working incoming/Bot path.
+        if (!stored.isOutgoing()) return msgInfoBean
+        return try {
+            val store = WeChatApis.messageStore() ?: return msgInfoBean
+            val enriched = store.enrichOutgoingMentionSource(stored)
+            if (enriched === stored) msgInfoBean else ScriptMessageBean(enriched)
+        } catch (error: Throwable) {
+            dev.yoo.utils.HLog.e("$TAG 出站消息来源补读失败", error)
+            msgInfoBean
         }
     }
 
