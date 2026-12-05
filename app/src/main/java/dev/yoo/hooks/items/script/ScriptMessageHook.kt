@@ -1,5 +1,7 @@
 package dev.yoo.hooks.items.script
 
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import dev.yoo.hooks.api.core.WeChatApis
 import dev.yoo.hooks.core.FeatureContext
@@ -19,6 +21,8 @@ object ScriptMessageHook {
     private const val MEDIA_MESSAGE_WAIT_MS = 15_000L
     private const val MEDIA_MESSAGE_RETRY_MS = 250L
     private const val MESSAGE_DISPATCH_QUEUE_CAPACITY = 128
+    private const val OUTGOING_MENTION_SETTLE_MS = 1_500L
+    private const val MAX_PENDING_MENTION_DISPATCHES = 128
     private const val OVERFLOW_LOG_INTERVAL_MS = 10_000L
     private const val MEDIA_DISPATCH_QUEUE_CAPACITY = 32
     private const val MAX_RECENT_MESSAGES = 4096
@@ -28,6 +32,11 @@ object ScriptMessageHook {
     private val recentMessages = ConcurrentHashMap<String, Long>()
     private val droppedMessages = AtomicLong()
     private val nextOverflowLogAtMs = AtomicLong()
+    private val mentionDispatchLock = Any()
+    private val mentionDispatchGeneration = AtomicLong()
+    private val mentionDispatchSequence = AtomicLong()
+    private val pendingMentionDispatches = LinkedHashMap<Long, Runnable>()
+    private val mentionDispatchHandler by lazy { Handler(Looper.getMainLooper()) }
     private val dispatchExecutor = ThreadPoolExecutor(
         1,
         1,
@@ -82,6 +91,11 @@ object ScriptMessageHook {
     }
 
     fun clearPendingMessages() {
+        synchronized(mentionDispatchLock) {
+            mentionDispatchGeneration.incrementAndGet()
+            pendingMentionDispatches.values.forEach(mentionDispatchHandler::removeCallbacks)
+            pendingMentionDispatches.clear()
+        }
         dispatchExecutor.queue.clear()
         recentMessages.clear()
     }
@@ -100,9 +114,62 @@ object ScriptMessageHook {
         val dispatch = ScriptPluginRuntime.captureHandleMsgDispatch(message) ?: return
         keys.forEach { key -> recentMessages[key] = now }
         trimRecentMessages()
+        val generation = mentionDispatchGeneration.get()
+        if (needsOutgoingMentionSettle(message) && scheduleOutgoingMentionDispatch(dispatch, generation)) return
+        enqueueCapturedDispatch(dispatch, generation)
+    }
+
+    /**
+     * Only delay a self-sent group text/app whose visible @ has no source marker yet.
+     * This is a settle window, not an extra callback or a database retry loop.
+     */
+    private fun needsOutgoingMentionSettle(message: ScriptMessageBean): Boolean = try {
+        message.isSend() && message.isGroupChat() && (message.isText() || message.isApp()) &&
+            message.getMsgId() > 0L && message.getCreateTime() > 0L &&
+            (message.getContent().contains('@') || message.getContent().contains('\uFF20')) &&
+            message.getAtUserList().isEmpty() && !message.isNotifyAll() &&
+            !message.isAnnounceAll() && !message.isAtMe() &&
+            !message.getMsgSource().contains("atuserlist", ignoreCase = true)
+    } catch (_: Throwable) {
+        false
+    }
+
+    private fun scheduleOutgoingMentionDispatch(dispatch: Runnable, generation: Long): Boolean {
+        synchronized(mentionDispatchLock) {
+            if (generation != mentionDispatchGeneration.get() ||
+                pendingMentionDispatches.size >= MAX_PENDING_MENTION_DISPATCHES
+            ) return false
+            val id = mentionDispatchSequence.incrementAndGet()
+            lateinit var delayed: Runnable
+            delayed = Runnable {
+                val active = synchronized(mentionDispatchLock) {
+                    pendingMentionDispatches.remove(id) === delayed &&
+                        generation == mentionDispatchGeneration.get()
+                }
+                if (active) enqueueCapturedDispatch(dispatch, generation)
+            }
+            pendingMentionDispatches[id] = delayed
+            val posted = try {
+                mentionDispatchHandler.postDelayed(delayed, OUTGOING_MENTION_SETTLE_MS)
+            } catch (error: Throwable) {
+                HLog.e("[Yoo:Script] 出站艾特消息延迟调度失败", error)
+                false
+            }
+            if (!posted) {
+                pendingMentionDispatches.remove(id)
+                return false
+            }
+            return true
+        }
+    }
+
+    private fun enqueueCapturedDispatch(dispatch: Runnable, generation: Long) {
+        if (generation != mentionDispatchGeneration.get()) return
         try {
             dispatchExecutor.execute {
-                if (!ScriptPluginRuntime.hasHandleMsgCallbacks()) return@execute
+                if (generation != mentionDispatchGeneration.get() ||
+                    !ScriptPluginRuntime.hasHandleMsgCallbacks()
+                ) return@execute
                 try {
                     dispatch.run()
                 } catch (t: Throwable) {

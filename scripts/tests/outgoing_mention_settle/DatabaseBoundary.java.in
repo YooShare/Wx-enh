@@ -1,0 +1,106 @@
+package dev.yoo.hooks.api.runtime;
+
+import android.database.Cursor;
+import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/** Synthetic bottom wrapper only. query/cursorValue are inserted verbatim from production. */
+public final class WeChatDatabaseApi {
+    public static final String PROJECTION = "msgId,msgSvrId,type,isSend,createTime,talker,content,lvbuffer";
+    public static final String[] COLUMNS = PROJECTION.split(",");
+    public final List<Call> calls = new CopyOnWriteArrayList<>();
+    public final List<SyntheticCursor> cursors = new CopyOnWriteArrayList<>();
+    public final List<String> violations = new CopyOnWriteArrayList<>();
+    public final Set<String> activeThreads = Collections.synchronizedSet(new HashSet<>());
+    public volatile int maxParallel, bottomLogs;
+    public volatile Spec spec;
+
+    public static final class SyntheticFailure extends RuntimeException {
+        public SyntheticFailure() { super("Synthetic cursor failure"); }
+    }
+    public static final class Spec {
+        public long boundId;
+        public String boundTalker, table = "";
+        public String[] labels = COLUMNS.clone();
+        public Object[] values;
+        public boolean noCursor, noRow, queryThrow, columnsThrow, firstThrow, nextThrow, indexThrow, closeThrow;
+        public int typeThrow = -1, longThrow = -1, stringThrow = -1, blobThrow = -1, missingIndex = -1;
+    }
+    public static final class Call {
+        public final String sql, origin, thread;
+        public final List<String> args;
+        public final boolean reflectedInternal, uiThread;
+        public final SyntheticCursor cursor;
+        Call(String sql, String[] args, String origin, boolean reflected, SyntheticCursor cursor) {
+            this.sql=sql; this.args=List.copyOf(Arrays.asList(args.clone())); this.origin=origin;
+            this.reflectedInternal=reflected; this.cursor=cursor; this.thread=Thread.currentThread().getName();
+            this.uiThread=android.os.Looper.myLooper()==android.os.Looper.getMainLooper();
+        }
+    }
+    public boolean isAvailable() { return true; }
+    public String messageTableForTalker(String talker) {
+        if (!Objects.equals(talker, spec.boundTalker)) return fail("table_talker");
+        return spec.table;
+    }
+    public String quoteTable(String table) { return table != null && table.matches("[A-Za-z0-9_]+") ? "`"+table+"`" : ""; }
+    public List<String> messageTables() { violations.add("table_scan"); throw new AssertionError("Unexpected table enumeration"); }
+    public String queryFirstString(String sql,String[] args,String column) { violations.add("scalar_query"); throw new AssertionError("Unexpected scalar query"); }
+    private String fail(String label) { violations.add(label); throw new AssertionError("Unexpected synthetic wrapper access"); }
+    private void log(String ignored) { bottomLogs++; } // Never emit or retain row/error text.
+
+    public Cursor rawQuery(String sql, String[] args) {
+        Spec s=Objects.requireNonNull(spec,"Synthetic spec required");
+        String table=s.table.isEmpty()?"message":s.table;
+        String expected="SELECT "+PROJECTION+" FROM `"+table+"` WHERE msgId=? AND talker=? LIMIT 1";
+        if (!expected.equals(sql) || args==null || args.length!=2 || !Long.toString(s.boundId).equals(args[0]) || !s.boundTalker.equals(args[1]))
+            fail("sql_or_two_bounds");
+        String origin="raw"; boolean helper=false, reflector=false;
+        for(StackTraceElement frame:Thread.currentThread().getStackTrace()) {
+            if(frame.getClassName().equals(WeChatDatabaseApi.class.getName())&&frame.getMethodName().equals("query"))origin="map";
+            if(frame.getClassName().equals("dev.yoo.hooks.api.message.WeChatMessageStoreApi")&&frame.getMethodName().equals("enrichOutgoingMentionSource"))helper=true;
+            if(frame.getClassName().equals("dev.yoo.utils.KavaReflector")&&frame.getMethodName().equals("invokeOrThrow"))reflector=true;
+        }
+        if(helper)origin="internal";
+        String thread=Thread.currentThread().getName();
+        synchronized(activeThreads) { activeThreads.add(thread); maxParallel=Math.max(maxParallel,activeThreads.size()); }
+        try {
+            SyntheticCursor cursor=s.noCursor||s.queryThrow?null:new SyntheticCursor(s);
+            if(cursor!=null)cursors.add(cursor);
+            calls.add(new Call(sql,args,origin,helper&&reflector,cursor));
+            if(s.queryThrow)throw new SyntheticFailure();
+            return cursor;
+        } finally { synchronized(activeThreads) { activeThreads.remove(thread); } }
+    }
+
+    /*__PRODUCTION_QUERY__*/
+
+    /*__PRODUCTION_CURSOR_VALUE__*/
+
+    /** Fresh immutable row per rawQuery; there is deliberately no fixture Map implementation. */
+    public static final class SyntheticCursor implements Cursor {
+        private final Spec spec;
+        private final String[] labels;
+        private final Object[] values;
+        private int position=-1;
+        public boolean closed;
+        public int closeCalls, typeGets, blobGets, longGets, stringGets, doubleGets, columnReads, firstMoves, nextMoves;
+        public int typeMask, blobMask;
+        SyntheticCursor(Spec spec) {
+            this.spec=spec;this.labels=spec.labels.clone();this.values=spec.values.clone();
+            for(int i=0;i<values.length;i++)if(values[i] instanceof byte[])values[i]=((byte[])values[i]).clone();
+        }
+        private void open(){if(closed)throw new AssertionError("Cursor reused after close");}
+        private Object value(int i){open();if(position!=0||spec.noRow||i<0||i>=values.length)throw new AssertionError("Invalid synthetic cursor position/index");return values[i];}
+        public String[] getColumnNames(){open();columnReads++;if(spec.columnsThrow)throw new SyntheticFailure();return labels.clone();}
+        public int getColumnIndex(String name){open();if(spec.indexThrow)throw new SyntheticFailure();for(int i=0;i<labels.length;i++)if(i!=spec.missingIndex&&labels[i].equalsIgnoreCase(name))return i;return -1;}
+        public boolean moveToFirst(){open();firstMoves++;if(spec.firstThrow)throw new SyntheticFailure();position=spec.noRow?1:0;return position==0;}
+        public boolean moveToNext(){open();nextMoves++;if(spec.nextThrow)throw new SyntheticFailure();position++;return !spec.noRow&&position==0;}
+        public int getType(int i){Object v=value(i);typeGets++;typeMask|=1<<i;if(i==spec.typeThrow)throw new SyntheticFailure();return v==null?FIELD_TYPE_NULL:v instanceof byte[]?FIELD_TYPE_BLOB:v instanceof Float||v instanceof Double?FIELD_TYPE_FLOAT:v instanceof Number?FIELD_TYPE_INTEGER:FIELD_TYPE_STRING;}
+        public long getLong(int i){Object v=value(i);longGets++;if(i==spec.longThrow)throw new SyntheticFailure();return v instanceof Number?((Number)v).longValue():Long.parseLong(String.valueOf(v));}
+        public int getInt(int i){return (int)getLong(i);}
+        public double getDouble(int i){Object v=value(i);doubleGets++;return v instanceof Number?((Number)v).doubleValue():Double.parseDouble(String.valueOf(v));}
+        public String getString(int i){Object v=value(i);stringGets++;if(i==spec.stringThrow)throw new SyntheticFailure();return v==null?null:String.valueOf(v);}
+        public byte[] getBlob(int i){Object v=value(i);blobGets++;blobMask|=1<<i;if(i==spec.blobThrow)throw new SyntheticFailure();if(v==null)return null;if(!(v instanceof byte[]))throw new SyntheticFailure();return ((byte[])v).clone();}
+        public void close(){closeCalls++;if(closed)throw new AssertionError("Cursor closed twice");closed=true;if(spec.closeThrow)throw new SyntheticFailure();}
+    }
+}

@@ -17,10 +17,21 @@
 
 这些证据证明回调来源与稍后同条持久化来源存在差异；没有观测 pre-dedup ContentValues，不能断言具体哪次 update 被吞、列冲突的时点、或所有相同故障都由唯一原因引起。缓存有地址也不等于下载/图像服务验收成功。
 
+## Code41 真机后续核验
+
+用户确认Code41覆盖安装且重启微信后，自己@头像生图仍失败；他人@头像、Bot、8.0.78及预设/引用图正常，不再请求重测正常版本。经用户明确同意，只读调用Code41既有私有prepare方法，对同一条明示出站测试采集两次摘要：
+
+- `now`：全部候选门控符合，self一致；人工helper返回原bean/名单0；Map与raw均一行、8列齐全、身份mask127、BLOB类型正常/前缀有效，但名单为0，没有getType/getBlob或字段名转换错误。
+- `later`（1500ms最早调度）：相同原bean人工helper返回新bean/名单1；Map与raw仍身份一致、BLOB正常，名单均为1。
+
+本样本支持“首次回调时来源尚不含名单，稍后可读取并增强”的时序问题，不支持本样本由BLOB转换或列名大小写丢失引起。人工调用发生在原dispatch之后，且多次SELECT不是原子快照；未精确测量落库时刻，也未观测pre-dedup update，不能据此承诺所有消息在1500ms内就绪。
+
+以下新调度改动在Code41之后，只作为待新包真机验收的候选修复；Code41的既有一次来源补读和严格身份/显式空保护保持不变。
+
 ## 最小实现
 
 - 普通数据库 Hook、去重窗口、单线程 FIFO/128 等待位及目标插件捕获规则不变。不补发、重放或解除同消息去重，不增加 sleep、轮询、网络或新 Hook。
-- 现有 Hook 将捕获的任务交给消息 worker。任务开始且仍有捕获时的插件实例存活后，最多准备一次来源增强消息，随后所有本次存活目标共用它；重载后的新实例不接收旧事件。同步 `dispatchOnHandleMsg()` 本身不强制调用线程，worker 保证只针对现有 Hook→executor 接线。
+- 普通消息Hook先按既有规则捕获目标、记录去重key。对自己发出的群文本/App，只在正文有可见 @ 且当前回调来源无名单标记、无普通@/全体/公告语义时，捕获后为同一dispatch安排一次目标等待1500ms（主Handler积压、同步屏障、系统休眠及FIFO积压可使执行更晚；无墙钟上界或到期丢弃承诺）；到时只把原captured任务转交既有单线程worker，不额外调用或重放插件回调。目标插件实例在原捕获时固定，开始时仍存活的原实例共享本次至多一次来源准备；重载后的实例不接旧事件。现有dedup key/60秒msgId窗口不变；串行update会继续被去重，捕获检查和写key不是并发原子事务，本项不扩成全局严格并发dedup。同步 `dispatchOnHandleMsg()` 本身不强制线程，本软等待只用于实际 Hook→executor接线。等待队列128与原FIFO128独立，合计最多256个等待任务（不含运行中）；延迟队列满或Handler拒绝/抛错时回退原有立即入队。关闭最后消费者时取消等待任务并使出队旧代次失效；原captured插件实例身份复核仍生效。已运行的脚本/数据库同步调用不能被强制终止。
 - `WeChatMessageStoreApi.enrichOutgoingMentionSource(snapshot)` 仅接受自己发出的群文本/App，要求正本地 msgId/创建时间、正文可见 `@` 或 `＠`、当前 `AtMentionType.NONE`。可见 @ 仅作查询闸门，绝不从显示昵称反推身份。
 - 原来源含任何 `atuserlist` 文本就保守跳过；已有普通 @、全体/公告（包括只有 atall 标志、名单为空的全体语义）均不改。保留合法显式空声明，避免从旧 BLOB 复活被清除的名单。
 - 使用会话对应的实际表，表名只能字母/数字/下划线并经公开 quoteTable 引用；无映射时仅回退主表 message，映射命中但无行不扫描/回退其它表。一次绑定 `WHERE msgId=? AND talker=? LIMIT 1` 的 SELECT 只取身份字段和 lvbuffer；不选择不存在的 msgSource SQL 列。首次表解析器自身可能还需要元数据查询，因此“一次”指来源行 SELECT，不保证底层总 SQL 数恒为一。
@@ -31,6 +42,8 @@
 ## 离线验证与边界
 
 `python3 scripts/run_message_snapshot_compat_tests.py --native-library <已有Code40 Linux JNI库>`：使用实际生产 capture Runnable、prepare、Store/Reader、模型、ScriptMessageBean 及真实 JNI；数据库/加载映射/锁/日志是明确的合成边界。先在未修复生产代码上复现同条 RAW 有名单、实际回调为空的失败；修复后通过 41 个用例、324 项检查。
+
+新增完整时序回归：`python3 scripts/run_outgoing_mention_settle_tests.py --native-library <已有Code40 Linux JNI库>`。它贯通当前生产 `ScriptMessageHook` 完整订阅入口、dedup、capture/prepare、Store、真实 `WeChatDatabaseApi.query/cursorValue`、fresh Cursor、Reader、模型、bean和Rust JNI；虚拟时钟确定性验证1499ms前不执行、1500ms点只从timer转交worker，producer侧零查询/零回调，落库由0变1后恰好一次更新source、双插件共用同一增强bean；并覆盖App/全角@与分表、入站/已有@/all/announcement/显式空、无名单昵称不伪造、1500ms后仍未落库不重试、late update不重放、clear和已出队task取消、强身份冲突。最终通过8组、18个finite cases、526 assertions（日志：`/root/workspace/Wx-enh-at80-settle-20261205/end-to-end-settle-final.log`；输入/fixture/native SHA稳定）。另外 `MessageRegression` 生命周期补充虚拟Handler饱和、post false/抛错回退、移除Handler队列后晚到Runnable和消费者卸载。所有数据库、计时调度、账号、发送/CDN均为合成边界。虚拟时钟及Android Handler替身不代表真实Looper墙钟上界、同步屏障、休眠/ANR行为。此时 Code42尚未构建，尚无新包真机结论。
 
 覆盖 capture 时不查库、capture 后改变存储再运行真实 Runnable、单行 SQL 谓词/参数/LIMIT（含同 msgId 不同 talker 干扰行）、只回调一次、多个捕获目标共用一次准备/同一个 bean、卸载与重载实例隔离；账号缺失/不一致/API值变化、身份字段冲突、无行/查询失败/非法表、主/分表无行不串读、非 BLOB/坏 UTF-8/空名单、有序多成员/全体候选、普通/全体/公告/显式空源保护、入站不变和除 source 外字段不变。
 

@@ -1,0 +1,4 @@
+// Entirely synthetic; getters execute inside the actual Rust JNI callback.
+void onHandleMsg(Object message) {
+    sink.record(message, message.getAtUserList(), message.getMsgSource());
+}

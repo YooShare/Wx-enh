@@ -1,6 +1,18 @@
 package dev.yoo.hooks.api.core
 
-class TestMessage(val id: Long, val kind: String = "text")
+class TestMessage(
+    val id: Long,
+    val kind: String = "text",
+    val outgoing: Boolean = false,
+    val talker: String = "friend",
+    val content: String = "content$id",
+    val source: String = "",
+    val users: List<String> = emptyList(),
+    val atMe: Boolean = false,
+    val atAll: Boolean = false,
+    val announcementAll: Boolean = false,
+    val createTime: Long = 1L
+)
 class Change(val message: TestMessage?)
 class Changes {
     var isInstalled = false
@@ -9,6 +21,7 @@ class Changes {
     fun install() { isInstalled = true }
     fun subscribe(listener: (Change) -> Unit) { callback = listener }
     fun emit(id: Long, kind: String = "text") { callback?.invoke(Change(TestMessage(id, kind))) }
+    fun emit(message: TestMessage) { callback?.invoke(Change(message)) }
 }
 class MessageStore {
     fun getMessageById(id: Long): TestMessage? = null

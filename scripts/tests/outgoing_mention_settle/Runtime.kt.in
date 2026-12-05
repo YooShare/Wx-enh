@@ -1,0 +1,43 @@
+package dev.yoo.hooks.items.script
+
+import java.io.File
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import dev.yoo.hooks.api.core.WeChatApis
+import dev.yoo.hooks.items.script.engine.RustScriptInterpreter as Interpreter
+
+/** Synthetic inventory/map/locks/logging; the two marked members are inserted unmodified. */
+object ScriptPluginRuntime {
+    private const val TAG = "synthetic"
+    private class Plugin(val id: String, val name: String = "synthetic", val dir: File = File("."))
+    private class LoadedPlugin(val plugin: Plugin, val interpreter: Interpreter, val hasHandleMsgCallback: Boolean)
+    private class FixtureBridge {
+        val reports = java.util.concurrent.atomic.AtomicInteger()
+        fun log(name: String, directory: File, message: String) { reports.incrementAndGet() }
+    }
+    private val loadedPlugins = ConcurrentHashMap<String, LoadedPlugin>()
+    private val bridge: FixtureBridge? = FixtureBridge()
+    private inline fun <T> withInterpreterLock(interpreter: Interpreter, action: () -> T): T =
+        synchronized(interpreter) { action() }
+
+    @JvmStatic fun fixtureAdd(id: String, interpreter: Interpreter) {
+        // JNI-backed method inventory, never a supplied callback-presence Boolean.
+        loadedPlugins[id] = LoadedPlugin(Plugin(id), interpreter, "onHandleMsg" in interpreter.methods())
+    }
+    @JvmStatic fun fixtureRemove(id: String) { loadedPlugins.remove(id) }
+    @JvmStatic fun fixtureClear() { loadedPlugins.clear() }
+    @JvmStatic fun fixtureReports(): Int = bridge?.reports?.get() ?: 0
+    fun hasHandleMsgCallbacks(): Boolean = loadedPlugins.values.any { it.hasHandleMsgCallback }
+
+    // Deliberately no media callbacks: complete production Hook compiles but cannot enter media waits.
+    fun hasImageDownloadCallback() = false
+    fun hasVideoDownloadCallback() = false
+    fun hasFinderMediaDownloadCallback() = false
+    fun dispatchOnImageDownload(message: ScriptMessageBean) {}
+    fun dispatchOnVideoDownload(message: ScriptMessageBean) {}
+    fun dispatchOnFinderMediaDownload(message: ScriptMessageBean) {}
+
+    /*__PRODUCTION_CAPTURE__*/
+
+    /*__PRODUCTION_PREPARE__*/
+}

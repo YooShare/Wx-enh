@@ -7,13 +7,22 @@ class ScriptMessageBean(private val message: TestMessage) {
     fun isImage() = message.kind == "image"
     fun isVideo() = false
     fun isVideoNumberVideo() = false
-    fun isSend() = false
+    fun isSend() = message.outgoing
+    fun isGroupChat() = message.talker.endsWith("@chatroom")
+    fun isText() = message.kind == "text"
+    fun isApp() = message.kind == "app"
+    fun getCreateTime() = message.createTime
+    fun getMsgSource() = message.source
+    fun getAtUserList() = message.users
+    fun isNotifyAll() = message.atAll
+    fun isAnnounceAll() = message.announcementAll
+    fun isAtMe() = message.atMe
     fun getMsgId() = message.id
     fun getMsgSvrId() = message.id
-    fun getTalker() = "friend"
+    fun getTalker() = message.talker
     fun getSender() = "friend"
     fun getMsgType() = message.kind
-    fun getContent() = "content" + message.id
+    fun getContent() = message.content
     companion object { val constructed = AtomicInteger() }
 }
 object ScriptPluginRuntime {
