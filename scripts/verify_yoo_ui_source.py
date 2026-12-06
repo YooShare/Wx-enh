@@ -89,6 +89,40 @@ def main():
     check('Focused inputs react to keyboard height', 'LaunchedEffect(focused, imeBottom)' in field and 'if (focused)' in field and 'WindowInsets.ime.getBottom' in field)
     check('Relocation follows layout without stealing focus', 'withFrameNanos' in field and 'bringIntoViewRequester.bringIntoView()' in field and 'requestFocus' not in field)
     check('Relocation attaches to whole field row', '.bringIntoViewRequester(bringIntoViewRequester)' in field and '.onFocusChanged { focused = it.isFocused }' in field)
+    popup = function(pages, 'PopupChoiceRow')
+    components = (UI/'SettingsComponents.kt').read_text()
+    row_title = function(components, 'SettingsRowTitle')
+    row_summary = function(components, 'FeatureSummaryText')
+    check('Task dropdown row sizes match the unchanged home 15/12sp title and summary',
+          'fontSize = 15.sp' in row_title and 'fontSize = 12.sp' in row_summary
+          and 'headline1 = textStyles.headline1.copy(fontSize = 15.sp)' in popup
+          and 'body2 = textStyles.body2.copy(fontSize = 12.sp)' in popup)
+    check('Dropdown typography opt-in preserves default styling elsewhere',
+          'useSettingsRowTypography: Boolean = false' in popup
+          and 'if (useSettingsRowTypography)' in popup
+          and 'colors = MiuixTheme.colorScheme' in popup and 'content = dropdown' in popup
+          and re.search(r'else\s*\{\s*dropdown\(\)\s*\}', popup) is not None)
+    check('Dropdown still uses the original menu, selection, values and collapse behavior',
+          popup.count('WindowDropdownMenu(') == 1 and 'options.indexOfFirst { it.value == currentValue }' in popup
+          and 'text = option.label' in popup and 'selected = index == selectedIndex' in popup
+          and 'onClick = { onValueChanged(option.value) }' in popup
+          and 'enabled = enabled' in popup and 'collapseOnSelection = true' in popup
+          and 'fontWeight =' not in popup and 'insideMargin =' not in popup)
+    editor = function(sections, 'ScheduledTaskEditorPage')
+    check('Task editor target, channel and repeat selectors opt into home row sizes',
+          all(re.search(r'currentValue\s*=\s*' + re.escape(value) +
+                        r',\s*useSettingsRowTypography\s*=\s*true', editor)
+              for value in ('task.targetType.toString()', 'task.sendChannel.toString()', 'task.repeatType.toString()')))
+    chat_rows = function(sections, 'ScheduledTaskChatContentRows')
+    check('Only task editor opts shared chat content selectors into home row sizes',
+          'useSettingsRowTypography: Boolean = false' in chat_rows
+          and 'useSettingsRowTypography = useSettingsRowTypography' in chat_rows
+          and 'massSendOnly = task.sendChannel == ScheduledTaskSettings.SEND_CHANNEL_OFFICIAL,\n                            useSettingsRowTypography = true' in editor)
+    moments_rows = function(sections, 'ScheduledTaskMomentsContentRows')
+    check('Task Moments-form selector uses the same opt-in without replacing its callback',
+          'options = scheduledTaskMomentsTypeChoices()' in moments_rows
+          and 'useSettingsRowTypography = true' in moments_rows
+          and 'onValueChanged = { value ->' in moments_rows and 'onTaskChange(withScheduledTaskMomentsItems(' in moments_rows)
     toolbar = function(pages, 'ScriptPluginSelectionToolbar')
     check('Both selection buttons use compact component', toolbar.count('CompactSelectionAction(') == 2)
     check('Selection callbacks and enabled state preserved', 'onClick = onSelectAll' in toolbar and 'onClick = onInvert' in toolbar and toolbar.count('enabled = enabled') == 2)

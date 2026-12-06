@@ -10248,6 +10248,7 @@ internal fun ScheduledTaskEditorPage(
                         summary = scheduledTaskTargetTypeLabel(task.targetType),
                         options = scheduledTaskTargetTypeChoices(),
                         currentValue = task.targetType.toString(),
+                        useSettingsRowTypography = true,
                         onValueChanged = { value ->
                             val targetType = value.toIntOrNull() ?: return@PopupChoiceRow
                             if (ScheduledTaskSettings.targetTypeIsValid(targetType)) {
@@ -10262,6 +10263,7 @@ internal fun ScheduledTaskEditorPage(
                             summary = scheduledTaskSendChannelLabel(task.sendChannel),
                             options = scheduledTaskSendChannelChoices(),
                             currentValue = task.sendChannel.toString(),
+                            useSettingsRowTypography = true,
                             onValueChanged = { value ->
                                 val channel = value.toIntOrNull()
                                     ?.takeIf { ScheduledTaskSettings.sendChannelIsValid(it) }
@@ -10312,7 +10314,8 @@ internal fun ScheduledTaskEditorPage(
                             onTaskChange = onTaskChange,
                             onPickFiles = onPickFiles,
                             onPickFavorite = onPickFavorite,
-                            massSendOnly = task.sendChannel == ScheduledTaskSettings.SEND_CHANNEL_OFFICIAL
+                            massSendOnly = task.sendChannel == ScheduledTaskSettings.SEND_CHANNEL_OFFICIAL,
+                            useSettingsRowTypography = true
                         )
                     }
                 }
@@ -10369,6 +10372,7 @@ internal fun ScheduledTaskEditorPage(
                         summary = scheduledTaskRepeatLabel(task.repeatType),
                         options = scheduledTaskRepeatChoices(),
                         currentValue = task.repeatType.toString(),
+                        useSettingsRowTypography = true,
                         onValueChanged = { value ->
                             val repeatType = value.toIntOrNull() ?: ScheduledTaskSettings.REPEAT_NONE
                             onTaskChange(
@@ -10485,7 +10489,8 @@ internal fun ScheduledTaskChatContentRows(
     onTaskChange: (ScheduledTaskItem) -> Unit,
     onPickFiles: (Int, Int) -> Unit,
     onPickFavorite: (Int) -> Unit,
-    massSendOnly: Boolean = false
+    massSendOnly: Boolean = false,
+    useSettingsRowTypography: Boolean = false
 ) {
     val items = scheduledTaskEditableItems(task)
     items.forEachIndexed { index, item ->
@@ -10510,6 +10515,7 @@ internal fun ScheduledTaskChatContentRows(
                 },
                 options = if (massSendOnly) selectedMessagesContentTypeChoices() else scheduledTaskTypeChoices(),
                 currentValue = item.type.toString(),
+                useSettingsRowTypography = useSettingsRowTypography,
                 onValueChanged = { value ->
                     val type = value.toIntOrNull() ?: if (massSendOnly) {
                         ScheduledTaskSettings.TYPE_TEXT
@@ -10601,6 +10607,7 @@ internal fun ScheduledTaskMomentsContentRows(
         summary = scheduledTaskMomentsTypeLabel(type),
         options = scheduledTaskMomentsTypeChoices(),
         currentValue = type.toString(),
+        useSettingsRowTypography = true,
         onValueChanged = { value ->
             val nextType = value.toIntOrNull()
                 ?.takeIf { ScheduledTaskSettings.momentsTypeIsValid(it) }

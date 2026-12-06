@@ -5238,24 +5238,41 @@ internal fun PopupChoiceRow(
     options: List<PopupChoice<String>>,
     currentValue: String,
     onValueChanged: (String) -> Unit,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    useSettingsRowTypography: Boolean = false
 ) {
     val selectedIndex = options.indexOfFirst { it.value == currentValue }.takeIf { it >= 0 } ?: 0
-    WindowDropdownMenu(
-        entry = DropdownEntry(
-            items = options.mapIndexed { index, option ->
-                DropdownItem(
-                    text = option.label,
-                    selected = index == selectedIndex,
-                    onClick = { onValueChanged(option.value) }
-                )
-            }
-        ),
-        title = title,
-        summary = summary,
-        enabled = enabled,
-        collapseOnSelection = true
-    )
+    val dropdown: @Composable () -> Unit = {
+        WindowDropdownMenu(
+            entry = DropdownEntry(
+                items = options.mapIndexed { index, option ->
+                    DropdownItem(
+                        text = option.label,
+                        selected = index == selectedIndex,
+                        onClick = { onValueChanged(option.value) }
+                    )
+                }
+            ),
+            title = title,
+            summary = summary,
+            enabled = enabled,
+            collapseOnSelection = true
+        )
+    }
+    if (useSettingsRowTypography) {
+        // Miuix's row title/summary sizes come from headline1/body2; keep other tokens intact.
+        val textStyles = MiuixTheme.textStyles
+        MiuixTheme(
+            colors = MiuixTheme.colorScheme,
+            textStyles = textStyles.copy(
+                headline1 = textStyles.headline1.copy(fontSize = 15.sp),
+                body2 = textStyles.body2.copy(fontSize = 12.sp)
+            ),
+            content = dropdown
+        )
+    } else {
+        dropdown()
+    }
 }
 
 @Composable
