@@ -4,8 +4,12 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
-/** Exact contracts verified in the supplied 8.0.78/3180 and 8.0.80/3220 APKs. */
+/**
+ * Exact active-request contracts verified in the supplied 8.0.78/3180 and 8.0.80/3220 APKs.
+ * A matching URI or constructor arity is not evidence for a new request's argument meanings.
+ */
 public final class FinderDetailContract {
+    public static final String CACHE_SCHEMA = "finder-detail-v4-verified-request-bundle";
     private static final FinderDetailContract OLD = new FinderDetailContract(false);
     private static final FinderDetailContract CURRENT = new FinderDetailContract(true);
     public final boolean usesCgi;
@@ -61,6 +65,14 @@ public final class FinderDetailContract {
                 && dispatchName.equals(method.getName()) && method.getParameterTypes().length == 0
                 && "f06.g".equals(method.getReturnType().getName())
                 && !Modifier.isStatic(method.getModifiers()) && !Modifier.isAbstract(method.getModifiers());
+    }
+
+    /** All active-request members must belong to the same current-loader owner. */
+    public boolean matchesBundle(Constructor<?> constructor, Method callback, Method dispatch) {
+        if (!matchesConstructor(constructor) || !matchesCallback(callback)
+                || constructor.getDeclaringClass() != callback.getDeclaringClass()) return false;
+        return usesCgi ? matchesDispatch(dispatch)
+                && constructor.getDeclaringClass() == dispatch.getDeclaringClass() : dispatch == null;
     }
 
     public Object[] arguments(long feedId, String nonce, int commentScene, int legacyRequestKey) {

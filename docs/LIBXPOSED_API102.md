@@ -1,6 +1,6 @@
 # Wx-enh 的 libxposed API102 入口
 
-当前版本2.0.3（Code 21）沿用既有安装身份、API102入口与2.0.1的APK-backed资源Context修复；本轮仅改图标、界面布局与说明文档。模块资源优先使用API102登记的APK路径。历史实现与验收边界见[2.0.1修复记录](YOO_201_RELEASE.md)。
+最近正式版为3.0.7（Code44），未发布源码新增[运行时部分兼容](WXENH_RUNTIME_COMPATIBILITY.md)，保留安装身份、API102入口与APK-backed资源Context；设置入口和UI不变。加载资格由WeChatHostCompatibility判断，已证绑定仍由WeChatHostProfile严格配对，不把未知版冒充80。模块资源优先使用API102登记的APK路径；未生成新APK。历史资源实现见[2.0.1修复记录](YOO_201_RELEASE.md)。
 
 ## 2.0.0 安装身份基线
 
@@ -8,12 +8,12 @@
 
 ## 范围与生命周期
 
-- 当前唯一注册的 Java 框架入口仍为 `dev.yoo.runtime.YooModule extends XposedModule`；注册文件为 `app/src/main/resources/META-INF/xposed/java_init.list`，ProGuard keep与实际类型同步。`dev.yoo.ModernEntry` 是继承该类的已有集成别名，不单独注册；普通启动协调器是 `dev.yoo.runtime.HostRuntime`，`dev.yoo.ModuleEntry` 仅代理调用。1.2.0–1.4.0的 `dev.wxenh.runtime.WxEnhModule` 是历史名字；当前源码不恢复旧包壳，保留已有源码插件token级迁名兼容。宿主版本门接受 `8.0.78（3180）` 与 `8.0.80（3220）` 两组精确配对，并按宿主选择对应的已证绑定，不以8.0.80替代8.0.78；进程范围和实际 Application.onCreate 初始化时序沿用既有实现。
+- 当前唯一注册的 Java 框架入口仍为 `dev.yoo.runtime.YooModule extends XposedModule`；注册文件为 `app/src/main/resources/META-INF/xposed/java_init.list`，ProGuard keep与实际类型同步。`dev.yoo.ModernEntry` 是继承该类的已有集成别名，不单独注册；普通启动协调器是 `dev.yoo.runtime.HostRuntime`，`dev.yoo.ModuleEntry` 仅代理调用。1.2.0–1.4.0的 `dev.wxenh.runtime.WxEnhModule` 是历史名字；当前源码不恢复旧包壳，保留已有源码插件token级迁名兼容。宿主加载准入与已验证绑定分离：合法未知版本可尝试初始化，精确Profile仍只接受 `8.0.78（3180）` 与 `8.0.80（3220）`，未命中Profile时只能使用定位合同通过的能力；不以8.0.80替代其它版本。进程范围和实际 Application.onCreate 初始化时序沿用既有实现。
 - `onModuleLoaded` 只接受 64 位 `com.tencent.mm` 主进程，以及目标 APK manifest 实际声明的 `com.tencent.mm:appbrand0` 至 `:appbrand4`。`YooHostScope` 使用精确名称而非前缀匹配；`:push`、`:tools`、其它包和相似前缀进程均跳过。`onPackageReady` 仍校验包名、首包及 ApplicationInfo 包/默认进程身份。AppBrand 分支只加载用户已启用且声明适用进程的本地插件，不安装其它增强功能或创建共享 DexKit。
-- `PackageReady` 发生在 Application 实例创建前。入口先安装一次性 `Application.attach(Context)` 校验器，在基础 Context 可用且 Tinker attach 尚未执行时查询 PackageManager；仅 `(versionName, versionCode)` 为 `("8.0.78", 3180)` 或 `("8.0.80", 3220)` 才向 `HostRuntime` 继续初始化，后者再次校验同一精确配对、包名、进程与64位身份。未知版本或名称/Code交叉错配均拒绝，不尝试另一版本绑定兜底。查询失败按未通过处理，不安装功能 Hook。版本门完成后卸载自身。
+- `PackageReady` 发生在 Application 实例创建前。入口先安装一次性 `Application.attach(Context)` 校验器，在基础 Context 可用且 Tinker attach 尚未执行时查询 PackageManager；包名一致、版本名非空且versionCode为正时，交给 `HostRuntime`，后者继续检查同一加载策略、包名、精确进程和64位身份。未知或name/code交叉错配可尝试动态能力，但不能得到任一精确Profile，也不会套另一版绑定。查询失败或元数据无效仍拒绝，校验器完成后卸载自身。
 - `HostPackage` 是自有不可变宿主数据，不继承框架旧回调参数。`ModuleEntry` 不再实现任何旧入口接口。
-- 历史1.4.4已移除首次使用协议、倒计时和TermsGate；2.0.0不恢复该流程，功能仍按原配置开关启用。初始化保留宿主Application.onCreate、可选崩溃报告、Native库、受串行门管理的DexKit、运行时ClassLoader、配置、FeatureContext与FeatureManager基础流程；包名、64位和精确进程门保留，版本门限定本版目标。onCreate 目标从 `ApplicationInfo.className` 经 KavaReflector 解析，Hook 实际 override 或其继承实现，after 在整个宿主/Tinker onCreate 完成后启动后台初始化；仅宿主未声明 Application 类型时使用系统 Application。模块自身 Context 使用 `BuildConfig.APPLICATION_ID` 创建，与 namespace 解耦；本次 applicationId 改为 `dev.yoo.wxenh`，不要求改 Java 入口或 JNI 命名。
-- 主进程 `FeatureRegistry` 安装设置入口、公共 API，以及聊天防撤回、QQ点歌、朋友圈防撤回、聊天定时任务、快捷终止、本地插件，并在 1.2.0 继续装配滑动手势、朋友圈去广告、输入框提示、模拟相机扫码，共 12 个内部组件、10 个可见功能。定时发送器由 ScheduledTaskSendSupport 管理，无独立普通群发助手注册。Agent、在线市场/模块更新和网页/终端服务固定关闭；保留原有WA脚本API与通用HTTP。原入口绕开注册表的底栏、平板、悬浮菜单、标签栏等其它特性不恢复。
+- 历史1.4.4已移除首次使用协议、倒计时和TermsGate；2.0.0不恢复该流程，功能仍按原配置开关启用。初始化保留宿主Application.onCreate、可选崩溃报告、Native库、受串行门管理的DexKit、运行时ClassLoader、配置、FeatureContext与FeatureManager基础流程；包名、64位和精确进程门保留，版本元数据只决定能否尝试加载，能力支持仍独立。onCreate 目标从 `ApplicationInfo.className` 经 KavaReflector 解析，Hook 实际 override 或其继承实现，after 在整个宿主/Tinker onCreate 完成后启动后台初始化；仅宿主未声明 Application 类型时使用系统 Application。模块自身 Context 使用 `BuildConfig.APPLICATION_ID` 创建，与 namespace 解耦；本次 applicationId 改为 `dev.yoo.wxenh`，不要求改 Java 入口或 JNI 命名。
+- 主进程 `FeatureRegistry` 通过现有 `FeatureAssembly` 安装设置入口、公共API及14项可见功能，共16个组件；本次注册顺序和产品范围不变。定时发送器由 ScheduledTaskSendSupport 管理，无独立普通群发助手注册。Agent、在线市场/模块更新和网页/终端服务固定关闭；保留原有WA脚本API与通用HTTP。原入口绕开注册表的底栏、平板、悬浮菜单、标签栏等其它特性不恢复。
 
 ## 自有兼容层
 

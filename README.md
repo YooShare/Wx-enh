@@ -1,6 +1,6 @@
 # Wx-enh
 
-微信功能增强模块。当前源码版本：**3.0.7（Code 44）**。本版在 3.0.6 功能基线上仅整理设置 UI，正式源码与 Git 统一维护于 `/root/workspace/Hchat-alt-entry`。
+微信功能增强模块。最近正式版本：**3.0.7（Code 44）**，该版在 3.0.6 功能基线上仅整理设置 UI。当前另有**未发布的运行时部分兼容改造**，不改变版本号或既有设置入口；详见[兼容机制与验证边界](docs/WXENH_RUNTIME_COMPATIBILITY.md)。正式源码与 Git 统一维护于 `/root/workspace/Hchat-alt-entry`。
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 
@@ -11,7 +11,7 @@
 | 8.0.78 | 3180 |
 | 8.0.80 | 3220 |
 
-仅支持表中精确版本配对、ARM64 微信进程及 libxposed API 102；其它版本不加载。
+表中为既有精确绑定样本，仍要求 ARM64 微信进程及 libxposed API 102。**未发布源码**将加载准入与绑定支持分开：其它版本在包名、进程和元数据有效时可尝试加载，按当前宿主动态定位能用的能力；缺失或歧义仅停用相关能力，不把未知版本套成8.0.80。不承诺未来版本全功能可用或零维护，且此改造尚未生成新APK。
 
 ## 功能概览
 
@@ -29,6 +29,7 @@
 
 ## 文档
 
+- [运行时部分兼容与验证边界（未发布）](docs/WXENH_RUNTIME_COMPATIBILITY.md)
 - [历史更新日志](CHANGELOG.md)
 - [2.0.0–3.0.7 发行记录](docs/RELEASES.md)
 - [3.0.7 设置 UI 与验证边界](docs/YOO_307_RELEASE.md)

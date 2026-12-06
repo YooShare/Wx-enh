@@ -104,13 +104,26 @@ internal class FinderFeedDetailResolver private constructor(
         private const val CACHE_TTL_MS = 10 * 60_000L
         private val pending = ConcurrentHashMap<Any, PendingRequest>()
         private val hookedCallbacks = Collections.newSetFromMap(ConcurrentHashMap<Method, Boolean>())
+        private val unavailableRuntimes = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
 
         fun locate(context: FeatureContext): FinderFeedDetailResolver? {
-            val contract = FinderDetailContract.forHost(context.dexFinder().hostProfile) ?: return null
             val hostContext = context.hostContext()
             val classLoader = context.hostClassLoader()
             val runtimeKey = DexMethodCache.runtimeKey(hostContext, classLoader)
+            val contract = FinderDetailContract.forHost(context.dexFinder().hostProfile) ?: run {
+                // The URI occurs on both legacy NetScene and modern CGI constructors.
+                // It cannot prove argument meanings or a Kotlin default mask. Do not
+                // turn a discovered-but-unverified request into a real network probe.
+                if (unavailableRuntimes.add(runtimeKey)) {
+                    HLog.e("$TAG 当前宿主的视频号详情请求参数语义未经验证，仅停用此项主动查询；不套用8.0.80参数")
+                }
+                return null
+            }
             val prefs = DexMethodCache.prefs(hostContext, PREFS_NAME)
+            if (!DexMethodCache.ensureSchema(prefs, FinderDetailContract.CACHE_SCHEMA)) {
+                HLog.e("$TAG 视频号详情缓存schema不可用")
+                return null
+            }
             var constructor = DexMethodCache.loadConstructor(
                 prefs,
                 runtimeKey,
@@ -118,7 +131,7 @@ internal class FinderFeedDetailResolver private constructor(
                 CACHE_CONSTRUCTOR
             )?.takeIf { contract.matchesConstructor(it) }
             var callback = DexMethodCache.load(prefs, runtimeKey, classLoader, CACHE_CALLBACK)
-                ?.takeIf { contract.matchesCallback(it) }
+                ?.takeIf { contract.matchesCallback(it) && it.declaringClass == constructor?.declaringClass }
             if (constructor == null || callback == null) {
                 DexMethodCache.clear(prefs, runtimeKey, CACHE_CONSTRUCTOR)
                 DexMethodCache.clear(prefs, runtimeKey, CACHE_CALLBACK)
@@ -136,11 +149,18 @@ internal class FinderFeedDetailResolver private constructor(
             }
             val dispatch = if (contract.usesCgi) {
                 DexMethodCache.load(prefs, runtimeKey, classLoader, CACHE_DISPATCH)
-                    ?.takeIf { contract.matchesDispatch(it) }
+                    ?.takeIf { contract.matchesDispatch(it) && it.declaringClass == resolvedConstructor.declaringClass }
                     ?: KavaReflector.declaredMethods(resolvedConstructor.declaringClass)
                         .singleOrNull { contract.matchesDispatch(it) }
                     ?: return null.also { HLog.e("$TAG ${contract.cacheVersion} CGI发送入口签名缺失") }
             } else null
+            if (!contract.matchesBundle(resolvedConstructor, resolvedCallback, dispatch)) {
+                DexMethodCache.clear(prefs, runtimeKey, CACHE_CONSTRUCTOR)
+                DexMethodCache.clear(prefs, runtimeKey, CACHE_CALLBACK)
+                DexMethodCache.clear(prefs, runtimeKey, CACHE_DISPATCH)
+                HLog.e("$TAG ${contract.cacheVersion} 请求/回调/发送入口不属于同一宿主合同")
+                return null
+            }
             if (!installCallbackHook(resolvedCallback, contract)) return null
             DexMethodCache.saveConstructor(prefs, runtimeKey, CACHE_CONSTRUCTOR, resolvedConstructor)
             DexMethodCache.save(prefs, runtimeKey, CACHE_CALLBACK, resolvedCallback)

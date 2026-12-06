@@ -43,6 +43,9 @@ public class DexFinder {
     private static final String CACHE_KEY = "cache.key";
     private static final String CACHE_SNAPSHOT_VERSION_KEY = "cache.snapshot.version";
     private static final String CACHE_SNAPSHOT_VERSION = "2";
+    private static final String DATABASE_WRAPPER_LOCATOR_KEY = "database.wrapper.locator.version";
+    private static final String DATABASE_WRAPPER_LOCATOR_VERSION = "dynamic-query-contract-1";
+    private boolean databaseWrapperLocatorResolved;
     private static final String XML_APPMSG_LOCATOR_VERSION_KEY = "xml.appmsg.locator.version";
     private static final String XML_APPMSG_LOCATOR_FOUND_KEY = "xml.appmsg.locator.found";
     private static final String XML_APPMSG_LOCATOR_VERSION = "2";
@@ -308,6 +311,7 @@ public class DexFinder {
             repairCachedXmlAppMsgApi();
             resolvedAll = true;
             resolveDatabaseWrapperApi();
+            if (hostProfile == null) resolveDatabaseApi();
             if (!isSendTextLocatorCacheCurrent()) {
                 resolveSendTextMsg();
                 saveCache();
@@ -2559,6 +2563,11 @@ public class DexFinder {
     // ============ 数据库/联系人公共 API ============
     /** Bounded reflection repair; a globally complete snapshot may still lack its wrapper. */
     public synchronized void resolveDatabaseWrapperApi() {
+        // Early callers (including database observers) must never trigger a shared DEX scan.
+        if (hostProfile == null) {
+            if (!isDiscoveredDatabaseWrapperReady()) sqliteDbWrapperClass = null;
+            return;
+        }
         if (dev.yoo.compat.DatabaseWrapperContract.accepts(sqliteDbWrapperClass, hostProfile)) return;
         String name = dev.yoo.compat.DatabaseWrapperContract.className(hostProfile);
         if (name == null) return;
@@ -2575,9 +2584,47 @@ public class DexFinder {
         }
     }
 
+    private boolean isDiscoveredDatabaseWrapperReady() {
+        return databaseWrapperLocatorResolved
+                && dev.yoo.compat.DatabaseWrapperContract.acceptsDiscovered(sqliteDbWrapperClass);
+    }
+
+    /** Called only in the serialized background API warmup/repair path, not a DB callback. */
+    private void resolveDiscoveredDatabaseWrapperApi() {
+        if (hostProfile != null || isDiscoveredDatabaseWrapperReady()) return;
+        sqliteDbWrapperClass = null;
+        databaseWrapperLocatorResolved = false;
+        try {
+            List<Class<?>> candidates = new ArrayList<>();
+            for (ClassData data : dexKit.findClass(
+                    mkClassUsingStrings("MicroMsg.SqliteDB", "sql is null "))) {
+                Class<?> candidate = KavaReflector.loadClass(data.getName(), classLoader);
+                if (candidate != null && !candidates.contains(candidate)) candidates.add(candidate);
+            }
+            Class<?> resolved = dev.yoo.compat.DatabaseWrapperContract.uniqueDiscovered(candidates);
+            if (resolved == null) {
+                dev.yoo.utils.HLog.e(TAG + " 数据库wrapper未匹配唯一完整合同: candidates="
+                        + candidates.size() + " key=" + shortKey(runtimeCacheKey));
+                return;
+            }
+            sqliteDbWrapperClass = resolved;
+            databaseWrapperLocatorResolved = true;
+            if (cachePrefs != null && !runtimeCacheKey.isEmpty()) {
+                SharedPreferences.Editor editor = cachePrefs.edit();
+                editor.putString(CACHE_KEY, runtimeCacheKey);
+                editor.putString(DATABASE_WRAPPER_LOCATOR_KEY, DATABASE_WRAPPER_LOCATOR_VERSION);
+                putClass(editor, "sqliteDbWrapperClass", resolved);
+                editor.apply();
+            }
+        } catch (Throwable failure) {
+            dev.yoo.utils.HLog.e(TAG + " 数据库wrapper动态定位失败", failure);
+        }
+    }
+
     public void resolveDatabaseApi() {
         boolean snapshotLoaded = ensureSnapshotLoaded();
         resolveDatabaseWrapperApi();
+        if (hostProfile == null) resolveDiscoveredDatabaseWrapperApi();
         if (snapshotLoaded) return;
         try {
             if (coreStorageGetter != null && sqliteDbWrapperClass != null && configStorageClass != null) return;
@@ -2609,11 +2656,6 @@ public class DexFinder {
             configStorageClass = findFirstClassByStrings(
                     "MicroMsg.ConfigStorage",
                     "shouldProcessEvent db is close :%s");
-
-            if (hostProfile == null) {
-                sqliteDbWrapperClass = findFirstClassByStrings(
-                        "MicroMsg.SqliteDB", "sql is null ");
-            }
 
         } catch (Throwable e) {
             dev.yoo.utils.HLog.e(TAG + " resolveDatabaseApi 失败: " + e.getMessage(), e);
@@ -3626,7 +3668,14 @@ public class DexFinder {
             mmKernelClass = loadClass("mmKernelClass");
             coreStorageClass = loadClass("coreStorageClass");
             configStorageClass = loadClass("configStorageClass");
+            boolean invalidBeforeDatabaseWrapper = cacheDescriptorInvalid;
             sqliteDbWrapperClass = loadClass("sqliteDbWrapperClass");
+            cacheDescriptorInvalid = invalidBeforeDatabaseWrapper;
+            databaseWrapperLocatorResolved = hostProfile == null
+                    && DATABASE_WRAPPER_LOCATOR_VERSION.equals(
+                            cachePrefs.getString(DATABASE_WRAPPER_LOCATOR_KEY, ""))
+                    && dev.yoo.compat.DatabaseWrapperContract.acceptsDiscovered(sqliteDbWrapperClass);
+            if (hostProfile == null && !databaseWrapperLocatorResolved) sqliteDbWrapperClass = null;
             conversationDeleteMethod = loadMethod("conversationDeleteMethod");
             messageClearByTalkerMethod = loadMethod("messageClearByTalkerMethod");
             messageClearBatchMethod = loadMethod("messageClearBatchMethod");
@@ -4895,6 +4944,9 @@ public class DexFinder {
             putClass(editor, "coreStorageClass", coreStorageClass);
             putClass(editor, "configStorageClass", configStorageClass);
             putClass(editor, "sqliteDbWrapperClass", sqliteDbWrapperClass);
+            if (hostProfile == null && isDiscoveredDatabaseWrapperReady()) {
+                editor.putString(DATABASE_WRAPPER_LOCATOR_KEY, DATABASE_WRAPPER_LOCATOR_VERSION);
+            }
             putMethod(editor, "coreStorageGetter", coreStorageGetter);
             putMethod(editor, "conversationDeleteMethod", conversationDeleteMethod);
             putMethod(editor, "messageClearByTalkerMethod", messageClearByTalkerMethod);

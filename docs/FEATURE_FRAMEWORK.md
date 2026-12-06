@@ -3,7 +3,7 @@
 ## Wx-enh 当前维护口径（优先于下方上游历史规则）
 
 - 正式源码与共用 Git 统一在 `/root/workspace/Hchat-alt-entry`，上游是 `YooShare/Wx-enh`；不再保留按测试版本复制的完整工作树。旧目录独有修改先归档核验，签名、离线依赖与必要回归基线不清理。
-- 当前 3.0.7 / Code44 在 3.0.6（继承 Code42 已验收目标场景）的功能基线上仅整理设置 UI，不改业务/native/脚本或配置。支持范围仍仅微信 8.0.78/3180、8.0.80/3220、ARM64和API102。
+- 最近正式版 3.0.7 / Code44 在 3.0.6（继承 Code42 已验收目标场景）的功能基线上仅整理设置 UI，正式APK目标仍为微信8.0.78/3180和8.0.80/3220。当前未发布源码另引入[运行时部分兼容](WXENH_RUNTIME_COMPATIBILITY.md)：合法未知版本允许尝试加载，精确Profile仍只对应两版，失配能力单项关闭；设置入口与UI、ARM64/API102/进程边界不变。
 - 本轮密度只调整首页功能行、普通开关和输入项；联系人、收藏、插件、颜色、选择、信息行及菜单内距按用户最终要求保留。开关统一仅右侧 52×48dp 按钮响应，44×26dp 轨道不变；左侧原详情点击与数据选择整行勾选保留。提示位置使用首页既有标题后单一8dp基准，不将徽标推到右缘。
 - 正式 APK 沿用既有签名、R8与资源压缩；本次按用户明确打包发布要求在本机构建，不触发 Actions。不强推主线、不重写既有发布标签、不改变仓库可见性。
 - 生产源码不留测试阶段/测速/临时诊断输出；必要错误日志、公开插件 `log` 接口、明确由用户使用的日志功能和事务恢复记录保持。
@@ -31,7 +31,7 @@
 - 日常安装验证使用 `.github/workflows/android-test.yml` 的“安卓测试构建（无 R8）”。它只构建当前触发分支，临时关闭 release build type 的代码压缩混淆和资源压缩，并跳过 release lint，因此不会执行 R8；测试包仍使用正式证书签名，并使用 GitHub Actions 构建编号作为 `versionCode`。`main` 产物是 `Hchat-test-signed.apk`，`alt-entry` 产物是 `Hchat-alt-entry-test-signed.apk`。测试工作流只上传 Actions Artifact，不创建 tag、GitHub Release 或 Telegram 消息；正式发布仍必须使用保留 R8 的单频道或双频道构建工作流。
 - GitHub Actions 工作流通过 `gradle/actions/setup-gradle` 复用 Gradle 用户目录与 build cache；手动触发的 `main` 和 `alt-entry` 均允许写入缓存，且因仓库现有 wrapper JAR 不在 action 已知哈希清单中而关闭该 action 的重复 wrapper 校验，并以 `--build-cache --parallel` 执行构建；双频道工作流在同一 runner 中并行执行主线和 `alt-entry` 的 assemble，完成后再统一发布。首次运行需要填充缓存，后续运行通常收益更明显。
 - Release notes 只列出上一个发行版之后的提交标题列表，不显示模块版本、版本 Code、构建提交、构建编号或提交哈希；模块关于页和脚本变量 `moduleVer` 只显示 `versionName`，不主动拼接 `versionCode`。
-- 当前Wx-enh/Yoo 1.4.4按用户要求移除首次使用协议、免责声明弹窗、30秒倒计时、输入同意文案和安装期TermsGate；设置页直接打开，功能仍受各自原配置开关及精确包名/版本/进程门控制。废弃同意键不再读取，不操作用户现存配置；第三方许可证、来源声明和其它危险操作确认保留。
+- 历史Wx-enh/Yoo 1.4.4按用户要求移除首次使用协议、免责声明弹窗、30秒倒计时、输入同意文案和安装期TermsGate；本次不恢复。设置页直接打开，各功能仍受原配置开关、精确包名/进程及自身能力合同约束；未知合法版本不再仅因版本号整体退出。废弃同意键不再读取，不操作用户现存配置；第三方许可证、来源声明和其它危险操作确认保留。
 - 设置页关于区域除版本、宿主、作者外，还应在其后显示“配置”分组，提供模块配置导入/导出；再显示“群组”分组，包含可点击跳转的 Telegram Channel `Hchat_ci` 和 Telegram Group `Hchat_Group`；并显示“致谢”分组，只列出实际依赖或明确参考的项目：KavaRef、DexKit、FastKV、WeChat Pad、LSPosed、Miuix、BeanShell-Android、Silk Codec。
 - Release notes 在工作流准备构建配置阶段只生成一次，必须先 fetch 全部 `v*` tag，再按当前构建分支 `HEAD` 可达的最近版本 tag 计算 `tag..HEAD`，写入 `HCAT_CHANGE_LOG`。版本号递增可以继续使用全仓库最高版本 tag，但更新说明不能用不可达的其它频道 tag 做范围，否则单频道/双频道交替构建时会把历史提交全列出来。Release 发布和 Telegram 推送共用同一份内容，避免 Release 创建后重新查询 tag 导致更新说明为空。
 - GitHub Actions 构建成功后，用 `scripts/download_release_apk.sh` 将当前 Latest Release 的 APK 下载到本地 `dist/` 目录。主线产物文件名是 `Hchat-release-signed.apk`，`alt-entry` 产物文件名是 `Hchat-alt-entry-release-signed.apk`，避免两个频道下载时互相覆盖。

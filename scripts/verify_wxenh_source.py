@@ -306,8 +306,26 @@ def main():
                      'shouldWrite = moduleOwnsCurrent && !sameHint(currentHint, nativeHint)'):
         assert required in hint_settings, required
     bootstrap=read('runtime/YooModule.java')
-    assert 'WeChatHostProfile.supports(versionName, versionCode)' in bootstrap
+    assert 'WeChatHostCompatibility.canAttempt(versionName, versionCode)' in bootstrap
+    assert 'WeChatHostProfile.supports(versionName, versionCode)' not in bootstrap
     assert '!isSupportedHostVersion(info.versionName, code)' in bootstrap
+    compatibility=read('compat/WeChatHostCompatibility.java')
+    assert 'public static boolean canAttempt(String versionName, long versionCode)' in compatibility
+    assert 'public static boolean isVerifiedHostVersion(String versionName, long versionCode)' in compatibility
+    assert 'return WeChatHostProfile.supports(versionName, versionCode);' in compatibility
+    assert 'TARGET_PACKAGE = "com.tencent.mm";' in bootstrap
+    for guard in ('!TARGET_PACKAGE.equals(param.getPackageName())',
+                  '!TARGET_PACKAGE.equals(param.getApplicationInfo().packageName)',
+                  '!TARGET_PACKAGE.equals(param.getApplicationInfo().processName)',
+                  '!param.isSystemServer()', '&& Process.is64Bit()'):
+        assert guard in bootstrap,guard
+    assert 'extends XposedModule' in bootstrap and 'de.robv.android.xposed' not in bootstrap
+    assert 'compileOnly("io.github.libxposed:api:102.0.0")' in build
+    assert 'abiFilters += listOf("arm64-v8a")' in build
+    module_properties=dict(line.split('=',1) for line in
+                           (ROOT/'app/src/main/resources/META-INF/xposed/module.prop').read_text().splitlines()
+                           if line and not line.startswith('#'))
+    assert module_properties=={'minApiVersion':'102','targetApiVersion':'102','staticScope':'true'}
     profile=read('compat/WeChatHostProfile.java')
     for target in ('new WeChatHostProfile("8.0.78", 3180L)', 'new WeChatHostProfile("8.0.80", 3220L)'):
         assert target in profile

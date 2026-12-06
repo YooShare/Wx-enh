@@ -2,7 +2,9 @@ package dev.yoo.compat;
 
 /**
  * Exact, APK-verified host contracts. A version-name/code mismatch never falls back
- * to a neighbouring version. Android applicationId and public module APIs are independent.
+ * to a neighbouring version. Unknown hosts may load through WeChatHostCompatibility,
+ * but must discover their own capabilities rather than borrowing these names.
+ * Android applicationId and public module APIs are independent.
  */
 public final class WeChatHostProfile {
     public static final String TARGET_PACKAGE = "com.tencent.mm";

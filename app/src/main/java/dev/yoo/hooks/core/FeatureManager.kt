@@ -42,7 +42,8 @@ class FeatureManager {
                     continue
                 }
             } catch (e: Throwable) {
-                HLog.e("$TAG isEnabled 检查异常，默认启用: $displayName", e)
+                HLog.e("$TAG isEnabled 检查异常，跳过本功能: $displayName", e)
+                continue
             }
 
             try {

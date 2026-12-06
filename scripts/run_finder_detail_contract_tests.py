@@ -4,7 +4,9 @@
 Directly compiles production WeChatHostProfile.java, FinderDetailContract.java and
 FinderFeedDetailResolver.kt; no copied/extracted resolver or contract implementation.
 Only Android, cache/reflection/hook/network boundaries and host signature fixtures are
-replaced. Hooks are manually delivered mock after-callbacks, NOT ART/Xposed hooks.
+replaced. The cache/schema boundary is an in-memory test map, NOT production
+DexMethodCache or Android SharedPreferences. Hooks are manually delivered mock
+after-callbacks, NOT ART/Xposed hooks.
 
 All generated sources/classes are temporary. No Gradle, network, SDK, app execution,
 user script or APK access. Requires an existing JDK and cached Kotlin compiler/stdlib.
@@ -204,10 +206,21 @@ package dev.yoo.dexkit;
 import java.lang.reflect.*;
 import java.util.concurrent.ConcurrentHashMap;
 public final class DexMethodCache {
+    // Explicit CACHE BOUNDARY: fixture maps do not execute production preferences,
+    // descriptor decoding, runtime identity comparison, locking, commit or persistence.
+    // Only one resolver-owned preference namespace participates in this fixture.
     private static final ConcurrentHashMap<String,Object> entries = new ConcurrentHashMap<>();
-    public static int saves, clears, runtimeKeys;
+    private static final ConcurrentHashMap<Object,String> schemas = new ConcurrentHashMap<>();
+    public static int saves, clears, runtimeKeys, schemaChecks, schemaClears;
+    public static boolean schemaAccepted = true;
     public static String runtimeKey(Object context, ClassLoader loader) { runtimeKeys++; return "fixture:" + System.identityHashCode(loader); }
     public static Object prefs(Object context, String name) { return name; }
+    public static boolean ensureSchema(Object prefs, String schema) {
+        schemaChecks++;
+        if (!schemaAccepted || schema == null || schema.isBlank()) return false;
+        if (schema.equals(schemas.get(prefs))) return true;
+        entries.clear(); schemas.put(prefs, schema); schemaClears++; return true;
+    }
     public static Constructor<?> loadConstructor(Object prefs, String key, ClassLoader loader, String name) {
         Object value = entries.get(key + "|" + name); return value instanceof Constructor ? (Constructor<?>) value : null;
     }
@@ -218,7 +231,10 @@ public final class DexMethodCache {
     public static void save(Object prefs, String key, String name, Method value) { saves++; entries.put(key + "|" + name, value); }
     public static void clear(Object prefs, String key, String name) { clears++; entries.remove(key + "|" + name); }
     public static void seed(ClassLoader loader, String name, Object value) { entries.put("fixture:" + System.identityHashCode(loader) + "|" + name, value); }
-    public static void reset() { entries.clear(); saves = clears = runtimeKeys = 0; }
+    public static void reset() {
+        entries.clear(); schemas.clear(); schemaAccepted = true;
+        saves = clears = runtimeKeys = schemaChecks = schemaClears = 0;
+    }
 }
 ''',
 'dev/yoo/hooks/api/core/WeChatApis.java': r'''
@@ -380,6 +396,9 @@ private fun loader(root: String, version: String, variant: String = "valid") =
 private fun profile(modern: Boolean) = if (modern) WeChatHostProfile.WX_8080 else WeChatHostProfile.WX_8078
 private fun version(modern: Boolean) = if (modern) "80" else "78"
 private fun owner(modern: Boolean) = if (modern) "th2.g4" else "js3.m"
+private fun primeSchema(schema: String = FinderDetailContract.CACHE_SCHEMA) {
+    ensure(DexMethodCache.ensureSchema("Yoo_finder_feed_detail_cache", schema), "prepare fixture-only cache schema")
+}
 
 private fun contractTests(root: String, modern: Boolean) {
     val p = profile(modern)
@@ -409,11 +428,30 @@ private fun contractTests(root: String, modern: Boolean) {
         ensure(c.matchesCallback(callback), "exact real-shaped callback accepted")
         val expectedTypes = if (modern) listOf(__MODERN_TYPES__) else listOf("long", "java.lang.String", "int", "int")
         equal(expectedTypes, ctor.parameterTypes.map { it.name }, "independently locked constructor ABI")
+        val dispatch = if (modern) clazz.getDeclaredMethod("k") else null
         if (modern) {
-            val dispatch = clazz.getDeclaredMethod("k")
-            equal("f06.g", dispatch.returnType.name, "independent dispatch return type")
+            equal("f06.g", dispatch!!.returnType.name, "independent dispatch return type")
             ensure(c.matchesDispatch(dispatch), "exact CGI dispatch accepted")
         } else ensure(!c.matchesDispatch(callback), "legacy has no CGI dispatch")
+        ensure(c.matchesBundle(ctor, callback, dispatch), "same actual owner request bundle accepted")
+        ensure(!c.matchesBundle(null, callback, dispatch), "bundle requires constructor")
+        ensure(!c.matchesBundle(ctor, null, dispatch), "bundle requires callback")
+        if (modern) ensure(!c.matchesBundle(ctor, callback, null), "CGI bundle requires dispatch")
+        else ensure(!c.matchesBundle(ctor, callback, callback), "legacy bundle rejects stray dispatch")
+        loader(root, version(modern)).use { foreign ->
+            val sameName = foreign.loadClass(owner(modern))
+            ensure(clazz != sameName && clazz.name == sameName.name, "independent loader owns identical binary name")
+            val foreignCtor = sameName.declaredConstructors.single()
+            val foreignCallback = sameName.declaredMethods.single { it.name == c.callbackName }
+            ensure(c.matchesConstructor(foreignCtor) && c.matchesCallback(foreignCallback), "individual same-name ABI still matches")
+            ensure(!c.matchesBundle(ctor, foreignCallback, dispatch), "mixed-loader callback bundle rejected")
+            ensure(!c.matchesBundle(foreignCtor, callback, dispatch), "mixed-loader constructor bundle rejected")
+            if (modern) {
+                val foreignDispatch = sameName.getDeclaredMethod("k")
+                ensure(c.matchesDispatch(foreignDispatch), "foreign dispatch independently has full known ABI")
+                ensure(!c.matchesBundle(ctor, callback, foreignDispatch), "mixed-loader dispatch bundle rejected")
+            }
+        }
     }
     for (variant in listOf("wrong-owner", "bad-signature", "static", "abstract", "wrong-return")) {
         loader(root, version(modern), variant).use { cl ->
@@ -438,6 +476,8 @@ private fun integration(root: String, modern: Boolean, asynchronous: Boolean) {
         ensure(repeated != null, "cached locate succeeds")
         equal(scans, KavaReflector.classLoads + KavaReflector.methodScans + KavaReflector.constructorScans, "cached descriptors avoid rescan")
         equal(1, HookRegistry.hookCalls, "cached callback does not duplicate hook")
+        equal(2, DexMethodCache.schemaChecks, "production resolver consults schema boundary on each locate")
+        equal(1, DexMethodCache.schemaClears, "matching schema does not clear reusable fixture descriptors")
         HostSignals.asynchronous = asynchronous
         val result = resolver!!.resolve("123456789", "nonce-value", 31)
         HostSignals.awaitDelivery()
@@ -506,6 +546,7 @@ private fun cacheAndHandleFailures(root: String, modern: Boolean) {
                 val invalid = wrong.loadClass(wrongName)
                 val constructorOwner = if (badEntry == "constructor") invalid else valid
                 val callbackOwner = if (badEntry == "callback") invalid else valid
+                primeSchema() // Keep seeded poison alive until production member validation.
                 DexMethodCache.seed(good, "request_constructor_v3", constructorOwner.declaredConstructors.single())
                 DexMethodCache.seed(good, "request_callback_v3", callbackOwner.declaredMethods.single { it.name == (if (modern) "A" else "onGYNetEnd") })
                 if (modern) DexMethodCache.seed(good, "request_dispatch_v3", valid.getDeclaredMethod("k"))
@@ -530,6 +571,7 @@ private fun cacheAndHandleFailures(root: String, modern: Boolean) {
         reset()
         loader(root, "80").use { good -> loader(root, "80", "wrong-return").use { bad ->
             val clazz = good.loadClass("th2.g4")
+            primeSchema()
             DexMethodCache.seed(good, "request_constructor_v3", clazz.declaredConstructors.single())
             DexMethodCache.seed(good, "request_callback_v3", clazz.declaredMethods.single { it.name == "A" })
             DexMethodCache.seed(good, "request_dispatch_v3", bad.loadClass("th2.g4").getDeclaredMethod("k"))
@@ -540,15 +582,73 @@ private fun cacheAndHandleFailures(root: String, modern: Boolean) {
     }
 }
 
+private fun mixedLoaderCache(root: String, modern: Boolean) {
+    val entries = if (modern) listOf("constructor", "callback", "dispatch") else listOf("constructor", "callback")
+    for (entry in entries) {
+        reset()
+        loader(root, version(modern)).use { good -> loader(root, version(modern)).use { foreign ->
+            val valid = good.loadClass(owner(modern))
+            val other = foreign.loadClass(owner(modern))
+            ensure(valid != other && valid.name == other.name, "poison uses distinct actual owners with identical names")
+            primeSchema()
+            DexMethodCache.seed(good, "request_constructor_v3", (if (entry == "constructor") other else valid).declaredConstructors.single())
+            DexMethodCache.seed(good, "request_callback_v3", (if (entry == "callback") other else valid).declaredMethods.single {
+                it.name == (if (modern) "A" else "onGYNetEnd")
+            })
+            if (modern) DexMethodCache.seed(good, "request_dispatch_v3", (if (entry == "dispatch") other else valid).getDeclaredMethod("k"))
+            val resolver = FinderFeedDetailResolver.locate(FeatureContext(profile(modern), good))
+            ensure(resolver != null, "same-name foreign $entry repaired")
+            if (entry == "dispatch") {
+                equal(0, KavaReflector.classLoads, "dispatch poison preserves valid constructor/callback")
+                ensure(KavaReflector.methodScans > 0, "foreign dispatch cannot bypass concrete-owner rescan")
+            } else {
+                ensure(KavaReflector.classLoads > 0 && DexMethodCache.clears >= 2, "foreign $entry invalidates the request member pair")
+            }
+            ensure(resolver!!.resolve("56", "same-name-repair", 20) is FinderObject, "repaired mixed-loader cache remains usable")
+            equal(valid, HostSignals.lastScene.javaClass, "request created by current fixture-loader owner")
+            equal(1, HookRegistry.hookCalls, "foreign cache does not install additional owner hook")
+        } }
+    }
+}
+
+private fun schemaBoundary(root: String, modern: Boolean) {
+    reset()
+    loader(root, version(modern)).use { good ->
+        val clazz = good.loadClass(owner(modern))
+        primeSchema("fixture-old-schema")
+        DexMethodCache.seed(good, "request_constructor_v3", clazz.declaredConstructors.single())
+        DexMethodCache.seed(good, "request_callback_v3", clazz.declaredMethods.single { it.name == (if (modern) "A" else "onGYNetEnd") })
+        if (modern) DexMethodCache.seed(good, "request_dispatch_v3", clazz.getDeclaredMethod("k"))
+        ensure(FinderFeedDetailResolver.locate(FeatureContext(profile(modern), good)) != null, "production caller replaces old schema via boundary")
+        equal(2, DexMethodCache.schemaClears, "old fixture schema clears descriptors rather than validating old slots")
+        ensure(KavaReflector.classLoads > 0, "schema change forces actual resolver's member bind")
+    }
+    reset()
+    loader(root, version(modern)).use { good ->
+        DexMethodCache.schemaAccepted = false
+        ensure(FinderFeedDetailResolver.locate(FeatureContext(profile(modern), good)) == null, "failed schema boundary stops this resolver")
+        equal(0, KavaReflector.classLoads + KavaReflector.methodScans + KavaReflector.constructorScans, "schema failure does not bind targets")
+        equal(0, HookRegistry.hookCalls + DexMethodCache.saves, "schema failure publishes neither hook nor descriptors")
+        equal(0, HostSignals.constructed + HostSignals.networkCalls + HostSignals.cgiCalls, "schema failure never probes a request")
+    }
+}
+
 fun main(arguments: Array<String>) {
     val root = arguments.single()
+    equal("finder-detail-v4-verified-request-bundle", FinderDetailContract.CACHE_SCHEMA, "independent feature cache schema")
     ensure(FinderDetailContract.forHost(null) == null, "unknown/null profile contract fails closed")
     ensure(WeChatHostProfile.forVersion("8.0.79", 3200L) == null, "unknown host profile")
     reset()
     loader(root, "80").use { cl ->
-        ensure(FinderFeedDetailResolver.locate(FeatureContext(null, cl)) == null, "unknown profile cannot locate")
-        equal(0, KavaReflector.classLoads + KavaReflector.methodScans + KavaReflector.constructorScans, "unknown profile performs no scans")
-        equal(0, HookRegistry.hookCalls, "unknown profile installs no hooks")
+        val context = FeatureContext(null, cl)
+        ensure(FinderFeedDetailResolver.locate(context) == null, "unknown profile cannot fabricate an active request contract")
+        equal(0, KavaReflector.classLoads + KavaReflector.methodScans + KavaReflector.constructorScans, "unknown request contract performs no scans")
+        equal(0, HookRegistry.hookCalls, "unknown request contract installs no hooks")
+        equal(0, HostSignals.constructed + HostSignals.networkCalls + HostSignals.cgiCalls, "unknown request contract sends no probing request")
+        equal(0, DexMethodCache.schemaChecks + DexMethodCache.saves, "unknown request contract does not publish verified cache state")
+        ensure(HLog.messages.single().contains("仅停用此项主动查询"), "unknown active-query limitation is explicit")
+        ensure(FinderFeedDetailResolver.locate(context) == null, "unknown active query remains unavailable on repeat")
+        equal(1, HLog.messages.size, "unknown runtime reports the limitation only once")
     }
     for (modern in listOf(false, true)) {
         contractTests(root, modern)
@@ -556,9 +656,12 @@ fun main(arguments: Array<String>) {
         integration(root, modern, true)
         failures(root, modern)
         cacheAndHandleFailures(root, modern)
+        mixedLoaderCache(root, modern)
+        schemaBoundary(root, modern)
     }
     HostSignals.awaitDelivery()
     println("FinderDetailContract + complete production FinderFeedDetailResolver assertions=$assertions")
+    println("BOUNDARY: schema checks use an in-memory map stub, not production DexMethodCache or Android prefs")
 }
 '''
 

@@ -5,7 +5,9 @@ import android.content.SharedPreferences
 import android.database.Cursor
 import dev.yoo.compat.xposed.XC_MethodHook
 import dev.yoo.dexkit.DexMethodCache
+import dev.yoo.event.Events
 import dev.yoo.hooks.core.BaseFeature
+import dev.yoo.hooks.core.DexInstallScheduler
 import dev.yoo.hooks.core.FeatureContext
 import dev.yoo.hooks.core.HookRegistry
 import dev.yoo.hooks.items.momentsfake.MomentsFakeInteractionNodeIdentity
@@ -33,15 +35,32 @@ class SnsAntiRecallFeature : BaseFeature() {
     }
 
     override fun onFeatureInstall(context: FeatureContext) {
-        hooker = SnsAntiRecallHooker(context).also { it.install() }
+        hooker = SnsAntiRecallHooker(context)
+        // Reflection-only standard DB hooks keep the original early coverage.
+        // The WARMUP task still fills any later-discovered wrapper methods.
+        hooker?.installDatabaseHooks()
+        scheduleInstall()
+        subscribe(Events.DexReady::class.java) { scheduleInstall() }
+    }
+
+    private fun scheduleInstall() {
+        // A missing router must not mark database hooks installed, or vice versa.
+        DexInstallScheduler.schedule(ID, name(), stage = DexInstallScheduler.Stage.WARMUP) {
+            hooker?.installDatabaseHooks() == true
+        }
+        DexInstallScheduler.schedule(ROUTER_INSTALL_KEY, "朋友圈主页开关") {
+            hooker?.installLegacySnsUserPageSwitch() == true
+        }
     }
 
     override fun onFeatureDestroy(context: FeatureContext) {
+        hooker?.destroy()
         hooker = null
     }
 
     companion object {
         const val ID = "sns_anti_recall"
+        private const val ROUTER_INSTALL_KEY = "sns_anti_recall:router"
     }
 }
 
@@ -53,9 +72,23 @@ private class SnsAntiRecallHooker(
     private val methodPrefs: SharedPreferences =
         DexMethodCache.prefs(context.hostContext(), CACHE_PREFS)
     private val hookedMethods = Collections.newSetFromMap(ConcurrentHashMap<Method, Boolean>())
+    private val hookHandles = ConcurrentHashMap<Method, XC_MethodHook.Unhook>()
     private val internalQuery = ThreadLocal.withInitial { false }
+    @Volatile private var active = true
+    private var databaseInstallFailed = false
 
-    fun install(): Boolean {
+    @Synchronized
+    fun destroy() {
+        active = false
+        hookHandles.values.forEach { handle -> runCatching { HookRegistry.get().unhook(handle) } }
+        hookHandles.clear()
+        hookedMethods.clear()
+    }
+
+    @Synchronized
+    fun installDatabaseHooks(): Boolean {
+        if (!active) return false
+        databaseInstallFailed = false
         var count = 0
         val wrapperClass = context.dexFinder().sqliteDbWrapperClass
         var current: Class<*>? = wrapperClass
@@ -66,8 +99,13 @@ private class SnsAntiRecallHooker(
         count += hookNamedDatabaseClass("com.tencent.wcdb.database.SQLiteDatabase")
         count += hookNamedDatabaseClass("com.tencent.wcdb.compat.SQLiteDatabase")
         count += hookNamedDatabaseClass("android.database.sqlite.SQLiteDatabase")
-        count += hookLegacySnsUserPageSwitch()
-        return count > 0
+        return count > 0 && !databaseInstallFailed &&
+            (context.dexFinder().hostProfile == null || wrapperClass != null)
+    }
+
+    @Synchronized
+    fun installLegacySnsUserPageSwitch(): Boolean {
+        return active && hookLegacySnsUserPageSwitch() > 0
     }
 
     private fun hookNamedDatabaseClass(className: String): Int {
@@ -82,24 +120,38 @@ private class SnsAntiRecallHooker(
         if (dbClass == null) return 0
         var count = 0
         for (method in KavaReflector.declaredMethods(dbClass)) {
+            if (method.declaringClass.isInterface || java.lang.reflect.Modifier.isStatic(method.modifiers) ||
+                java.lang.reflect.Modifier.isAbstract(method.modifiers)
+            ) continue
             if (!isSnsWriteMethod(method) && !isSnsRawQueryMethod(method)) continue
-            if (!hookedMethods.add(method)) continue
-            HookRegistry.get().hook(method, object : XC_MethodHook() {
-                override fun beforeHookedMethod(param: MethodHookParam) {
-                    try {
-                        if (isSnsWriteMethod(method)) {
-                            handleSnsWrite(param.thisObject, param.args, isSnsUpdateMethod(method))
-                        } else if (isSnsRawQueryMethod(method)) {
-                            if (internalQuery.get() == true) return
-                            if (!isMomentAntiRecallEnabled()) return
-                            handleSnsQuery(param.args)
+            if (hookedMethods.contains(method)) {
+                count++
+                continue
+            }
+            try {
+                val handle = checkNotNull(HookRegistry.get().hook(method, object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        if (!active) return
+                        try {
+                            if (isSnsWriteMethod(method)) {
+                                handleSnsWrite(param.thisObject, param.args, isSnsUpdateMethod(method))
+                            } else if (isSnsRawQueryMethod(method)) {
+                                if (internalQuery.get() == true) return
+                                if (!isMomentAntiRecallEnabled()) return
+                                handleSnsQuery(param.args)
+                            }
+                        } catch (e: Throwable) {
+                            HLog.e("[Yoo:SnsAntiRecall] Hook处理失败", e)
                         }
-                    } catch (e: Throwable) {
-                        HLog.e("[Yoo:SnsAntiRecall] Hook处理失败", e)
                     }
-                }
-            })
-            count++
+                })) { "数据库Hook未返回句柄" }
+                hookHandles[method] = handle
+                hookedMethods.add(method)
+                count++
+            } catch (error: Throwable) {
+                databaseInstallFailed = true
+                HLog.e("[Yoo:SnsAntiRecall] 安装数据库Hook失败: ${method.toGenericString()}", error)
+            }
         }
         return count
     }
@@ -110,6 +162,9 @@ private class SnsAntiRecallHooker(
     }
 
     private fun isCommentAntiRecallEnabled(): Boolean {
+        // h/i/m/r comment identities are APK-verified only for the exact profiles.
+        // A dynamically located router does not prove the protobuf's field semantics.
+        if (context.dexFinder().hostProfile == null) return false
         return SnsAntiRecallSettings.homeEnabled(prefs) && prefs.getBoolean(
             SnsAntiRecallSettings.KEY_COMMENT_ENABLE,
             SnsAntiRecallSettings.DEFAULT_COMMENT_ENABLE
@@ -190,15 +245,17 @@ private class SnsAntiRecallHooker(
 
     private fun hookLegacySnsUserPageSwitch(): Int {
         val method = findEnableFlutterSnsPageMethod() ?: return 0
-        if (!hookedMethods.add(method)) return 0
+        if (hookedMethods.contains(method)) return 1
         return try {
-            HookRegistry.get().hook(method, object : XC_MethodHook() {
+            val handle = checkNotNull(HookRegistry.get().hook(method, object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
-                    if (isMomentAntiRecallEnabled() && isForceLegacyProfileEnabled()) {
+                    if (active && isMomentAntiRecallEnabled() && isForceLegacyProfileEnabled()) {
                         param.result = false
                     }
                 }
-            })
+            })) { "朋友圈主页开关Hook未返回句柄" }
+            hookHandles[method] = handle
+            hookedMethods.add(method)
             1
         } catch (e: Throwable) {
             HLog.e("[Yoo:SnsAntiRecall] Hook旧版朋友圈主页开关失败: ${e.message}", e)
@@ -207,27 +264,35 @@ private class SnsAntiRecallHooker(
     }
 
     private fun findEnableFlutterSnsPageMethod(): Method? {
-        val profile = context.dexFinder().hostProfile ?: return null
-        val runtimeKey = methodCacheKey()
+        val profile = context.dexFinder().hostProfile
+        val runtimeKey = methodCacheKey().takeIf { it.isNotBlank() } ?: return null
         DexMethodCache.load(methodPrefs, runtimeKey, context.hostClassLoader(), CACHE_ENABLE_FLUTTER_SNS_PAGE)
             ?.takeIf { isEnableFlutterSnsPageMethod(it) }
             ?.let { return it }
+        DexMethodCache.clear(methodPrefs, runtimeKey, CACHE_ENABLE_FLUTTER_SNS_PAGE)
 
         val method = runCatching {
-            context.dexKitBridge().findMethod(
+            val candidates = context.dexKitBridge().findMethod(
                 FindMethod().apply {
                     matcher(
                         MethodMatcher().apply {
-                            // APK-verified per-host gate: 8.0.78 hi4.b / 8.0.80 aj4.b.
-                            // Never select a same-string inlined caller from another profile.
-                            declaredClass(profile.snsRouterClassName)
-                            name("c")
+                            // Exact profiles keep their verified owner/name. Unknown hosts
+                            // must produce one concrete boolean() gate across both anchors.
+                            if (profile != null) {
+                                declaredClass(profile.snsRouterClassName)
+                                name("c")
+                            }
                             usingEqStrings("enableFlutterSNSPage", "com.tencent.mm.plugin.sns.router.SnsRouter")
                         }
                     )
                 }
-            ).mapNotNull { it.getMethodInstance(context.hostClassLoader()) }
-                .firstOrNull { isEnableFlutterSnsPageMethod(it) }
+            ).mapNotNull { data ->
+                runCatching { data.getMethodInstance(context.hostClassLoader()) }.getOrNull()
+            }.filter { isEnableFlutterSnsPageMethod(it) }.distinct()
+            if (candidates.size > 1) {
+                HLog.e("[Yoo:SnsAntiRecall] 朋友圈主页开关存在歧义: ${candidates.size}")
+            }
+            candidates.singleOrNull()
         }.getOrElse {
             HLog.e("[Yoo:SnsAntiRecall] 定位旧版朋友圈主页开关失败: ${it.message}", it)
             null
@@ -235,15 +300,15 @@ private class SnsAntiRecallHooker(
 
         if (method != null) {
             DexMethodCache.save(methodPrefs, runtimeKey, CACHE_ENABLE_FLUTTER_SNS_PAGE, method)
-        } else {
-            DexMethodCache.clear(methodPrefs, runtimeKey, CACHE_ENABLE_FLUTTER_SNS_PAGE)
         }
         return method
     }
 
     private fun isEnableFlutterSnsPageMethod(method: Method): Boolean {
-        val profile = context.dexFinder().hostProfile ?: return false
-        return method.declaringClass.name == profile.snsRouterClassName && method.name == "c" &&
+        val profile = context.dexFinder().hostProfile
+        return (profile == null ||
+            (method.declaringClass.name == profile.snsRouterClassName && method.name == "c")) &&
+            !method.declaringClass.isInterface &&
             !java.lang.reflect.Modifier.isStatic(method.modifiers) &&
             !java.lang.reflect.Modifier.isAbstract(method.modifiers) &&
             method.parameterTypes.isEmpty() && method.returnType == java.lang.Boolean.TYPE
@@ -515,10 +580,8 @@ private class SnsAntiRecallHooker(
     }
 
     private fun methodCacheKey(): String {
+        if (!DexMethodCache.ensureSchema(methodPrefs, CACHE_SCHEMA)) return ""
         return DexMethodCache.runtimeKey(context.hostContext(), context.hostClassLoader())
-            .takeIf { it.isNotBlank() }
-            ?.let { "$it|$CACHE_SCHEMA" }
-            .orEmpty()
     }
 
     private fun enhanceSourceTypeInFilters(sql: String): String {
@@ -603,6 +666,9 @@ private class SnsAntiRecallHooker(
     }
 
     private fun markContentBytes(values: ContentValues, key: String) {
+        // Router/DB discovery cannot prove raw SnsObject field 5 still contains text.
+        // Preserve unknown payload bytes; only exact profiles may rewrite this buffer.
+        if (context.dexFinder().hostProfile == null) return
         if (!values.containsKey(key)) return
         val bytes = runCatching { values.getAsByteArray(key) }.getOrNull() ?: return
         val marked = markSnsContentBytes(bytes) ?: return
@@ -709,7 +775,7 @@ private class SnsAntiRecallHooker(
         private const val SNS_OBJECT_CLASS = "com.tencent.mm.protocal.protobuf.SnsObject"
         private const val SNS_CONTENT_FIELD = 5
         private const val CACHE_PREFS = "Yoo_sns_anti_recall_method_cache"
-        private const val CACHE_SCHEMA = "sns_anti_recall_v2"
+        private const val CACHE_SCHEMA = "sns-router-dynamic-contract-v1"
         private const val CACHE_ENABLE_FLUTTER_SNS_PAGE = "enable_flutter_sns_page"
         // Verified in both 8.0.78 uf6 and 8.0.80 mg6: h=content, i=createTime, m=CommentId(int), r=CommentId2(long).
         // Keep exact fields; do not guess alternate numeric fields as comment identities.

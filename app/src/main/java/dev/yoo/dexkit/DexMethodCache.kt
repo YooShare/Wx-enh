@@ -10,6 +10,26 @@ import java.lang.reflect.Method
 
 object DexMethodCache {
     private const val CACHE_KEY = "cache.key"
+    private const val SCHEMA_KEY = "cache.schema"
+
+    /**
+     * Locator contracts have an independent identity: the runtime key deliberately ignores
+     * process/loader suffixes, so appending a schema to that suffix cannot invalidate it.
+     * Call this before loading or saving a feature's descriptors, not user preferences.
+     */
+    @JvmStatic
+    fun ensureSchema(prefs: SharedPreferences, schema: String?): Boolean {
+        if (schema.isNullOrBlank()) return false
+        // @JvmStatic would otherwise synchronize on the class, unlike the instance
+        // load/save methods. Use their same object monitor for the complete transaction.
+        return synchronized(this) {
+            runCatching {
+                if (prefs.getString(SCHEMA_KEY, "") == schema) return@runCatching true
+                prefs.edit().clear().putString(SCHEMA_KEY, schema).commit() &&
+                    prefs.getString(SCHEMA_KEY, "") == schema
+            }.getOrDefault(false)
+        }
+    }
 
     fun prefs(context: Context, name: String): SharedPreferences {
         return YooStorage.preferences(context, name)
@@ -19,6 +39,7 @@ object DexMethodCache {
         return WeChatVersionApi.buildCacheKey(context, classLoader)
     }
 
+    @Synchronized
     fun load(
         prefs: SharedPreferences,
         runtimeKey: String,
@@ -37,6 +58,7 @@ object DexMethodCache {
      * package, version, APK and Tinker segment before it must still match. The
      * descriptor is resolved again against the current process ClassLoader.
      */
+    @Synchronized
     fun loadCrossProcess(
         prefs: SharedPreferences,
         runtimeKey: String,
@@ -50,6 +72,7 @@ object DexMethodCache {
         return runCatching { DexMethod(descriptor).getMethodInstance(classLoader) }.getOrNull()
     }
 
+    @Synchronized
     fun save(
         prefs: SharedPreferences,
         runtimeKey: String,
@@ -58,17 +81,13 @@ object DexMethodCache {
     ) {
         if (runtimeKey.isBlank() || method == null) return
         runCatching {
-            val editor = prefs.edit()
-            if (!sameRuntime(prefs.getString(CACHE_KEY, ""), runtimeKey)) {
-                editor.clear()
-            }
-            editor
-                .putString(CACHE_KEY, runtimeKey)
+            editorForRuntime(prefs, runtimeKey)
                 .putString(name, method.toDexDescriptor())
                 .apply()
         }
     }
 
+    @Synchronized
     fun loadConstructor(
         prefs: SharedPreferences,
         runtimeKey: String,
@@ -81,6 +100,7 @@ object DexMethodCache {
         return runCatching { DexMethod(descriptor).getConstructorInstance(classLoader) }.getOrNull()
     }
 
+    @Synchronized
     fun saveConstructor(
         prefs: SharedPreferences,
         runtimeKey: String,
@@ -89,17 +109,13 @@ object DexMethodCache {
     ) {
         if (runtimeKey.isBlank() || constructor == null) return
         runCatching {
-            val editor = prefs.edit()
-            if (!sameRuntime(prefs.getString(CACHE_KEY, ""), runtimeKey)) {
-                editor.clear()
-            }
-            editor
-                .putString(CACHE_KEY, runtimeKey)
+            editorForRuntime(prefs, runtimeKey)
                 .putString(name, constructor.toDexDescriptor())
                 .apply()
         }
     }
 
+    @Synchronized
     fun loadList(
         prefs: SharedPreferences,
         runtimeKey: String,
@@ -109,15 +125,14 @@ object DexMethodCache {
         if (runtimeKey.isBlank()) return emptyList()
         if (!ensureRuntimeKey(prefs, runtimeKey)) return emptyList()
         val descriptors = prefs.getString(name, "")?.takeIf { it.isNotBlank() } ?: return emptyList()
-        return descriptors
-            .split('\n')
-            .mapNotNull { descriptor ->
-                descriptor.takeIf { it.isNotBlank() }?.let {
-                    runCatching { DexMethod(it).getMethodInstance(classLoader) }.getOrNull()
-                }
-            }
+        val methods = descriptors.split('\n').filter { it.isNotBlank() }.map { descriptor ->
+            runCatching { DexMethod(descriptor).getMethodInstance(classLoader) }.getOrNull()
+        }
+        // An incomplete group is a cache miss, not a successfully restored binding set.
+        return if (methods.any { it == null }) emptyList() else methods.filterNotNull()
     }
 
+    @Synchronized
     fun loadListCrossProcess(
         prefs: SharedPreferences,
         runtimeKey: String,
@@ -128,15 +143,14 @@ object DexMethodCache {
         val cachedRuntimeKey = prefs.getString(CACHE_KEY, "").orEmpty()
         if (!sameRuntimeAcrossProcesses(cachedRuntimeKey, runtimeKey)) return emptyList()
         val descriptors = prefs.getString(name, "")?.takeIf { it.isNotBlank() } ?: return emptyList()
-        return descriptors
-            .split('\n')
-            .mapNotNull { descriptor ->
-                descriptor.takeIf { it.isNotBlank() }?.let {
-                    runCatching { DexMethod(it).getMethodInstance(classLoader) }.getOrNull()
-                }
-            }
+        val methods = descriptors.split('\n').filter { it.isNotBlank() }.map { descriptor ->
+            runCatching { DexMethod(descriptor).getMethodInstance(classLoader) }.getOrNull()
+        }
+        // An incomplete group is a cache miss, not a successfully restored binding set.
+        return if (methods.any { it == null }) emptyList() else methods.filterNotNull()
     }
 
+    @Synchronized
     fun saveList(
         prefs: SharedPreferences,
         runtimeKey: String,
@@ -145,28 +159,22 @@ object DexMethodCache {
     ) {
         if (runtimeKey.isBlank() || methods.isEmpty()) return
         runCatching {
-            val editor = prefs.edit()
-            if (!sameRuntime(prefs.getString(CACHE_KEY, ""), runtimeKey)) {
-                editor.clear()
-            }
-            editor
-                .putString(CACHE_KEY, runtimeKey)
+            editorForRuntime(prefs, runtimeKey)
                 .putString(name, methods.distinctBy { it.toGenericString() }.joinToString("\n") { it.toDexDescriptor() })
                 .apply()
         }
     }
 
+    @Synchronized
     fun clear(
         prefs: SharedPreferences,
         runtimeKey: String,
         name: String
     ) {
         runCatching {
-            val editor = prefs.edit()
-            if (!sameRuntime(prefs.getString(CACHE_KEY, ""), runtimeKey)) {
-                editor.clear().putString(CACHE_KEY, runtimeKey)
+            if (runtimeKey.isNotBlank()) {
+                editorForRuntime(prefs, runtimeKey).remove(name).apply()
             }
-            editor.remove(name).apply()
         }
     }
 
@@ -216,13 +224,18 @@ object DexMethodCache {
         if (runtimeKey.isBlank()) return false
         val cachedKey = prefs.getString(CACHE_KEY, "").orEmpty()
         if (sameRuntime(cachedKey, runtimeKey)) return true
-        val updated = runCatching {
-            prefs.edit()
-                .clear()
-                .putString(CACHE_KEY, runtimeKey)
-                .commit()
-        }.getOrDefault(false)
+        val updated = runCatching { editorForRuntime(prefs, runtimeKey).commit() }.getOrDefault(false)
         return updated && prefs.getString(CACHE_KEY, "") == runtimeKey
+    }
+
+    private fun editorForRuntime(prefs: SharedPreferences, runtimeKey: String): SharedPreferences.Editor {
+        val editor = prefs.edit()
+        if (!sameRuntime(prefs.getString(CACHE_KEY, ""), runtimeKey)) {
+            val schema = prefs.getString(SCHEMA_KEY, null)
+            editor.clear()
+            if (schema != null) editor.putString(SCHEMA_KEY, schema)
+        }
+        return editor.putString(CACHE_KEY, runtimeKey)
     }
 
     private fun sameRuntimeAcrossProcesses(cachedRuntimeKey: String, runtimeKey: String): Boolean {

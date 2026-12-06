@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Execute six actual Kotlin binding validators with two isolated host-shape sets.
+"""Execute production Kotlin binding validators and dynamic structural helpers.
 
-Only the private validator bodies and three constants are extracted verbatim.
-WeChatHostProfile.java is compiled directly. Context/dexFinder are minimal linking
-boundaries; all reflected methods belong to temporary Java fixtures, not WeChat.
-No Gradle, network, APK execution, database, account or user plugin access occurs.
-This does not compile the whole Android feature or exercise HookRegistry/ART/UI.
+Private validator/helper bodies and constants are extracted verbatim;
+WeChatHostProfile.java is compiled directly. Context/dexFinder and a small JVM
+reflection adapter are linking boundaries. Reflected methods/fields are temporary
+Java fixtures, not WeChat. DexKit anchor searches, call/field-edge discovery,
+cache lifecycle, HookRegistry/ART/UI/sending and whole-feature compilation are NOT
+executed by this harness. The actual SNS raw-buffer guard also executes against an
+in-memory ContentValues boundary; its downstream protobuf writer is a counted sentinel,
+not a test of serialization. No Gradle/network/database/account/user plugins occur.
 """
 import argparse
 import hashlib
@@ -28,9 +31,14 @@ SCAN = ROOT / 'app/src/main/java/dev/yoo/feature/scan/FakeScanCameraFeature.kt'
 SNS = ROOT / 'app/src/main/java/dev/yoo/hooks/items/moments/SnsAntiRecallFeature.kt'
 METHODS = {
     GESTURE: ('isAdapterBindCandidate', 'isAdapterPayloadBindCandidate',
-              'isAdapterItemCandidate', 'isNewQuoteCandidate'),
-    SCAN: ('isQBarStringHandlerMethod',),
-    SNS: ('isEnableFlutterSnsPageMethod',),
+              'isAdapterItemCandidate', 'isNewQuoteCandidate',
+              'hasNullableQuoteExtraContract', 'uniqueAdapterMethod',
+              'isDynamicFullBind', 'isDynamicPayloadBind', 'isDynamicItemBridge',
+              'isDynamicItemGetter', 'isDynamicMessageClass',
+              'isLikelyViewHolderClass', 'isRecyclerViewHolder', 'findRootField'),
+    SCAN: ('isQBarStringHandlerMethod', 'isDynamicQBar16Contract',
+           'isQBarCallbackMethod', 'methodsRecursive'),
+    SNS: ('isEnableFlutterSnsPageMethod', 'markContentBytes'),
 }
 TOKENS = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[{}]')
 # Test expectations are independently fixed from the two APK evidence reports.
@@ -88,17 +96,38 @@ def make_fixtures(root, variant):
     def marker(name):
         package, cls = name.rsplit('.', 1)
         units[name] = 'public class ' + cls + ' {}'
-    for name in ('android.app.Activity', 'android.os.Bundle',
-                 'com.tencent.mm.plugin.scanner.view.s', 'com.tencent.qbar.ScanIdentifyReportInfo'):
+    for name in ('android.app.Activity', 'android.os.Bundle', 'android.view.View',
+                 'com.tencent.mm.plugin.scanner.view.s', 'com.tencent.qbar.ScanIdentifyReportInfo',
+                 'fixture.QuoteExtra'):
         marker(name)
+    units['javax.annotation.Nullable'] = (
+        '@java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)\n'
+        '@java.lang.annotation.Target(java.lang.annotation.ElementType.PARAMETER)\n'
+        'public @interface Nullable {}')
+    units['fixture.FutureHolder'] = 'public class FutureHolder { public android.view.View itemView; }'
+    units['fixture.AmbiguousHolder'] = 'public class AmbiguousHolder { public android.view.View a,b; }'
+    units['com.tencent.mm.storage.FutureMessage'] = (
+        'public class FutureMessage { public long field_msgId; '
+        'public String field_talker,field_content; public int field_type; }')
+    units['com.tencent.mm.storage.NoIdentityMessage'] = (
+        'public class NoIdentityMessage { public String field_talker,field_content; public int field_type; }')
+    units['com.tencent.mm.storage.StaticIdentityMessage'] = (
+        'public class StaticIdentityMessage { public static long field_msgId; '
+        'public String field_talker,field_content; public int field_type; }')
     for shape in SHAPES:
-        for name in ('holder', 'message', 'extra', 'callback', 'result'):
+        for name in ('holder', 'message', 'extra'):
             marker(shape[name])
+        units[shape['callback']] = ('public class @CLASS@ { '
+            'public void onResult(int code, android.os.Bundle data) {} }')
+        units[shape['result']] = ('public class @CLASS@ { '
+            'public @CLASS@ parseFrom(byte[] data) { return this; } '
+            'public byte[] toByteArray() { return new byte[0]; } }')
 
     def method(name, arguments, returns='void'):
         result_type = ('boolean' if returns in ('void', 'java.lang.Object') else 'java.lang.Object') if variant == 'return' else returns
         modifier = 'static ' if variant == 'static' else 'abstract ' if variant == 'abstract' else ''
-        params = ','.join(typ + ' a' + str(i) for i, typ in enumerate(arguments))
+        params = ','.join(('@javax.annotation.Nullable ' if name == 'quoteFuture' and i == 2 else '') +
+                          typ + ' a' + str(i) for i, typ in enumerate(arguments))
         declaration = 'public ' + modifier + result_type + ' ' + name + '(' + params + ')'
         if variant == 'abstract':
             return declaration + ';'
@@ -138,8 +167,20 @@ def make_fixtures(root, variant):
         define(shape['qbar'], scans)
         define(shape['router'], [method('c', [], 'boolean'), method('c', ['int'], 'boolean'), method('d', [], 'boolean')])
     full.extend([method('getItem', ['int'], 'java.lang.Object'), method('getItem', ['long'], 'java.lang.Object')])
+    future_payloads = [method('payloadFuture', ['fixture.FutureHolder', 'int', 'java.util.List']),
+                       method('payloadOther', ['fixture.FutureHolder', 'int', 'java.util.List'])]
+    quote.append(method('quoteFuture', ['java.lang.String', 'long', 'fixture.QuoteExtra']))
+    quote.append(method('quoteUnproven', ['java.lang.String', 'long', 'fixture.QuoteExtra']))
     define('com.tencent.mm.ui.chatting.adapter.k', full)
-    define('com.tencent.mm.view.recyclerview.WxRecyclerAdapter', payload)
+    define('com.tencent.mm.view.recyclerview.WxRecyclerAdapter', payload + future_payloads)
+    future_methods = [method('bindFuture', ['fixture.FutureHolder', 'int']),
+                      method('bindOther', ['fixture.FutureHolder', 'int']),
+                      method('getItem', ['int'], 'java.lang.Object'),
+                      method('readFuture', ['int'], 'com.tencent.mm.storage.FutureMessage'),
+                      method('readUnproven', ['int'], 'com.tencent.mm.storage.NoIdentityMessage')]
+    units['com.tencent.mm.ui.chatting.adapter.FutureAdapter'] = (
+        'public ' + class_modifier + 'class @CLASS@ extends com.tencent.mm.view.recyclerview.WxRecyclerAdapter {\n' +
+        '\n'.join(future_methods) + '\n}')
     define('com.tencent.mm.pluginsdk.ui.chat.ChatFooter', quote)
     define('fixture.WrongAdapter', full)
     define('fixture.WrongBase', payload)
@@ -152,20 +193,59 @@ def make_fixtures(root, variant):
 HEADER = '''package bindingvalidators
 import dev.yoo.compat.WeChatHostProfile
 import android.app.Activity
+import android.view.View
+import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 import java.net.URLClassLoader
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 // Linking boundaries only. No real Context, DexFinder, storage or hook is instantiated.
+// This reflection adapter supplies fixture metadata, not the production KavaRef implementation.
+private object KavaReflector {
+    fun loadClass(name: String, loader: ClassLoader): Class<*>? =
+        runCatching { Class.forName(name, false, loader) }.getOrNull()
+    fun declaredMethods(clazz: Class<*>): List<Method> = clazz.declaredMethods.toList()
+    fun declaredFields(clazz: Class<*>): List<Field> = clazz.declaredFields.toList()
+    fun findFieldRecursive(clazz: Class<*>, name: String): Field? {
+        var current: Class<*>? = clazz
+        while(current != null && current != Any::class.java) {
+            current.declaredFields.singleOrNull { it.name == name }?.let { return it }
+            current = current.superclass
+        }
+        return null
+    }
+}
+// In-memory buffer boundary only; no Android ContentValues or real protobuf writer.
+private class ContentValues {
+    private val buffers = LinkedHashMap<String, ByteArray>()
+    var reads = 0
+    var writes = 0
+    fun seed(key: String, value: ByteArray) { buffers[key] = value }
+    fun bytes(key: String): ByteArray? = buffers[key]
+    fun containsKey(key: String) = buffers.containsKey(key)
+    fun getAsByteArray(key: String): ByteArray? { reads++; return buffers[key] }
+    fun put(key: String, value: ByteArray) { writes++; buffers[key] = value }
+}
 private class FixtureFinder(val hostProfile: WeChatHostProfile?)
-private class FixtureContext(profile: WeChatHostProfile?) {
+private class FixtureContext(profile: WeChatHostProfile?, private val loader: ClassLoader) {
     private val finder = FixtureFinder(profile)
     fun dexFinder() = finder
+    fun hostClassLoader() = loader
 }
-private class ValidatorContract(profile: WeChatHostProfile?) {
-    private val context = FixtureContext(profile)
+private class ValidatorContract(profile: WeChatHostProfile?, loader: ClassLoader = ClassLoader.getSystemClassLoader()) {
+    private val context = FixtureContext(profile, loader)
+    private val holderRootFieldCache = ConcurrentHashMap<Class<*>, Field>()
     private fun hostProfile(): WeChatHostProfile? = context.dexFinder().hostProfile
+    var protobufBoundaryCalls = 0
+    // Explicit sentinel, not production serialization. Only execution of the real
+    // markContentBytes guard is under test; it must not reach this for unknown hosts.
+    private fun markSnsContentBytes(bytes: ByteArray): ByteArray? {
+        protobufBoundaryCalls++
+        return bytes + byteArrayOf(42)
+    }
+    fun markBuffer(values: ContentValues, key: String) = markContentBytes(values, key)
     fun accepts(kind: String, method: Method): Boolean = when(kind) {
         "full" -> isAdapterBindCandidate(method)
         "payload" -> isAdapterPayloadBindCandidate(method)
@@ -175,6 +255,14 @@ private class ValidatorContract(profile: WeChatHostProfile?) {
         "router" -> isEnableFlutterSnsPageMethod(method)
         else -> error("Unknown fixture category")
     }
+    fun dynamicFull(method: Method) = isDynamicFullBind(method)
+    fun dynamicPayload(method: Method, full: Method) = isDynamicPayloadBind(method, full)
+    fun dynamicBridge(method: Method, adapter: Class<*>) = isDynamicItemBridge(method, adapter)
+    fun dynamicItem(method: Method, adapter: Class<*>) = isDynamicItemGetter(method, adapter)
+    fun dynamicMessage(clazz: Class<*>) = isDynamicMessageClass(clazz)
+    fun rootReady(clazz: Class<*>) = findRootField(clazz) != null
+    fun selectFull(methods: List<Method>) = uniqueAdapterMethod(methods, ::isDynamicFullBind)
+    fun selectPayload(methods: List<Method>, full: Method) = uniqueAdapterMethod(methods) { isDynamicPayloadBind(it, full) }
 '''
 
 TESTS = r'''
@@ -208,8 +296,78 @@ private fun candidates(
     }
     check(clazz.declaredMethods.contains(target))
 }
+private fun dynamicFixtures(loader: ClassLoader, variant: Int) {
+    val contract = ValidatorContract(null, loader)
+    val adapter = loader.loadClass("com.tencent.mm.ui.chatting.adapter.FutureAdapter")
+    val holder = loader.loadClass("fixture.FutureHolder")
+    val full = adapter.getDeclaredMethod("bindFuture", holder, Integer.TYPE)
+    val other = adapter.getDeclaredMethod("bindOther", holder, Integer.TYPE)
+    val bridge = adapter.getDeclaredMethod("getItem", Integer.TYPE)
+    val item = adapter.getDeclaredMethod("readFuture", Integer.TYPE)
+    val unsafe = adapter.getDeclaredMethod("readUnproven", Integer.TYPE)
+    val base = loader.loadClass("com.tencent.mm.view.recyclerview.WxRecyclerAdapter")
+    val payload = base.getDeclaredMethod("payloadFuture", holder, Integer.TYPE, java.util.List::class.java)
+    val otherPayload = base.getDeclaredMethod("payloadOther", holder, Integer.TYPE, java.util.List::class.java)
+    expect(variant == 0, contract.dynamicFull(full), "dynamic_full", "renamed concrete binder")
+    expect(variant == 0, contract.dynamicPayload(payload,full), "dynamic_payload", "same holder and adapter ancestry")
+    expect(variant == 0, contract.dynamicBridge(bridge,adapter), "dynamic_item", "stable getItem bridge shape")
+    expect(variant == 0, contract.dynamicItem(item,adapter), "dynamic_item", "typed storage return and stable fields")
+    expect(false, contract.dynamicItem(unsafe,adapter), "dynamic_item", "missing message identity field")
+    expect(variant == 0, contract.selectFull(listOf(full)) == full, "dynamic_unique", "one concrete candidate")
+    expect(variant == 0, contract.selectFull(listOf(full,full)) == full, "dynamic_unique", "duplicate descriptor deduplicated")
+    expect(false, contract.selectFull(listOf(full,other)) != null, "dynamic_unique", "two concrete full binders rejected")
+    expect(variant == 0, contract.selectPayload(listOf(payload),full) == payload, "dynamic_unique", "one payload candidate")
+    expect(false, contract.selectPayload(listOf(payload,otherPayload),full) != null, "dynamic_unique", "two payload candidates rejected")
+    expect(true, contract.rootReady(holder), "dynamic_holder", "named single itemView root")
+    expect(false, contract.rootReady(loader.loadClass("fixture.AmbiguousHolder")), "dynamic_holder", "two unnamed View roots")
+    expect(true, contract.dynamicMessage(loader.loadClass("com.tencent.mm.storage.FutureMessage")), "dynamic_message", "complete field contract")
+    expect(false, contract.dynamicMessage(loader.loadClass("com.tencent.mm.storage.NoIdentityMessage")), "dynamic_message", "msgId field missing")
+    expect(false, contract.dynamicMessage(loader.loadClass("com.tencent.mm.storage.StaticIdentityMessage")), "dynamic_message", "static identity field rejected")
+    val footer = loader.loadClass("com.tencent.mm.pluginsdk.ui.chat.ChatFooter")
+    val quoteTypes = arrayOf(String::class.java,java.lang.Long.TYPE,loader.loadClass("fixture.QuoteExtra"))
+    expect(variant == 0, contract.accepts("quote",footer.getDeclaredMethod("quoteFuture",*quoteTypes)),
+        "dynamic_quote", "explicit runtime Nullable contract")
+    expect(false, contract.accepts("quote",footer.getDeclaredMethod("quoteUnproven",*quoteTypes)),
+        "dynamic_quote", "arbitrary reference type does not prove null semantics")
+    for(shape in listOf(
+        listOf("v74.v","f74.d","pc5.kc0"), listOf("r84.v","b84.d","gd5.tc0")
+    )) {
+        val scanTypes = listOf("android.app.Activity","java.lang.String","int","int","int","java.lang.String",
+            "int","int",shape[1],"com.tencent.mm.plugin.scanner.view.s","android.os.Bundle","boolean","int","boolean",
+            "com.tencent.qbar.ScanIdentifyReportInfo",shape[2])
+        for(method in loader.loadClass(shape[0]).declaredMethods) {
+            val expected = variant == 0 && method.name in listOf("g","h") && method.parameterTypes.map { it.name } == scanTypes
+            expect(expected, contract.accepts("scan",method), "dynamic_scan", "complete structural shape: " + method.toGenericString())
+        }
+    }
+}
+private fun protobufGuardFixtures() {
+    for (profile in listOf(null, WeChatHostProfile.WX_8078, WeChatHostProfile.WX_8080)) {
+        val contract = ValidatorContract(profile)
+        for (key in listOf("content", "field_content")) {
+            val bytes = byteArrayOf(10, 2, 7, 9)
+            val values = ContentValues().also { it.seed(key, bytes) }
+            val before = contract.protobufBoundaryCalls
+            contract.markBuffer(values, key)
+            val known = profile != null
+            expect(known, values.writes == 1, "sns_buffer_guard", "only exact profiles write raw buffer")
+            expect(known, values.reads == 1, "sns_buffer_guard", "unknown buffers are not even decoded")
+            expect(known, contract.protobufBoundaryCalls == before + 1,
+                "sns_buffer_guard", "unknown profile never reaches protobuf writer boundary")
+            val expected = if (known) bytes + byteArrayOf(42) else bytes
+            expect(true, values.bytes(key)?.contentEquals(expected) == true,
+                "sns_buffer_guard", "unknown bytes unchanged; known path still delegates")
+        }
+        val empty = ContentValues()
+        val calls = contract.protobufBoundaryCalls
+        contract.markBuffer(empty, "content")
+        expect(true, empty.writes == 0 && empty.reads == 0 && contract.protobufBoundaryCalls == calls,
+            "sns_buffer_guard", "missing buffer key never creates a new payload")
+    }
+}
 fun main(args: Array<String>) {
     check(args.size == 4)
+    protobufGuardFixtures()
     val shapes = listOf(
         KnownShape(WeChatHostProfile.WX_8078,"E0","F0","vv5.s0","X0","com.tencent.mm.storage.e9",
             "V1","p95.i","v74.v","f74.d","pc5.kc0","hi4.b"),
@@ -219,6 +377,7 @@ fun main(args: Array<String>) {
     val variants = listOf("valid","static","abstract","return")
     for ((index, directory) in args.withIndex()) {
         URLClassLoader(arrayOf(File(directory).toURI().toURL()), ValidatorContract::class.java.classLoader).use { loader ->
+            dynamicFixtures(loader,index)
             for (shape in shapes) {
                 val contract = ValidatorContract(shape.profile)
                 val mapping = linkedMapOf(
@@ -246,7 +405,9 @@ fun main(args: Array<String>) {
                     val wrong = loader.loadClass(wrongOwner).getDeclaredMethod(name,*types.map { primitive(it,loader) }.toTypedArray())
                     expect(false,contract.accepts(kind,wrong),kind,"wrong owner / " + variants[index])
                     if(kind in listOf("full","payload","quote","scan","router")) {
-                        expect(false,ValidatorContract(null).accepts(kind,exact),kind,"unknown host fails closed")
+                        val dynamicExpected = index == 0 && kind in listOf("scan", "router")
+                        expect(dynamicExpected,ValidatorContract(null,loader).accepts(kind,exact),kind,
+                            "unknown structural contract only; no DexKit anchors/edges executed")
                     }
                 }
                 val other = shapes.first { it.profile !== shape.profile }
@@ -259,7 +420,7 @@ fun main(args: Array<String>) {
     }
     val details = categories.entries.joinToString(",") { "\"${it.key}\":${it.value}" }
     println("VALIDATOR_CONTRACT_RESULT {\"status\":\"PASS\",\"assertions\":$assertions,\"categories\":{$details},\"skipped\":0}")
-    println("Scope: six extracted production Kotlin validators and real host profile; temporary Java methods only; no Android/ART/UI/hook integration proof.")
+    println("Scope: extracted production Kotlin validators/helpers and real host profile; temporary Java metadata via fixture reflection adapter only; no DexKit search/call-edge/cache/Android/ART/UI/hook proof.")
 }
 '''
 
@@ -279,6 +440,11 @@ def main():
         if len(values) != 1:
             raise ValueError('Expected exactly one actual constant: ' + name)
         constants.append(values[0])
+    nullable = re.findall(r'^        val NULLABLE_PARAMETER_ANNOTATIONS = setOf\([\s\S]*?^        \)',
+                          sources[GESTURE], re.M)
+    if len(nullable) != 1:
+        raise ValueError('Expected one actual Nullable annotation contract')
+    constants.extend(nullable)
     code = HEADER + '\n'.join(methods) + '\n    companion object {\n' + '\n'.join(constants) + '\n    }\n}\n' + TESTS
     compiler = cached('org.jetbrains.kotlin','kotlin-compiler-embeddable','2.4.20',False) or cached('org.jetbrains.kotlin','kotlin-compiler-embeddable')
     version = compiler.parents[1].name
@@ -309,7 +475,8 @@ def main():
             fixtures = make_fixtures(temp/(variant+'-src'),variant)
             subprocess.run(javac+['-encoding','UTF-8','--release','17','-d',str(output)]+list(map(str,fixtures)),check=True,timeout=120)
             fixture_outputs.append(output)
-        android_markers = [temp/'valid-src/android/app/Activity.java', temp/'valid-src/android/os/Bundle.java']
+        android_markers = [temp/'valid-src/android/app/Activity.java', temp/'valid-src/android/os/Bundle.java',
+                           temp/'valid-src/android/view/View.java']
         subprocess.run(javac+['-encoding','UTF-8','--release','17','-d',str(common),str(PROFILE)]+list(map(str,android_markers)),check=True,timeout=60)
         source = temp/'ValidatorContract.kt'
         source.write_text(code)
@@ -330,10 +497,11 @@ def main():
             raise ValueError('Missing measured validator result')
         result = json.loads(records[0])
     assert all(digest(ROOT/name) == expected for name,expected in hashes.items()), 'Production source drifted during tests'
-    result.update({'production_source_sha256':hashes,'production_validator_bodies_extracted':6,
+    result.update({'production_source_sha256':hashes,'primary_validator_bodies_extracted':6,
+                   'production_validator_and_helper_bodies_extracted':len(methods),
                    'fixture_variants':['valid','static','abstract','return'],
                    'no_gradle_network_database_or_user_plugins':True,
-                   'scope':'Actual six Kotlin validator bodies only; not full feature compilation, cache lifecycle, ART hooks or UI/sending'})
+                   'scope':'Actual Kotlin validators/helpers and SNS raw-buffer guard with fixture reflection/ContentValues and counted protobuf sentinel; not real serialization, DexKit discovery/edges, cache lifecycle, full feature compilation, ART/UI/sending'})
     if args.report:
         with args.report.open('x',encoding='utf-8') as stream:
             json.dump(result,stream,ensure_ascii=False,indent=2)

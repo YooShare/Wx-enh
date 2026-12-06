@@ -1,9 +1,12 @@
 package dev.yoo.compat;
 
+import android.content.ContentValues;
+import android.database.Cursor;
+
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
-/** Native wrapper owners and mutation signatures verified independently in both target APKs. */
+/** Verified owners retain their exact contract; discovery requires an independent full shape. */
 public final class DatabaseWrapperContract {
     private DatabaseWrapperContract() {}
 
@@ -29,5 +32,56 @@ public final class DatabaseWrapperContract {
                     && p[2] == String.class && p[3] == String[].class) update = true;
         }
         return insert && update;
+    }
+
+    /**
+     * Shape check for owners discovered by the SqliteDB class-level string anchors.
+     * This deliberately does not discover an owner by name or by suffix. Callers must
+     * retain the current-DEX anchor evidence and reject multiple matching owners.
+     */
+    public static boolean acceptsDiscovered(Class<?> owner) {
+        if (owner == null || owner.isInterface() || owner.isArray() || owner.isPrimitive()
+                || Modifier.isAbstract(owner.getModifiers())) return false;
+        boolean insert = false, update = false;
+        java.util.Set<String> queries = new java.util.HashSet<>();
+        try {
+            for (Class<?> current = owner; current != null && current != Object.class;
+                 current = current.getSuperclass()) {
+                for (Method method : dev.yoo.utils.KavaReflector.declaredMethods(current)) {
+                    Class<?>[] p = method.getParameterTypes();
+                    boolean executableInstance = !Modifier.isStatic(method.getModifiers())
+                            && !Modifier.isAbstract(method.getModifiers());
+                    if (method.getReturnType() == Cursor.class && p.length == 2
+                            && p[0] == String.class && p[1] == String[].class) {
+                        // The database API also scans inherited methods. More than one
+                        // differently named query would reintroduce its name-priority guess.
+                        if (!executableInstance) return false;
+                        queries.add(method.getName());
+                    }
+                    if (!executableInstance) continue;
+                    if (method.getReturnType() == long.class && p.length == 3
+                            && p[0] == String.class && p[1] == String.class
+                            && p[2] == ContentValues.class) insert = true;
+                    if (method.getReturnType() == int.class && p.length == 4
+                            && p[0] == String.class && p[1] == ContentValues.class
+                            && p[2] == String.class && p[3] == String[].class) update = true;
+                }
+            }
+            return insert && update && queries.size() == 1;
+        } catch (Throwable unavailableType) {
+            return false;
+        }
+    }
+
+    /** Returns one validated owner, never the first of several valid candidates. */
+    public static Class<?> uniqueDiscovered(Iterable<Class<?>> candidates) {
+        if (candidates == null) return null;
+        Class<?> selected = null;
+        for (Class<?> candidate : candidates) {
+            if (!acceptsDiscovered(candidate)) continue;
+            if (selected != null && selected != candidate) return null;
+            selected = candidate;
+        }
+        return selected;
     }
 }

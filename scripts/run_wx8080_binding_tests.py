@@ -5,7 +5,8 @@ The runner extracts four method bodies verbatim from production DexFinder.java:
 resolveLocalMessageApi, hasLocalMessageApi, isLocalMessageInsertMethod, and
 isLocalMessageCreateTimeMethod. It compiles those bodies in a small test harness with
 only the needed DexFinder fields, counters, KavaReflector boundary and cache-save stub.
-Production WeChatHostProfile.java and YooHostScope.java are compiled directly too.
+Production WeChatHostProfile.java, WeChatHostCompatibility.java and YooHostScope.java
+are compiled directly too. Loading eligibility remains separate from exact profiles.
 Version-shaped host classes are isolated in separate fixture class loaders because
 8.0.78 and 8.0.80 use the same binary name for different message/storage classes.
 
@@ -22,6 +23,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / 'scripts/tests/wx8080_binding'
 PROFILE = ROOT / 'app/src/main/java/dev/yoo/compat/WeChatHostProfile.java'
+COMPATIBILITY = ROOT / 'app/src/main/java/dev/yoo/compat/WeChatHostCompatibility.java'
 HOST_SCOPE = ROOT / 'app/src/main/java/dev/yoo/YooHostScope.java'
 MODULE = ROOT / 'app/src/main/java/dev/yoo/runtime/YooModule.java'
 DEX_FINDER = ROOT / 'app/src/main/java/dev/yoo/dexkit/DexFinder.java'
@@ -187,7 +189,7 @@ def make_invalid_fixture_sources(temporary, version, fixture_sources, shape):
 
 
 def main():
-    for source in (PROFILE, HOST_SCOPE, MODULE, DEX_FINDER, SUITE):
+    for source in (PROFILE, COMPATIBILITY, HOST_SCOPE, MODULE, DEX_FINDER, SUITE):
         if not source.is_file():
             raise SystemExit(f'Missing production/test source: {source}')
     source_text = DEX_FINDER.read_text(encoding='utf-8')
@@ -224,7 +226,7 @@ def main():
         common.mkdir()
         out_78.mkdir()
         out_80.mkdir()
-        compile_sources(javac, [PROFILE, HOST_SCOPE, SUITE, generated, gate] + support, common)
+        compile_sources(javac, [PROFILE, COMPATIBILITY, HOST_SCOPE, SUITE, generated, gate] + support, common)
         compile_sources(javac, fixture_78, out_78, common)
         compile_sources(javac, fixture_80, out_80, common)
         invalid_root = temporary / 'invalid'

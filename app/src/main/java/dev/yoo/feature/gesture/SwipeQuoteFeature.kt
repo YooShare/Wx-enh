@@ -104,6 +104,7 @@ private class SwipeQuoteAdapter(
         logger
     )
     @Volatile private var dexQuoteMethod: Method? = null
+    @Volatile private var dynamicAdapterContract: DynamicAdapterContract? = null
     @Volatile private var lastFooterRef = WeakReference<Any>(null)
     private val rootTargets = Collections.synchronizedMap(WeakHashMap<View, QuoteTarget>())
     private val recyclerStates = Collections.synchronizedMap(WeakHashMap<View, TouchState>())
@@ -145,6 +146,7 @@ private class SwipeQuoteAdapter(
         voiceContentGetterCache.clear()
         repeatMenuHookedMethods.clear()
         dexQuoteMethod = null
+        dynamicAdapterContract = null
         runCatching { HookRegistry.get().unhook(adapterPayloadBindUnhook) }
         adapterPayloadBindUnhook = null
         runCatching { HookRegistry.get().unhook(adapterBindUnhook) }
@@ -158,7 +160,8 @@ private class SwipeQuoteAdapter(
 
     @Synchronized
     fun install(): Boolean {
-        if (!workScope.isActive() || hostProfile() == null) return false
+        if (!workScope.isActive() || methodCacheKey().isBlank()) return false
+        if (hostProfile() == null && resolveDynamicAdapterContract() == null) return false
         val adapterOk = installAdapterBindHook()
         val touchOk = installRecyclerDispatchHook()
         val footerOk = installFooterLifecycleHook()
@@ -170,7 +173,10 @@ private class SwipeQuoteAdapter(
 
     @Synchronized
     fun installRepeatMenu(): Boolean {
-        if (!workScope.isActive() || hostProfile() == null) return false
+        if (!workScope.isActive() || methodCacheKey().isBlank()) return false
+        if (hostProfile() == null &&
+            (resolveDynamicAdapterContract() == null || !installRetransmitDoneHook())
+        ) return false
         val menuMethods = SingleMessageMenuLocator.menuCreateMethods(context, logger)
         val clickMethods = SingleMessageMenuLocator.menuClickMethods(context, logger)
         var menuHooked = 0
@@ -375,7 +381,6 @@ private class SwipeQuoteAdapter(
 
     private fun installAdapterBindHook(): Boolean {
         if (adapterBindInstalled && adapterBindUnhook != null && adapterPayloadBindUnhook != null) return true
-        val adapterClass = KavaReflector.loadClass(CHAT_ADAPTER_CLASS, context.hostClassLoader()) ?: return false
         val fullBind = locateAdapterBindMethod() ?: run {
             logger("左滑引用定位聊天适配器完整绑定失败", null)
             return false
@@ -384,6 +389,8 @@ private class SwipeQuoteAdapter(
             logger("左滑引用定位聊天适配器局部绑定失败", null)
             return false
         }
+        val adapterClass = if (hostProfile() == null) fullBind.declaringClass
+            else KavaReflector.loadClass(CHAT_ADAPTER_CLASS, context.hostClassLoader()) ?: return false
         val registry = HookRegistry.get()
         var fullBindHandle: XC_MethodHook.Unhook? = null
         var payloadBindHandle: XC_MethodHook.Unhook? = null
@@ -1023,8 +1030,8 @@ private class SwipeQuoteAdapter(
     }
 
     private fun locateAdapterBindMethod(): Method? {
-        val profile = hostProfile() ?: return null
-        val methodCacheKey = methodCacheKey()
+        val profile = hostProfile() ?: return resolveDynamicAdapterContract()?.fullBind
+        val methodCacheKey = methodCacheKey().takeIf { it.isNotBlank() } ?: return null
         DexMethodCache.load(methodCachePrefs, methodCacheKey, context.hostClassLoader(), "adapter_bind")
             ?.takeIf { isAdapterBindCandidate(it) }
             ?.let { return it }
@@ -1055,8 +1062,8 @@ private class SwipeQuoteAdapter(
     }
 
     private fun locateAdapterPayloadBindMethod(): Method? {
-        val profile = hostProfile() ?: return null
-        val methodCacheKey = methodCacheKey()
+        val profile = hostProfile() ?: return resolveDynamicAdapterContract()?.payloadBind
+        val methodCacheKey = methodCacheKey().takeIf { it.isNotBlank() } ?: return null
         DexMethodCache.load(methodCachePrefs, methodCacheKey, context.hostClassLoader(), "adapter_payload_bind")
             ?.takeIf { isAdapterPayloadBindCandidate(it) }
             ?.let { return it }
@@ -1089,6 +1096,139 @@ private class SwipeQuoteAdapter(
             types[2] == java.util.List::class.java
     }
 
+    private fun resolveDynamicAdapterContract(): DynamicAdapterContract? {
+        val runtimeKey = methodCacheKey().takeIf { it.isNotBlank() } ?: return null
+        dynamicAdapterContract?.takeIf { it.runtimeKey == runtimeKey && isDynamicAdapterContract(it) }
+            ?.let { return it }
+        dynamicAdapterContract = null
+        val cached = DexMethodCache.loadList(
+            methodCachePrefs, runtimeKey, context.hostClassLoader(), CACHE_DYNAMIC_ADAPTER
+        )
+        val storedCount = methodCachePrefs.getString(CACHE_DYNAMIC_ADAPTER, "")
+            .orEmpty().lineSequence().count { it.isNotBlank() }
+        if (storedCount == 4 && cached.size == 4) {
+            val full = cached.singleOrNull(::isDynamicFullBind)
+            if (full != null) {
+                val payload = cached.singleOrNull { isDynamicPayloadBind(it, full) }
+                val bridge = cached.singleOrNull { isDynamicItemBridge(it, full.declaringClass) }
+                val item = cached.singleOrNull { isDynamicItemGetter(it, full.declaringClass) }
+                if (payload != null && bridge != null && item != null) {
+                    val restored = DynamicAdapterContract(runtimeKey, full, payload, bridge, item)
+                    if (isDynamicAdapterContract(restored)) {
+                        dynamicAdapterContract = restored
+                        return restored
+                    }
+                }
+            }
+        }
+        // Invalid or partial cached groups are never considered ready. Rediscover
+        // all dependent descriptors together on the shared DexKit installer lane.
+        DexMethodCache.clear(methodCachePrefs, runtimeKey, CACHE_DYNAMIC_ADAPTER)
+        return runCatching {
+            val full = uniqueAdapterMethod(
+                findMethodsByStrings("MicroMsg.ChattingDataAdapterV3", "_onBindViewHolder[", "msgInfo"),
+                ::isDynamicFullBind
+            ) ?: return@runCatching null
+            val payload = uniqueAdapterMethod(findMethodsByStrings("holder", "payloads", "itemView")) {
+                isDynamicPayloadBind(it, full)
+            } ?: return@runCatching null
+            val bridge = uniqueAdapterMethod(KavaReflector.declaredMethods(full.declaringClass)) {
+                isDynamicItemBridge(it, full.declaringClass)
+            } ?: return@runCatching null
+            val bridgeData = context.dexKitBridge().getMethodData(bridge) ?: return@runCatching null
+            val item = uniqueAdapterMethod(bridgeData.invokes.mapNotNull { invoke ->
+                runCatching { invoke.getMethodInstance(context.hostClassLoader()) }.getOrNull()
+            }) { isDynamicItemGetter(it, full.declaringClass) } ?: return@runCatching null
+            val discovered = DynamicAdapterContract(runtimeKey, full, payload, bridge, item)
+            if (!isDynamicAdapterContract(discovered)) return@runCatching null
+            // The binder and typed getter must both read the same message type;
+            // a coincidental storage-returning int method is not enough.
+            val binderReadsMessage = readsMessageField(full, item.returnType)
+            val getterReadsMessage = readsMessageField(item, item.returnType)
+            if (!binderReadsMessage || !getterReadsMessage) return@runCatching null
+            DexMethodCache.saveList(
+                methodCachePrefs, runtimeKey, CACHE_DYNAMIC_ADAPTER, listOf(full, payload, bridge, item)
+            )
+            dynamicAdapterContract = discovered
+            discovered
+        }.getOrElse {
+            logger("滑动手势动态绑定合同未就绪", it)
+            null
+        }
+    }
+
+    private fun uniqueAdapterMethod(methods: List<Method>, predicate: (Method) -> Boolean): Method? {
+        return methods.filter(predicate).distinct().singleOrNull()
+    }
+
+    private fun readsMessageField(method: Method, messageClass: Class<*>): Boolean {
+        return context.dexKitBridge().getMethodData(method)?.usingFields.orEmpty().any { usingField ->
+            runCatching { usingField.field.getFieldInstance(context.hostClassLoader()).type == messageClass }
+                .getOrDefault(false)
+        }
+    }
+
+    private fun isDynamicAdapterContract(contract: DynamicAdapterContract): Boolean {
+        return isDynamicFullBind(contract.fullBind) &&
+            isDynamicPayloadBind(contract.payloadBind, contract.fullBind) &&
+            isDynamicItemBridge(contract.itemBridge, contract.fullBind.declaringClass) &&
+            isDynamicItemGetter(contract.itemGetter, contract.fullBind.declaringClass) &&
+            findRootField(contract.fullBind.parameterTypes[0]) != null
+    }
+
+    private fun isDynamicFullBind(method: Method): Boolean {
+        val types = method.parameterTypes
+        val base = KavaReflector.loadClass(CHAT_BASE_ADAPTER_CLASS, context.hostClassLoader()) ?: return false
+        return !Modifier.isStatic(method.modifiers) && !Modifier.isAbstract(method.modifiers) &&
+            !method.declaringClass.isInterface && !method.isBridge && method.returnType == Void.TYPE &&
+            method.declaringClass.name.startsWith("com.tencent.mm.ui.chatting.adapter.") &&
+            base.isAssignableFrom(method.declaringClass) && types.size == 2 &&
+            types[1] == Integer.TYPE && isLikelyViewHolderClass(types[0])
+    }
+
+    private fun isDynamicPayloadBind(method: Method, full: Method): Boolean {
+        val types = method.parameterTypes
+        return !Modifier.isStatic(method.modifiers) && !Modifier.isAbstract(method.modifiers) &&
+            !method.declaringClass.isInterface && !method.isBridge && method.returnType == Void.TYPE &&
+            method.declaringClass.isAssignableFrom(full.declaringClass) && types.size == 3 &&
+            types[0] == full.parameterTypes[0] && types[1] == Integer.TYPE && types[2] == java.util.List::class.java
+    }
+
+    private fun isDynamicItemBridge(method: Method, adapterClass: Class<*>): Boolean {
+        val types = method.parameterTypes
+        return method.declaringClass == adapterClass && method.name == "getItem" &&
+            !Modifier.isStatic(method.modifiers) && !Modifier.isAbstract(method.modifiers) &&
+            types.size == 1 && types[0] == Integer.TYPE && method.returnType == Any::class.java
+    }
+
+    private fun isDynamicItemGetter(method: Method, adapterClass: Class<*>): Boolean {
+        val types = method.parameterTypes
+        return method.declaringClass == adapterClass && !Modifier.isStatic(method.modifiers) &&
+            !Modifier.isAbstract(method.modifiers) && !method.isBridge &&
+            types.size == 1 && types[0] == Integer.TYPE && isDynamicMessageClass(method.returnType)
+    }
+
+    private fun isDynamicMessageClass(clazz: Class<*>): Boolean {
+        if (!clazz.name.startsWith("com.tencent.mm.storage.")) return false
+        return listOf(
+            "field_msgId" to java.lang.Long.TYPE,
+            "field_talker" to String::class.java,
+            "field_content" to String::class.java,
+            "field_type" to Integer.TYPE
+        ).all { (name, type) ->
+            val field = KavaReflector.findFieldRecursive(clazz, name)
+            field != null && !Modifier.isStatic(field.modifiers) && field.type == type
+        }
+    }
+
+    private data class DynamicAdapterContract(
+        val runtimeKey: String,
+        val fullBind: Method,
+        val payloadBind: Method,
+        val itemBridge: Method,
+        val itemGetter: Method
+    )
+
     private fun findMethodsByStrings(vararg strings: String): List<Method> {
         return runCatching {
             context.dexKitBridge().findMethod(
@@ -1119,19 +1259,35 @@ private class SwipeQuoteAdapter(
     }
 
     private fun isRecyclerViewHolder(clazz: Class<*>): Boolean {
-        return runCatching {
-            val rvHolder = context.hostClassLoader().loadClass("androidx.recyclerview.widget.RecyclerView\$ViewHolder")
-            rvHolder.isAssignableFrom(clazz)
-        }.getOrDefault(false)
+        val rvHolder = KavaReflector.loadClass(
+            "androidx.recyclerview.widget.RecyclerView\$ViewHolder", context.hostClassLoader()
+        ) ?: return false
+        return rvHolder.isAssignableFrom(clazz)
     }
 
     private fun findRootView(holder: Any): View? {
-        (KavaReflector.readField(holder, "itemView") as? View)?.let { return it }
+        if (hostProfile() != null) {
+            (KavaReflector.readField(holder, "itemView") as? View)?.let { return it }
+        }
         return KavaReflector.readField(findRootField(holder.javaClass), holder) as? View
     }
 
     private fun findRootField(clazz: Class<*>): Field? {
         holderRootFieldCache[clazz]?.let { return it }
+        if (hostProfile() == null) {
+            val fields = ArrayList<Field>()
+            var owner: Class<*>? = clazz
+            while (owner != null && owner != Any::class.java) {
+                fields.addAll(KavaReflector.declaredFields(owner).filter {
+                    !Modifier.isStatic(it.modifiers) && it.type == View::class.java
+                })
+                owner = owner.superclass
+            }
+            val namedRoots = fields.filter { it.name == "itemView" }
+            val field = if (namedRoots.isEmpty()) fields.singleOrNull() else namedRoots.singleOrNull()
+            if (field != null) holderRootFieldCache[clazz] = field
+            return field
+        }
         var current: Class<*>? = clazz
         while (current != null && current != Any::class.java) {
             val field = KavaReflector.declaredFields(current).firstOrNull {
@@ -1148,7 +1304,16 @@ private class SwipeQuoteAdapter(
 
     private fun adapterItem(adapter: Any, position: Int): Any? {
         if (position < 0) return null
-        val profile = hostProfile() ?: return null
+        val profile = hostProfile()
+        if (profile == null) {
+            // No DexKit or guessed getter runs from a bind/touch callback.
+            val contract = dynamicAdapterContract ?: return null
+            if (!contract.fullBind.declaringClass.isInstance(adapter) ||
+                !isDynamicItemGetter(contract.itemGetter, contract.fullBind.declaringClass)
+            ) return null
+            return KavaReflector.invoke(contract.itemGetter, adapter, position)
+                ?.takeIf { contract.itemGetter.returnType.isInstance(it) }
+        }
         itemMethodCache[adapter.javaClass]?.let { cached ->
             if (isAdapterItemCandidate(cached, profile)) {
                 KavaReflector.invoke(cached, adapter, position)?.let { return it }
@@ -1181,6 +1346,11 @@ private class SwipeQuoteAdapter(
     }
 
     private fun messageId(msg: Any): Long {
+        if (hostProfile() == null) {
+            val messageClass = dynamicAdapterContract?.itemGetter?.returnType ?: return 0L
+            if (!messageClass.isInstance(msg)) return 0L
+            return (KavaReflector.readField(msg, "field_msgId") as? Long)?.takeIf { it > 0L } ?: 0L
+        }
         for (name in arrayOf("getMsgId", "getMsgID", "getId")) {
             val value = KavaReflector.invoke(KavaReflector.findMethod(msg.javaClass, name), msg)
             parseLong(value)?.let { if (it > 0L) return it }
@@ -1223,7 +1393,7 @@ private class SwipeQuoteAdapter(
     }
 
     private fun isLikelyNativeMessage(value: Any): Boolean {
-        val profile = hostProfile() ?: return false
+        val profile = hostProfile() ?: return dynamicAdapterContract?.itemGetter?.returnType?.isInstance(value) == true
         var current: Class<*>? = value.javaClass
         while (current != null && current != Any::class.java) {
             if (current.name == profile.messageClassName) return true
@@ -1348,10 +1518,11 @@ private class SwipeQuoteAdapter(
     }
 
     private fun findNewQuoteMethod(clazz: Class<*>): Method? {
-        val profile = hostProfile() ?: return null
         dexQuoteMethod?.takeIf { it.declaringClass.isAssignableFrom(clazz) && isNewQuoteCandidate(it) }
             ?.let { return it }
         newQuoteMethodCache[clazz]?.takeIf(::isNewQuoteCandidate)?.let { return it }
+        // Unknown hosts may use only the validated installer-lane descriptor.
+        val profile = hostProfile() ?: return null
         // Reflection-only fallback; no DexKit work is ever started by a touch callback.
         val extra = KavaReflector.loadClass(profile.quoteExtraClassName, context.hostClassLoader()) ?: return null
         val method = KavaReflector.findMethodRecursive(
@@ -1366,10 +1537,9 @@ private class SwipeQuoteAdapter(
     }
 
     private fun dexLocatedQuoteMethod(): Method? {
-        if (hostProfile() == null) return null
         dexQuoteMethod?.takeIf(::isNewQuoteCandidate)?.let { return it }
         dexQuoteMethod = null
-        val methodCacheKey = methodCacheKey()
+        val methodCacheKey = methodCacheKey().takeIf { it.isNotBlank() } ?: return null
         DexMethodCache.load(methodCachePrefs, methodCacheKey, context.hostClassLoader(), "quote_method")
             ?.takeIf { isNewQuoteCandidate(it) }
             ?.let {
@@ -1383,11 +1553,13 @@ private class SwipeQuoteAdapter(
                         usingStrings(listOf("invalid quote msg id"))
                     })
                 }
-            ).firstNotNullOfOrNull { data ->
+            ).mapNotNull { data ->
                 runCatching { data.getMethodInstance(context.hostClassLoader()) }.getOrNull()
-                    ?.takeIf { method -> isNewQuoteCandidate(method) }
-            }
-        }.getOrNull()
+            }.filter(::isNewQuoteCandidate).distinct().singleOrNull()
+        }.getOrElse {
+            logger("左滑引用动态定位失败", it)
+            null
+        }
         if (located != null) {
             dexQuoteMethod = KavaReflector.accessible(located)
             DexMethodCache.save(methodCachePrefs, methodCacheKey, "quote_method", located)
@@ -1398,15 +1570,26 @@ private class SwipeQuoteAdapter(
     }
 
     private fun isNewQuoteCandidate(method: Method): Boolean {
-        val profile = hostProfile() ?: return false
+        val profile = hostProfile()
         val types = method.parameterTypes
-        return method.declaringClass.name == CHAT_FOOTER &&
-            method.name == profile.quoteMethodName &&
-            !Modifier.isStatic(method.modifiers) &&
-            !Modifier.isAbstract(method.modifiers) &&
-            method.returnType == Void.TYPE &&
-            types.size == 3 && types[0] == String::class.java && types[1] == java.lang.Long.TYPE &&
-            types[2].name == profile.quoteExtraClassName
+        if (method.declaringClass.name != CHAT_FOOTER || Modifier.isStatic(method.modifiers) ||
+            Modifier.isAbstract(method.modifiers) || method.returnType != Void.TYPE ||
+            types.size != 3 || types[0] != String::class.java || types[1] != java.lang.Long.TYPE
+        ) return false
+        if (profile != null) {
+            return method.name == profile.quoteMethodName && types[2].name == profile.quoteExtraClassName
+        }
+        // invokeNewQuoteMethod passes null, as the verified native callers do.
+        // An arbitrary reference type does NOT prove that semantic contract.
+        return !types[2].isPrimitive && !types[2].isArray && hasNullableQuoteExtraContract(method)
+    }
+
+    private fun hasNullableQuoteExtraContract(method: Method): Boolean {
+        return runCatching {
+            method.parameterAnnotations.getOrNull(2).orEmpty().any { annotation ->
+                annotation.annotationClass.java.name in NULLABLE_PARAMETER_ANNOTATIONS
+            }
+        }.getOrDefault(false)
     }
 
     private fun isEnabled(): Boolean {
@@ -1414,12 +1597,15 @@ private class SwipeQuoteAdapter(
     }
 
     private fun isQuoteEnabled(): Boolean {
+        // Do not take over a left swipe when only the row/repeat capability is ready.
+        if (hostProfile() == null && (dexQuoteMethod == null || !footerLifecycleInstalled)) return false
         val sp = YooStorage.preferences(context.hostContext(), SwipeQuoteSettings.PREFS_NAME)
         return SwipeQuoteSettings.homeEnabled(sp) &&
             sp.getBoolean(SwipeQuoteSettings.KEY_ENABLE, SwipeQuoteSettings.DEFAULT_ENABLE)
     }
 
     private fun isRepeatEnabled(): Boolean {
+        if (hostProfile() == null && !retransmitDoneHookInstalled) return false
         val sp = YooStorage.preferences(context.hostContext(), SwipeQuoteSettings.PREFS_NAME)
         return SwipeQuoteSettings.homeEnabled(sp) &&
             sp.getBoolean(SwipeQuoteSettings.KEY_REPEAT_ENABLE, SwipeQuoteSettings.DEFAULT_REPEAT_ENABLE)
@@ -1440,6 +1626,7 @@ private class SwipeQuoteAdapter(
     private fun hostProfile(): WeChatHostProfile? = context.dexFinder().hostProfile
 
     private fun methodCacheKey(): String {
+        if (!DexMethodCache.ensureSchema(methodCachePrefs, CACHE_SCHEMA)) return ""
         return DexMethodCache.runtimeKey(context.hostContext(), context.hostClassLoader())
     }
 
@@ -1495,6 +1682,12 @@ private class SwipeQuoteAdapter(
         const val MENU_REPEAT_ID = SingleMessageMenuLocator.YOO_REPEAT_MENU_ITEM_ID
         const val MENU_REPEAT_TITLE = "复读[W]"
         const val DEFAULT_VOICE_DURATION_MS = 1000
+        const val CACHE_SCHEMA = "swipe-dynamic-contract-v1"
+        const val CACHE_DYNAMIC_ADAPTER = "dynamic_adapter_contract"
+        val NULLABLE_PARAMETER_ANNOTATIONS = setOf(
+            "org.jetbrains.annotations.Nullable", "androidx.annotation.Nullable",
+            "android.annotation.Nullable", "javax.annotation.Nullable", "javax.annotation.CheckForNull"
+        )
         val RECYCLER_VIEW_CLASSES = arrayOf(
             "androidx.recyclerview.widget.RecyclerView",
             "android.support.v7.widget.RecyclerView"

@@ -56,8 +56,12 @@ public final class HostRuntime {
         final boolean appBrandProcess = YooHostScope.isAppBrandProcess(host.processName);
         // Mars is only required by main-process media APIs, not by the AppBrand plugin bootstrap.
         if (!appBrandProcess) {
-            WeChatImageApi.installMarsCdnManagerHook(host.classLoader,
-                    message -> HLog.e("[Yoo:WechatApi] " + message));
+            try {
+                WeChatImageApi.installMarsCdnManagerHook(host.classLoader,
+                        message -> HLog.e("[Yoo:WechatApi] " + message));
+            } catch (Throwable failure) {
+                HLog.e(TAG + " 媒体能力早期安装失败，不阻止设置及其它功能", failure);
+            }
         }
         String applicationName = host.appInfo.className;
         Class<?> applicationType = Application.class;
@@ -76,7 +80,11 @@ public final class HostRuntime {
                     @Override protected void beforeHookedMethod(MethodHookParam param) {
                         Application app = (Application) param.thisObject;
                         if (!appBrandProcess && YooModule.TARGET_PACKAGE.equals(app.getPackageName())) {
-                            CrashReportRuntime.prepare(app);
+                            try {
+                                CrashReportRuntime.prepare(app);
+                            } catch (Throwable failure) {
+                                HLog.e(TAG + " 异常记录器准备失败", failure);
+                            }
                         }
                     }
                     @Override protected void afterHookedMethod(MethodHookParam param) {
@@ -92,7 +100,11 @@ public final class HostRuntime {
                             }
                             return;
                         }
-                        CrashReportRuntime.install(app, HostRuntime.this.getClass().getClassLoader());
+                        try {
+                            CrashReportRuntime.install(app, HostRuntime.this.getClass().getClassLoader());
+                        } catch (Throwable failure) {
+                            HLog.e(TAG + " 异常记录器安装失败，不阻止模块初始化", failure);
+                        }
                         new Thread(() -> initModule(app, host), "Yoo-Init").start();
                     }
                 }));
@@ -102,7 +114,12 @@ public final class HostRuntime {
         try {
             NativeLibraryLoader nativeLibraryLoader = new NativeLibraryLoader();
             nativeLibraryLoader.loadDexKit(hostContext, getClass().getClassLoader());
-            nativeLibraryLoader.loadSilkCodec(hostContext, getClass().getClassLoader());
+            // Audio is optional; its failure must not remove the existing Settings entry.
+            try {
+                nativeLibraryLoader.loadSilkCodec(hostContext, getClass().getClassLoader());
+            } catch (Throwable failure) {
+                HLog.e(TAG + " 音频库不可用，不阻止设置及其它功能", failure);
+            }
             Context moduleContext = createModuleContext(hostContext);
             ConfigStore configStore = new ConfigStore(hostContext);
 
@@ -111,8 +128,12 @@ public final class HostRuntime {
                 ClassLoader hostClassLoader = resolveHostClassLoader(hostContext, host);
                 DexKitBridge dexKit = createDexKitBridge(apkPath);
                 DexFinder finder = new DexFinder(dexKit, hostClassLoader, hostContext);
-                WeChatImageApi.installMarsCdnManagerHook(finder.marsCdnManagerClass,
-                        message -> HLog.e("[Yoo:WechatApi] " + message));
+                try {
+                    WeChatImageApi.installMarsCdnManagerHook(finder.marsCdnManagerClass,
+                            message -> HLog.e("[Yoo:WechatApi] " + message));
+                } catch (Throwable failure) {
+                    HLog.e(TAG + " 媒体能力安装失败，不阻止设置及其它功能", failure);
+                }
                 DexBridgeHolder dexBridgeHolder = new DexBridgeHolder(
                         dexKit, finder, hostClassLoader, apkPath);
                 featureContext = new FeatureContext(hostContext,

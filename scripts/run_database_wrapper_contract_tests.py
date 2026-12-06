@@ -3,9 +3,11 @@
 
 No Gradle, network, APK execution, Android process, real preferences or device access.
 Only a TemporaryDirectory is written. JAVA/JAVAC accept executable-plus-arguments.
-Production WeChatHostProfile and DatabaseWrapperContract compile unchanged; the repair
-method is extracted unchanged from DexFinder. Its surrounding finder/preferences and
-KavaReflector are counted boundaries. The real WeChatDatabaseListenerApi also compiles
+Production WeChatHostProfile and DatabaseWrapperContract compile unchanged; repair
+and readiness methods are extracted unchanged from DexFinder. Its surrounding finder,
+locator-provenance flag, preferences and KavaReflector are counted boundaries. Actual
+DEX discovery and cache-marker loading are NOT executed by this fixture. The real
+WeChatDatabaseListenerApi also compiles
 unchanged, against Java Android/Xposed/DatabaseChange boundary fixtures; the production
 Kotlin DatabaseChange model, ART hooks and complete Android lifecycle are NOT executed.
 Static ordering guards do not claim to execute the surrounding Android/Kotlin methods.
@@ -79,14 +81,15 @@ def source_guards(sources):
     database = method(finder, 'public void resolveDatabaseApi()')
     prefix = database[:database.index('try {')]
     require(prefix.index('ensureSnapshotLoaded()') < prefix.index('resolveDatabaseWrapperApi()')
-            < prefix.index('if (snapshotLoaded) return;'),
-            'Database capability repair must precede snapshot early return')
+            < prefix.index('resolveDiscoveredDatabaseWrapperApi()') < prefix.index('if (snapshotLoaded) return;'),
+            'Reflection repair and unknown-host discovery must precede snapshot early return')
     require(not re.search(r'if\s*\(\s*ensureSnapshotLoaded\(\)\s*\)\s*return', prefix),
             'Old global snapshot short circuit must not return before repair')
     all_method = method(finder, 'public synchronized void resolveAll()')
     cache_branch = braced(all_method, all_method.index('{', all_method.index('if (loadCache())')))
-    require(cache_branch.index('resolveDatabaseWrapperApi();') < cache_branch.index('return;'),
-            'resolveAll cache-hit branch must repair before returning')
+    require(cache_branch.index('resolveDatabaseWrapperApi();') < cache_branch.index('return;')
+            and 'if (hostProfile == null) resolveDatabaseApi();' in cache_branch,
+            'resolveAll cache-hit branch must repair exact wrapper and run unknown discovery before returning')
     api_install = method(sources['api'], 'public void install(FeatureContext context)')
     require(api_install.index('context.dexFinder().resolveDatabaseWrapperApi();')
             < api_install.index('installApiHook("databaseChanges", databaseListenerApi::install)'),
@@ -104,9 +107,18 @@ def source_guards(sources):
     require('&& !hookedWrapperInsertMethods.isEmpty()' in sources['listener'],
             'Do not weaken the actual-wrapper-insert readiness requirement')
     repair = method(finder, 'public synchronized void resolveDatabaseWrapperApi()')
-    require('dexKit.' not in repair and 'findFirstClassByStrings' not in repair,
-            'Wrapper repair must not perform shared DexKit queries')
-    return repair
+    ready = method(finder, 'private boolean isDiscoveredDatabaseWrapperReady()')
+    require('dexKit.' not in repair + ready and 'findFirstClassByStrings' not in repair + ready,
+            'Callback-side reflection repair/readiness must not perform shared DexKit queries')
+    require('databaseWrapperLocatorResolved' in ready and 'DatabaseWrapperContract.acceptsDiscovered' in ready,
+            'Unknown wrapper readiness requires both discovery provenance and complete shape')
+    discovered = method(finder, 'private void resolveDiscoveredDatabaseWrapperApi()')
+    require('dexKit.findClass(' in discovered and '"MicroMsg.SqliteDB", "sql is null "' in discovered
+            and 'DatabaseWrapperContract.uniqueDiscovered(candidates)' in discovered,
+            'Unknown wrapper locator must retain current class-level strings and unique full-contract selection')
+    # Discovery/cache-marker control flow is guarded statically here, not executed by
+    # the repair fixture. Its flag is supplied explicitly by a test boundary below.
+    return repair, ready
 
 
 STUBS = {
@@ -201,6 +213,74 @@ public final class HookRegistry {
  }
  public void clear() { hooks.clear(); }
 }''',
+    'fixtures/DiscoveredWrappers.java': r'''package fixtures;
+// Shape-only candidates. No class here is claimed to have passed real DEX anchors,
+// opened a database, or established the semantics of an arbitrary SQL query.
+import android.content.ContentValues;
+import android.database.Cursor;
+public final class DiscoveredWrappers {
+ public static class Mutations {
+  public long insert(String table,String nullHack,ContentValues values){return 1;}
+  public int update(String table,ContentValues values,String where,String[] args){return 1;}
+ }
+ public static class Valid extends Mutations {
+  public Cursor read(String sql,String[] args){return null;}
+ }
+ public static class Another extends Mutations {
+  public Cursor execute(String sql,String[] args){return null;}
+ }
+ public static class Inherited extends Valid {}
+ public static class Override extends Valid {
+  @java.lang.Override public Cursor read(String sql,String[] args){return null;}
+ }
+ public static class NoQuery extends Mutations {}
+ public static class MultipleQueries extends Valid {
+  public Cursor other(String sql,String[] args){return null;}
+ }
+ public static class InheritedMultiple extends MultipleQueries {}
+ public static class StaticQuery extends Mutations {
+  public static Cursor read(String sql,String[] args){return null;}
+ }
+ public abstract static class AbstractQuery extends Mutations {
+  public abstract Cursor read(String sql,String[] args);
+ }
+ public abstract static class AbstractOwner extends Valid {}
+ public interface InterfaceOwner {
+  Cursor read(String sql,String[] args);
+  long insert(String table,String nullHack,ContentValues values);
+  int update(String table,ContentValues values,String where,String[] args);
+ }
+ public static class WrongQueryReturn extends Mutations {
+  public Object read(String sql,String[] args){return null;}
+ }
+ public static class WrongQueryArguments extends Mutations {
+  public Cursor read(String sql,Object[] args){return null;}
+ }
+ public static class MissingInsert {
+  public Cursor read(String sql,String[] args){return null;}
+  public int update(String table,ContentValues values,String where,String[] args){return 1;}
+ }
+ public static class MissingUpdate {
+  public Cursor read(String sql,String[] args){return null;}
+  public long insert(String table,String nullHack,ContentValues values){return 1;}
+ }
+ public static class StaticInsert {
+  public Cursor read(String sql,String[] args){return null;}
+  public static long insert(String table,String nullHack,ContentValues values){return 1;}
+  public int update(String table,ContentValues values,String where,String[] args){return 1;}
+ }
+ public static class BoxedInsert {
+  public Cursor read(String sql,String[] args){return null;}
+  public Long insert(String table,String nullHack,ContentValues values){return 1L;}
+  public int update(String table,ContentValues values,String where,String[] args){return 1;}
+ }
+ public static class WrongContentValues {
+  public Cursor read(String sql,String[] args){return null;}
+  public long insert(String table,String nullHack,Object values){return 1;}
+  public int update(String table,Object values,String where,String[] args){return 1;}
+ }
+}
+''',
     'dev/yoo/hooks/api/model/DatabaseChange.java': r'''package dev.yoo.hooks.api.model;
 // Java MODEL BOUNDARY fixture; the production Kotlin model is not compiled here.
 import android.content.ContentValues;
@@ -305,12 +385,60 @@ public final class WrapperSuite {
   p=before(changed,receiver,new Object[]{"message",values,"msgId=?",new String[]{"11"}}); after(changed,p,0);
   check(events.size()==3,"Failed insert and zero-row update produce no callbacks");
  }
+ private static Class<?> unique(Class<?>... candidates) {
+  return DatabaseWrapperContract.uniqueDiscovered(java.util.Arrays.asList(candidates));
+ }
+ private static void discoveredContracts() {
+  Class<?> valid=DiscoveredWrappers.Valid.class, another=DiscoveredWrappers.Another.class;
+  check(DatabaseWrapperContract.acceptsDiscovered(valid),"Full discovered wrapper shape accepted without a version profile");
+  check(DatabaseWrapperContract.acceptsDiscovered(another),"Different query method name is not a fixed-name allowlist");
+  check(DatabaseWrapperContract.acceptsDiscovered(DiscoveredWrappers.Inherited.class),"Concrete inherited complete query and mutations accepted");
+  check(DatabaseWrapperContract.acceptsDiscovered(DiscoveredWrappers.Override.class),"Same query override is one effective query name, not an ambiguous second API");
+  check(unique(valid)==valid,"Exactly one fully valid discovered owner selected");
+  check(unique(valid,valid)==valid,"Repeated identical Class is deduplicated, not ambiguous");
+  check(unique(null,String.class,valid,DiscoveredWrappers.NoQuery.class)==valid,"Invalid candidates cannot displace the unique complete owner");
+  check(unique(valid,another)==null,"Two valid owner Classes rejected instead of first-match selection");
+  check(unique(another,valid)==null,"Ambiguous-owner rejection is independent of ordering");
+  check(unique(valid,DiscoveredWrappers.Inherited.class)==null,"Separate inherited owner remains an ambiguous second Class");
+  check(unique()==null && DatabaseWrapperContract.uniqueDiscovered(null)==null,"Empty and null candidate collections rejected");
+  Class<?>[] invalid={null,String.class,int.class,DiscoveredWrappers.Valid[].class,
+   DiscoveredWrappers.NoQuery.class,DiscoveredWrappers.MultipleQueries.class,
+   DiscoveredWrappers.InheritedMultiple.class,DiscoveredWrappers.StaticQuery.class,
+   DiscoveredWrappers.AbstractQuery.class,DiscoveredWrappers.AbstractOwner.class,
+   DiscoveredWrappers.InterfaceOwner.class,DiscoveredWrappers.WrongQueryReturn.class,
+   DiscoveredWrappers.WrongQueryArguments.class,DiscoveredWrappers.MissingInsert.class,
+   DiscoveredWrappers.MissingUpdate.class,DiscoveredWrappers.StaticInsert.class,
+   DiscoveredWrappers.BoxedInsert.class,DiscoveredWrappers.WrongContentValues.class};
+  for(Class<?> candidate:invalid) {
+   check(!DatabaseWrapperContract.acceptsDiscovered(candidate),"Incomplete/non-concrete/ambiguous discovered shape rejected: "+candidate);
+   check(unique(candidate)==null,"Invalid-only candidate collection is unavailable: "+candidate);
+  }
+  MemoryPreferences prefs=new MemoryPreferences();
+  DexFinder unknown=new DexFinder(null,WrapperSuite.class.getClassLoader(),prefs);
+  unknown.sqliteDbWrapperClass=valid;
+  int loads=KavaReflector.loads;
+  unknown.resolveDatabaseWrapperApi();
+  check(unknown.sqliteDbWrapperClass==null,"Plausible stale class without locator provenance is rejected");
+  unknown.boundaryDiscoveryReady(true); unknown.sqliteDbWrapperClass=valid;
+  unknown.resolveDatabaseWrapperApi();
+  check(unknown.sqliteDbWrapperClass==valid,"Verified discovery flag plus complete shape survives callback-side reflection repair");
+  unknown.sqliteDbWrapperClass=DiscoveredWrappers.MultipleQueries.class;
+  unknown.resolveDatabaseWrapperApi();
+  check(unknown.sqliteDbWrapperClass==null,"Discovery flag cannot bless an invalid/ambiguous cached owner");
+  unknown.boundaryDiscoveryReady(false); unknown.sqliteDbWrapperClass=valid;
+  unknown.resolveDatabaseWrapperApi();
+  check(unknown.sqliteDbWrapperClass==null,"A lost provenance flag invalidates even a still-complete class");
+  check(KavaReflector.loads==loads && prefs.edits==0 && unknown.putCalls==0,
+   "Unknown reflection repair never performs class lookup, scans DEX or writes a success cache");
+  System.out.println("PASS dynamic wrapper shape, unique owner and extracted readiness contracts; DEX discovery/provenance are boundaries");
+ }
  private static void positive(String path,WeChatHostProfile profile,WeChatHostProfile other) throws Throwable {
   try(URLClassLoader loader=loader(path)) {
    String name=DatabaseWrapperContract.className(profile);
    Class<?> owner=loader.loadClass(name);
    check(owner.getClassLoader()==loader,"Fixture shape is isolated, not inherited from parent classpath");
    check(DatabaseWrapperContract.accepts(owner,profile),"Exact profile accepts its verified wrapper shape");
+   check(!DatabaseWrapperContract.acceptsDiscovered(owner),"Known mutation-only fixture cannot bypass the independent dynamic query contract");
    check(!DatabaseWrapperContract.accepts(owner,other),"Other host profile rejects wrapper owner");
    check(!DatabaseWrapperContract.accepts(String.class,profile),"Wrong owner rejected");
    check(!DatabaseWrapperContract.accepts(owner,null),"Unknown host rejected");
@@ -342,6 +470,7 @@ public final class WrapperSuite {
  }
  public static void main(String[] args) throws Throwable {
   check(args.length>=3,"Both independent positive roots and negative shapes supplied");
+  discoveredContracts();
   check("kh5.b0".equals(DatabaseWrapperContract.className(WeChatHostProfile.WX_8078)),"78 exact owner map");
   check("ai5.d0".equals(DatabaseWrapperContract.className(WeChatHostProfile.WX_8080)),"80 exact owner map");
   check(DatabaseWrapperContract.className(null)==null,"Unknown host has no fallback owner");
@@ -453,11 +582,12 @@ def main():
         'input': JAVA_ROOT / 'dev/yoo/feature/input/InputHintFeature.kt',
     }
     sources = {key: path.read_text(encoding='utf-8') for key, path in paths.items()}
-    repair = source_guards(sources)
-    print('PASS source-order guards: snapshot repair, initial DB install, shared WARMUP statistics; static checks only', flush=True)
+    repair, ready = source_guards(sources)
+    print('PASS source-order guards: snapshot repair/discovery, initial DB install, shared WARMUP statistics; static checks only', flush=True)
     print(json.dumps({'production_sha256': {key: hashlib.sha256(value.encode()).hexdigest()
                                           for key, value in sources.items()},
-                      'extracted_repair_sha256': hashlib.sha256(repair.encode()).hexdigest()}, sort_keys=True), flush=True)
+                      'extracted_repair_sha256': hashlib.sha256(repair.encode()).hexdigest(),
+                      'extracted_ready_sha256': hashlib.sha256(ready.encode()).hexdigest()}, sort_keys=True), flush=True)
     java, javac = shlex.split(args.java), shlex.split(args.javac)
     require(java and javac, 'JAVA/JAVAC command cannot be empty')
     with tempfile.TemporaryDirectory(prefix='wxenh-database-wrapper-') as temporary:
@@ -478,6 +608,9 @@ public final class DexFinder {
  private final ClassLoader classLoader;
  private final SharedPreferences cachePrefs;
  public Class<?> sqliteDbWrapperClass;
+ // Test boundary: no DEX discovery/cache-marker parser is executed in this fixture.
+ private boolean databaseWrapperLocatorResolved;
+ public void boundaryDiscoveryReady(boolean ready){databaseWrapperLocatorResolved=ready;}
  public boolean resolvedAll;
  public int putCalls;
  public DexFinder(WeChatHostProfile profile,ClassLoader loader,SharedPreferences prefs) {
@@ -487,7 +620,7 @@ public final class DexFinder {
  private void putClass(SharedPreferences.Editor editor,String key,Class<?> value) {
   putCalls++; editor.putString(key,value==null?"":value.getName());
  }
-''' + repair + '\n}\n'
+''' + repair + '\n' + ready + '\n}\n'
         common.append(write_source(source_dir, 'dev/yoo/dexkit/DexFinder.java', finder))
         common.append(write_source(source_dir, 'fixtures/WrapperSuite.java', SUITE))
         # These three production Java sources are compiled in place, unmodified.

@@ -56,11 +56,23 @@ def test_agreement_gate_removed() -> None:
 def test_host_process_boundaries_preserved() -> None:
     host_runtime = read_source("app/src/main/java/dev/yoo/runtime/HostRuntime.java")
     host_scope = read_source("app/src/main/java/dev/yoo/YooHostScope.java")
-    original_entry_guard = """if (!YooModule.TARGET_PACKAGE.equals(host.packageName)
+    entry_guard = """if (!YooModule.TARGET_PACKAGE.equals(host.packageName)
                 || !YooHostScope.isSupportedProcess(host.processName)
                 || !YooModule.isSupportedHostVersion(host.versionName, host.versionCode)
                 || !Process.is64Bit() || !entryInstalled.compareAndSet(false, true)) return;"""
-    check(original_entry_guard in host_runtime, "HostRuntime target/version/64-bit/process guard changed")
+    check(entry_guard in host_runtime, "HostRuntime target/metadata/64-bit/process guard changed")
+    module = read_source("app/src/main/java/dev/yoo/runtime/YooModule.java")
+    check("WeChatHostCompatibility.canAttempt(versionName, versionCode)" in module,
+          "loading gate must delegate to metadata eligibility, not exact verified profiles")
+    check("WeChatHostProfile.supports(versionName, versionCode)" not in module,
+          "exact profile support must not become the global loading gate again")
+    check('TARGET_PACKAGE = "com.tencent.mm";' in module
+          and "!TARGET_PACKAGE.equals(param.getPackageName())" in module
+          and "!TARGET_PACKAGE.equals(param.getApplicationInfo().packageName)" in module
+          and "!TARGET_PACKAGE.equals(param.getApplicationInfo().processName)" in module
+          and "!param.isSystemServer()" in module
+          and "&& Process.is64Bit()" in module,
+          "API102 module package/process/64-bit boundaries changed")
     check(
         "final boolean appBrandProcess = YooHostScope.isAppBrandProcess(host.processName);" in host_runtime,
         "HostRuntime no longer distinguishes the AppBrand process",
@@ -106,6 +118,10 @@ def test_feature_ids_and_enable_checks_preserved() -> None:
         ("MOMENTS_ADS", "remove_moments_ads"),
         ("INPUT_HINT", "input_hint"),
         ("SCAN_CAMERA", "fake_scan_camera"),
+        ("TYPING_REPORT_BLOCK", "block_typing_report"),
+        ("EMOJI_SAVE", "emoji_save"),
+        ("CALL_MEDIA_LIMIT", "call_media_limit"),
+        ("PROFILE_ID", "profile_id"),
     )
     for name, value in expected_ids:
         check(f'public static final String {name} = "{value}";' in catalog,

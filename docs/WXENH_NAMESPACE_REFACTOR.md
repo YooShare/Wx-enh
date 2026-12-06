@@ -2,11 +2,11 @@
 
 ## 当前身份与历史基线
 
-当前版本2.0.3（Code 21）沿用 `dev.yoo.wxenh` 安装身份和签名，不重新迁名、创建配置目录或改写用户插件。2.0.1资源Context与2.0.2配置路径兼容均保留公开pluginId及目录所有权；见[2.0.1修复记录](YOO_201_RELEASE.md)与[2.0.2修复说明](YOO_202_RELEASE.md)。本版不改变命名空间或运行时身份。
+最近正式版为3.0.7（Code44），当前未发布[部分兼容改造](WXENH_RUNTIME_COMPATIBILITY.md)仍沿用 `dev.yoo.wxenh` 安装身份和签名，不重新迁名、创建配置目录或改写用户插件。未知版本可尝试加载不等于取得78/80的精确绑定。资源Context与配置路径兼容仍保留pluginId及目录所有权；本次不改命名空间、JNI或用户设置入口。下文2.0.x及更早版本记录是历史基线。
 
 ## 2.0.0 安装身份基线
 
-2.0.0（Code 18）建立安装 applicationId `dev.yoo.wxenh`。当前适配范围见[README](../README.md#当前适配范围)；未知或名称/Code交叉错配版本仍拒绝。Android namespace、自有实现、公开 API 及 JNI 命名保持 `dev.yoo.*`；配置根仍为 `Yoo8078/`，插件仍在宿主媒体根的 `Yoo/脚本插件`。2.0.0 Release APK 当时已完成签名/结构核验，**设备回归尚待完成**；不以旧版测试或签名记录充当本版验证结果，见[2.0.0说明](YOO_200_RELEASE.md)。
+2.0.0（Code 18）建立安装 applicationId `dev.yoo.wxenh`。当前适配范围见[README](../README.md#当前适配范围)；当时未知或名称/Code交叉错配版本整体拒绝；当前未发布策略见上文。Android namespace、自有实现、公开 API 及 JNI 命名保持 `dev.yoo.*`；配置根仍为 `Yoo8078/`，插件仍在宿主媒体根的 `Yoo/脚本插件`。2.0.0 Release APK 当时已完成签名/结构核验，**设备回归尚待完成**；不以旧版测试或签名记录充当本版验证结果，见[2.0.0说明](YOO_200_RELEASE.md)。
 
 旧源码、旧AST和DEX只在列明的解释器/DEX外部引用边界处理，不进行任意全文替换或虚假ClassLoader别名。兼容范围与限制见[插件兼容说明](YOO_PLUGIN_COMPATIBILITY.md)。下列 1.3.x / 1.4.x 身份和验证记录保留为历史，不回写为 2.0.0 的事实。
 

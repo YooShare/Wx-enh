@@ -2,6 +2,7 @@ package wx8080binding;
 
 import dev.yoo.YooHostScope;
 import dev.yoo.compat.WeChatHostProfile;
+import dev.yoo.compat.WeChatHostCompatibility;
 import dev.yoo.dexkit.DexFinderBindingHarness;
 import dev.yoo.runtime.YooModuleGateHarness;
 import dev.yoo.utils.HLog;
@@ -252,8 +253,10 @@ public final class ProfileContractSuite {
                 "module retains package target");
         check(source.contains("public static boolean isSupportedHostVersion(String versionName, long versionCode)"),
                 "module exposes host version gate");
-        check(source.contains("WeChatHostProfile.supports(versionName, versionCode)"),
-                "module delegates exact version/code match to profile");
+        check(source.contains("WeChatHostCompatibility.canAttempt(versionName, versionCode)"),
+                "module delegates loading eligibility to compatibility policy");
+        check(!source.contains("WeChatHostProfile.supports(versionName, versionCode)"),
+                "module must not confuse exact verified binding with global loading eligibility");
         check(!source.contains("TARGET_VERSION = \"8.0.80\""), "no 80-only version constant");
         check(!source.contains("TARGET_VERSION_CODE = 3220L"), "no 3220-only version constant");
     }
@@ -272,17 +275,30 @@ public final class ProfileContractSuite {
                 "gp3.c4", "zp0.j1", "w41.ba", "Zb", "Oj", "o", "U3", "s0",
                 "wx8080-native-notice-2", "C0", "D0", "qw5.s0", "W0", "I1", "ga5.i", "aj4.b", "r84.v",
                 "b84.d", "gd5.tc0");
-        check(!WeChatHostProfile.supports("8.0.78", 3220L), "78/code mismatch rejected");
-        check(!WeChatHostProfile.supports("8.0.80", 3180L), "80/code mismatch rejected");
-        check(WeChatHostProfile.forVersion("8.0.79", 3200L) == null, "unknown version rejected");
-        check(WeChatHostProfile.forVersion(null, 3220L) == null, "null version rejected");
-        check(WeChatHostProfile.forVersion("8.0.80", -1L) == null, "unknown version code rejected");
-        check(YooModuleGateHarness.isSupportedHostVersion("8.0.78", 3180L), "actual module gate accepts 78");
-        check(YooModuleGateHarness.isSupportedHostVersion("8.0.80", 3220L), "actual module gate accepts 80");
-        check(!YooModuleGateHarness.isSupportedHostVersion("8.0.78", 3220L), "actual module gate rejects 78/code mismatch");
-        check(!YooModuleGateHarness.isSupportedHostVersion("8.0.80", 3180L), "actual module gate rejects 80/code mismatch");
-        check(!YooModuleGateHarness.isSupportedHostVersion("8.0.79", 3200L), "actual module gate rejects unknown");
+        check(!WeChatHostProfile.supports("8.0.78", 3220L), "78/code mismatch has no verified profile");
+        check(!WeChatHostProfile.supports("8.0.80", 3180L), "80/code mismatch has no verified profile");
+        check(WeChatHostProfile.forVersion("8.0.78", 3220L) == null, "78/code mismatch never borrows a profile");
+        check(WeChatHostProfile.forVersion("8.0.80", 3180L) == null, "80/code mismatch never borrows a profile");
+        check(WeChatHostProfile.forVersion("8.0.79", 3200L) == null, "unknown version has no verified profile");
+        check(WeChatHostProfile.forVersion("8.0.999", 9999L) == null, "future version never borrows 80 profile");
+        check(WeChatHostProfile.forVersion(null, 3220L) == null, "null version has no profile");
+        check(WeChatHostProfile.forVersion("8.0.80", -1L) == null, "negative version code has no profile");
+        check(WeChatHostCompatibility.isVerifiedHostVersion("8.0.78", 3180L), "78 remains verified");
+        check(WeChatHostCompatibility.isVerifiedHostVersion("8.0.80", 3220L), "80 remains verified");
+        check(!WeChatHostCompatibility.isVerifiedHostVersion("8.0.78", 3220L), "78 mismatch is not verified");
+        check(!WeChatHostCompatibility.isVerifiedHostVersion("8.0.80", 3180L), "80 mismatch is not verified");
+        check(!WeChatHostCompatibility.isVerifiedHostVersion("8.0.999", 9999L), "future metadata is not verified");
+        check(YooModuleGateHarness.isSupportedHostVersion("8.0.78", 3180L), "actual module gate permits verified 78");
+        check(YooModuleGateHarness.isSupportedHostVersion("8.0.80", 3220L), "actual module gate permits verified 80");
+        check(YooModuleGateHarness.isSupportedHostVersion("8.0.78", 3220L), "78 mismatch may attempt dynamic capabilities only");
+        check(YooModuleGateHarness.isSupportedHostVersion("8.0.80", 3180L), "80 mismatch may attempt dynamic capabilities only");
+        check(YooModuleGateHarness.isSupportedHostVersion("8.0.79", 3200L), "unknown positive metadata may attempt");
+        check(YooModuleGateHarness.isSupportedHostVersion("8.0.999", 9999L), "future positive metadata may attempt");
         check(!YooModuleGateHarness.isSupportedHostVersion(null, 3220L), "actual module gate rejects null");
+        check(!YooModuleGateHarness.isSupportedHostVersion("", 3220L), "actual module gate rejects empty version");
+        check(!YooModuleGateHarness.isSupportedHostVersion(" \t\n", 3220L), "actual module gate rejects blank version");
+        check(!YooModuleGateHarness.isSupportedHostVersion("8.0.999", 0L), "actual module gate rejects zero code");
+        check(!YooModuleGateHarness.isSupportedHostVersion("8.0.999", -1L), "actual module gate rejects negative code");
 
         try (URLClassLoader loader78 = fixtureLoader(args[0]);
              URLClassLoader loader80 = fixtureLoader(args[1])) {
