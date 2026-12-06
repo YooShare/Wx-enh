@@ -125,7 +125,7 @@ internal fun YooSettingsHome(
                             Row(Modifier.fillMaxWidth().settingsClick(onClick = onOpenPluginManager)
                                 .padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(plugin.displayName ?: plugin.name.ifBlank { plugin.id },
-                                    modifier = Modifier.weight(1f), color = MiuixTheme.colorScheme.onSurface, fontSize = 15.sp)
+                                    modifier = Modifier.weight(1f, fill = false), color = MiuixTheme.colorScheme.onSurface, fontSize = 15.sp)
                                 InteractionHint("管理")
                             }
                             if (index < pluginMatches.lastIndex) InsetDivider(18.dp)

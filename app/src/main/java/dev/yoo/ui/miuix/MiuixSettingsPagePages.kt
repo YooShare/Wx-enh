@@ -5194,7 +5194,7 @@ internal fun InputRow(
     Column(
         modifier = Modifier.fillMaxWidth()
             .bringIntoViewRequester(bringIntoViewRequester)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         if (useSettingsRowTypography) SettingsRowTitle(title)
         else Text(text = title, color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
@@ -5680,7 +5680,7 @@ internal fun VariableInputRow(
             fieldValue = TextFieldValue(value, TextRange(value.length))
         }
     }
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = contentHorizontalPadding, vertical = 14.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = contentHorizontalPadding, vertical = 12.dp)) {
         if (useSettingsRowTypography) SettingsRowTitle(title)
         else Text(text = title, color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
         if (summary.isNotBlank()) {
@@ -6796,8 +6796,7 @@ private fun SettingsStyledSelectRow(
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 if (useSettingsRowTypography) {
                     SettingsRowTitle(title, modifier = Modifier.weight(1f, fill = false))
@@ -7682,7 +7681,6 @@ internal fun InfoRow(
     ) {
         Row(
             modifier = Modifier.weight(1f, fill = false),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(

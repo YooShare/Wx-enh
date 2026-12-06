@@ -230,7 +230,9 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text()
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert '?: 43' in build and '?: "3.0.6"' in build
+    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*44\b', build)
+    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"3\.0\.7"', build)
+    assert 'versionCode = autoVersionCode' in build and 'versionName = autoVersionName' in build
     dex=(product/'dexkit/DexFinder.java').read_text()
     cache_branch=dex.split('if (loadCache()) {',1)[1].split('cacheDescriptorInvalid = false',1)[0]
     assert cache_branch.index('repairCachedXmlAppMsgApi();') < cache_branch.index('resolvedAll = true;')
@@ -320,8 +322,11 @@ def main():
     assert 'SettingsRowTitle(title, enabled' in home_row
     assert 'FeatureSummaryText(summary, enabled)' in home_row
     assert 'SettingsSwitch(checked, title, enabled, onCheckedChange)' in home_row
-    assert 'SettingsToggleVisual(checked, enabled)' in home_row
-    assert '.settingsToggleable(checked, enabled, onCheckedChange)' in home_row
+    assert 'SettingsToggleVisual(' not in home_row and '.settingsToggleable(' not in home_row
+    assert 'mergeDescendants' not in home_row and home_row.count('SettingsSwitch(') == 1
+    detail_switch_row=function_body(components,'SettingsSwitchRow')
+    assert '.settingsToggleable(' not in detail_switch_row and 'mergeDescendants' not in detail_switch_row
+    assert detail_switch_row.count('SettingsSwitch(checked, title, enabled, onCheckedChange)') == 1
     assert 'detailHint?.let { InteractionHint(it) }' in home_row
     assert 'Modifier.settingsClick(enabled, onOpen)' in home_row
     assert 'SettingsRowTitle(title, enabled)' in components

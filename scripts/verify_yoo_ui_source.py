@@ -32,6 +32,41 @@ def function(text, name, contains=None):
     if len(found) != 1: raise AssertionError((name, 'matches', len(found)))
     return found[0]
 
+def calls(text, name):
+    """Return balanced real call argument/body spans, ignoring strings/comments."""
+    clean = mask(text)
+    result = []
+    for match in re.finditer(r'\b' + re.escape(name) + r'\s*\(', clean):
+        start = clean.index('(', match.start())
+        depth, end = 1, start + 1
+        while end < len(clean) and depth:
+            if clean[end] == '(': depth += 1
+            elif clean[end] == ')': depth -= 1
+            end += 1
+        if depth: raise AssertionError(('unbalanced call', name))
+        args_end = end
+        while end < len(clean) and clean[end].isspace(): end += 1
+        if end < len(clean) and clean[end] == '{':
+            depth, pos = 1, end + 1
+            while pos < len(clean) and depth:
+                if clean[pos] == '{': depth += 1
+                elif clean[pos] == '}': depth -= 1
+                pos += 1
+            if depth: raise AssertionError(('unbalanced lambda', name))
+            end = pos
+        else:
+            end = args_end
+        result.append((text[start + 1:args_end - 1], text[args_end:end], end - match.start()))
+    return result
+
+def compact_code(text):
+    return re.sub(r'\s+', '', mask(text))
+
+def row_around_hint(text):
+    rows = [node for node in calls(text, 'Row') if 'InteractionHint(' in mask(node[1])]
+    if not rows: raise AssertionError('Missing actual title/hint Row')
+    return min(rows, key=lambda node: node[2])
+
 def main():
     checks = []
     def check(label, condition):
@@ -209,6 +244,81 @@ def main():
     check('QQ standardized action row shares click hint and 15/12sp row typography',
           'SettingsStyledSelectRow(title, summary, useSettingsRowTypography = true' in settings_action
           and 'InteractionHint()' in select and 'SettingsRowTitle(title' in select and 'FeatureSummaryText(summary)' in select)
+    # Check the real Composable wiring; these are static contracts, not touch tests.
+    home_row = function(components, 'HomeFeatureRow')
+    switch_row = function(components, 'SettingsSwitchRow')
+    switch = function(components, 'SettingsSwitch')
+    for name, body, minimum in (('HomeFeatureRow', home_row, 58), ('SettingsSwitchRow', switch_row, 54)):
+        row_args, _, _ = calls(body, 'Row')[0]
+        check(name + ' parent has no toggle or merged switch semantics',
+              all(token not in mask(body) for token in ('settingsToggleable(', 'toggleable(', 'mergeDescendants', 'SettingsToggleVisual('))
+              and len(calls(body, 'SettingsSwitch')) == 1
+              and compact_code(calls(body, 'SettingsSwitch')[0][0]) == 'checked,title,enabled,onCheckedChange')
+        check(name + ' uses compact height without padding outside the 48dp switch',
+              'heightIn(min=' + str(minimum) + '.dp)' in compact_code(row_args)
+              and not re.search(r'\b(?:vertical|top|bottom)\s*=', mask(row_args)))
+    check('Home keeps only the optional original left detail callback',
+          '.then(if (onOpen != null) Modifier.settingsClick(enabled, onOpen) else Modifier)' in home_row
+          and home_row.count('settingsClick(') == 1 and 'onCheckedChange(' not in mask(home_row))
+    check('Both switch title columns alone retain 9dp vertical spacing',
+          all('top=9.dp,bottom=9.dp' in compact_code(calls(body, 'Column')[0][0]) for body in (home_row, switch_row)))
+    check('Independent switch preserves width52 height48, state/title semantics and original callback',
+          'size(width=52.dp,height=48.dp)' in compact_code(switch)
+          and 'contentDescription = title' in switch and 'stateDescription = if (checked)' in switch
+          and '.settingsToggleable(checked,enabled,onCheckedChange)' in compact_code(switch)
+          and len(calls(switch, 'SettingsToggleVisual')) == 1)
+    check('Switch role and visual44x26 remain on the independent accessible control',
+          'enabled = enabled, role = Role.Switch, onValueChange = onValueChange' in components
+          and 'Canvas(Modifier.size(44.dp, 26.dp).clearAndSetSemantics {})' in components
+          and compact_code(components).count('.settingsToggleable(checked,enabled,onCheckedChange)') == 1)
+    variable = function(pages, 'VariableInputRow')
+    check('Only input row outer spacing shrinks to 12dp with original field behavior',
+          '.padding(horizontal=16.dp,vertical=12.dp)' in compact_code(calls(field, 'Column')[0][0])
+          and 'value = value' in field and 'onValueChange = onValueChange' in field
+          and 'minLines = minLines' in field and 'placeholder.isNotEmpty()' in field)
+    check('Variable input uses 12dp outer spacing and preserves token insertion and value callbacks',
+          '.padding(horizontal=contentHorizontalPadding,vertical=12.dp)' in compact_code(calls(variable, 'Column')[0][0])
+          and 'fieldValue.insertToken(token)' in variable and 'onValueChange(next.text)' in variable
+          and 'onValueChange(it.text)' in variable and 'minLines = minLines' in variable)
+    surface = function(pages, 'SettingsTextFieldSurface')
+    check('Field surface, default inner spacing and requested minimum height remain unchanged',
+          '.heightIn(min=minimumFieldHeight?:0.dp)' in compact_code(surface)
+          and '.padding(horizontal=12.dp,vertical=10.dp)' in compact_code(calls(surface, 'Box')[0][0]))
+    hint = function(components, 'InteractionHint')
+    check('Home reference hint owns the single 8dp leading gap with unchanged 10sp typography',
+          'Modifier.padding(start = 8.dp)' in hint and 'fontSize = 10.sp' in hint)
+    for name, body in (('HomeFeatureRow', home_row), ('SettingsStyledSelectRow', select), ('PathSwitchRow', path_row), ('InfoRow', info_row)):
+        args, content, _ = row_around_hint(body)
+        check(name + ' title hint is centered without an additional gap or far-edge layout',
+              'verticalAlignment=Alignment.CenterVertically' in compact_code(args)
+              and 'horizontalArrangement' not in mask(args)
+              and not calls(content, 'Spacer') and 'weight(1f,fill=false)' in compact_code(content))
+    home_plugin = home.split('pluginMatches.forEachIndexed', 1)[1].split('if (index < pluginMatches.lastIndex)', 1)[0]
+    check('Home plugin management hint follows its title without changing plugin row spacing',
+          'weight(1f,fill=false)' in compact_code(home_plugin)
+          and '.padding(horizontal=18.dp,vertical=12.dp)' in compact_code(home_plugin)
+          and 'settingsClick(onClick=onOpenPluginManager)' in compact_code(home_plugin))
+    check('Excluded select/info/color rows retain original outer spacing and no added minimum',
+          '.padding(horizontal=18.dp,vertical=16.dp)' in compact_code(calls(select, 'Row')[0][0])
+          and 'heightIn(' not in mask(select) and 'heightIn(' not in mask(info_row)
+          and compact_code(info_row).count('.padding(horizontal=16.dp,vertical=15.dp)') == 2
+          and '.padding(horizontal=16.dp,vertical=14.dp)' in compact_code(calls(function(pages, 'ColorPickerRow'), 'Column')[0][0]))
+    popup_option = function(pages, 'PopupOptionRow')
+    check('Excluded selection menus keep original inside margins and option wiring',
+          all('insideMargin' not in mask(body) for body in (popup, popup_option))
+          and 'options.getOrNull(index)?.let { onValueChanged(it.value) }' in popup_option
+          and 'collapseOnSelection = true' in popup_option)
+    check('Excluded contact and favorite rows preserve 14dp spacing and selection/preview callbacks',
+          '.padding(horizontal=16.dp,vertical=14.dp)' in compact_code(calls(function(pages, 'ContactRow'), 'Row')[0][0])
+          and '.padding(horizontal=16.dp,vertical=14.dp)' in compact_code(calls(function(pages, 'FavoriteListCard'), 'Row')[0][0])
+          and 'FavoriteMediaThumbnail(item = item, onPreview = onPreview)' in function(pages, 'FavoriteListCard')
+          and 'SelectionMark(selected = selected, multiSelect = multiSelect)' in function(pages, 'ContactRow'))
+    check('Excluded plugin/path/command rows retain original spacing and independent actions',
+          'top=8.dp,bottom=8.dp' in compact_code(calls(plugin_row, 'Row')[0][0])
+          and 'top=11.dp,bottom=11.dp' in compact_code(calls(path_row, 'Column')[0][0])
+          and '.padding(horizontal=16.dp,vertical=14.dp)' in compact_code(calls(function(pages, 'ScriptPluginManagerCommandRow'), 'Row')[0][0])
+          and 'settingsClick(onClick = onInfoClick)' in path_row
+          and all(token in plugin_row for token in ('onOpenSettings', 'onOpenManager', 'SettingsSwitch(checked, title')))
     for source, names in ((root, ('InputHintMiuixPage','SnsAntiRecallMiuixPage')),
                           (sections, ('AntiRecallMiuixPage','QQMusicOrderMainPage','SwipeQuoteMiuixPage','ScheduledTaskMainPage','ScheduledTaskEditorPage')),
                           (pages, ('ContactPickerPage','FavoritePickerPage','ScriptPluginManagerPage'))):

@@ -89,7 +89,7 @@ internal fun SettingsToggleVisual(checked: Boolean, enabled: Boolean = true) {
 @Composable
 internal fun SettingsSwitch(checked: Boolean, title: String, enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit) {
-    Box(Modifier.size(52.dp, 48.dp).semantics {
+    Box(Modifier.size(width = 52.dp, height = 48.dp).semantics {
         contentDescription = title
         stateDescription = if (checked) "已开启" else "已关闭"
     }.settingsToggleable(checked, enabled, onCheckedChange), contentAlignment = Alignment.Center) {
@@ -123,21 +123,15 @@ internal fun HomeFeatureRow(
     onOpen: (() -> Unit)?,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    val hasDetails = onOpen != null
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 62.dp)
-            .then(if (hasDetails) Modifier else Modifier
-                .semantics(mergeDescendants = true) {
-                    stateDescription = if (checked) "已开启" else "已关闭"
-                }
-                .settingsToggleable(checked, enabled, onCheckedChange))
+        Modifier.fillMaxWidth().heightIn(min = 58.dp)
             .padding(end = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(
             Modifier.weight(1f)
                 .then(if (onOpen != null) Modifier.settingsClick(enabled, onOpen) else Modifier)
-                .padding(start = 18.dp, end = 12.dp, top = 11.dp, bottom = 11.dp)
+                .padding(start = 18.dp, end = 12.dp, top = 9.dp, bottom = 9.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SettingsRowTitle(title, enabled, Modifier.weight(1f, fill = false))
@@ -145,28 +139,21 @@ internal fun HomeFeatureRow(
             }
             FeatureSummaryText(summary, enabled)
         }
-        if (hasDetails) {
-            SettingsSwitch(checked, title, enabled, onCheckedChange)
-        } else {
-            Box(Modifier.size(52.dp, 48.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-                SettingsToggleVisual(checked, enabled)
-            }
-        }
+        SettingsSwitch(checked, title, enabled, onCheckedChange)
     }
 }
 
 @Composable
 internal fun SettingsSwitchRow(checked: Boolean, title: String, summary: String, enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp)
-        .semantics(mergeDescendants = true) { stateDescription = if (checked) "已开启" else "已关闭" }
-        .settingsToggleable(checked, enabled, onCheckedChange).padding(horizontal = 18.dp, vertical = 11.dp),
+    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp)
+        .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 14.dp)) {
+        Column(Modifier.weight(1f).padding(end = 14.dp, top = 9.dp, bottom = 9.dp)) {
             SettingsRowTitle(title, enabled)
             FeatureSummaryText(summary, enabled)
         }
-        SettingsToggleVisual(checked, enabled)
+        SettingsSwitch(checked, title, enabled, onCheckedChange)
     }
 }
 
