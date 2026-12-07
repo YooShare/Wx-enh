@@ -1,0 +1,216 @@
+package dev.yoo.hooks.items.yooextra
+
+import android.graphics.Rect
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.RelativeLayout
+import android.widget.TextView
+import java.lang.ref.WeakReference
+import java.util.WeakHashMap
+
+/** Message-bottom only: add an owned sibling after the complete content, never move a host view. */
+internal class MessageDetailsLayout {
+    data class Margins(val left: Int, val top: Int, val right: Int, val bottom: Int, val gap: Int)
+
+    private class Session(
+        label: TextView, root: View, parent: ViewGroup, content: List<View>,
+        val isSelf: Boolean, val margins: Margins, val current: (View) -> Boolean
+    ) {
+        val label = WeakReference(label)
+        val root = WeakReference(root)
+        val parent = WeakReference(parent)
+        val content = content.map(::WeakReference)
+        val generatedIds = WeakHashMap<View, Int>()
+        val observed = ArrayList<WeakReference<View>>()
+        var listener: View.OnLayoutChangeListener? = null
+        var attempts = 0
+    }
+
+    private val sessions = WeakHashMap<TextView, Session>()
+    private val pending = MessageDetailsPreDrawQueue()
+
+    fun attach(
+        label: TextView, root: View, parent: ViewGroup, content: List<View>,
+        isSelf: Boolean, margins: Margins, current: (View) -> Boolean
+    ): Boolean {
+        remove(label)
+        val usable = content.filter { it !== label && directChild(parent, it) != null }.distinct()
+        if (!supported(parent) || usable.isEmpty() || !within(parent, root)) return false
+        val session = Session(label, root, parent, usable, isSelf, margins, current)
+        sessions[label] = session
+        label.visibility = View.INVISIBLE
+        if (label.parent !== parent) {
+            (label.parent as? ViewGroup)?.removeView(label)
+            if (parent is RelativeLayout) {
+                parent.addView(label, RelativeLayout.LayoutParams(-2, -2))
+            } else {
+                parent.addView(label, LinearLayout.LayoutParams(-2, -2))
+            }
+        }
+        val listener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> request(session) }
+        session.listener = listener
+        (listOf(parent) + usable + usable.mapNotNull { directChild(parent, it) }).distinct().forEach { view ->
+            session.observed += WeakReference(view)
+            view.addOnLayoutChangeListener(listener)
+        }
+        request(session)
+        return true
+    }
+
+    fun remove(label: TextView) {
+        pending.cancel(label)
+        val session = sessions.remove(label) ?: return
+        session.listener?.let { listener ->
+            session.observed.forEach { it.get()?.removeOnLayoutChangeListener(listener) }
+        }
+        session.generatedIds.forEach { (view, generated) ->
+            // Native code may have replaced an ID since installation; only undo our own value.
+            if (view.id == generated) view.id = View.NO_ID
+        }
+        session.generatedIds.clear()
+    }
+
+    fun clear() {
+        sessions.keys.toList().forEach(::remove)
+        pending.clear()
+    }
+
+    private fun request(session: Session) {
+        val label = session.label.get() ?: return
+        val parent = session.parent.get() ?: return
+        if (sessions[label] !== session) return
+        pending.schedule(label, parent) {
+            val root = session.root.get() ?: return@schedule
+            if (sessions[label] !== session || !session.current(root) || label.parent !== parent ||
+                !within(parent, root)) return@schedule
+            if (!position(session, label, parent) && session.attempts++ < 3) request(session)
+        }
+    }
+
+    private fun position(session: Session, label: TextView, parent: ViewGroup): Boolean {
+        if (parent.width <= 0) return false
+        val views = session.content.mapNotNull { it.get() }
+            .filter { visibleWithin(it, parent) && it.width > 0 && it.height > 0 }
+        val branches = views.mapNotNull { directChild(parent, it) }.distinct()
+        val measured = branches.mapNotNull { branch -> bounds(parent, branch)?.let { branch to it } }
+        val bottomBranch = measured.maxByOrNull { it.second.bottom }?.first ?: return false
+        // Union complete content branches, including a quote/card below the primary text.
+        val rects = views.mapNotNull { bounds(parent, it) }
+        if (rects.isEmpty()) return false
+        val left = rects.minOf { it.left }.coerceAtLeast(parent.paddingLeft)
+        val right = rects.maxOf { it.right }.coerceAtMost(parent.width - parent.paddingRight)
+        val margin = session.margins
+        val innerLeft = parent.paddingLeft
+        val innerRight = parent.width - parent.paddingRight
+        if (innerRight <= innerLeft) return false
+        val alignRight = session.isSelf != (parent.layoutDirection == View.LAYOUT_DIRECTION_RTL)
+        val edge = if (alignRight) (right - margin.right).coerceIn(innerLeft + 1, innerRight)
+            else (left + margin.left).coerceIn(innerLeft, innerRight - 1)
+        // Bound width from the content's aligned edge, so long templates never shift that edge.
+        val available = (if (alignRight) edge - innerLeft - margin.left.coerceAtLeast(0)
+            else innerRight - edge - margin.right.coerceAtLeast(0)).coerceAtLeast(1)
+        if (label.maxWidth != available) label.maxWidth = available
+        label.measure(View.MeasureSpec.makeMeasureSpec(available, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        val labelLeft = if (alignRight) edge - label.measuredWidth else edge
+        val leftInset = labelLeft - parent.paddingLeft
+        val rightInset = parent.width - parent.paddingRight - labelLeft - label.measuredWidth
+        val top = (margin.gap + margin.top).coerceAtLeast(0)
+        // The label itself determines row height. Do not add per-bind padding/min-height compensation.
+        val bottom = margin.bottom.coerceAtLeast(0)
+        var layoutChanged = false
+        if (parent is RelativeLayout) {
+            val anchorId = if (bottomBranch.id != View.NO_ID) bottomBranch.id else {
+                View.generateViewId().also { bottomBranch.id = it; session.generatedIds[bottomBranch] = it }
+            }
+            val next = RelativeLayout.LayoutParams(-2, -2).apply {
+                addRule(RelativeLayout.BELOW, anchorId)
+                addRule(if (alignRight) RelativeLayout.ALIGN_PARENT_RIGHT else RelativeLayout.ALIGN_PARENT_LEFT)
+                leftMargin = leftInset
+                rightMargin = rightInset
+                topMargin = top
+                bottomMargin = bottom
+            }
+            val previous = label.layoutParams as? RelativeLayout.LayoutParams
+            if (previous == null || !sameMargins(previous, next) || !previous.rules.contentEquals(next.rules)) {
+                label.layoutParams = next
+                layoutChanged = true
+            }
+        } else if (parent is LinearLayout && parent.orientation == LinearLayout.VERTICAL) {
+            val next = LinearLayout.LayoutParams(-2, -2).apply {
+                gravity = if (alignRight) Gravity.RIGHT else Gravity.LEFT
+                leftMargin = leftInset
+                rightMargin = rightInset
+                topMargin = top
+                bottomMargin = bottom
+            }
+            val previous = label.layoutParams as? LinearLayout.LayoutParams
+            val index = parent.indexOfChild(bottomBranch) + 1
+            if (parent.indexOfChild(label) != index) {
+                parent.removeView(label)
+                parent.addView(label, parent.indexOfChild(bottomBranch) + 1, next)
+                layoutChanged = true
+            } else if (previous == null || !sameMargins(previous, next) || previous.gravity != next.gravity) {
+                label.layoutParams = next
+                layoutChanged = true
+            }
+        } else return false
+        if (layoutChanged) {
+            // Pre-draw follows layout: requestLayout cannot move this frame's existing bounds.
+            // INVISIBLE still participates in measurement; the bounded retry reveals the
+            // label only after a later traversal has applied these parameters.
+            label.visibility = View.INVISIBLE
+            // Valid placement is progress even after the earlier zero-size retries expired.
+            session.attempts = 0
+            return false
+        }
+        label.gravity = if (alignRight) Gravity.RIGHT else Gravity.LEFT
+        label.textAlignment = View.TEXT_ALIGNMENT_GRAVITY
+        label.translationX = 0f
+        label.translationY = 0f
+        label.visibility = View.VISIBLE
+        session.attempts = 0
+        return true
+    }
+
+    private fun sameMargins(a: ViewGroup.MarginLayoutParams, b: ViewGroup.MarginLayoutParams): Boolean =
+        a.width == b.width && a.height == b.height && a.leftMargin == b.leftMargin &&
+            a.topMargin == b.topMargin && a.rightMargin == b.rightMargin && a.bottomMargin == b.bottomMargin
+
+    private fun bounds(parent: ViewGroup, view: View): Rect? {
+        if (!within(view, parent) || view.width <= 0 || view.height <= 0) return null
+        return Rect(0, 0, view.width, view.height).also { parent.offsetDescendantRectToMyCoords(view, it) }
+    }
+
+    companion object {
+        fun supported(parent: ViewGroup): Boolean = parent is RelativeLayout ||
+            parent is LinearLayout && parent.orientation == LinearLayout.VERTICAL
+
+        fun directChild(parent: ViewGroup, view: View): View? {
+            if (view === parent) return null
+            var child = view
+            while (child.parent !== parent) child = child.parent as? View ?: return null
+            return child
+        }
+
+        fun within(view: View, parent: View): Boolean {
+            var current: View? = view
+            while (current != null) {
+                if (current === parent) return true
+                current = current.parent as? View
+            }
+            return false
+        }
+
+        private fun visibleWithin(view: View, parent: View): Boolean {
+            var current: View? = view
+            while (current != null && current !== parent) {
+                if (current.visibility != View.VISIBLE) return false
+                current = current.parent as? View
+            }
+            return current === parent
+        }
+    }
+}

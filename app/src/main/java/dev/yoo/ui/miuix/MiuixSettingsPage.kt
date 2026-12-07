@@ -8834,6 +8834,14 @@ internal fun MessageDetailsConfigPage(
             ).toString()
         )
     }
+    var clickShow by remember {
+        mutableStateOf(
+            sp.getBoolean(
+                YooExtraSettings.KEY_MESSAGE_DETAILS_CLICK,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_CLICK
+            )
+        )
+    }
     var formatContent by remember {
         mutableStateOf(
             sp.getBoolean(
@@ -8843,6 +8851,11 @@ internal fun MessageDetailsConfigPage(
         )
     }
 
+    fun setClickShow(value: Boolean) {
+        clickShow = value
+        sp.edit().putBoolean(YooExtraSettings.KEY_MESSAGE_DETAILS_CLICK, value).apply()
+    }
+
     fun setEnabled(value: Boolean) {
         enabled = value
         sp.edit().putBoolean(YooExtraSettings.KEY_MESSAGE_DETAILS, value).apply()
@@ -8850,6 +8863,7 @@ internal fun MessageDetailsConfigPage(
 
     fun resetValues() {
         setEnabled(YooExtraSettings.DEFAULT_MESSAGE_DETAILS)
+        setClickShow(YooExtraSettings.DEFAULT_MESSAGE_DETAILS_CLICK)
         marginLeft = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_MARGIN_HORIZONTAL.toString()
         marginTop = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_MARGIN_VERTICAL.toString()
         marginRight = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_MARGIN_HORIZONTAL.toString()
@@ -8871,6 +8885,7 @@ internal fun MessageDetailsConfigPage(
         val savedDarkText = cleanMessageDetailsColor(darkText, YooExtraSettings.DEFAULT_MESSAGE_DETAILS_DARK_TEXT)
         sp.edit()
             .putBoolean(YooExtraSettings.KEY_MESSAGE_DETAILS, enabled)
+            .putBoolean(YooExtraSettings.KEY_MESSAGE_DETAILS_CLICK, clickShow)
             .putInt(
                 YooExtraSettings.KEY_MESSAGE_DETAILS_MARGIN_LEFT,
                 marginLeft.toIntOrNull()?.coerceIn(
@@ -8951,17 +8966,26 @@ internal fun MessageDetailsConfigPage(
                     SwitchRow(
                         checked = enabled,
                         title = "消息显示时间",
-                        summary = "固定贴在头像上方，按收发方向对齐显示",
+                        summary = "显示在整条消息内容下方，按收发方向对齐",
                         onCheckedChange = ::setEnabled
                     )
                     if (enabled) {
                         InsetDivider()
                         SwitchRow(
-                            checked = formatContent,
-                            title = "内容格式化",
-                            summary = "打开详情时格式化 XML 内容",
-                            onCheckedChange = { formatContent = it }
+                            checked = clickShow,
+                            title = "点击显详情",
+                            summary = "点击时间文字后打开该条消息内容详情",
+                            onCheckedChange = ::setClickShow
                         )
+                        if (clickShow) {
+                            InsetDivider()
+                            SwitchRow(
+                                checked = formatContent,
+                                title = "内容格式化",
+                                summary = "打开详情时格式化 XML 内容",
+                                onCheckedChange = { formatContent = it }
+                            )
+                        }
                     }
                 }
             }
@@ -9046,7 +9070,7 @@ internal fun MessageDetailsConfigPage(
                         )
                         InsetDivider()
                         NumberInputRow(
-                            "下间距", "与头像之间的间距，范围 -6–12dp", marginBottom,
+                            "下间距", "时间文字下方的间距，范围 -6–12dp", marginBottom,
                             onValueChange = { marginBottom = it }, allowNegative = true
                         )
                     }

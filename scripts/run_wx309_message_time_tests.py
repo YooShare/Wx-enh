@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Execute real message-bottom layout/click/state helpers with explicit Android View boundaries.
+
+No Gradle, APK building, APK class execution, network, WeChat or user data. With
+--project-abi, also runs the prior production regressions and complete feature
+compilation against the real bundled Android/DexKit APIs and existing dependency
+classes. Synthetic Views model layout params/observer delivery, not Android ART.
+"""
+from pathlib import Path
+import argparse
+import os
+import subprocess
+import tempfile
+import sys
+
+sys.dont_write_bytecode = True
+ROOT = Path(__file__).resolve().parents[1]
+PROD = ROOT / 'app/src/main/java/dev/yoo/hooks/items/yooextra'
+FIX = ROOT / 'scripts/tests/wx309_message_time'
+TOOLS = ROOT.parent / '.dev-tools'
+
+MODEL = {
+'android/content/Context.java': 'package android.content;public class Context {}',
+'android/graphics/Rect.java': '''package android.graphics;public class Rect {
+ public int left,top,right,bottom;public Rect(int l,int t,int r,int b){left=l;top=t;right=r;bottom=b;}
+ public int width(){return right-left;} public int height(){return bottom-top;}
+ public void offset(int x,int y){left+=x;right+=x;top+=y;bottom+=y;}}
+''',
+'android/view/ViewParent.java': 'package android.view;public interface ViewParent {}',
+'android/view/Gravity.java': 'package android.view;public class Gravity {public static final int LEFT=3,RIGHT=5;}',
+'android/view/ViewTreeObserver.java': '''package android.view;import java.util.*;
+public class ViewTreeObserver {public interface OnPreDrawListener{boolean onPreDraw();}
+ private final Set<OnPreDrawListener> listeners=new LinkedHashSet<>();
+ public boolean isAlive(){return true;} public void addOnPreDrawListener(OnPreDrawListener l){listeners.add(l);}
+ public void removeOnPreDrawListener(OnPreDrawListener l){listeners.remove(l);}
+ public List<OnPreDrawListener> snapshot(){return new ArrayList<>(listeners);}
+ public void dispatch(){dispatch(snapshot());}public void dispatch(List<OnPreDrawListener> copy){for(var l:copy)l.onPreDraw();}
+ public int count(){return listeners.size();}}
+''',
+'android/view/View.java': '''package android.view;import android.content.Context;import java.util.*;
+public class View implements ViewParent {
+ public static final int NO_ID=-1,VISIBLE=0,INVISIBLE=4,GONE=8,LAYOUT_DIRECTION_LTR=0,LAYOUT_DIRECTION_RTL=1,TEXT_ALIGNMENT_GRAVITY=1;
+ public interface OnClickListener{void onClick(View v);}public interface OnLongClickListener{boolean onLongClick(View v);}
+ public interface OnLayoutChangeListener{void onLayoutChange(View v,int l,int t,int r,int b,int ol,int ot,int or,int ob);}
+ public interface OnAttachStateChangeListener{void onViewAttachedToWindow(View v);void onViewDetachedFromWindow(View v);}
+ final Context context;ViewParent parent;ViewGroup.LayoutParams params=new ViewGroup.LayoutParams(-2,-2);
+ int id=-1,visibility,layoutDirection,textAlignment,left,top,right,bottom,pl,pt,pr,pb,measuredWidth,measuredHeight;
+ boolean attached=true,clickable,longClickable;Object tag;float tx,ty;static int nextId=100;
+ OnClickListener click;OnLongClickListener longClick;final Set<OnLayoutChangeListener> layouts=new LinkedHashSet<>();
+ final Set<OnAttachStateChangeListener> attaches=new LinkedHashSet<>();final ViewTreeObserver observer=new ViewTreeObserver();
+ public int layoutParamWrites;public View(Context c){context=c;}
+ public Context getContext(){return context;}public ViewParent getParent(){return parent;}public void setParent(ViewParent p){parent=p;}
+ public int getId(){return id;}public void setId(int i){id=i;}public static int generateViewId(){return nextId++;}
+ public Object getTag(){return tag;}public void setTag(Object t){tag=t;}
+ public int getVisibility(){return visibility;}public void setVisibility(int v){visibility=v;}
+ public boolean isAttachedToWindow(){return attached&&(!(parent instanceof View)||((View)parent).isAttachedToWindow());}
+ public boolean isShown(){return visibility==VISIBLE&&(!(parent instanceof View)||((View)parent).isShown());}
+ public int getLayoutDirection(){return layoutDirection;}public void setLayoutDirection(int d){layoutDirection=d;}
+ public int getTextAlignment(){return textAlignment;}public void setTextAlignment(int a){textAlignment=a;}
+ public ViewGroup.LayoutParams getLayoutParams(){return params;}public void setLayoutParams(ViewGroup.LayoutParams p){params=p;layoutParamWrites++;}
+ public int getWidth(){return right-left;}public int getHeight(){return bottom-top;}
+ public int getLeft(){return left;}public int getTop(){return top;}public int getRight(){return right;}public int getBottom(){return bottom;}
+ public void layout(int l,int t,int r,int b){int ol=left,ot=top,or=right,ob=bottom;left=l;top=t;right=r;bottom=b;
+  if(l!=ol||t!=ot||r!=or||b!=ob)for(var listener:new ArrayList<>(layouts))listener.onLayoutChange(this,l,t,r,b,ol,ot,or,ob);}
+ public int getPaddingLeft(){return pl;}public int getPaddingTop(){return pt;}public int getPaddingRight(){return pr;}public int getPaddingBottom(){return pb;}
+ public void setPadding(int l,int t,int r,int b){pl=l;pt=t;pr=r;pb=b;}
+ public float getTranslationX(){return tx;}public void setTranslationX(float v){tx=v;}
+ public float getTranslationY(){return ty;}public void setTranslationY(float v){ty=v;}
+ public void measure(int w,int h){measuredWidth=getWidth();measuredHeight=getHeight();}
+ public int getMeasuredWidth(){return measuredWidth;}public int getMeasuredHeight(){return measuredHeight;}
+ public void addOnLayoutChangeListener(OnLayoutChangeListener l){layouts.add(l);}public void removeOnLayoutChangeListener(OnLayoutChangeListener l){layouts.remove(l);}
+ public int layoutListenerCount(){return layouts.size();}public List<OnLayoutChangeListener> layoutSnapshot(){return new ArrayList<>(layouts);}
+ public void addOnAttachStateChangeListener(OnAttachStateChangeListener l){attaches.add(l);}public void removeOnAttachStateChangeListener(OnAttachStateChangeListener l){attaches.remove(l);}
+ public ViewTreeObserver getViewTreeObserver(){return observer;}
+ public void detach(){attached=false;for(var l:new ArrayList<>(attaches))l.onViewDetachedFromWindow(this);}
+ public void attach(){attached=true;for(var l:new ArrayList<>(attaches))l.onViewAttachedToWindow(this);}
+ public void setOnClickListener(OnClickListener l){click=l;clickable=l!=null;}public OnClickListener clickSnapshot(){return click;}
+ public boolean performClick(){if(click!=null){click.onClick(this);return true;}return false;}
+ public boolean isClickable(){return clickable;}public void setClickable(boolean b){clickable=b;}
+ public void setOnLongClickListener(OnLongClickListener l){longClick=l;longClickable=l!=null;}
+ public boolean performLongClick(){return longClick!=null&&longClick.onLongClick(this);}
+ public boolean isLongClickable(){return longClickable;}public void setLongClickable(boolean b){longClickable=b;}
+ public static class MeasureSpec {public static final int UNSPECIFIED=0,AT_MOST=0x80000000;
+  public static int makeMeasureSpec(int size,int mode){return(size&0x3fffffff)|mode;}public static int getSize(int s){return s&0x3fffffff;}}
+}
+''',
+'android/view/ViewGroup.java': '''package android.view;import android.content.Context;import android.graphics.Rect;import java.util.*;
+public class ViewGroup extends View {
+ final List<View> children=new ArrayList<>();public ViewGroup(Context c){super(c);}
+ public void addView(View v){addView(v,children.size(),v.getLayoutParams());}
+ public void addView(View v,LayoutParams p){addView(v,children.size(),p);}
+ public void addView(View v,int i,LayoutParams p){if(v.getParent()!=null)throw new AssertionError("reparented host view");children.add(i,v);v.setParent(this);v.setLayoutParams(p);}
+ public void removeView(View v){if(children.remove(v))v.setParent(null);}
+ public int getChildCount(){return children.size();}public View getChildAt(int i){return children.get(i);}public int indexOfChild(View v){return children.indexOf(v);}
+ public void offsetDescendantRectToMyCoords(View v,Rect r){View current=v;while(current!=this){r.offset(current.getLeft(),current.getTop());
+  if(!(current.getParent() instanceof View))throw new AssertionError("outside root");current=(View)current.getParent();}}
+ public static class LayoutParams {public static final int WRAP_CONTENT=-2,MATCH_PARENT=-1;public int width,height;public LayoutParams(int w,int h){width=w;height=h;}}
+ public static class MarginLayoutParams extends LayoutParams {public int leftMargin,topMargin,rightMargin,bottomMargin;
+  public MarginLayoutParams(int w,int h){super(w,h);}}
+}
+''',
+'android/widget/TextView.java': '''package android.widget;import android.view.View;import android.content.Context;
+public class TextView extends View {int maxWidth=Integer.MAX_VALUE,gravity;public int intrinsicWidth=80,intrinsicHeight=18;
+ public TextView(Context c){super(c);}public int getMaxWidth(){return maxWidth;}public void setMaxWidth(int w){maxWidth=w;}
+ public int getGravity(){return gravity;}public void setGravity(int g){gravity=g;}
+ @Override public void measure(int w,int h){super.measure(w,h);measuredW=Math.min(intrinsicWidth,Math.min(maxWidth,MeasureSpec.getSize(w)));measuredH=intrinsicHeight;}
+ int measuredW,measuredH;@Override public int getMeasuredWidth(){return measuredW;}@Override public int getMeasuredHeight(){return measuredH;}}
+''',
+'android/widget/RelativeLayout.java': '''package android.widget;import android.view.ViewGroup;import android.content.Context;
+public class RelativeLayout extends ViewGroup {public static final int BELOW=3,ALIGN_PARENT_LEFT=9,ALIGN_PARENT_RIGHT=11;
+ public RelativeLayout(Context c){super(c);}public static class LayoutParams extends ViewGroup.MarginLayoutParams {
+ final int[] rules=new int[22];public LayoutParams(int w,int h){super(w,h);}public void addRule(int rule,int id){rules[rule]=id;}
+ public void addRule(int rule){rules[rule]=-1;}public int[] getRules(){return rules;}}}
+''',
+'android/widget/LinearLayout.java': '''package android.widget;import android.view.ViewGroup;import android.content.Context;
+public class LinearLayout extends ViewGroup {public static final int HORIZONTAL=0,VERTICAL=1;int orientation=VERTICAL;
+ public LinearLayout(Context c){super(c);}public int getOrientation(){return orientation;}public void setOrientation(int o){orientation=o;}
+ public static class LayoutParams extends ViewGroup.MarginLayoutParams {public int gravity;public LayoutParams(int w,int h){super(w,h);}}}
+''',
+}
+
+
+def run(command):
+    subprocess.run(list(map(str, command)), check=True, timeout=180)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--project-abi', action='store_true')
+    options = parser.parse_args()
+    java_home = Path(os.environ.get('WXENH_JAVA_HOME', TOOLS / 'jdk-21.0.10'))
+    suffix = '.exe' if os.name == 'nt' else ''
+    java, javac = java_home / ('bin/java' + suffix), java_home / ('bin/javac' + suffix)
+    compiler_candidates = list((TOOLS / 'gradle-user-home/wrapper/dists').glob('**/lib/kotlin-compiler-embeddable-*.jar'))
+    if not compiler_candidates:
+        raise SystemExit('Missing offline Kotlin compiler; no download attempted')
+    lib = compiler_candidates[-1].parent
+    compiler = list(lib.glob('kotlin*.jar')) + list(lib.glob('annotations*.jar')) + list(lib.glob('trove4j*.jar'))
+    runtime = list(lib.glob('kotlin-stdlib-*.jar')) + list(lib.glob('annotations*.jar'))
+    research = TOOLS / 'research/wx309'; research.mkdir(parents=True, exist_ok=True)
+    output = Path(tempfile.mkdtemp(prefix='message-time-tests-', dir=research))
+    classes = output / 'classes'; classes.mkdir()
+    java_sources = []
+    for name, text in MODEL.items():
+        path = output / 'sources' / name; path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf8', newline='\n'); java_sources.append(path)
+    cp = os.pathsep.join(map(str, [classes] + runtime))
+    run([javac, '-encoding', 'UTF-8', '--release', '17', '-cp', cp, '-d', classes] + java_sources)
+    source = [PROD / name for name in ('MessageDetailsState.kt', 'MessageDetailsPreDrawQueue.kt',
+                                      'MessageDetailsLayout.kt', 'MessageDetailsClickBinding.kt')]
+    run([java, '-Xmx512m', '-cp', os.pathsep.join(map(str, compiler)),
+         'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-stdlib', '-no-reflect', '-jvm-target', '17',
+         '-classpath', cp, '-d', classes] + source + [FIX / 'MessageBottomRegression.kt'])
+    run([java, '-cp', cp, 'dev.yoo.hooks.items.yooextra.MessageBottomRegressionKt'])
+    print('Artifacts: ' + str(output), flush=True)
+    if options.project_abi:
+        run([sys.executable, ROOT / 'scripts/run_wx308_message_time_tests.py', '--project-abi'])
+
+
+if __name__ == '__main__':
+    main()

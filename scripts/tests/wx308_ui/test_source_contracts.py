@@ -1,15 +1,24 @@
-"""Check production source, not replicas of Android or Compose behavior."""
+"""Shared Wx308 baseline and Wx309 click-detail contracts against production source.
+
+b9863a7 supplies exactly 13 message keys, 15 template tokens and 5 presets.
+The one additional click key and its true default come from Hchat 6.2.2 APK
+SHA-256 23945a1867efd473c58bd43961617d8767bc6bbecf4de563b08da83b8e05188e,
+provided as opcode-confirmed evidence for this task; this suite does not inspect the APK.
+These checks do not execute Android, Compose or message click/layout runtime.
+"""
+from collections import Counter
 from pathlib import Path
 import re
 import subprocess
 import unittest
 
-from verify_yoo_ui_source import function, mask
+from verify_yoo_ui_source import calls, function, mask
 
 ROOT = Path(__file__).resolve().parents[3]
 JAVA = ROOT / "app/src/main/java/dev/yoo"
 REFERENCE = None
 IDS = ("game_emoji_result", "yoo_message_time", "chat_time_style", "status_text_limit")
+# Keep the pinned b9863a7 inventory separate from the 6.2.2 APK addition.
 MESSAGE_KEYS = {
     "KEY_MESSAGE_DETAILS", "KEY_MESSAGE_DETAILS_LIGHT_BG", "KEY_MESSAGE_DETAILS_LIGHT_TEXT",
     "KEY_MESSAGE_DETAILS_DARK_BG", "KEY_MESSAGE_DETAILS_DARK_TEXT", "KEY_MESSAGE_DETAILS_FORMAT",
@@ -17,6 +26,10 @@ MESSAGE_KEYS = {
     "KEY_MESSAGE_DETAILS_MARGIN_RIGHT", "KEY_MESSAGE_DETAILS_MARGIN_BOTTOM", "KEY_MESSAGE_DETAILS_TEXT_SIZE",
     "KEY_MESSAGE_DETAILS_FORMAT_CONTENT",
 }
+APK_MESSAGE_KEYS = {"KEY_MESSAGE_DETAILS_CLICK"}
+CURRENT_MESSAGE_KEYS = MESSAGE_KEYS | APK_MESSAGE_KEYS
+STYLE_DRAFTS = {"marginLeft", "marginTop", "marginRight", "marginBottom", "lightBg", "lightText",
+                "darkBg", "darkText", "format", "timeFormat", "textSize", "formatContent"}
 VARIABLES = {"time", "relativeTime", "type", "appType", "baseType", "direction", "talker", "createTime",
              "rawAtUserList", "typeDec", "typeHex", "msgId", "msgSvrId", "atUserList", "mentionedUsers"}
 TIME_FORMATS = {"HH:mm:ss", "MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm:ss", "yyyy年M月d日 HH:mm:ss", "yyyy-MM-dd"}
@@ -51,6 +64,26 @@ def message_keys(text, operation):
 
 def variables(text):
     return set(re.findall(r'TemplateVariable\("\\\$\{(\w+)\}', text))
+
+
+def preference_puts(text):
+    """Include every put call, even an unrelated or literal-key preference write."""
+    operations = set(re.findall(r"\b(put[A-Z]\w*)\s*\(", mask(text)))
+    return [(operation, re.sub(r"\s+", "", args.split(",", 1)[0]))
+            for operation in sorted(operations) for args, _, _ in calls(text, operation)]
+
+
+def remember_state(text, name):
+    clean = mask(text)
+    match = re.search(r"\bvar\s+" + re.escape(name) + r"\s+by\s+remember\s*\{", clean)
+    if match is None:
+        raise AssertionError("missing remembered state: " + name)
+    return text[match.start():block_end(clean, match.end() - 1)]
+
+
+def switch_nodes(text):
+    positions = list(re.finditer(r"\bSwitchRow\s*\(", mask(text)))
+    return [(position.start(), args) for position, (args, _, _) in zip(positions, calls(text, "SwitchRow"))]
 
 
 def expand_catalog(text):
@@ -91,9 +124,9 @@ class UiSourceContracts(unittest.TestCase):
                        "ChatTimeStyleFeature.ID", "StatusTextLimitFeature.ID"):
             self.assertIn(marker + " ->", terms)
 
-    def test_message_reads_and_saves_all_thirteen_upstream_keys(self):
-        self.assertEqual(MESSAGE_KEYS, message_keys(self.message, "get"))
-        self.assertEqual(MESSAGE_KEYS, message_keys(function(self.message, "saveValues"), "put"))
+    def test_message_reads_and_saves_thirteen_upstream_keys_plus_one_apk_key(self):
+        self.assertEqual(CURRENT_MESSAGE_KEYS, message_keys(self.message, "get"))
+        self.assertEqual(CURRENT_MESSAGE_KEYS, message_keys(function(self.message, "saveValues"), "put"))
         self.assertIn('primaryText = "保存设置"', self.message)
         self.assertIn("onPrimaryClick = { saveValues() }", self.message)
         reset = function(self.message, "resetValues")
@@ -189,6 +222,130 @@ class UiSourceContracts(unittest.TestCase):
             self.assertIn(name + ".PREFS_NAME", backup)
 
 
+class MessageDetails309Contracts(unittest.TestCase):
+    """New APK-backed setting and draft semantics, independent of the b986 baseline."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.message = function(source("ui/miuix/MiuixSettingsPage.kt"), "MessageDetailsConfigPage")
+        cls.settings = source("hooks/items/yooextra/YooExtraSettings.kt")
+        cls.provider = source("hooks/items/yooextra/MessageDetailsSettingsProvider.kt")
+
+    def test_apk_adds_exactly_one_key_with_true_default_to_the_pinned_baseline(self):
+        self.assertEqual(13, len(MESSAGE_KEYS))
+        self.assertEqual(15, len(VARIABLES))
+        self.assertEqual(5, len(TIME_FORMATS))
+        self.assertEqual({"KEY_MESSAGE_DETAILS_CLICK"}, CURRENT_MESSAGE_KEYS - MESSAGE_KEYS)
+        constants = set(re.findall(r"\bconst\s+val\s+(KEY_MESSAGE_DETAILS\b|KEY_MESSAGE_DETAILS_[A-Z_]+)",
+                                   mask(self.settings)))
+        self.assertEqual(CURRENT_MESSAGE_KEYS, constants)
+        self.assertEqual(14, len(constants))
+        self.assertRegex(self.settings, r'(?m)^\s*const val KEY_MESSAGE_DETAILS_CLICK\s*=\s*"message_details_click_show"\s*$')
+        self.assertRegex(self.settings, r"(?m)^\s*const val DEFAULT_MESSAGE_DETAILS_CLICK\s*=\s*true\s*$")
+
+    def test_click_state_reads_the_apk_default_without_writing_preferences(self):
+        state = remember_state(self.message, "clickShow")
+        self.assertRegex(state, r"mutableStateOf\s*\(\s*sp\.getBoolean\s*\(\s*"
+                               r"YooExtraSettings\.KEY_MESSAGE_DETAILS_CLICK\s*,\s*"
+                               r"YooExtraSettings\.DEFAULT_MESSAGE_DETAILS_CLICK\s*\)\s*\)")
+        self.assertEqual([], preference_puts(state))
+        self.assertNotIn(".edit(", mask(state))
+
+    def test_click_change_is_immediate_and_writes_only_the_click_key(self):
+        setter = function(self.message, "setClickShow")
+        self.assertEqual([("putBoolean", "YooExtraSettings.KEY_MESSAGE_DETAILS_CLICK")], preference_puts(setter))
+        self.assertRegex(setter, r"\bclickShow\s*=\s*value\b")
+        self.assertRegex(setter, r"\.putBoolean\(\s*YooExtraSettings\.KEY_MESSAGE_DETAILS_CLICK\s*,\s*value\s*\)")
+        self.assertEqual(1, len(calls(setter, "edit")))
+        self.assertEqual(1, len(calls(setter, "apply")))
+        self.assertNotRegex(mask(setter), r"\b(?:saveValues|resetValues|setEnabled|clear|remove)\s*\(")
+        assignments = set(re.findall(r"(?m)^\s*(\w+)\s*=(?!=)", mask(setter)))
+        self.assertEqual({"clickShow"}, assignments)
+
+    def test_click_switch_requires_enabled_and_formatting_requires_both_switches(self):
+        nodes = switch_nodes(self.message)
+        self.assertEqual(3, len(nodes))
+        checked = {re.search(r"\bchecked\s*=\s*(\w+)", mask(args)).group(1): (position, args)
+                   for position, args in nodes}
+        self.assertEqual({"enabled", "clickShow", "formatContent"}, set(checked))
+        click_position, click_args = checked["clickShow"]
+        format_position, format_args = checked["formatContent"]
+        self.assertTrue(contains(condition_spans(self.message, "enabled"), click_position))
+        self.assertTrue(contains(condition_spans(self.message, "enabled"), format_position))
+        self.assertTrue(contains(condition_spans(self.message, "clickShow"), format_position))
+        self.assertIn('title = "点击显详情"', click_args)
+        self.assertIn("onCheckedChange = ::setClickShow", click_args)
+        self.assertIn('title = "内容格式化"', format_args)
+        self.assertRegex(format_args, r"onCheckedChange\s*=\s*\{\s*formatContent\s*=\s*it\s*\}")
+        self.assertEqual([], preference_puts(format_args))
+
+    def test_click_gate_preserves_all_twelve_style_inputs_when_click_is_off(self):
+        inputs = list(re.finditer(r"\b(?:ColorPickerRow|VariableInputRow|NumberInputRow|InputRow|PopupChoiceRow)\s*\(",
+                                 mask(self.message)))
+        self.assertEqual(12, len(inputs))
+        click_spans = condition_spans(self.message, "clickShow")
+        self.assertTrue(all(not contains(click_spans, call.start()) for call in inputs))
+
+    def test_save_button_writes_each_of_fourteen_keys_once_with_existing_types(self):
+        save = function(self.message, "saveValues")
+        booleans = {"KEY_MESSAGE_DETAILS", "KEY_MESSAGE_DETAILS_CLICK", "KEY_MESSAGE_DETAILS_FORMAT_CONTENT"}
+        integers = {"KEY_MESSAGE_DETAILS_MARGIN_LEFT", "KEY_MESSAGE_DETAILS_MARGIN_TOP",
+                    "KEY_MESSAGE_DETAILS_MARGIN_RIGHT", "KEY_MESSAGE_DETAILS_MARGIN_BOTTOM", "KEY_MESSAGE_DETAILS_TEXT_SIZE"}
+        expected = [(operation, "YooExtraSettings." + key)
+                    for operation, keys in (("putBoolean", booleans), ("putInt", integers),
+                                            ("putString", CURRENT_MESSAGE_KEYS - booleans - integers)) for key in keys]
+        actual = preference_puts(save)
+        self.assertEqual(14, len(actual))
+        self.assertEqual(Counter(expected), Counter(actual))
+        self.assertRegex(save, r"\.putBoolean\(\s*YooExtraSettings\.KEY_MESSAGE_DETAILS_CLICK\s*,\s*clickShow\s*\)")
+        self.assertEqual(1, len(calls(save, "edit")))
+        self.assertEqual(1, len(calls(save, "apply")))
+        self.assertNotRegex(mask(save), r"\b(?:clear|remove)\s*\(")
+        actions = calls(self.message, "BottomActionBar")
+        self.assertEqual(1, len(actions))
+        self.assertIn('primaryText = "保存设置"', actions[0][0])
+        self.assertRegex(actions[0][0], r"onPrimaryClick\s*=\s*\{\s*saveValues\(\)\s*\}")
+
+    def test_reset_restores_click_true_without_committing_any_style_draft(self):
+        reset = function(self.message, "resetValues")
+        self.assertRegex(reset, r"\bsetEnabled\(\s*YooExtraSettings\.DEFAULT_MESSAGE_DETAILS\s*\)")
+        self.assertRegex(reset, r"\bsetClickShow\(\s*YooExtraSettings\.DEFAULT_MESSAGE_DETAILS_CLICK\s*\)")
+        self.assertEqual([], preference_puts(reset))
+        self.assertNotRegex(mask(reset), r"\b(?:saveValues|edit|apply|commit|clear|remove)\s*\(")
+        assignments = set(re.findall(r"(?m)^\s*(\w+)\s*=(?!=)", mask(reset)))
+        self.assertEqual(STYLE_DRAFTS, assignments)
+        body = mask(reset).split("{", 1)[1]
+        bare_calls = re.findall(r"(?<![\w.])([A-Za-z]\w*)\s*\(", body)
+        self.assertEqual(Counter({"setEnabled": 1, "setClickShow": 1}), Counter(bare_calls))
+        master = function(self.message, "setEnabled")
+        self.assertEqual([("putBoolean", "YooExtraSettings.KEY_MESSAGE_DETAILS")], preference_puts(master))
+        self.assertEqual(1, len(calls(master, "edit")))
+        self.assertEqual(1, len(calls(master, "apply")))
+        reset_actions = [content for args, content, _ in calls(self.message, "ActionRow") if '"恢复默认"' in args]
+        self.assertEqual(1, len(reset_actions))
+        self.assertEqual(1, len(calls(reset_actions[0], "resetValues")))
+        self.assertEqual([], preference_puts(reset_actions[0]))
+        self.assertNotRegex(mask(reset_actions[0]), r"\b(?:saveValues|edit|apply|commit|clear|remove)\s*\(")
+
+    def test_style_edits_remain_drafts_outside_the_two_immediate_setters(self):
+        ui = self.message
+        for name in ("setEnabled", "setClickShow", "saveValues"):
+            ui = ui.replace(function(ui, name), "", 1)
+        self.assertEqual([], preference_puts(ui))
+        self.assertNotRegex(mask(ui), r"\b(?:edit|apply|commit|clear|remove)\s*\(")
+
+    def test_provider_and_page_copy_place_time_below_the_complete_message(self):
+        self.assertIn("消息内容下方", self.provider)
+        self.assertIn("点击", self.provider)
+        master = [args for _, args in switch_nodes(self.message)
+                  if re.search(r"\bchecked\s*=\s*enabled\b", mask(args))]
+        self.assertEqual(1, len(master))
+        self.assertRegex(master[0], r'summary\s*=\s*"[^"\n]*(?:整条|完整)消息内容下方')
+        for text in (self.provider, self.message):
+            literals = " ".join(re.findall(r'"(?:\\.|[^"\\])*"', text))
+            self.assertNotIn("头像", literals, "message-time descriptions must follow the message-content anchor")
+
+
 class UpstreamOptionContracts(unittest.TestCase):
     def test_local_reference_is_exact_b9863a7(self):
         result = subprocess.run(["git", "-C", str(REFERENCE), "rev-parse", "HEAD"], check=True,
@@ -199,8 +356,13 @@ class UpstreamOptionContracts(unittest.TestCase):
         upstream = REFERENCE / "app/src/main/java/h/Hchat"
         upstream_root = (upstream / "ui/miuix/MiuixSettingsPage.kt").read_text(encoding="utf-8")
         upstream_sections = (upstream / "ui/miuix/MiuixSettingsPageSections.kt").read_text(encoding="utf-8")
-        self.assertEqual(MESSAGE_KEYS, message_keys(function(upstream_root, "MessageDetailsConfigPage"), "put"))
+        upstream_message = function(upstream_root, "MessageDetailsConfigPage")
+        self.assertEqual(MESSAGE_KEYS, message_keys(upstream_message, "put"))
+        self.assertTrue(APK_MESSAGE_KEYS.isdisjoint(message_keys(upstream_message, "get")))
+        self.assertTrue(APK_MESSAGE_KEYS.isdisjoint(message_keys(upstream_message, "put")))
         self.assertEqual(VARIABLES, variables(function(upstream_root, "messageDetailsVariables")))
+        upstream_presets = upstream_root.split("internal fun messageDetailsTimeFormatChoices(", 1)[1].split("internal fun messageDetailsVariables(", 1)[0]
+        self.assertEqual(TIME_FORMATS, set(re.findall(r'value = "([^"]+)"', upstream_presets)))
         for name, prefix in (("GameEmojiMiuixPage", "GameEmojiSettings"), ("ChatTimeStyleMiuixPage", "ChatTimeStyleSettings")):
             old = set(re.findall(prefix + r"\.(KEY_\w+)", function(upstream_sections, name)))
             current = set(re.findall(prefix + r"\.(KEY_\w+)", function(source("ui/miuix/MiuixSettingsPageSections.kt"), name)))

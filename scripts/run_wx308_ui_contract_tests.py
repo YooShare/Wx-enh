@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Offline source contracts for the four Wx-enh 3.0.8 settings pages.
+"""Offline contracts preserving the four Wx308 settings pages in Wx309.
 
+The shared suite also checks the Wx309 click-detail addition from Hchat 6.2.2 APK;
+b9863a7 remains the separate 13-key/15-token/5-preset baseline, without a click key.
 No Gradle, Android, host access or downloads. --include-product additionally checks
 lead-owned catalog/home/enablement wiring. --reference checks the local b9863a7 UI
 option inventory without changing that worktree. Source checks are not rendering,
@@ -17,7 +19,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def main() -> int:
+def main(release_label: str = "Wx308/Wx309") -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--include-product", action="store_true")
     parser.add_argument("--reference", type=Path)
@@ -29,14 +31,14 @@ def main() -> int:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module.REFERENCE = args.reference
-    classes = [module.UiSourceContracts]
+    classes = [module.UiSourceContracts, module.MessageDetails309Contracts]
     if args.reference is not None:
         classes.append(module.UpstreamOptionContracts)
     if args.include_product:
         classes.append(module.ProductIntegrationContracts)
     tests = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(cls) for cls in classes)
     result = unittest.TextTestRunner(verbosity=2).run(tests)
-    print(f"Wx308 UI source contracts: ran={result.testsRun}; failures={len(result.failures)}; "
+    print(f"{release_label} UI source contracts: ran={result.testsRun}; failures={len(result.failures)}; "
           f"errors={len(result.errors)}; skipped={len(result.skipped)}; "
           f"product={args.include_product}; reference={args.reference is not None}; "
           "Android/Compose/device=not run")

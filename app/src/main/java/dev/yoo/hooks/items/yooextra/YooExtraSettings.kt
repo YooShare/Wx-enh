@@ -9,6 +9,7 @@ object YooExtraSettings {
 
     const val KEY_GROUP_MEMBER_HISTORY = "group_member_history_enable"
     const val KEY_MESSAGE_DETAILS = "message_details_enable"
+    const val KEY_MESSAGE_DETAILS_CLICK = "message_details_click_show"
     const val KEY_MESSAGE_DETAILS_LIGHT_BG = "message_details_light_bg"
     const val KEY_MESSAGE_DETAILS_LIGHT_TEXT = "message_details_light_text"
     const val KEY_MESSAGE_DETAILS_DARK_BG = "message_details_dark_bg"
@@ -26,6 +27,7 @@ object YooExtraSettings {
 
     const val DEFAULT_GROUP_MEMBER_HISTORY = false
     const val DEFAULT_MESSAGE_DETAILS = false
+    const val DEFAULT_MESSAGE_DETAILS_CLICK = true
     const val DEFAULT_MESSAGE_DETAILS_LIGHT_BG = "#00000000"
     const val DEFAULT_MESSAGE_DETAILS_LIGHT_TEXT = "#FFFF0000"
     const val DEFAULT_MESSAGE_DETAILS_DARK_BG = "#00000000"

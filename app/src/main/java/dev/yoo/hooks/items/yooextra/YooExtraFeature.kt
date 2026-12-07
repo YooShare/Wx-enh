@@ -139,14 +139,9 @@ private class YooExtraHooker(
         val nativeMessage: Any? get() = messageRef.get()
     }
 
-    private data class AvatarDetailsAnchor(
-        val parent: RelativeLayout,
-        val positionView: View,
-        val hidden: Boolean
-    )
-
     private data class MessageDetailsConfig(
         val enabled: Boolean,
+        val clickToShow: Boolean,
         val format: String,
         val tokens: Set<String>,
         val timeFormatter: DateTimeFormatter,
@@ -197,12 +192,24 @@ private class YooExtraHooker(
     private val messageNestedFieldCache = ConcurrentHashMap<Class<*>, List<Field>>()
     private val messageDetailsFailureKeys = ConcurrentHashMap.newKeySet<String>()
     private val messageDetailsBindings = WeakHashMap<TextView, MessageDetailsBinding>()
-    private val messageDetailsReservedPaddings = WeakHashMap<View, IntArray>()
     private val messageDetailsAttachCallbacks = MessageDetailsAttachQueue()
     private val messageDetailsRetryListeners = MessageDetailsPreDrawQueue()
     private val messageDetailsColorListeners = MessageDetailsPreDrawQueue()
     private val messageDetailsBindStates = MessageDetailsBindStack<View, Any, Any>()
     private val messageDetailsRows = MessageDetailsRows<View, Any, Any>()
+    private val messageDetailsLayout = MessageDetailsLayout()
+    private val messageDetailsClicks = MessageDetailsClickBinding(
+        messageDetailsRows,
+        enabled = { !destroyed && messageDetailsConfig.enabled && messageDetailsConfig.clickToShow },
+        open = { viewContext, message ->
+            try {
+                showMessageDetailsDialog(viewContext, messageDetails(message, includeContent = true))
+            } catch (failure: Throwable) {
+                DexInstallScheduler.rethrowIfCancelled(failure)
+                logger("消息详情打开失败", failure)
+            }
+        }
+    )
     private val messageDetailsMain = Handler(Looper.getMainLooper())
     private val messageDetailsUnhooks = ConcurrentHashMap<Method, XC_MethodHook.Unhook>()
     @Volatile private var messageDetailsTargets: MessageDetailsLocator.Targets? = null
@@ -305,6 +312,10 @@ private class YooExtraHooker(
                 YooExtraSettings.KEY_MESSAGE_DETAILS,
                 YooExtraSettings.DEFAULT_MESSAGE_DETAILS
             ),
+            clickToShow = prefs.getBoolean(
+                YooExtraSettings.KEY_MESSAGE_DETAILS_CLICK,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_CLICK
+            ),
             format = format,
             tokens = MessageDetailsTemplate.tokens(format),
             timeFormatter = timeFormatter,
@@ -374,11 +385,11 @@ private class YooExtraHooker(
         val cleanup = Runnable {
             synchronized(messageDetailsBindings) { messageDetailsBindings.keys.toList() }
                 .forEach(::removeMessageDetailsLabel)
-            synchronized(messageDetailsReservedPaddings) { messageDetailsReservedPaddings.keys.toList() }
-                .forEach(::restoreMessageDetailsPadding)
             messageDetailsAttachCallbacks.clear()
             messageDetailsRetryListeners.clear()
             messageDetailsColorListeners.clear()
+            messageDetailsLayout.clear()
+            messageDetailsClicks.clear()
         }
         if (Looper.myLooper() == Looper.getMainLooper()) cleanup.run() else messageDetailsMain.post(cleanup)
     }
@@ -1116,9 +1127,8 @@ private class YooExtraHooker(
             clearExcludedMessageDetails(root)
             return true
         }
-        val configuredAvatarHidden = configuredAvatarHidden(details.isSelf)
-        val avatarAnchor = findAvatarDetailsAnchor(root, holder, configuredAvatarHidden)
-        if (avatarAnchor == null) {
+        val content = messageDetailsContentAnchor(root, nativeTimeLabel, holder)
+        if (content == null) {
             removeMessageDetailsFromRoot(root)
             return false
         }
@@ -1127,27 +1137,23 @@ private class YooExtraHooker(
             ?: TextView(nativeTimeLabel?.context ?: root.context).also {
                 it.tag = TAG_MESSAGE_DETAILS_VIEW
             }
-        // 时间标签不再承载"点击查看详情"，避免拦截消息行的点击与长按。
-        if (label.isClickable) {
-            label.setOnClickListener(null)
-            label.isClickable = false
-        }
         configureMessageDetailsLabel(label)
         applyMessageDetailsLabel(label, details)
-        val previousContainer = synchronized(messageDetailsBindings) { messageDetailsBindings[label]?.container }
-        val container = attachMessageDetailsLabel(
-            avatarAnchor.parent,
-            avatarAnchor.positionView,
-            nativeTimeLabel,
-            label,
-            details.isSelf
+        val token = messageDetailsBindToken(root)
+        val config = messageDetailsConfig
+        val margins = MessageDetailsLayout.Margins(
+            dp(label.context, config.marginLeftDp.toFloat()), dp(label.context, config.marginTopDp.toFloat()),
+            dp(label.context, config.marginRightDp.toFloat()), dp(label.context, config.marginBottomDp.toFloat()),
+            dp(label.context, 2f)
         )
-            ?: run {
-                removeMessageDetailsLabel(label)
-                return false
-            }
-        if (previousContainer !== container) restoreMessageDetailsPadding(previousContainer)
-        rememberMessageDetailsBinding(label, root, nativeTimeLabel, holder, container, nativeMessage, details)
+        if (!messageDetailsLayout.attach(label, root, content.first, content.second, details.isSelf, margins) {
+                current -> isCurrentMessageDetailsBind(current, token)
+            }) {
+            removeMessageDetailsLabel(label)
+            return false
+        }
+        messageDetailsClicks.bind(label, root, nativeMessage)
+        rememberMessageDetailsBinding(label, root, nativeTimeLabel, holder, content.first, nativeMessage, details)
         observeMessageDetailsAttachment(root)
         return true
     }
@@ -1271,128 +1277,25 @@ private class YooExtraHooker(
         }
     }
 
-    /**
-     * 时间仍由 RelativeLayout 布局，避免恢复成预绘制坐标计算造成闪屏。
-     * 锚点使用头像在消息行根容器中的直接子 View，贴着头像上/下边界显示。
-     */
-    private fun attachMessageDetailsLabel(
-        root: View,
-        positionView: View,
-        nativeTimeLabel: TextView?,
-        label: TextView,
-        isSelf: Boolean
-    ): View? {
-        val relativeRoot = root as? RelativeLayout ?: return null
-        val anchor = directChildWithin(relativeRoot, positionView) ?: return null
-        val timeAnchor = nativeTimeLabel
-            ?.takeIf { isViewWithinRoot(it, relativeRoot) }
-            ?.let { directChildWithin(relativeRoot, it) }
-            ?.takeIf { it !== anchor }
-        if (label.parent !== relativeRoot) {
-            (label.parent as? ViewGroup)?.removeView(label)
-            relativeRoot.addView(label)
+    /** Match the reference message_bottom path, including nested quote/card siblings. */
+    private fun messageDetailsContentAnchor(
+        root: View, nativeTimeLabel: TextView?, holder: Any
+    ): Pair<ViewGroup, List<View>>? {
+        val parents = linkedSetOf<ViewGroup>()
+        var current = nativeTimeLabel?.parent as? ViewGroup
+        while (current != null && isViewWithinRoot(current, root)) {
+            if (MessageDetailsLayout.supported(current)) parents += current
+            if (current === root) break
+            current = current.parent as? ViewGroup
         }
-        val anchorId = ensureViewId(anchor)
-        val timeAnchorId = timeAnchor?.let(::ensureViewId)
-        // 布局规则、间距、字号都没变时复用上次结果：setLayoutParams 会向整行请求重新布局，
-        // 滚动时每条消息都设一次会把列表变成持续的测量/布局。
-        var signature = anchorId
-        signature = signature * 31 + (timeAnchorId ?: 0)
-        signature = signature * 31 + if (isSelf) 1 else 0
-        signature = signature * 31 + messageDetailsConfig.marginLeftDp
-        signature = signature * 31 + messageDetailsConfig.marginTopDp
-        signature = signature * 31 + messageDetailsConfig.marginRightDp
-        signature = signature * 31 + messageDetailsConfig.marginBottomDp
-        signature = signature * 31 + (messageDetailsConfig.textSizeSp * 100).toInt()
-        signature = signature * 31 + (label.resources.displayMetrics.scaledDensity * 100).toInt()
-        if ((label.getTag(TAG_MESSAGE_DETAILS_LAYOUT) as? Int) == signature) {
-            applyMessageDetailsReservedPadding(anchor, label.measuredHeight)
-            return anchor
+        (root as? ViewGroup)?.takeIf(MessageDetailsLayout::supported)?.let(parents::add)
+        for (parent in parents) {
+            val main = holderMainContentView(holder, parent)
+            val content = (listOfNotNull(main) + messageContentViews(holder, parent, nativeTimeLabel))
+                .distinct().filter { MessageDetailsLayout.directChild(parent, it) != null }
+            if (content.isNotEmpty()) return parent to content
         }
-        label.setTag(TAG_MESSAGE_DETAILS_LAYOUT, signature)
-        val params = RelativeLayout.LayoutParams(
-            RelativeLayout.LayoutParams.WRAP_CONTENT,
-            RelativeLayout.LayoutParams.WRAP_CONTENT
-        )
-        // 与 XChat 一致：优先接在微信原时间下方；无可用时间锚点时贴头像容器顶部。
-        params.addRule(
-            if (timeAnchor != null) RelativeLayout.BELOW else RelativeLayout.ALIGN_TOP,
-            timeAnchorId ?: anchorId
-        )
-        params.addRule(
-            if (isSelf) RelativeLayout.ALIGN_RIGHT else RelativeLayout.ALIGN_LEFT,
-            anchorId
-        )
-        params.leftMargin = dp(relativeRoot.context, messageDetailsConfig.marginLeftDp.toFloat())
-        params.topMargin = dp(relativeRoot.context, messageDetailsConfig.marginTopDp.toFloat())
-        params.rightMargin = dp(relativeRoot.context, messageDetailsConfig.marginRightDp.toFloat())
-        params.bottomMargin = dp(relativeRoot.context, messageDetailsConfig.marginBottomDp.toFloat())
-        label.layoutParams = params
-        label.gravity = Gravity.CENTER
-        label.includeFontPadding = false
-        label.measure(
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-        )
-        applyMessageDetailsReservedPadding(anchor, label.measuredHeight)
-        return anchor
-    }
-
-    /** RelativeLayout 的相对规则必须引用根容器的直接子 View。 */
-    private fun directChildWithin(root: ViewGroup, view: View): View? {
-        if (view === root || !isViewWithinRoot(view, root)) return null
-        var current = view
-        while (current.parent !== root) {
-            current = current.parent as? View ?: return null
-        }
-        return current
-    }
-
-    private fun ensureViewId(view: View): Int {
-        if (view.id == View.NO_ID) view.id = View.generateViewId()
-        return view.id
-    }
-
-    /** 只补偿头像容器的顶部空间，避免撑高整条消息；回收时恢复原始 padding。 */
-    private fun applyMessageDetailsReservedPadding(container: View, labelHeight: Int) {
-        if (labelHeight <= 0) return
-        val original = synchronized(messageDetailsReservedPaddings) {
-            messageDetailsReservedPaddings.getOrPut(container) {
-                intArrayOf(
-                    container.paddingLeft,
-                    container.paddingTop,
-                    container.paddingRight,
-                    container.paddingBottom
-                )
-            }
-        }
-        val verticalMargin = dp(
-            container.context,
-            (messageDetailsConfig.marginTopDp + messageDetailsConfig.marginBottomDp).toFloat()
-        )
-        val reserved = (
-            labelHeight + verticalMargin - dp(container.context, MESSAGE_DETAILS_PADDING_OVERLAP_DP)
-            ).coerceAtLeast(0)
-        val top = maxOf(original[1], reserved)
-        if (container.paddingLeft == original[0] && container.paddingTop == top &&
-            container.paddingRight == original[2] && container.paddingBottom == original[3]
-        ) {
-            return
-        }
-        container.setPadding(original[0], top, original[2], original[3])
-    }
-
-    private fun restoreMessageDetailsPadding(container: View?) {
-        if (container == null) return
-        val original = synchronized(messageDetailsReservedPaddings) {
-            messageDetailsReservedPaddings.remove(container)
-        } ?: return
-        if (container.paddingLeft == original[0] && container.paddingTop == original[1] &&
-            container.paddingRight == original[2] && container.paddingBottom == original[3]
-        ) {
-            return
-        }
-        container.setPadding(original[0], original[1], original[2], original[3])
+        return null
     }
 
     private fun removeMessageDetailsFromRoot(root: View) {
@@ -1554,46 +1457,6 @@ private class YooExtraHooker(
         return KavaReflector.readField(field, holder) as? View
     }
 
-    private fun findAvatarDetailsAnchor(
-        root: View,
-        holder: Any,
-        expectedHidden: Boolean = false
-    ): AvatarDetailsAnchor? {
-        // Some message holders keep several avatar fields and reuse the same holder class.
-        // Prefer the avatar that is actually attached to this message row so a cached field
-        // from another layout variant cannot move the label to a different horizontal anchor.
-        val holderAvatar = findHolderAvatarView(holder)
-            ?.takeIf { isViewWithinRoot(it, root) }
-        val avatar = holderAvatar?.takeIf {
-            it.javaClass.name == CHATTING_AVATAR_VIEW_CLASS &&
-                (expectedHidden || isVisibleAvatar(it))
-        } ?: findChattingAvatarView(root)
-            ?: holderAvatar
-            ?: return null
-        var child = avatar
-        var relativeParent: RelativeLayout? = null
-        var mask: View? = null
-        val directParent = avatar.parent as? View
-        while (child !== root) {
-            val parent = child.parent as? ViewGroup ?: return null
-            if (parent.javaClass.name == MASK_LAYOUT_CLASS) {
-                mask = parent
-            }
-            if (parent is RelativeLayout) {
-                relativeParent = parent
-            }
-            if (parent === root) {
-                val targetParent = relativeParent ?: return null
-                val hidden = expectedHidden || avatar.visibility != View.VISIBLE || mask?.layoutParams?.width == 0
-                val positionView = if (hidden) mask ?: directParent ?: avatar else avatar
-                return AvatarDetailsAnchor(targetParent, positionView, hidden)
-            }
-            if (isScrollingContainer(parent)) return null
-            child = parent
-        }
-        return null
-    }
-
     private fun findChattingAvatarView(root: View): View? {
         findChattingAvatarView(root, visibleOnly = true)?.let { return it }
         return findChattingAvatarView(root, visibleOnly = false)
@@ -1630,10 +1493,11 @@ private class YooExtraHooker(
 
     private fun removeMessageDetailsLabel(label: TextView) {
         messageDetailsColorListeners.cancel(label)
-        val binding = synchronized(messageDetailsBindings) { messageDetailsBindings.remove(label) }
+        messageDetailsLayout.remove(label)
+        messageDetailsClicks.clear(label)
+        synchronized(messageDetailsBindings) { messageDetailsBindings.remove(label) }
         (label.parent as? ViewGroup)?.removeView(label)
         if (label.tag == TAG_MESSAGE_DETAILS_VIEW) label.tag = null
-        restoreMessageDetailsPadding(binding?.container)
     }
 
     private fun adapterItem(adapter: Any, position: Int): Any? {
@@ -1822,8 +1686,8 @@ private class YooExtraHooker(
         } else {
             0L
         }
-        val messageId = if ("msgId" in tokens) messageId(message) else 0L
-        val createTime = if ("time" in tokens || "relativeTime" in tokens || "createTime" in tokens) {
+        val messageId = if (includeContent || "msgId" in tokens) messageId(message) else 0L
+        val createTime = if (includeContent || "time" in tokens || "relativeTime" in tokens || "createTime" in tokens) {
             parseLong(readMessageValue(message, "getCreateTime", "field_createTime", "createTime")) ?: 0L
         } else {
             0L
@@ -2014,7 +1878,7 @@ private class YooExtraHooker(
         )
 
         var currentMatch = -1
-        var editMode = false
+        val dialogState = MessageDetailsDialogState()
         var lastSelectedEditorText = ""
         lateinit var dialog: AlertDialog
         fun updateLastSelectedEditorText() {
@@ -2030,13 +1894,13 @@ private class YooExtraHooker(
             return if (displayText == initialText) raw else unformatXmlLikeContent(displayText)
         }
         fun updateButtons() {
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.text = if (editMode) "搜索" else "编辑"
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.text = if (editMode) "发送" else "关闭"
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.text = if (dialogState.editing) "搜索" else "编辑"
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.text = if (dialogState.editing) "发送" else "关闭"
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.text = "复制"
         }
         fun enterEditMode() {
-            if (editMode) return
-            editMode = true
+            if (dialogState.editing) return
+            dialogState.beginEdit()
             val previousScrollY = viewScroll.scrollY
             val visibleOffset = visibleTextOffset(viewText, previousScrollY)
             root.removeView(viewScroll)
@@ -2070,10 +1934,10 @@ private class YooExtraHooker(
             return result
         }
         fun showSearchPanel(show: Boolean) {
-            if (show && !editMode) enterEditMode()
+            if (show && !dialogState.editing) enterEditMode()
             searchPanel.visibility = if (show) View.VISIBLE else View.GONE
             closeSearchButton.visibility = if (show) View.VISIBLE else View.GONE
-            if (contentHeight > 0 && editMode) {
+            if (contentHeight > 0 && dialogState.editing) {
                 editor.layoutParams = (editor.layoutParams as LinearLayout.LayoutParams).apply {
                     height = if (show) {
                         (contentHeight - dp(context, 96f)).coerceAtLeast(dp(context, 420f))
@@ -2178,14 +2042,14 @@ private class YooExtraHooker(
             .setPositiveButton("关闭", null)
             .show()
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnLongClickListener {
-            if (editMode) showSearchPanel(searchPanel.visibility != View.VISIBLE) else enterEditMode()
+            if (dialogState.editing) showSearchPanel(searchPanel.visibility != View.VISIBLE) else enterEditMode()
             true
         }
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener {
-            if (editMode) showSearchPanel(searchPanel.visibility != View.VISIBLE) else enterEditMode()
+            if (dialogState.editing) showSearchPanel(searchPanel.visibility != View.VISIBLE) else enterEditMode()
         }
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setOnClickListener {
-            if (editMode) {
+            if (dialogState.editing) {
                 val allText = editor.text?.toString().orEmpty()
                 val start = minOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)
                 val end = maxOf(editor.selectionStart, editor.selectionEnd).coerceAtMost(allText.length)
@@ -2211,12 +2075,13 @@ private class YooExtraHooker(
             }
         }
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
-            if (!editMode) {
-                dialog.dismiss()
-            } else {
-                val sent = sendEditedMessageDetails(context, details, editedPayload())
-                if (sent) dialog.dismiss()
-            }
+            dialogState.positive(
+                close = { dialog.dismiss() },
+                send = {
+                    val sent = sendEditedMessageDetails(context, details, editedPayload())
+                    if (sent) dialog.dismiss()
+                }
+            )
         }
         status.setOnClickListener {
             showSearchPanel(searchPanel.visibility != View.VISIBLE)
@@ -2385,10 +2250,6 @@ private class YooExtraHooker(
         return MessageSourceReader.fromLvBuffer(buffer)
     }
 
-    private fun configuredAvatarHidden(isSelf: Boolean): Boolean {
-        return if (isSelf) hideSelfAvatar else hideOtherAvatar
-    }
-
     private fun messageRowRoot(view: View): View {
         var current = view
         repeat(10) {
@@ -2432,29 +2293,20 @@ private class YooExtraHooker(
             bounds.right < parent.width - parent.paddingRight - inset
     }
 
-    private fun avatarDetailsContentView(holder: Any, parent: RelativeLayout): View? {
-        holderMainContentView(holder, parent)?.let { return it }
-        return messageContentView(holder, parent)
-    }
-
-    private fun messageContentView(holder: Any, parent: ViewGroup, excluded: View? = null): View? {
+    private fun messageContentViews(holder: Any, parent: ViewGroup, nativeTime: View?): List<View> {
         val rootView = findRootView(holder)
         val clickArea = findHolderView(holder, "clickArea", holderClickAreaFieldCache)
         val fields = holderContentFieldCache.getOrPut(holder.javaClass) {
-            fieldsRecursive(holder.javaClass)
-                .filter { View::class.java.isAssignableFrom(it.type) }
-                .filterNot { isAuxiliaryMessageViewField(it.name) }
-        }
-        return fields
-            .asSequence()
-            .mapNotNull { KavaReflector.readField(it, holder) as? View }
-            .distinct()
-            .filter {
-                it !== excluded && it !== rootView && it !== clickArea &&
-                    it.visibility != View.GONE && isViewWithinRoot(it, parent)
+            fieldsRecursive(holder.javaClass).filter {
+                !Modifier.isStatic(it.modifiers) && View::class.java.isAssignableFrom(it.type) &&
+                    !isAuxiliaryMessageViewField(it.name)
             }
-            .maxByOrNull { viewScoreForBottomDetails(it) }
-            ?.takeIf { viewScoreForBottomDetails(it) > 0 }
+        }
+        return fields.asSequence().mapNotNull { KavaReflector.readField(it, holder) as? View }
+            .distinct().filter {
+                it !== nativeTime && it !== rootView && it !== clickArea && it !== parent &&
+                    it.tag != TAG_MESSAGE_DETAILS_VIEW && it.visibility != View.GONE && isViewWithinRoot(it, parent)
+            }.toList()
     }
 
     private fun isAuxiliaryMessageViewField(name: String): Boolean {
@@ -2469,27 +2321,9 @@ private class YooExtraHooker(
             lower.contains("history") ||
             lower.contains("nomore") ||
             lower.contains("mask") ||
-            lower.contains("checkbox") ||
-            lower.contains("check")
-    }
-
-    private fun viewScoreForBottomDetails(view: View): Int {
-        val params = view.layoutParams
-        val width = view.width.takeIf { it > 0 }
-            ?: view.measuredWidth.takeIf { it > 0 }
-            ?: params?.width?.takeIf { it > 0 }
-            ?: 0
-        val height = view.height.takeIf { it > 0 }
-            ?: view.measuredHeight.takeIf { it > 0 }
-            ?: params?.height?.takeIf { it > 0 }
-            ?: 0
-        var score = width.coerceAtMost(dp(view.context, 420f)) + height.coerceAtMost(dp(view.context, 420f))
-        if (view is TextView) score += 80
-        if (view is ViewGroup) score += view.childCount.coerceAtMost(8) * 20
-        if (params?.width == ViewGroup.LayoutParams.WRAP_CONTENT || params?.width == ViewGroup.LayoutParams.MATCH_PARENT) score += 40
-        if (view.contentDescription?.toString().orEmpty().contains("avatar", ignoreCase = true)) score -= 600
-        if (width in 1..dp(view.context, 72f) && height in 1..dp(view.context, 72f)) score -= 500
-        return score
+            lower.contains("checkbox") || lower.contains("check") ||
+            lower.contains("sendstate") || lower.contains("progress") ||
+            lower.contains("loading") || lower.contains("status")
     }
 
     private fun messageDetailsResolvedTextColor(context: Context): Int {
@@ -2960,8 +2794,6 @@ private class YooExtraHooker(
         private const val PREF_GROUP_MEMBER_HISTORY = "yoo_group_member_history"
         private const val TAG_MESSAGE_DETAILS_VIEW = "yoo_message_details_view"
 
-        /** 记录上次布局参数签名，命中时跳过 setLayoutParams 与同步测量。 */
-        private const val TAG_MESSAGE_DETAILS_LAYOUT = 0x4A484354
         private val AT_USER_LIST_PATTERN = Regex(
             "<atuserlist><!\\[CDATA\\[(.*?)]]></atuserlist>|<atuserlist>(.*?)</atuserlist>",
             setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
@@ -2974,8 +2806,6 @@ private class YooExtraHooker(
         private const val PREF_PROFILE_ID = "yoo_profile_id"
         private const val MESSAGE_DETAILS_MAX_RETRY = 2
 
-        /** 预留行高时允许少量视觉交叠，避免消息间距被时间标签撑得过大。 */
-        private const val MESSAGE_DETAILS_PADDING_OVERLAP_DP = 4f
         private val MESSAGE_DETAILS_COLOR_KEYS = setOf(
             YooExtraSettings.KEY_MESSAGE_DETAILS_LIGHT_BG,
             YooExtraSettings.KEY_MESSAGE_DETAILS_LIGHT_TEXT,
@@ -2991,6 +2821,7 @@ private class YooExtraHooker(
         )
         private val MESSAGE_DETAILS_REBIND_KEYS = MESSAGE_DETAILS_LAYOUT_KEYS + setOf(
             YooExtraSettings.KEY_MESSAGE_DETAILS,
+            YooExtraSettings.KEY_MESSAGE_DETAILS_CLICK,
             YooExtraSettings.KEY_MESSAGE_DETAILS_FORMAT,
             YooExtraSettings.KEY_MESSAGE_DETAILS_TIME_FORMAT
         )

@@ -1,6 +1,6 @@
 # Wx-enh
 
-微信功能增强模块。当前源码版本：**3.0.8（Code47）**。本版加入指定骰子猜拳、消息显示时间、会话时间样式与解除状态词本地长度限制，并完整纳入Code45/46跨版本加载、缓存和动态语义更新，保持当前UI风格与原入口。四项重点核对真实微信78/80样本，静态/离线验证不代表手机验收。详见[3.0.8功能与验证边界](docs/YOO_308_RELEASE.md)。
+微信功能增强模块。当前源码版本：**3.0.9（Code48）**。本版将时间标签修正到整条消息内容下方，补齐“点击显详情”，以用户提供的6.2.2 APK实际字节码为主要行为参考；保留3.0.8四项功能、跨版本加载与当前UI风格。静态/离线验证不代表手机布局或触控验收。详见[3.0.9功能与验证边界](docs/YOO_309_RELEASE.md)。
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 
@@ -30,7 +30,8 @@
 ## 文档
 
 - [历史更新日志](CHANGELOG.md)
-- [2.0.0–3.0.8 发行记录](docs/RELEASES.md)
+- [2.0.0–3.0.9 发行记录](docs/RELEASES.md)
+- [3.0.9 消息下方时间与点击详情](docs/YOO_309_RELEASE.md)
 - [3.0.8 四项功能与跨版本更新](docs/YOO_308_RELEASE.md)
 - [3.0.7 设置 UI 与验证边界](docs/YOO_307_RELEASE.md)
 - [3.0.6 正式版及验证边界](docs/YOO_306_RELEASE.md)
