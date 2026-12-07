@@ -27,7 +27,7 @@ private fun measureRow(parent: ViewGroup) {
 fun main() {
     case("unchanged default values render the requested former custom layout in both directions and RTL") {
         val base = MessageDetailsGeometry.margins(8, 0, 8, 0)
-        check(base == MessageDetailsGeometry.Margins(4, -12, 6, -4))
+        check(base == MessageDetailsGeometry.Margins(6, -18, 6, -4))
         for (density in listOf(0.75f, 1f, 2.75f, 3f)) {
             fun px(value: Int) = (value * density).toInt()
             for (linear in listOf(false, true)) for (rtl in listOf(false, true)) for (self in listOf(false, true)) {
@@ -39,7 +39,7 @@ fun main() {
                 val margins = MessageDetailsLayout.Margins(px(base.left), px(base.top), px(base.right), px(base.bottom), px(2))
                 check(layout.attach(label, root, root, listOf(body), self, margins) { true })
                 draw(root)
-                check(if (self != rtl) label.right == body.right - px(6) else label.left == body.left + px(4))
+                check(if (self != rtl) label.right == body.right - px(6) else label.left == body.left + px(6))
                 check(label.top == body.bottom && (label.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin == 0)
                 check(root.paddingTop == 0 && root.paddingBottom == 0 && body.parent === root)
                 layout.clear()
@@ -49,7 +49,7 @@ fun main() {
     case("custom numeric adjustments remain incremental around the new baseline without clamping them twice") {
         val initial = MessageDetailsGeometry.margins(-6, -6, 12, 12)
         val next = MessageDetailsGeometry.margins(-5, -5, 11, 11)
-        check(initial == MessageDetailsGeometry.Margins(-10, -18, 10, 8))
+        check(initial == MessageDetailsGeometry.Margins(-8, -24, 10, 8))
         check(next.left - initial.left == 1 && next.top - initial.top == 1)
         check(next.right - initial.right == -1 && next.bottom - initial.bottom == -1)
     }
@@ -67,8 +67,8 @@ fun main() {
             if (panel < limit) check(height + panel == limit) else check(height == 1)
         }
     }
-    case("new defaults match the current 3.1.4 screenshot after the established safety bounds") {
-        val requested = MessageDetailsGeometry.Margins(8 - 4, -6 - 6, 8 - 2, -6 + 2)
+    case("new default margins match the 3.1.5 screenshot while font sizing stays outside geometry") {
+        val requested = MessageDetailsGeometry.Margins(10 - 4, -6 - 12, 8 - 2, 0 - 4)
         val actual = MessageDetailsGeometry.margins(8, 0, 8, 0)
         check(actual == requested)
         check((actual.top + 2).coerceAtLeast(0) == 0 && actual.bottom.coerceAtLeast(0) == 0)

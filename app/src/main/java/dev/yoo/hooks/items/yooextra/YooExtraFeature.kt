@@ -11,7 +11,6 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.os.Handler
@@ -1224,9 +1223,19 @@ private class YooExtraHooker(
         val textColor = messageDetailsResolvedTextColor(label.context)
         if (label.currentTextColor != textColor) label.setTextColor(textColor)
         val bgColor = messageDetailsResolvedBgColor(label.context)
-        val currentBgColor = (label.background as? ColorDrawable)?.color
-        if (currentBgColor != bgColor && !(currentBgColor == null && bgColor == Color.TRANSPARENT)) {
-            label.setBackgroundColor(bgColor)
+        val radius = dp(label.context, 2f).toFloat()
+        val current = label.background as? GradientDrawable
+        if (current == null || current.color?.defaultColor != bgColor || current.cornerRadius != radius ||
+            current.shape != GradientDrawable.RECTANGLE
+        ) {
+            val padding = Rect(label.paddingLeft, label.paddingTop, label.paddingRight, label.paddingBottom)
+            label.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radius
+                setColor(bgColor)
+            }
+            // A color/theme refresh must not change the label's measured padding.
+            label.setPadding(padding.left, padding.top, padding.right, padding.bottom)
         }
     }
 

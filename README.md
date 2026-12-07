@@ -1,6 +1,6 @@
 # Wx-enh
 
-微信功能增强模块。当前源码版本：**3.1.5（Code55）**。消息时间初始样式按当前截图设置调整，保留原默认数值与配置；提前建立时间标签的底部布局和行高占位，尝试修复新发消息时间被输入栏遮挡的问题。沿用原包名、原证书、ARM64、libxposed API102、R8和资源压缩，保留3.1.4详情弹窗高度及其它功能。实际新消息显示和键盘开合仍需设备复测，详见[3.1.5更新说明](docs/YOO_315_RELEASE.md)及[技术依据与验证边界](docs/WX315_MESSAGE_BOTTOM_EVIDENCE.md)。
+微信功能增强模块。当前源码版本：**3.1.6（Code56）**。消息时间初始间距按当前截图调整，背景增加2dp轻微圆角；字号、原默认数值、已有配置及保存/恢复默认行为保持。保留3.1.5首次测量前建立底部占位的修复，用户反馈该场景已无遮挡；这不代表全部设备或新圆角已验收。沿用原包名、原证书、ARM64、libxposed API102、R8和资源压缩，详见[3.1.6更新说明](docs/YOO_316_RELEASE.md)及[布局原理与验证边界](docs/WX316_MESSAGE_STYLE_EVIDENCE.md)。
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 
@@ -32,7 +32,8 @@
 ## 文档
 
 - [历史更新日志](CHANGELOG.md)
-- [2.0.0–3.1.5 发行记录](docs/RELEASES.md)
+- [2.0.0–3.1.6 发行记录](docs/RELEASES.md)
+- [3.1.6 消息时间间距与轻微圆角](docs/YOO_316_RELEASE.md)
 - [3.1.5 消息时间初始布局与底部遮挡修复](docs/YOO_315_RELEASE.md)
 - [3.1.4 详情高度与消息时间基础布局](docs/YOO_314_RELEASE.md)
 - [3.1.3 消息详情窗口圆角](docs/YOO_313_RELEASE.md)
