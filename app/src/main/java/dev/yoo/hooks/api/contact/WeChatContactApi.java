@@ -4,6 +4,9 @@ import android.text.TextUtils;
 import android.content.ContentValues;
 
 import dev.yoo.dexkit.DexFinder;
+import dev.yoo.compat.CustomerServiceContactContract;
+import dev.yoo.hooks.core.DexInstallScheduler;
+import dev.yoo.utils.HLog;
 import dev.yoo.hooks.api.media.WeChatInternalServices;
 import dev.yoo.hooks.items.protobuf.ProtobufPacketRuntime;
 import dev.yoo.hooks.api.net.WeChatNetworkDispatcher;
@@ -419,6 +422,22 @@ public final class WeChatContactApi {
                         + "WHERE r.username LIKE 'gh\\_%' ESCAPE '\\' "
                         + "OR (r.verifyFlag IS NOT NULL AND r.verifyFlag!=0)",
                 null);
+    }
+
+    /** Existing child conversations of the native customer-service folder, not its aggregate row. */
+    public List<WeChatContact> getPickerCustomerServiceContacts() {
+        if (!isAvailable()) return Collections.emptyList();
+        try {
+            List<WeChatContact> result = new ArrayList<>();
+            for (Map<String, Object> row : CustomerServiceContactReader.read(databaseApi::query)) {
+                result.add(toPickerContact(row));
+            }
+            return result;
+        } catch (Throwable failure) {
+            DexInstallScheduler.rethrowIfCancelled(failure);
+            HLog.e("[Yoo:ContactPicker] 读取客服会话列表失败", failure);
+            return Collections.emptyList();
+        }
     }
 
     public List<WeChatContact> getGroups() {
@@ -969,6 +988,9 @@ public final class WeChatContactApi {
     private List<WeChatContact> queryPickerContacts(String sql, String[] args) {
         List<WeChatContact> result = new ArrayList<>();
         for (Map<String, Object> row : databaseApi.query(sql, args)) {
+            String username = str(row, "username");
+            if (CustomerServiceContactContract.isCustomerService(username)
+                    || "opencustomerservicemsg".equals(username)) continue;
             result.add(toPickerContact(row));
         }
         return result;

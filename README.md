@@ -4,6 +4,8 @@
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 
+当前分支另含基于3.1.1的[客服对象选择Code51测试](docs/CUSTOMER_SERVICE_PICKER_TEST51.md)：发送对象“客服”及“全部”追加原生客服文件夹中的会话，测试包为`3.1.2-kefu-test / Code51`。该测试不更新正式版标签或Release，设备名单与实际发送须另行确认。
+
 ## 兼容范围
 
 | 微信版本 | versionCode |

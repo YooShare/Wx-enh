@@ -85,6 +85,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
+import dev.yoo.compat.CustomerServiceContactContract
 import dev.yoo.hooks.items.roundavatar.RoundAvatarSettings
 import dev.yoo.hooks.items.conversationgroup.ConversationGroupPickerSupport
 import java.util.Calendar
@@ -362,7 +363,8 @@ object VoiceForwardMiuixDialog {
                         mutableStateOf(if (singleSelection) initial.take(1).toSet() else initial)
                     }
                     val labelNames = remember(contacts) {
-                        contacts.flatMap { it.labels }.distinct().sortedWith(compareBy { it.lowercase(Locale.US) })
+                        contacts.filterNot { CustomerServiceContactContract.isCustomerService(it.id) }
+                            .flatMap { it.labels }.distinct().sortedWith(compareBy { it.lowercase(Locale.US) })
                     }
                     val conversationGroups = remember(activity, contacts) {
                         ConversationGroupPickerSupport.filters(activity, contacts.map { it.id })
@@ -372,7 +374,12 @@ object VoiceForwardMiuixDialog {
                             add(ContactFilter.ALL)
                             add(ContactFilter.FRIENDS)
                             if (showGroupFilter && contacts.any { it.group }) add(ContactFilter.GROUPS)
-                            if (contacts.any { it.official }) add(ContactFilter.OFFICIALS)
+                            if (contacts.any { it.official && !CustomerServiceContactContract.isCustomerService(it.id) }) {
+                                add(ContactFilter.OFFICIALS)
+                            }
+                            if (contacts.any { CustomerServiceContactContract.isCustomerService(it.id) }) {
+                                add(ContactFilter.CUSTOMER_SERVICE)
+                            }
                             if (labelNames.isNotEmpty()) add(ContactFilter.LABELS)
                             if (conversationGroups.isNotEmpty()) add(ContactFilter.CHAT_GROUPS)
                         }
@@ -390,10 +397,14 @@ object VoiceForwardMiuixDialog {
                     val visible = contacts.filter { contact ->
                         val typeMatched = when (filter) {
                             ContactFilter.ALL -> true
-                            ContactFilter.FRIENDS -> !contact.group && !contact.official
+                            ContactFilter.FRIENDS -> !contact.group && !contact.official &&
+                                !CustomerServiceContactContract.isCustomerService(contact.id)
                             ContactFilter.GROUPS -> contact.group
-                            ContactFilter.OFFICIALS -> contact.official
+                            ContactFilter.OFFICIALS -> contact.official &&
+                                !CustomerServiceContactContract.isCustomerService(contact.id)
+                            ContactFilter.CUSTOMER_SERVICE -> CustomerServiceContactContract.isCustomerService(contact.id)
                             ContactFilter.LABELS -> !contact.group && !contact.official &&
+                                !CustomerServiceContactContract.isCustomerService(contact.id) &&
                                 selectedLabel.isNotBlank() &&
                                 contact.labels.contains(selectedLabel)
                             ContactFilter.CHAT_GROUPS -> conversationGroups
@@ -1874,6 +1885,7 @@ object VoiceForwardMiuixDialog {
         FRIENDS("好友", "好友"),
         GROUPS("群聊", "群聊"),
         OFFICIALS("公众号", "公众号"),
+        CUSTOMER_SERVICE("客服", "客服消息"),
         LABELS("标签", "标签好友"),
         CHAT_GROUPS("分组", "聊天分组")
     }

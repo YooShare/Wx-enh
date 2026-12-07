@@ -39,6 +39,7 @@ import android.widget.TimePicker
 import android.widget.Toast
 import android.widget.VideoView
 import dev.yoo.BuildConfig
+import dev.yoo.compat.CustomerServiceContactContract
 import dev.yoo.R
 import dev.yoo.crash.CrashReportRuntime
 import dev.yoo.crash.CrashReportSettings
@@ -4221,13 +4222,14 @@ internal fun ContactPickerPage(
         selectedConversationIds?.let { ids -> contacts.filter { it.id in ids } } ?: contacts
     }
     val labels = remember(scopedContacts) {
-        scopedContacts.flatMap { it.labels }
+        scopedContacts.filterNot { CustomerServiceContactContract.isCustomerService(it.id) }
+            .flatMap { it.labels }
             .distinct()
             .sortedWith(compareBy { it.lowercase(Locale.US) })
     }
     val contactLabelScopes = remember(contacts) {
         contacts.asSequence()
-            .filter { !it.group && !it.official }
+            .filter { !it.group && !it.official && !CustomerServiceContactContract.isCustomerService(it.id) }
             .flatMap { contact -> contact.labels.asSequence().map { it to contact.id } }
             .groupBy(keySelector = { it.first }, valueTransform = { it.second })
             .map { (name, ids) -> ContactPickerScope(name, ids.toSet()) }
@@ -4264,13 +4266,17 @@ internal fun ContactPickerPage(
     ) {
         scopedContacts.asSequence().filter {
             when (contactFilter) {
-                ContactPickerFilter.FRIENDS -> !it.group && !it.official
+                ContactPickerFilter.FRIENDS -> !it.group && !it.official &&
+                    !CustomerServiceContactContract.isCustomerService(it.id)
                 ContactPickerFilter.GROUPS -> it.group
-                ContactPickerFilter.OFFICIALS -> it.official
+                ContactPickerFilter.OFFICIALS -> it.official &&
+                    !CustomerServiceContactContract.isCustomerService(it.id)
+                ContactPickerFilter.CUSTOMER_SERVICE -> CustomerServiceContactContract.isCustomerService(it.id)
                 ContactPickerFilter.LABELS -> request.enableLabels &&
                     selectedLabel.isNotBlank() &&
                     !it.group &&
                     !it.official &&
+                    !CustomerServiceContactContract.isCustomerService(it.id) &&
                     it.labels.contains(selectedLabel)
                 ContactPickerFilter.ALL -> true
             }
@@ -4385,6 +4391,7 @@ internal fun ContactPickerPage(
                             selected = contactFilter,
                             enableLabels = request.enableLabels,
                             enableOfficials = request.mode == ContactPickerMode.ALL_CHATS,
+                            enableCustomerService = request.mode == ContactPickerMode.ALL_CHATS,
                             onSelected = {
                                 contactFilter = it
                                 query = ""
@@ -6572,26 +6579,36 @@ internal fun ContactFilterRow(
     selected: ContactPickerFilter,
     enableLabels: Boolean = false,
     enableOfficials: Boolean = false,
+    enableCustomerService: Boolean = false,
     onSelected: (ContactPickerFilter) -> Unit
 ) {
     val items = buildList {
         add(ContactPickerFilter.FRIENDS)
         add(ContactPickerFilter.GROUPS)
         if (enableOfficials) add(ContactPickerFilter.OFFICIALS)
+        if (enableCustomerService) add(ContactPickerFilter.CUSTOMER_SERVICE)
         if (enableLabels) add(ContactPickerFilter.LABELS)
         add(ContactPickerFilter.ALL)
     }
-    Row(
+    val rows = if (items.size > 5) items.chunked(3) else listOf(items)
+    Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        items.forEach { item ->
-            ContactFilterChip(
-                text = item.label,
-                selected = item == selected,
-                onClick = { onSelected(item) },
-                modifier = Modifier.weight(1f)
-            )
+        rows.forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                row.forEach { item ->
+                    ContactFilterChip(
+                        text = item.label,
+                        selected = item == selected,
+                        onClick = { onSelected(item) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
         }
     }
 }
@@ -7864,6 +7881,7 @@ internal enum class ContactPickerFilter(
     FRIENDS("好友", "好友"),
     GROUPS("群聊", "群聊"),
     OFFICIALS("公众号", "公众号"),
+    CUSTOMER_SERVICE("客服", "客服消息"),
     LABELS("标签", "标签好友"),
     ALL("全部", "全部")
 }
@@ -9202,13 +9220,22 @@ internal fun loadContacts(
                 }
             }
             if (mode == ContactPickerMode.FRIENDS || mode == ContactPickerMode.BOTH || mode == ContactPickerMode.ALL_CHATS) {
-                rows += api.getPickerContacts().mapNotNull { it.toOption(false, labelsByUser[it.wxId].orEmpty()) }
+                rows += api.getPickerContacts()
+                    .filterNot { CustomerServiceContactContract.isCustomerService(it.wxId) }
+                    .mapNotNull { it.toOption(false, labelsByUser[it.wxId].orEmpty()) }
             }
             if (mode == ContactPickerMode.GROUPS || mode == ContactPickerMode.BOTH || mode == ContactPickerMode.ALL_CHATS) {
                 rows += api.getPickerGroups().mapNotNull { it.toOption(true) }
             }
             if (mode == ContactPickerMode.ALL_CHATS) {
-                rows += api.getPickerOfficialAccounts().mapNotNull { it.toOption(false, official = true) }
+                rows += api.getPickerOfficialAccounts()
+                    .filterNot { CustomerServiceContactContract.isCustomerService(it.wxId) }
+                    .mapNotNull { it.toOption(false, official = true) }
+                rows += runCatching {
+                    api.getPickerCustomerServiceContacts().mapNotNull { it.toOption(false) }
+                }.onFailure {
+                    dev.yoo.utils.HLog.e("[Yoo:ContactPicker] 读取客服会话失败", it)
+                }.getOrDefault(emptyList())
             }
             val conversationOrder = WeChatApis.conversations()
                 ?.getRecentConversationUsernames(10000)

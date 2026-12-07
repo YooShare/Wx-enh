@@ -1,5 +1,6 @@
 package dev.yoo.hooks.items.selectedmessages
 
+import dev.yoo.compat.CustomerServiceContactContract
 import dev.yoo.hooks.api.core.WeChatApis
 import dev.yoo.hooks.api.model.WeChatContact
 import dev.yoo.ui.miuix.VoiceForwardMiuixDialog
@@ -20,7 +21,7 @@ internal object SelectedMessageContactRepository {
         val all = allContacts?.takeIf { it.valid() }
         if (!friendsOnly) return all?.items
         if (all != null) return all.items.filter(::isFriend)
-        return friendContacts?.takeIf { it.valid() }?.items
+        return friendContacts?.takeIf { it.valid() }?.items?.filter(::isFriend)
     }
 
     fun load(friendsOnly: Boolean): List<VoiceForwardMiuixDialog.ContactItem> {
@@ -51,19 +52,31 @@ internal object SelectedMessageContactRepository {
         }
         if (friendsOnly) {
             return api.getPickerContacts()
+                .filterNot { CustomerServiceContactContract.isCustomerService(it.wxId) }
                 .mapNotNull { contact -> contact.toPickerItem(false, labelsByUser[contact.wxId].orEmpty()) }
                 .sortedWith(conversationComparator())
         }
         val result = ArrayList<VoiceForwardMiuixDialog.ContactItem>()
-        result += api.getPickerContacts().mapNotNull { contact ->
-            contact.toPickerItem(false, labelsByUser[contact.wxId].orEmpty())
-        }
-        result += api.getPickerOfficialAccounts().mapNotNull { contact ->
-            contact.toPickerItem(group = false, labels = emptyList(), official = true)
-        }
+        result += api.getPickerContacts()
+            .filterNot { CustomerServiceContactContract.isCustomerService(it.wxId) }
+            .mapNotNull { contact ->
+                contact.toPickerItem(false, labelsByUser[contact.wxId].orEmpty())
+            }
+        result += api.getPickerOfficialAccounts()
+            .filterNot { CustomerServiceContactContract.isCustomerService(it.wxId) }
+            .mapNotNull { contact ->
+                contact.toPickerItem(group = false, labels = emptyList(), official = true)
+            }
         result += api.getPickerGroups().mapNotNull { contact ->
             contact.toPickerItem(group = true, labels = emptyList())
         }
+        result += runCatching {
+            api.getPickerCustomerServiceContacts().mapNotNull { contact ->
+                contact.toPickerItem(group = false, labels = emptyList())
+            }
+        }.onFailure {
+            dev.yoo.utils.HLog.e("[Yoo:SelectedMessageContacts] 读取客服会话失败", it)
+        }.getOrDefault(emptyList())
         return result.distinctBy { it.id }.sortedWith(conversationComparator())
     }
 
@@ -81,7 +94,7 @@ internal object SelectedMessageContactRepository {
     }
 
     private fun isFriend(item: VoiceForwardMiuixDialog.ContactItem): Boolean {
-        return !item.group && !item.official
+        return !item.group && !item.official && !CustomerServiceContactContract.isCustomerService(item.id)
     }
 
     private fun conversationComparator(): Comparator<VoiceForwardMiuixDialog.ContactItem> {

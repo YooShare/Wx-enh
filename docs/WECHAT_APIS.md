@@ -436,6 +436,7 @@ WeChatApis.contact().contacts().getFriends();
 WeChatApis.contact().contacts().getPickerContacts();
 WeChatApis.contact().contacts().getPickerGroups();
 WeChatApis.contact().contacts().getPickerOfficialAccounts();
+WeChatApis.contact().contacts().getPickerCustomerServiceContacts();
 WeChatApis.contact().contacts().getGroups();
 WeChatApis.contact().contacts().getOfficialAccounts();
 WeChatApis.contact().contacts().searchContacts("keyword", 50);
@@ -459,6 +460,8 @@ WeChatApis.contact().verifyUser().verifyUser(wxid, ticket, scene, privacy);
 ```
 
 `getPickerContacts()` 用于模块通用好友选择器：只保留 `getFriends()` 语义下的好友、`@openim` 企业微信联系人，以及微信 Clawbot 特殊联系人，不把单向联系人或群成员混入公共候选。Clawbot 通过联系人 ID、微信号、备注或昵称中的 `clawbot` 标识识别，即使微信把它标成非普通好友类型，也会进入通用选择器。`getPickerGroups()` 和 `getPickerOfficialAccounts()` 为名单选择器提供轻量群聊及公众号记录；三者只读取名单展示、搜索和头像所需字段，不解析每条联系人的 `lvbuff`。需要显式选择群成员的功能应在自己的候选范围内调用群成员接口追加，不能扩大公共好友集合。
+
+客服对象选择测试新增 `getPickerCustomerServiceContacts()`：返回原生“客服消息”文件夹当前已有的子会话，要求 `rconversation.parentRef=opencustomerservicemsg` 且真实ID以`@kefu.openim`结尾。资料优先来自同主库`OpenIMKefuContact`的nickname/bigHeadImg/smallHeadImg，缺昵称时回退rcontact镜像或ID；不读取聊天正文、digest或lvbuff。查询前实时核对必需字段，缺表/缺资料不影响其它联系人来源，不缓存跨账号的schema缺失。普通好友和公众号picker来源排除客服及聚合入口。共享ALL_CHATS页和聊天内转发的全部候选追加该来源，提供“客服”筛选；FRIENDS/BOTH/GROUPS、好友标签及官方原生好友群发范围保持。返回记录用于轻量选择，`type=0`不冒充好友；本接口不证明客服服务端允许任意发送类型或时间窗口，设备列表和发送须通过测试包验证。静态证据与测试边界见[客服对象选择测试](CUSTOMER_SERVICE_PICKER_TEST51.md)。
 
 群聊完整列表：`WeChatApis.contact().chatrooms().getChatrooms()`；1.4.5新增 `getChatrooms(List<WeChatContact> groupSnapshot)` 重载，允许复用调用方已读取的群联系人快照。实现对有效群ID去重后每批最多200个绑定参数，只读取原有chatroomname/memberlist/displayname/roomowner字段；不逐群重复查询nickname。输出按输入有效群联系人顺序保留（输入重复则输出重复），已有行使用原昵称规则，缺行/失败批使用原联系人展示名及空成员/群主回退，不引入跨账号长期缓存。脚本getGroupList/getGroupListInfo复用同次快照；合成1000群场景为一次联系人扫描与5次room查询，不是设备速度保证。
 

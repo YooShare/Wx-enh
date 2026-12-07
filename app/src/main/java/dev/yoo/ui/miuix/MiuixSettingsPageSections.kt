@@ -39,6 +39,7 @@ import android.widget.TimePicker
 import android.widget.Toast
 import android.widget.VideoView
 import dev.yoo.BuildConfig
+import dev.yoo.compat.CustomerServiceContactContract
 import dev.yoo.R
 import dev.yoo.crash.CrashReportRuntime
 import dev.yoo.crash.CrashReportSettings
@@ -4842,6 +4843,7 @@ internal fun ConversationGroupConversationPickerPage(
             ContactPickerFilter.FRIENDS -> it.id in pickerData.friendIds
             ContactPickerFilter.GROUPS -> it.group
             ContactPickerFilter.OFFICIALS -> it.id in pickerData.officialIds
+            ContactPickerFilter.CUSTOMER_SERVICE -> CustomerServiceContactContract.isCustomerService(it.id)
             ContactPickerFilter.LABELS -> selectedLabel.isNotBlank() &&
                 it.id in pickerData.friendIds &&
                 selectedLabel in it.labels
