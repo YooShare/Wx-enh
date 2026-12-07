@@ -12,6 +12,8 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.os.Handler
 import android.os.Looper
 import dev.yoo.dexkit.MessageDetailsLocator
@@ -2075,6 +2077,26 @@ private class YooExtraHooker(
             .setNegativeButton("复制", null)
             .setPositiveButton("关闭", null)
             .show()
+        dialog.window?.apply {
+            val insets = Rect().also { decorView.background?.getPadding(it) }
+            val colors = dialog.context.obtainStyledAttributes(
+                intArrayOf(android.R.attr.colorBackgroundFloating, android.R.attr.colorBackground)
+            )
+            val backgroundColor = try {
+                colors.getColor(0, colors.getColor(1, Color.WHITE))
+            } finally {
+                colors.recycle()
+            }
+            val roundedBackground = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(dialog.context, 24f).toFloat()
+                setColor(backgroundColor)
+            }
+            setBackgroundDrawable(
+                InsetDrawable(roundedBackground, insets.left, insets.top, insets.right, insets.bottom)
+            )
+            decorView.clipToOutline = true
+        }
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnLongClickListener {
             if (dialogState.editing) showSearchPanel(searchPanel.visibility != View.VISIBLE) else enterEditMode()
             true

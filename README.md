@@ -1,6 +1,6 @@
 # Wx-enh
 
-微信功能增强模块。当前源码版本：**3.1.2（Code52）**。以正式3.1.1 / Code50为基线，纳入Code51客服名单接入，统一消息时间页15/12sp首页样式、标题后的“单击”提示与灰色矩形输入框；QQ允许点歌名单扩展到全部聊天分类，仅将原七处右下角已有按钮移为底部横行。保留原配置、草稿和开关语义。已完成相关离线回归，原证书R8/资源压缩构建及最终产物结果以随包验证记录为准；真机布局、输入法及客服真实送达仍待验收。详见[3.1.2说明与验证边界](docs/YOO_312_RELEASE.md)。
+微信功能增强模块。当前源码版本：**3.1.3（Code53）**。继承3.1.2行为，仅将“消息显示时间 → 点击显详情”的原生详情窗口改为24dp圆角矩形，背景跟随窗口主题并保留原背景insets。正文、布局、编辑/搜索替换/复制/关闭及编辑后的显式发送、全部配置与其它功能保持。沿用原包名、原证书、ARM64、libxposed API102、R8和资源压缩；构建、产物与发布结果以随包验证记录为准，未新增真机验收。详见[3.1.3说明与验证边界](docs/YOO_313_RELEASE.md)。
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 
@@ -32,7 +32,8 @@
 ## 文档
 
 - [历史更新日志](CHANGELOG.md)
-- [2.0.0–3.1.2 发行记录](docs/RELEASES.md)
+- [2.0.0–3.1.3 发行记录](docs/RELEASES.md)
+- [3.1.3 消息详情窗口圆角](docs/YOO_313_RELEASE.md)
 - [3.1.2 消息页、QQ点歌名单与原操作横向化](docs/YOO_312_RELEASE.md)
 - [Code51 客服发送对象历史测试](docs/CUSTOMER_SERVICE_PICKER_TEST51.md)
 - [3.1.1 消息时间跨类型横向对齐](docs/YOO_311_RELEASE.md)
