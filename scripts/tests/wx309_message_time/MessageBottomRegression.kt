@@ -15,7 +15,8 @@ private fun view(parent: ViewGroup, l: Int, t: Int, r: Int, b: Int): View = View
     parent.addView(it); it.layout(l, t, r, b)
 }
 private fun relative(): RelativeLayout = RelativeLayout(ctx).also { it.layout(0, 0, 300, 500) }
-private fun draw(parent: ViewGroup) { repeat(3) { parent.viewTreeObserver.dispatch() } }
+private fun frame(parent: ViewGroup) { parent.performLayout(); parent.viewTreeObserver.dispatch() }
+private fun draw(parent: ViewGroup) { repeat(3) { frame(parent) } }
 private fun params(label: TextView) = label.layoutParams as RelativeLayout.LayoutParams
 private class Message(var raw: String)
 
@@ -40,6 +41,82 @@ fun main() {
         check(label.layoutParamWrites == writes && root.childCount == 3)
         layout.remove(label)
         check(body.id == View.NO_ID && body.layoutListenerCount() == 0 && quote.layoutListenerCount() == 0)
+    }
+    case("time background shares the whole message edge across different inner content shapes") {
+        // Synthetic holder shapes vary inner padding, not message identity or fixture text.
+        val families = listOf("text", "image", "voice", "video", "emoji", "game", "music",
+            "link", "file", "quote", "record", "location", "contact", "payment", "miniapp")
+        for ((index, family) in families.withIndex()) for (self in listOf(false, true)) {
+            val root = relative()
+            val body = RelativeLayout(ctx).also { root.addView(it); it.layout(40, 30, 240, 180) }
+            val inset = if (index == 0) 0 else 3 + index
+            body.setPadding(inset, 0, inset, 0)
+            val inner = view(body, inset, 0, 200 - inset, 150)
+            val column = if (self) view(root, 240, 30, 292, 82) else view(root, 0, 30, 40, 82)
+            column.setPadding(6, 6, 6, 6) // Avatar image padding must not enter edge geometry.
+            val label = TextView(ctx); label.setPadding(12, 6, 12, 6)
+            val layout = MessageDetailsLayout()
+            check(layout.attach(label, root, root, listOf(inner), self, spacing.copy(left = 4, right = 6),
+                horizontal = inner, column = column) { true })
+            draw(root)
+            val p = params(label)
+            val backgroundEdge = if (self) label.right else label.left
+            check(backgroundEdge == if (self) body.right - 6 else body.left + 4) { "$family background edge differs from the shared message column" }
+            check(p.rules[RelativeLayout.BELOW] == body.id)
+            layout.clear()
+        }
+    }
+    case("shared column uses physical asymmetric margins under RTL and includes label padding") {
+        for (rtl in listOf(false, true)) for (self in listOf(false, true)) {
+            val root = relative(); root.setPadding(7, 3, 13, 5)
+            root.layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            val right = self != rtl
+            val body = view(root, 60, 30, 230, 170)
+            val column = if (right) view(root, 240, 25, 280, 77) else view(root, 10, 25, 50, 77)
+            val noise = view(root, 7, 200, 287, 230)
+            val label = TextView(ctx); label.setPadding(12, 6, 12, 6)
+            val layout = MessageDetailsLayout()
+            check(layout.attach(label, root, root, listOf(body, noise), self,
+                spacing.copy(left = 4, right = 6), horizontal = body, column = column) { true })
+            draw(root)
+            check(label.measuredWidth == 104 && label.width == 104)
+            check(if (right) label.right == 234 else label.left == 54)
+            check(label.top == noise.bottom + 5 && params(label).rules[RelativeLayout.BELOW] == noise.id)
+            layout.clear()
+        }
+    }
+    case("main authority and unavailable column never adopt auxiliary field horizontal bounds") {
+        val root = relative(); val body = view(root, 40, 40, 230, 180)
+        val noise = view(root, 1, 200, 299, 240)
+        val column = view(root, 240, 25, 292, 77)
+        val label = TextView(ctx); val layout = MessageDetailsLayout()
+        column.visibility = View.GONE
+        check(layout.attach(label, root, root, listOf(body, noise), true, spacing,
+            horizontal = body, column = column) { true }); draw(root)
+        check(label.right == 222)
+        column.visibility = View.VISIBLE; column.layout(240, 25, 240, 77); draw(root)
+        check(label.right == 222) // A hidden-avatar zero-width slot safely uses main.
+        column.layout(240, 25, 292, 77); draw(root); check(label.right == 232)
+        body.layout(40, 40, 40, 40); draw(root)
+        check(label.visibility == View.INVISIBLE) // Do not show a title/auxiliary fallback first.
+        body.layout(40, 40, 230, 180); draw(root); check(label.visibility == View.VISIBLE)
+        layout.clear()
+    }
+    case("intermediate ancestor movement recomputes column coordinates without a child relayout") {
+        val root = relative()
+        val row = RelativeLayout(ctx).also { root.addView(it); it.layout(5, 20, 295, 220) }
+        val content = view(row, 40, 0, 220, 180)
+        val maskWrapper = RelativeLayout(ctx).also { row.addView(it); it.layout(225, 0, 277, 52) }
+        val column = view(maskWrapper, 0, 0, 52, 52)
+        val label = TextView(ctx); val layout = MessageDetailsLayout()
+        check(layout.attach(label, root, root, listOf(content), true, spacing,
+            horizontal = content, column = column) { true }); draw(root)
+        check(label.right == 222)
+        val listeners = maskWrapper.layoutListenerCount()
+        check(listeners > 0)
+        maskWrapper.layout(230, 0, 282, 52); draw(root)
+        check(column.left == 0 && label.right == 227)
+        layout.clear(); check(maskWrapper.layoutListenerCount() == 0 && row.layoutListenerCount() == 0)
     }
     case("separate reference preview is included and the lowest whole branch anchors BELOW") {
         val root = relative()

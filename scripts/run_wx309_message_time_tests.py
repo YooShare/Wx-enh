@@ -92,6 +92,7 @@ public class ViewGroup extends View {
  public void addView(View v,int i,LayoutParams p){if(v.getParent()!=null)throw new AssertionError("reparented host view");children.add(i,v);v.setParent(this);v.setLayoutParams(p);}
  public void removeView(View v){if(children.remove(v))v.setParent(null);}
  public int getChildCount(){return children.size();}public View getChildAt(int i){return children.get(i);}public int indexOfChild(View v){return children.indexOf(v);}
+ public void performLayout(){for(View child:new ArrayList<>(children))if(child instanceof ViewGroup)((ViewGroup)child).performLayout();}
  public void offsetDescendantRectToMyCoords(View v,Rect r){View current=v;while(current!=this){r.offset(current.getLeft(),current.getTop());
   if(!(current.getParent() instanceof View))throw new AssertionError("outside root");current=(View)current.getParent();}}
  public static class LayoutParams {public static final int WRAP_CONTENT=-2,MATCH_PARENT=-1;public int width,height;public LayoutParams(int w,int h){width=w;height=h;}}
@@ -103,18 +104,30 @@ public class ViewGroup extends View {
 public class TextView extends View {int maxWidth=Integer.MAX_VALUE,gravity;public int intrinsicWidth=80,intrinsicHeight=18;
  public TextView(Context c){super(c);}public int getMaxWidth(){return maxWidth;}public void setMaxWidth(int w){maxWidth=w;}
  public int getGravity(){return gravity;}public void setGravity(int g){gravity=g;}
- @Override public void measure(int w,int h){super.measure(w,h);measuredW=Math.min(intrinsicWidth,Math.min(maxWidth,MeasureSpec.getSize(w)));measuredH=intrinsicHeight;}
+ @Override public void measure(int w,int h){super.measure(w,h);measuredW=Math.min(intrinsicWidth+getPaddingLeft()+getPaddingRight(),Math.min(maxWidth,MeasureSpec.getSize(w)));measuredH=intrinsicHeight+getPaddingTop()+getPaddingBottom();}
  int measuredW,measuredH;@Override public int getMeasuredWidth(){return measuredW;}@Override public int getMeasuredHeight(){return measuredH;}}
 ''',
 'android/widget/RelativeLayout.java': '''package android.widget;import android.view.ViewGroup;import android.content.Context;
 public class RelativeLayout extends ViewGroup {public static final int BELOW=3,ALIGN_PARENT_LEFT=9,ALIGN_PARENT_RIGHT=11;
- public RelativeLayout(Context c){super(c);}public static class LayoutParams extends ViewGroup.MarginLayoutParams {
+ public RelativeLayout(Context c){super(c);}
+ @Override public void performLayout(){super.performLayout();for(int i=0;i<getChildCount();i++){
+  android.view.View v=getChildAt(i);if(!(v instanceof TextView)||!(v.getLayoutParams() instanceof LayoutParams))continue;
+  LayoutParams p=(LayoutParams)v.getLayoutParams();if(p.rules[BELOW]==0)continue;
+  android.view.View anchor=null;for(int j=0;j<getChildCount();j++)if(getChildAt(j).getId()==p.rules[BELOW])anchor=getChildAt(j);
+  if(anchor==null)continue;int x=p.rules[ALIGN_PARENT_RIGHT]!=0?getWidth()-getPaddingRight()-p.rightMargin-v.getMeasuredWidth():getPaddingLeft()+p.leftMargin;
+  int y=anchor.getBottom()+p.topMargin;v.layout(x,y,x+v.getMeasuredWidth(),y+v.getMeasuredHeight());}}
+ public static class LayoutParams extends ViewGroup.MarginLayoutParams {
  final int[] rules=new int[22];public LayoutParams(int w,int h){super(w,h);}public void addRule(int rule,int id){rules[rule]=id;}
  public void addRule(int rule){rules[rule]=-1;}public int[] getRules(){return rules;}}}
 ''',
 'android/widget/LinearLayout.java': '''package android.widget;import android.view.ViewGroup;import android.content.Context;
 public class LinearLayout extends ViewGroup {public static final int HORIZONTAL=0,VERTICAL=1;int orientation=VERTICAL;
  public LinearLayout(Context c){super(c);}public int getOrientation(){return orientation;}public void setOrientation(int o){orientation=o;}
+ @Override public void performLayout(){super.performLayout();if(orientation!=VERTICAL)return;int bottom=getPaddingTop();for(int i=0;i<getChildCount();i++){
+  android.view.View v=getChildAt(i);if(v instanceof TextView&&v.getLayoutParams() instanceof LayoutParams){LayoutParams p=(LayoutParams)v.getLayoutParams();
+   int x=p.gravity==android.view.Gravity.RIGHT?getWidth()-getPaddingRight()-p.rightMargin-v.getMeasuredWidth():getPaddingLeft()+p.leftMargin;
+   int y=bottom+p.topMargin;v.layout(x,y,x+v.getMeasuredWidth(),y+v.getMeasuredHeight());bottom=v.getBottom()+p.bottomMargin;
+  }else bottom=Math.max(bottom,v.getBottom());}}
  public static class LayoutParams extends ViewGroup.MarginLayoutParams {public int gravity;public LayoutParams(int w,int h){super(w,h);}}}
 ''',
 }

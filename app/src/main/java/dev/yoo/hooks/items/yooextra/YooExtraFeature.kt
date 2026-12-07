@@ -1146,14 +1146,15 @@ private class YooExtraHooker(
             dp(label.context, config.marginRightDp.toFloat()), dp(label.context, config.marginBottomDp.toFloat()),
             dp(label.context, 2f)
         )
-        if (!messageDetailsLayout.attach(label, root, content.first, content.second, details.isSelf, margins) {
+        if (!messageDetailsLayout.attach(label, root, content.parent, content.views, details.isSelf, margins,
+                horizontal = content.horizontal, column = content.column) {
                 current -> isCurrentMessageDetailsBind(current, token)
             }) {
             removeMessageDetailsLabel(label)
             return false
         }
         messageDetailsClicks.bind(label, root, nativeMessage)
-        rememberMessageDetailsBinding(label, root, nativeTimeLabel, holder, content.first, nativeMessage, details)
+        rememberMessageDetailsBinding(label, root, nativeTimeLabel, holder, content.parent, nativeMessage, details)
         observeMessageDetailsAttachment(root)
         return true
     }
@@ -1277,10 +1278,14 @@ private class YooExtraHooker(
         }
     }
 
-    /** Match the reference message_bottom path, including nested quote/card siblings. */
+    private data class MessageDetailsContentAnchor(
+        val parent: ViewGroup, val views: List<View>, val horizontal: View, val column: View?
+    )
+
+    /** Keep whole-message height independent from the shared horizontal message column. */
     private fun messageDetailsContentAnchor(
         root: View, nativeTimeLabel: TextView?, holder: Any
-    ): Pair<ViewGroup, List<View>>? {
+    ): MessageDetailsContentAnchor? {
         val parents = linkedSetOf<ViewGroup>()
         var current = nativeTimeLabel?.parent as? ViewGroup
         while (current != null && isViewWithinRoot(current, root)) {
@@ -1289,13 +1294,42 @@ private class YooExtraHooker(
             current = current.parent as? ViewGroup
         }
         (root as? ViewGroup)?.takeIf(MessageDetailsLayout::supported)?.let(parents::add)
+        val column = messageDetailsColumnView(holder, root)
+        var fallback: MessageDetailsContentAnchor? = null
         for (parent in parents) {
+            val candidates = messageContentViews(holder, parent, nativeTimeLabel)
             val main = holderMainContentView(holder, parent)
-            val content = (listOfNotNull(main) + messageContentViews(holder, parent, nativeTimeLabel))
-                .distinct().filter { MessageDetailsLayout.directChild(parent, it) != null }
-            if (content.isNotEmpty()) return parent to content
+                ?: candidates.filter { MessageDetailsLayout.visibleWithin(it, parent) }
+                    .maxByOrNull(::messageDetailsContentScore)
+                ?: continue
+            if (MessageDetailsLayout.directChild(parent, main) == null) continue
+            val content = (listOf(main) + candidates).distinct()
+                .filter { MessageDetailsLayout.directChild(parent, it) != null }
+            val slot = column?.takeIf { MessageDetailsLayout.directChild(parent, it) != null }
+            val anchor = MessageDetailsContentAnchor(parent, content, main, slot)
+            if (slot != null) return anchor
+            if (fallback == null) fallback = anchor
+        }
+        return fallback
+    }
+
+    private fun messageDetailsColumnView(holder: Any, root: View): View? {
+        val avatar = findHolderAvatarView(holder)?.takeIf { isViewWithinRoot(it, root) }
+            ?: findChattingAvatarView(root) ?: return null
+        var current = avatar.parent as? View
+        while (current != null && current !== root) {
+            // Use the full mask bounds, never the avatar's image pixels or its 6dp padding.
+            if (current.javaClass.name == MASK_LAYOUT_CLASS) return current
+            current = current.parent as? View
         }
         return null
+    }
+
+    private fun messageDetailsContentScore(view: View): Int {
+        val width = maxOf(view.width, view.measuredWidth, view.layoutParams?.width ?: 0)
+        val height = maxOf(view.height, view.measuredHeight, view.layoutParams?.height ?: 0)
+        return width.coerceAtMost(dp(view.context, 420f)) + height.coerceAtMost(dp(view.context, 420f)) +
+            (if (view is TextView) 80 else 0) + (if (view is ViewGroup) view.childCount.coerceAtMost(8) * 20 else 0)
     }
 
     private fun removeMessageDetailsFromRoot(root: View) {

@@ -16,12 +16,15 @@ internal class MessageDetailsLayout {
 
     private class Session(
         label: TextView, root: View, parent: ViewGroup, content: List<View>,
+        horizontal: View, column: View?,
         val isSelf: Boolean, val margins: Margins, val current: (View) -> Boolean
     ) {
         val label = WeakReference(label)
         val root = WeakReference(root)
         val parent = WeakReference(parent)
         val content = content.map(::WeakReference)
+        val horizontal = WeakReference(horizontal)
+        val column = column?.let(::WeakReference)
         val generatedIds = WeakHashMap<View, Int>()
         val observed = ArrayList<WeakReference<View>>()
         var listener: View.OnLayoutChangeListener? = null
@@ -33,12 +36,16 @@ internal class MessageDetailsLayout {
 
     fun attach(
         label: TextView, root: View, parent: ViewGroup, content: List<View>,
-        isSelf: Boolean, margins: Margins, current: (View) -> Boolean
+        isSelf: Boolean, margins: Margins, horizontal: View? = null, column: View? = null,
+        current: (View) -> Boolean
     ): Boolean {
         remove(label)
         val usable = content.filter { it !== label && directChild(parent, it) != null }.distinct()
-        if (!supported(parent) || usable.isEmpty() || !within(parent, root)) return false
-        val session = Session(label, root, parent, usable, isSelf, margins, current)
+        val main = horizontal ?: usable.firstOrNull() ?: return false
+        if (!supported(parent) || usable.isEmpty() || !within(parent, root) ||
+            main === label || directChild(parent, main) == null) return false
+        val slot = column?.takeIf { it !== label && directChild(parent, it) != null }
+        val session = Session(label, root, parent, usable, main, slot, isSelf, margins, current)
         sessions[label] = session
         label.visibility = View.INVISIBLE
         if (label.parent !== parent) {
@@ -51,7 +58,16 @@ internal class MessageDetailsLayout {
         }
         val listener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> request(session) }
         session.listener = listener
-        (listOf(parent) + usable + usable.mapNotNull { directChild(parent, it) }).distinct().forEach { view ->
+        val observed = linkedSetOf<View>(parent)
+        // An intermediate wrapper may move without changing its child's local bounds.
+        (usable + main + listOfNotNull(slot)).forEach { view ->
+            var ancestor: View? = view
+            while (ancestor != null && ancestor !== parent) {
+                observed += ancestor
+                ancestor = ancestor.parent as? View
+            }
+        }
+        observed.forEach { view ->
             session.observed += WeakReference(view)
             view.addOnLayoutChangeListener(listener)
         }
@@ -85,7 +101,10 @@ internal class MessageDetailsLayout {
             val root = session.root.get() ?: return@schedule
             if (sessions[label] !== session || !session.current(root) || label.parent !== parent ||
                 !within(parent, root)) return@schedule
-            if (!position(session, label, parent) && session.attempts++ < 3) request(session)
+            if (!position(session, label, parent)) {
+                label.visibility = View.INVISIBLE
+                if (session.attempts++ < 3) request(session)
+            }
         }
     }
 
@@ -96,18 +115,22 @@ internal class MessageDetailsLayout {
         val branches = views.mapNotNull { directChild(parent, it) }.distinct()
         val measured = branches.mapNotNull { branch -> bounds(parent, branch)?.let { branch to it } }
         val bottomBranch = measured.maxByOrNull { it.second.bottom }?.first ?: return false
-        // Union complete content branches, including a quote/card below the primary text.
-        val rects = views.mapNotNull { bounds(parent, it) }
-        if (rects.isEmpty()) return false
-        val left = rects.minOf { it.left }.coerceAtLeast(parent.paddingLeft)
-        val right = rects.maxOf { it.right }.coerceAtMost(parent.width - parent.paddingRight)
+        // Only vertical placement uses every complete content branch. Horizontal placement
+        // has one semantic main view; a thumbnail/title/status cannot change its edge.
+        val main = session.horizontal.get() ?: return false
+        if (!visibleWithin(main, parent)) return false
+        val rect = bounds(parent, main) ?: return false
         val margin = session.margins
         val innerLeft = parent.paddingLeft
         val innerRight = parent.width - parent.paddingRight
         if (innerRight <= innerLeft) return false
         val alignRight = session.isSelf != (parent.layoutDirection == View.LAYOUT_DIRECTION_RTL)
-        val edge = if (alignRight) (right - margin.right).coerceIn(innerLeft + 1, innerRight)
-            else (left + margin.left).coerceIn(innerLeft, innerRight - 1)
+        // The avatar mask/content-column boundary is common to text, media and cards.
+        // Their own arrows and native outer margins must not each add another inset.
+        val reference = session.column?.get()?.let { columnEdge(parent, main, it, alignRight) }
+            ?: if (alignRight) rect.right else rect.left
+        val edge = if (alignRight) (reference - margin.right).coerceIn(innerLeft + 1, innerRight)
+            else (reference + margin.left).coerceIn(innerLeft, innerRight - 1)
         // Bound width from the content's aligned edge, so long templates never shift that edge.
         val available = (if (alignRight) edge - innerLeft - margin.left.coerceAtLeast(0)
             else innerRight - edge - margin.right.coerceAtLeast(0)).coerceAtLeast(1)
@@ -175,6 +198,25 @@ internal class MessageDetailsLayout {
         return true
     }
 
+    private fun columnEdge(parent: ViewGroup, main: View, column: View, alignRight: Boolean): Int? {
+        if (!visibleWithin(column, parent) || column.width <= 0 || column.height <= 0 ||
+            within(main, column) || within(column, main)) return null
+        var common = main.parent as? ViewGroup
+        while (common != null && within(common, parent) && !within(column, common)) {
+            common = common.parent as? ViewGroup
+        }
+        val row = common?.takeIf { within(it, parent) && within(column, it) } ?: return null
+        val mainBranch = directChild(row, main) ?: return null
+        val avatarBranch = directChild(row, column) ?: return null
+        if (mainBranch === avatarBranch) return null
+        val contentBounds = bounds(parent, mainBranch) ?: return null
+        val avatarBounds = bounds(parent, avatarBranch) ?: return null
+        if (contentBounds.bottom <= avatarBounds.top || avatarBounds.bottom <= contentBounds.top ||
+            if (alignRight) contentBounds.right > avatarBounds.left else contentBounds.left < avatarBounds.right) return null
+        val maskBounds = bounds(parent, column) ?: return null
+        return if (alignRight) maskBounds.left else maskBounds.right
+    }
+
     private fun sameMargins(a: ViewGroup.MarginLayoutParams, b: ViewGroup.MarginLayoutParams): Boolean =
         a.width == b.width && a.height == b.height && a.leftMargin == b.leftMargin &&
             a.topMargin == b.topMargin && a.rightMargin == b.rightMargin && a.bottomMargin == b.bottomMargin
@@ -204,7 +246,7 @@ internal class MessageDetailsLayout {
             return false
         }
 
-        private fun visibleWithin(view: View, parent: View): Boolean {
+        fun visibleWithin(view: View, parent: View): Boolean {
             var current: View? = view
             while (current != null && current !== parent) {
                 if (current.visibility != View.VISIBLE) return false

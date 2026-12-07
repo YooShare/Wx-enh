@@ -8,7 +8,7 @@ python scripts/run_wx309_message_time_tests.py --project-abi
 
 新用例从源码直接编译并执行真实 `MessageDetailsLayout.kt` / `MessageDetailsClickBinding.kt` / `MessageDetailsState.kt` / `MessageDetailsPreDrawQueue.kt`。`MessageDetailsDialogState` 的初始关闭/编辑后发送门控也是生产代码。测试中 Android View、Rect、父子关系、LayoutParams、附着/布局/预绘制观察器为显式模型，不宣称是真实 Android 测量或 ART。
 
-11 项覆盖：
+3.1.1继续使用本入口，共15项覆盖。模型现在把padding计入标签测量，并对注入标签应用BELOW/左右LayoutParams，直接核对背景对应的label.left/right；仍是显式模型，不是Android完整布局实现。下方保留11项原覆盖，另4项是跨15组内容结构的共同列、非对称4/6×RTL/父padding、隐藏/零列回退与辅助项隔离、仅中间祖先移动的重算。
 
 1. 主文本和嵌套引用/卡片的完整 wrapper 底部，头像隐藏不影响锚点。
 2. 独立引用预览分支低于正文时仍使用最底分支，异步尺寸改变后重算。
