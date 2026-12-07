@@ -4,9 +4,10 @@ package dev.yoo.hooks.items.yooextra
 internal object MessageDetailsGeometry {
     data class Margins(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
-    // Stored defaults (8, 0, 8, 0) now render like the previous (4, -6, 6, 2) style.
+    // Keep stored defaults (8, 0, 8, 0); render like 3.1.4 settings (8, -6, 8, -6).
+    // Preserve the established horizontal baseline; only rebase vertical spacing.
     fun margins(left: Int, top: Int, right: Int, bottom: Int) =
-        Margins(left - 4, top - 6, right - 2, bottom + 2)
+        Margins(left - 4, top - 12, right - 2, bottom - 4)
 
     fun contentHeightLimit(oldLimitPx: Int, screenHeightPx: Int): Int =
         (minOf(oldLimitPx, (screenHeightPx * 0.78f).toInt()) * 2 / 3).coerceAtLeast(1)

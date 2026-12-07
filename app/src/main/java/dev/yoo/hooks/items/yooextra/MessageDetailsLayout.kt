@@ -48,7 +48,12 @@ internal class MessageDetailsLayout {
         val session = Session(label, root, parent, usable, main, slot, isSelf, margins, current)
         sessions[label] = session
         label.visibility = View.INVISIBLE
-        if (label.parent !== parent) {
+        // Install a complete vertical placeholder before the first parent measure. The
+        // pre-draw pass still owns final horizontal geometry, but BELOW/order must already
+        // make the host row reserve the label's height on its first traversal.
+        if (!installInitialPlaceholder(session, label, parent) && label.parent !== parent) {
+            // This is only a defensive fallback for a host that changed its children between
+            // validation and insertion; supported parents with usable content always anchor.
             (label.parent as? ViewGroup)?.removeView(label)
             if (parent is RelativeLayout) {
                 parent.addView(label, RelativeLayout.LayoutParams(-2, -2))
@@ -91,6 +96,81 @@ internal class MessageDetailsLayout {
     fun clear() {
         sessions.keys.toList().forEach(::remove)
         pending.clear()
+    }
+
+    /**
+     * Gives the parent a usable vertical contract before any pre-draw callback can run.
+     * Content may be nested, so the host child order is the deterministic fallback when
+     * bounds are not available yet. This never changes the host's children except for our
+     * owned label and never mutates host padding/minHeight.
+     */
+    private fun installInitialPlaceholder(session: Session, label: TextView, parent: ViewGroup): Boolean {
+        val anchor = initialAnchor(session, parent) ?: return false
+        val safeTop = (session.margins.gap + session.margins.top).coerceAtLeast(0)
+        val safeBottom = session.margins.bottom.coerceAtLeast(0)
+        val alignRight = session.isSelf != (parent.layoutDirection == View.LAYOUT_DIRECTION_RTL)
+        if (parent is RelativeLayout) {
+            val anchorId = if (anchor.id != View.NO_ID) anchor.id else {
+                View.generateViewId().also {
+                    anchor.id = it
+                    session.generatedIds[anchor] = it
+                }
+            }
+            val next = RelativeLayout.LayoutParams(-2, -2).apply {
+                addRule(RelativeLayout.BELOW, anchorId)
+                addRule(if (alignRight) RelativeLayout.ALIGN_PARENT_RIGHT else RelativeLayout.ALIGN_PARENT_LEFT)
+                topMargin = safeTop
+                bottomMargin = safeBottom
+            }
+            if (label.parent !== parent) {
+                (label.parent as? ViewGroup)?.removeView(label)
+                parent.addView(label, next)
+            } else {
+                label.layoutParams = next
+            }
+            return true
+        }
+        if (parent is LinearLayout && parent.orientation == LinearLayout.VERTICAL) {
+            val next = LinearLayout.LayoutParams(-2, -2).apply {
+                gravity = if (alignRight) Gravity.RIGHT else Gravity.LEFT
+                topMargin = safeTop
+                bottomMargin = safeBottom
+            }
+            if (label.parent !== parent) {
+                (label.parent as? ViewGroup)?.removeView(label)
+                parent.addView(label, parent.indexOfChild(anchor) + 1, next)
+            } else if (parent.indexOfChild(label) != parent.indexOfChild(anchor) + 1) {
+                parent.removeView(label)
+                parent.addView(label, parent.indexOfChild(anchor) + 1, next)
+            } else {
+                label.layoutParams = next
+            }
+            return true
+        }
+        return false
+    }
+
+    /** Pick measured bottom first, then the actual direct-child order for an unmeasured row. */
+    private fun initialAnchor(session: Session, parent: ViewGroup): View? {
+        val branches = session.content.mapNotNull { it.get() }
+            .mapNotNull { directChild(parent, it) }.distinct()
+        if (branches.isEmpty()) return null
+        val visible = branches.filter { visibleWithin(it, parent) }
+        var best: View? = null
+        var bestBottom = Int.MIN_VALUE
+        var bestIndex = Int.MIN_VALUE
+        visible.forEach { branch ->
+            val rect = bounds(parent, branch) ?: return@forEach
+            val index = parent.indexOfChild(branch)
+            if (best == null || rect.bottom > bestBottom ||
+                rect.bottom == bestBottom && index > bestIndex) {
+                best = branch
+                bestBottom = rect.bottom
+                bestIndex = index
+            }
+        }
+        return best ?: visible.maxByOrNull { parent.indexOfChild(it) }
+            ?: branches.maxByOrNull { parent.indexOfChild(it) }
     }
 
     private fun request(session: Session) {

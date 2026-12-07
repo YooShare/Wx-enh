@@ -19,11 +19,15 @@ private fun frame(parent: ViewGroup) { parent.performLayout(); parent.viewTreeOb
 private fun draw(parent: ViewGroup) { repeat(3) { frame(parent) } }
 private fun params(label: TextView) = label.layoutParams as RelativeLayout.LayoutParams
 private class Message(var raw: String)
+private fun measureRow(parent: ViewGroup) {
+    parent.measure(View.MeasureSpec.makeMeasureSpec(300, View.MeasureSpec.EXACTLY),
+        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+}
 
 fun main() {
     case("unchanged default values render the requested former custom layout in both directions and RTL") {
         val base = MessageDetailsGeometry.margins(8, 0, 8, 0)
-        check(base == MessageDetailsGeometry.Margins(4, -6, 6, 2))
+        check(base == MessageDetailsGeometry.Margins(4, -12, 6, -4))
         for (density in listOf(0.75f, 1f, 2.75f, 3f)) {
             fun px(value: Int) = (value * density).toInt()
             for (linear in listOf(false, true)) for (rtl in listOf(false, true)) for (self in listOf(false, true)) {
@@ -36,7 +40,7 @@ fun main() {
                 check(layout.attach(label, root, root, listOf(body), self, margins) { true })
                 draw(root)
                 check(if (self != rtl) label.right == body.right - px(6) else label.left == body.left + px(4))
-                check(label.top == body.bottom && (label.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin == px(2))
+                check(label.top == body.bottom && (label.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin == 0)
                 check(root.paddingTop == 0 && root.paddingBottom == 0 && body.parent === root)
                 layout.clear()
             }
@@ -45,7 +49,7 @@ fun main() {
     case("custom numeric adjustments remain incremental around the new baseline without clamping them twice") {
         val initial = MessageDetailsGeometry.margins(-6, -6, 12, 12)
         val next = MessageDetailsGeometry.margins(-5, -5, 11, 11)
-        check(initial == MessageDetailsGeometry.Margins(-10, -12, 10, 14))
+        check(initial == MessageDetailsGeometry.Margins(-10, -18, 10, 8))
         check(next.left - initial.left == 1 && next.top - initial.top == 1)
         check(next.right - initial.right == -1 && next.bottom - initial.bottom == -1)
     }
@@ -62,6 +66,81 @@ fun main() {
             check(height in 1..limit)
             if (panel < limit) check(height + panel == limit) else check(height == 1)
         }
+    }
+    case("new defaults match the current 3.1.4 screenshot after the established safety bounds") {
+        val requested = MessageDetailsGeometry.Margins(8 - 4, -6 - 6, 8 - 2, -6 + 2)
+        val actual = MessageDetailsGeometry.margins(8, 0, 8, 0)
+        check(actual == requested)
+        check((actual.top + 2).coerceAtLeast(0) == 0 && actual.bottom.coerceAtLeast(0) == 0)
+    }
+    case("first measurement reserves the invisible label below an unmeasured message before pre-draw") {
+        val root = RelativeLayout(ctx).also { it.layout(0, 0, 300, 0) }
+        val body = View(ctx).also { root.addView(it, ViewGroup.LayoutParams(200, 100)) }
+        val label = TextView(ctx).also { it.setPadding(4, 2, 4, 2) }
+        val layout = MessageDetailsLayout()
+        check(body.width == 0 && body.height == 0)
+        check(layout.attach(label, root, root, listOf(body), true, spacing) { true })
+        check(label.visibility == View.INVISIBLE)
+        measureRow(root)
+        val expected = 100 + 5 + 22 + 4
+        check(root.measuredHeight == expected) {
+            "FIRST_PASS_ROW_HEIGHT: expected $expected including the bottom time; got ${root.measuredHeight}"
+        }
+        check(params(label).rules[RelativeLayout.BELOW] == body.id && body.id != View.NO_ID)
+        // Model a one-shot host bottom placement using the first measured row height.
+        val viewportBottom = 450
+        val rowTop = viewportBottom - root.measuredHeight
+        check(rowTop + 100 + 5 + 22 + 4 == viewportBottom)
+        // This independent legacy fixture has no BELOW and therefore misses the time height.
+        val old = RelativeLayout(ctx).also { it.layout(0, 0, 300, 0) }
+        old.addView(View(ctx), ViewGroup.LayoutParams(200, 100))
+        old.addView(TextView(ctx).also { it.visibility = View.INVISIBLE }, RelativeLayout.LayoutParams(-2, -2))
+        measureRow(old)
+        check(old.measuredHeight == 100 && old.measuredHeight < root.measuredHeight)
+        layout.clear()
+        check(body.id == View.NO_ID && root.viewTreeObserver.count() == 0)
+    }
+    case("vertical rows reserve initial margins and insert time before trailing host views") {
+        val root = LinearLayout(ctx).also { it.layout(0, 0, 300, 0) }
+        val body = View(ctx).also { root.addView(it, LinearLayout.LayoutParams(200, 100)) }
+        val footer = View(ctx).also { root.addView(it, LinearLayout.LayoutParams(200, 20)) }
+        val label = TextView(ctx); val layout = MessageDetailsLayout()
+        check(layout.attach(label, root, root, listOf(body), false, spacing) { true })
+        measureRow(root)
+        check(root.measuredHeight == 100 + 5 + 18 + 4 + 20)
+        check(root.getChildAt(0) === body && root.getChildAt(1) === label && root.getChildAt(2) === footer)
+        check(label.visibility == View.INVISIBLE && body.id == View.NO_ID)
+        layout.clear(); root.removeView(label); measureRow(root)
+        check(root.measuredHeight == 120 && root.getChildAt(1) === footer)
+    }
+    case("unmeasured initial anchor follows actual child order and ignores hidden trailing content") {
+        val root = RelativeLayout(ctx).also { it.layout(0, 0, 300, 0) }
+        val first = View(ctx).also { root.addView(it, ViewGroup.LayoutParams(200, 100)) }
+        val last = View(ctx).also { root.addView(it, ViewGroup.LayoutParams(200, 140)) }
+        val hidden = View(ctx).also { root.addView(it); it.visibility = View.GONE }
+        val label = TextView(ctx); val layout = MessageDetailsLayout()
+        // Deliberately reverse the reflection-derived candidate order.
+        check(layout.attach(label, root, root, listOf(last, hidden, first), false, spacing) { true })
+        check(params(label).rules[RelativeLayout.BELOW] == last.id && last.id != View.NO_ID)
+        measureRow(root)
+        check(root.measuredHeight == 140 + 5 + 18 + 4)
+        layout.clear()
+        check(listOf(first, last, hidden).all { it.id == View.NO_ID })
+    }
+    case("already laid out content uses lowest measured branch and rebind never accumulates reserved height") {
+        val root = relative()
+        val lower = view(root, 40, 50, 240, 200)
+        val earlier = view(root, 40, 25, 240, 80)
+        val label = TextView(ctx); val layout = MessageDetailsLayout()
+        repeat(3) {
+            check(layout.attach(label, root, root, listOf(lower, earlier), true, spacing) { true })
+            check(params(label).rules[RelativeLayout.BELOW] == lower.id && lower.id != View.NO_ID)
+            measureRow(root)
+            check(root.measuredHeight == 200 + 5 + 18 + 4)
+            check(root.childCount == 3 && root.paddingBottom == 0 && root.paddingTop == 0)
+        }
+        layout.clear(); root.removeView(label); measureRow(root)
+        check(root.measuredHeight == 200 && lower.id == View.NO_ID && earlier.id == View.NO_ID)
     }
     case("message bottom follows the complete quote/card wrapper, not the top text or avatar") {
         val root = relative(); root.setPadding(1, 2, 3, 4)

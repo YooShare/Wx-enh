@@ -4,7 +4,8 @@
 No Gradle, APK building, APK class execution, network, WeChat or user data. With
 --project-abi, also runs the prior production regressions and complete feature
 compilation against the real bundled Android/DexKit APIs and existing dependency
-classes. Synthetic Views model layout params/observer delivery, not Android ART.
+classes. Synthetic Views model layout params, first-pass wrap-content row measurement and
+observer delivery, not Android ART, RecyclerView scrolling or IME.
 """
 from pathlib import Path
 import argparse
@@ -66,7 +67,7 @@ public class View implements ViewParent {
  public void setPadding(int l,int t,int r,int b){pl=l;pt=t;pr=r;pb=b;}
  public float getTranslationX(){return tx;}public void setTranslationX(float v){tx=v;}
  public float getTranslationY(){return ty;}public void setTranslationY(float v){ty=v;}
- public void measure(int w,int h){measuredWidth=getWidth();measuredHeight=getHeight();}
+ public void measure(int w,int h){measuredWidth=params.width>=0?params.width:getWidth();measuredHeight=params.height>=0?params.height:getHeight();}
  public int getMeasuredWidth(){return measuredWidth;}public int getMeasuredHeight(){return measuredHeight;}
  public void addOnLayoutChangeListener(OnLayoutChangeListener l){layouts.add(l);}public void removeOnLayoutChangeListener(OnLayoutChangeListener l){layouts.remove(l);}
  public int layoutListenerCount(){return layouts.size();}public List<OnLayoutChangeListener> layoutSnapshot(){return new ArrayList<>(layouts);}
@@ -80,8 +81,10 @@ public class View implements ViewParent {
  public void setOnLongClickListener(OnLongClickListener l){longClick=l;longClickable=l!=null;}
  public boolean performLongClick(){return longClick!=null&&longClick.onLongClick(this);}
  public boolean isLongClickable(){return longClickable;}public void setLongClickable(boolean b){longClickable=b;}
- public static class MeasureSpec {public static final int UNSPECIFIED=0,AT_MOST=0x80000000;
-  public static int makeMeasureSpec(int size,int mode){return(size&0x3fffffff)|mode;}public static int getSize(int s){return s&0x3fffffff;}}
+ protected void setMeasuredDimension(int w,int h){measuredWidth=w;measuredHeight=h;}
+ public static int resolveSize(int desired,int spec){int mode=MeasureSpec.getMode(spec),size=MeasureSpec.getSize(spec);return mode==MeasureSpec.EXACTLY?size:mode==MeasureSpec.AT_MOST?Math.min(desired,size):desired;}
+ public static class MeasureSpec {public static final int UNSPECIFIED=0,EXACTLY=0x40000000,AT_MOST=0x80000000;
+  public static int makeMeasureSpec(int size,int mode){return(size&0x3fffffff)|mode;}public static int getSize(int s){return s&0x3fffffff;}public static int getMode(int s){return s&0xc0000000;}}
 }
 ''',
 'android/view/ViewGroup.java': '''package android.view;import android.content.Context;import android.graphics.Rect;import java.util.*;
@@ -110,6 +113,18 @@ public class TextView extends View {int maxWidth=Integer.MAX_VALUE,gravity;publi
 'android/widget/RelativeLayout.java': '''package android.widget;import android.view.ViewGroup;import android.content.Context;
 public class RelativeLayout extends ViewGroup {public static final int BELOW=3,ALIGN_PARENT_LEFT=9,ALIGN_PARENT_RIGHT=11;
  public RelativeLayout(Context c){super(c);}
+ // Fixture-only wrap-content measure: INVISIBLE participates, GONE does not.
+ // Resolve BELOW dependencies before layout/pre-draw; no real RecyclerView is simulated.
+ @Override public void measure(int w,int h){int bottom=getPaddingTop();
+  for(int i=0;i<getChildCount();i++){android.view.View v=getChildAt(i);if(v.getVisibility()!=GONE)v.measure(w,MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));}
+  for(int i=0;i<getChildCount();i++){android.view.View v=getChildAt(i);if(v.getVisibility()!=GONE){int margin=v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams?((ViewGroup.MarginLayoutParams)v.getLayoutParams()).bottomMargin:0;bottom=Math.max(bottom,measuredBottom(v,new java.util.HashSet<>())+margin);}}
+  int desired=getLayoutParams().height>=0?getLayoutParams().height:bottom+getPaddingBottom();
+  setMeasuredDimension(resolveSize(getWidth(),w),resolveSize(desired,h));}
+ private int measuredBottom(android.view.View v,java.util.Set<android.view.View> seen){if(!seen.add(v))throw new AssertionError("cyclic BELOW");
+  int top=Math.max(getPaddingTop(),v.getTop());
+  if(v.getLayoutParams() instanceof LayoutParams){LayoutParams p=(LayoutParams)v.getLayoutParams();top=getPaddingTop()+p.topMargin;
+   if(p.rules[BELOW]!=0){for(int j=0;j<getChildCount();j++){android.view.View a=getChildAt(j);if(a.getId()==p.rules[BELOW]&&a.getVisibility()!=GONE){top=measuredBottom(a,seen)+p.topMargin;break;}}}}
+  return top+v.getMeasuredHeight();}
  @Override public void performLayout(){super.performLayout();for(int i=0;i<getChildCount();i++){
   android.view.View v=getChildAt(i);if(!(v instanceof TextView)||!(v.getLayoutParams() instanceof LayoutParams))continue;
   LayoutParams p=(LayoutParams)v.getLayoutParams();if(p.rules[BELOW]==0)continue;
@@ -123,6 +138,10 @@ public class RelativeLayout extends ViewGroup {public static final int BELOW=3,A
 'android/widget/LinearLayout.java': '''package android.widget;import android.view.ViewGroup;import android.content.Context;
 public class LinearLayout extends ViewGroup {public static final int HORIZONTAL=0,VERTICAL=1;int orientation=VERTICAL;
  public LinearLayout(Context c){super(c);}public int getOrientation(){return orientation;}public void setOrientation(int o){orientation=o;}
+ @Override public void measure(int w,int h){if(orientation!=VERTICAL){super.measure(w,h);return;}int total=getPaddingTop()+getPaddingBottom();
+  for(int i=0;i<getChildCount();i++){android.view.View v=getChildAt(i);if(v.getVisibility()==GONE)continue;v.measure(w,MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
+   int margins=0;if(v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){var p=(ViewGroup.MarginLayoutParams)v.getLayoutParams();margins=p.topMargin+p.bottomMargin;}total+=v.getMeasuredHeight()+margins;}
+  setMeasuredDimension(resolveSize(getWidth(),w),resolveSize(getLayoutParams().height>=0?getLayoutParams().height:total,h));}
  @Override public void performLayout(){super.performLayout();if(orientation!=VERTICAL)return;int bottom=getPaddingTop();for(int i=0;i<getChildCount();i++){
   android.view.View v=getChildAt(i);if(v instanceof TextView&&v.getLayoutParams() instanceof LayoutParams){LayoutParams p=(LayoutParams)v.getLayoutParams();
    int x=p.gravity==android.view.Gravity.RIGHT?getWidth()-getPaddingRight()-p.rightMargin-v.getMeasuredWidth():getPaddingLeft()+p.leftMargin;
