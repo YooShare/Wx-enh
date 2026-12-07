@@ -283,8 +283,8 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text(encoding='utf-8')
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*50\b', build)
-    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"3\.1\.1"', build)
+    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*52\b', build)
+    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"3\.1\.2"', build)
     assert 'versionCode = autoVersionCode' in build and 'versionName = autoVersionName' in build
     dex=(product/'dexkit/DexFinder.java').read_text(encoding='utf-8')
     warmup=java_block(dex, 'public synchronized void resolveAll()')
@@ -457,19 +457,22 @@ def main():
     assert 'ignoreAssetsPatterns.addAll' in build
     for asset in ('script_plugin_agent_guide.md', 'SCRIPT_PLUGIN_API.md', 'terminal'):
         assert f'"{asset}"' in build,asset
-    for token in ('headerHeight','actionHeight','imePadding','navigationButtonBottomInset','LocalSettingsNavigateBack'):
+    for token in ('headerHeight','actionHeight','WindowInsets.ime','navigationButtonBottomInset','LocalSettingsNavigateBack'):
         assert token in scaffold,token
     assert 'RegisterSettingsBackHandler(onBack)' in scaffold
     assert 'legacy' in scaffold.lower()
     assert 'floatingActions: @Composable (() -> Unit)? = null' in scaffold
-    assert 'Alignment.BottomEnd' in scaffold and 'floatingLift = 32.dp' in scaffold
+    assert 'Alignment.BottomCenter' in scaffold and 'desiredLift = 0' in scaffold
+    assert 'Alignment.BottomEnd' not in scaffold and 'floatingLift = 32.dp' not in scaffold
     assert 'PageViewportPolicy.measure(' in scaffold and 'geometry.actionLimit' in scaffold
     assert 'Modifier.fillMaxSize().padding(top = contentTop, bottom = contentBottom).clipToBounds()' in scaffold
     assert 'content(PaddingValues())' in scaffold
     assert 'scrollBehavior.state.heightOffsetLimit = 0f' in scaffold
     assert 'geometry.actionLimit.toDp()' in scaffold and 'PageViewportPolicy.measure(' in scaffold
     actions=(ROOT/'app/src/main/java/dev/yoo/ui/SettingsFloatingActions.kt').read_text(encoding='utf-8')
-    assert 'Column(' in actions and 'settingsClick(enabled = action.enabled' in actions
+    assert 'Row(' in actions and 'Column(' not in actions and 'Modifier.weight(1f)' in actions
+    assert 'settingsClick(enabled = action.enabled, onClick = action.onClick)' in actions
+    assert 'LocalSettingsFooterBack' not in scaffold and 'withFallbackBack' not in scaffold
     assert 'rootProject.name = "Yoo"' in (ROOT/'settings.gradle.kts').read_text(encoding='utf-8')
     assert 'YooIdentity.diagnosticMessage(message)' in read('utils/HLog.java')
     for name in ('MiuixSettingsPage.kt','MiuixSettingsPagePages.kt','MiuixSettingsPageSections.kt'):
@@ -495,7 +498,7 @@ def main():
         assert f'const val {capability} = false' in policy
     license_path=ROOT/'app/src/main/assets/third_party/AndroidLiquidGlass/LICENSE'
     assert license_path.is_file() and 'Apache License' in license_path.read_text(encoding='utf-8')
-    print('Wx-enh 3.1.1/Code50 source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, independent product/bootstrap/navigation layers, classified neutral design, inline search, host information, scheduled chat/Moments paths, excluded aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
+    print('Wx-enh 3.1.2/Code52 source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, independent product/bootstrap/navigation layers, classified neutral design, inline search, host information, scheduled chat/Moments paths, excluded aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
 
 if __name__=='__main__':
     main()

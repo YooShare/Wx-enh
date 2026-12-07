@@ -58,6 +58,17 @@ class CustomerServicePickerSourceContracts(unittest.TestCase):
         self.assertIn('rows.distinctBy { it.id }.sortedWith(', load)
         self.assertIn('main.post { callback(sorted, null) }', load)
 
+    def test_qq_music_reuses_full_picker_and_saves_only_selected_real_ids(self):
+        route = block(SECTIONS, 'internal fun QQMusicOrderMiuixPage(')
+        request = block(route, 'ContactPickerRequest', '(', ')')
+        self.assertIn('mode = ContactPickerMode.ALL_CHATS', request)
+        self.assertIn('enableLabels = true', request)
+        self.assertIn('existingValue = allowedTalkers.joinToString("|")', request)
+        self.assertIn('ContactPickerPage(', route)
+        self.assertIn('allowedTalkers = picked.map { it.id }.filter { it.isNotBlank() }.toSet()', route)
+        self.assertIn('settings.saveAllowedTalkers(allowedTalkers)', route)
+        self.assertNotIn('ContactPickerMode.BOTH', route)
+
     def test_customer_is_independent_from_friend_official_and_label_filters(self):
         picker = block(PAGES, 'internal fun ContactPickerPage(')
         classifier = 'CustomerServiceContactContract.isCustomerService(it.id)'

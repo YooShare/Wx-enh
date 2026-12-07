@@ -621,7 +621,7 @@ internal fun QQMusicOrderMiuixPage(
                     route = QQMusicOrderRoute.ContactPicker(
                         ContactPickerRequest(
                             title = "允许他人点歌的聊天",
-                            mode = ContactPickerMode.BOTH,
+                            mode = ContactPickerMode.ALL_CHATS,
                             multiSelect = true,
                             existingValue = allowedTalkers.joinToString("|"),
                             onValue = {},

@@ -201,7 +201,11 @@ def main():
     scaffold = (PRODUCT/'SettingsScaffold.kt').read_text()
     check('Fixed title stops indefinite Miuix drag consumption', 'scrollBehavior.state.heightOffsetLimit = 0f' in scaffold and 'scrollBehavior.state.heightOffset = 0f' in scaffold)
     check('Content has actual unobscured constraints', 'PageViewportPolicy.measure(' in scaffold and '.padding(top = contentTop, bottom = contentBottom).clipToBounds()' in scaffold and 'content(PaddingValues())' in scaffold)
-    check('Action column is height limited and independently scrollable', 'geometry.actionLimit.toDp()' in scaffold and '.verticalScroll(rememberScrollState())' in scaffold)
+    check('Existing action row spans the bottom and reserves its measured bounded height',
+          'geometry.actionLimit.toDp()' in scaffold
+          and 'Modifier.fillMaxWidth().align(Alignment.BottomCenter)' in scaffold
+          and '.heightIn(max = availableHeight).onSizeChanged { actionHeight = it.height }' in scaffold
+          and 'actions = actionHeight' in scaffold and 'desiredLift = 0' in scaffold)
     actions = function((UI/'SettingsFloatingActions.kt').read_text(), 'SettingsFloatingActions')
     button = function((UI/'SettingsComponents.kt').read_text(), 'SettingsActionButton')
     check('Floating action labels use an explicit centered button box', 'contentAlignment = Alignment.Center' in actions and 'Box(' in actions and '.heightIn(min = 48.dp)' in actions and actions.index('Box(') < actions.index('Text('))

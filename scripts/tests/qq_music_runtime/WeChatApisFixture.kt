@@ -8,7 +8,8 @@ class WeChatTestState(
     var selfWxId: String = "self-account",
     var currentTalker: String = "friend",
     val sender: TestMessageSender = TestMessageSender(),
-    val cards: AtomicInteger = AtomicInteger()
+    val cards: AtomicInteger = AtomicInteger(),
+    val cardTalkers: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
 )
 
 class TestMessageSender {
@@ -75,6 +76,7 @@ class TestInteractionMedia(private val state: WeChatTestState) {
         thumbData: ByteArray?,
         appId: String
     ): Boolean {
+        state.cardTalkers.add(talker)
         state.cards.incrementAndGet()
         return true
     }

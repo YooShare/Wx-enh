@@ -131,6 +131,25 @@ fun main() {
         } finally { h.close() }
     }
 
+    test("saved customer service and official IDs gate and receive their own music cards") {
+        // Synthetic IDs only: exercise the production allow-list and send destination.
+        for (talker in listOf("fixture-session@kefu.openim", "gh_fixture_official")) {
+            val h = harness(allowed = setOf(talker))
+            try {
+                check(QQMusicOrderSettings(Context()).allowedTalkers() == setOf(talker))
+                h.emit(message(35, 305, "点歌花海", talker = "unselected-fixture-chat"))
+                check(h.searches.get() == 0)
+                h.emit(message(36, 306, "点歌花海", talker = talker))
+                h.awaitRequests(1)
+                check(h.state.cardTalkers.toList() == listOf(talker))
+                QQMusicOrderSettings(Context()).saveAllowedTalkers(emptySet())
+                h.emit(message(37, 307, "点歌另一首", talker = talker))
+                check(h.searches.get() == 1)
+                check(h.state.cardTalkers.toList() == listOf(talker))
+            } finally { h.close() }
+        }
+    }
+
     test("manual outgoing group command works without interception or prefix") {
         val h = harness(intercept = false)
         try {
@@ -230,7 +249,7 @@ fun main() {
     println("QQMusicOrderRuntime fixture cases passed: $cases; skipped=0")
 }
 
-private const val EXPECTED_CASES = 12
+private const val EXPECTED_CASES = 13
 
 private data class Harness(
     val state: WeChatTestState,

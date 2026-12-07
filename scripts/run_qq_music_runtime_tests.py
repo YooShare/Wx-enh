@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE = Path.home() / '.gradle/caches/modules-2/files-2.1'
+CACHE = Path(os.environ.get('GRADLE_USER_HOME', Path.home() / '.gradle')) / 'caches/modules-2/files-2.1'
 FIXTURES = ROOT / 'scripts/tests/qq_music_runtime'
 
 
@@ -63,7 +63,7 @@ def main():
         if not source.is_file():
             raise SystemExit(f'Missing source: {source}')
     print('Compiling production Runtime + settings + gate with host/API fixtures (offline).', flush=True)
-    print(f'Fixture regression cases: 12; fixture source files: {len(fixture_sources)}.', flush=True)
+    print(f'Fixture regression cases: 13; fixture source files: {len(fixture_sources)}.', flush=True)
     with tempfile.TemporaryDirectory(prefix='qq-music-runtime-') as temporary:
         classes = Path(temporary) / 'classes'
         classes.mkdir()

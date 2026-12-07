@@ -8993,35 +8993,31 @@ internal fun MessageDetailsConfigPage(
                 item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "颜色") }
                 item {
                     SettingsCard {
-                        ColorPickerRow(
+                        MessageDetailsStyleColorRow(
                             "浅色背景",
                             "浅色模式消息时间背景",
                             lightBg,
-                            allowGradient = false,
                             onReset = { lightBg = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_LIGHT_BG }
                         ) { lightBg = it.take(9) }
                         InsetDivider()
-                        ColorPickerRow(
+                        MessageDetailsStyleColorRow(
                             "浅色文字",
                             "浅色模式消息时间文字",
                             lightText,
-                            allowGradient = false,
                             onReset = { lightText = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_LIGHT_TEXT }
                         ) { lightText = it.take(9) }
                         InsetDivider()
-                        ColorPickerRow(
+                        MessageDetailsStyleColorRow(
                             "深色背景",
                             "深色模式消息时间背景",
                             darkBg,
-                            allowGradient = false,
                             onReset = { darkBg = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_DARK_BG }
                         ) { darkBg = it.take(9) }
                         InsetDivider()
-                        ColorPickerRow(
+                        MessageDetailsStyleColorRow(
                             "深色文字",
                             "深色模式消息时间文字",
                             darkText,
-                            allowGradient = false,
                             onReset = { darkText = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_DARK_TEXT }
                         ) { darkText = it.take(9) }
                     }
@@ -9034,6 +9030,7 @@ internal fun MessageDetailsConfigPage(
                             summary = "显示在消息旁的内容模板",
                             value = format,
                             variables = messageDetailsVariables(),
+                            useSettingsRowTypography = true,
                             onValueChange = { format = it }
                         )
                         InsetDivider()
@@ -9046,32 +9043,54 @@ internal fun MessageDetailsConfigPage(
                             useSettingsRowTypography = true
                         )
                         InsetDivider()
-                        InputRow("自定义时间格式", "yyyy 年、MM 月、dd 日；例如 yyyy-MM-dd HH:mm:ss", timeFormat, onValueChange = { timeFormat = it })
+                        InputRow(
+                            "自定义时间格式", "yyyy 年、MM 月、dd 日；例如 yyyy-MM-dd HH:mm:ss", timeFormat,
+                            useSecondaryVariantSurface = true,
+                            useSettingsRowTypography = true,
+                            onValueChange = { timeFormat = it }
+                        )
                     }
                 }
                 item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "布局") }
                 item {
                     SettingsCard {
-                        NumberInputRow("字体大小", "单位 sp，范围 8–16", textSize, onValueChange = { textSize = it })
+                        NumberInputRow(
+                            "字体大小", "单位 sp，范围 8–16", textSize,
+                            useSecondaryVariantSurface = true,
+                            useSettingsRowTypography = true,
+                            onValueChange = { textSize = it }
+                        )
                         InsetDivider()
                         NumberInputRow(
                             "左间距", "范围 -6–12dp，负数向左偏移", marginLeft,
-                            onValueChange = { marginLeft = it }, allowNegative = true
+                            allowNegative = true,
+                            useSecondaryVariantSurface = true,
+                            useSettingsRowTypography = true,
+                            onValueChange = { marginLeft = it }
                         )
                         InsetDivider()
                         NumberInputRow(
                             "上间距", "范围 -6–12dp，负数向上偏移", marginTop,
-                            onValueChange = { marginTop = it }, allowNegative = true
+                            allowNegative = true,
+                            useSecondaryVariantSurface = true,
+                            useSettingsRowTypography = true,
+                            onValueChange = { marginTop = it }
                         )
                         InsetDivider()
                         NumberInputRow(
                             "右间距", "范围 -6–12dp，负数向右偏移", marginRight,
-                            onValueChange = { marginRight = it }, allowNegative = true
+                            allowNegative = true,
+                            useSecondaryVariantSurface = true,
+                            useSettingsRowTypography = true,
+                            onValueChange = { marginRight = it }
                         )
                         InsetDivider()
                         NumberInputRow(
                             "下间距", "时间文字下方的间距，范围 -6–12dp", marginBottom,
-                            onValueChange = { marginBottom = it }, allowNegative = true
+                            allowNegative = true,
+                            useSecondaryVariantSurface = true,
+                            useSettingsRowTypography = true,
+                            onValueChange = { marginBottom = it }
                         )
                     }
                 }
@@ -9079,7 +9098,7 @@ internal fun MessageDetailsConfigPage(
             item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "操作") }
             item {
                 SettingsCard {
-                    ActionRow("恢复默认", "重置本页全部消息显示时间设置") {
+                    SettingsActionRow("恢复默认", "重置本页全部消息显示时间设置") {
                         resetValues()
                         Toast.makeText(context, "已关闭消息时间，请保存默认样式", Toast.LENGTH_SHORT).show()
                     }

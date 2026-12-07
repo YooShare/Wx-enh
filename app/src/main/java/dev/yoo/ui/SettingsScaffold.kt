@@ -3,11 +3,10 @@ package dev.yoo.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -15,8 +14,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.yoo.ui.PageViewportPolicy
-import androidx.compose.ui.draw.clipToBounds
 import dev.yoo.ui.miuix.RegisterSettingsBackHandler
 import dev.yoo.ui.miuix.navigationButtonBottomInset
 import dev.yoo.ui.miuix.NAVIGATION_BUTTON_EXTRA_GAP
@@ -29,7 +26,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal val LocalSettingsNavigateBack = staticCompositionLocalOf<(() -> Unit)?> { null }
 
-/** Fixed title, genuine nested back navigation, measured right-hand action clearance. */
+/** Fixed title and one full-width footer; scroll content receives its measured unobscured viewport. */
 @Composable
 internal fun SettingsScaffold(
     title: String,
@@ -57,22 +54,34 @@ internal fun SettingsScaffold(
         scrollBehavior.state.heightOffset = 0f
     }
     val navigationInset = navigationButtonBottomInset()
-    val safeNavigationInset = maxOf(navigationInset, WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
-    val bottomInset = safeNavigationInset + if (navigationInset > 0.dp) NAVIGATION_BUTTON_EXTRA_GAP else 0.dp
-    val floatingLift = 32.dp
+    // Union consumes the larger obstruction once: the keyboard already covers the navigation bar.
+    // The resource-backed inset retains the existing three-button-navigation fallback.
+    val navigationGap = if (navigationInset > 0.dp && WindowInsets.ime.getBottom(density) == 0) {
+        NAVIGATION_BUTTON_EXTRA_GAP
+    } else {
+        0.dp
+    }
+    // Keep navigation clearance outside the action measurement, including an empty action slot.
+    val safeBottomInsets = WindowInsets.navigationBars.union(WindowInsets.ime)
+        .union(WindowInsets(bottom = with(density) { (navigationInset + navigationGap).roundToPx() }))
     val background = if (isSystemInDarkTheme()) SettingsPalette.DarkBackground else SettingsPalette.LightBackground
-    // Only legacy callers need a Backdrop. Product floating actions have no optical layer.
+    // Retain the legacy Backdrop contract without adding an optical layer to modern callers.
     val useLegacy = floatingActions == null && bottomBar != null
+    val hasActions = floatingActions != null || useLegacy
     val backdrop = if (useLegacy) rememberLayerBackdrop(rememberGraphicsLayer()) else null
-    BoxWithConstraints(Modifier.fillMaxSize().background(background).imePadding()) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(background)
+            .windowInsetsPadding(safeBottomInsets.only(WindowInsetsSides.Bottom))
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+    ) {
         val geometry = with(density) {
             PageViewportPolicy.measure(
                 height = constraints.maxHeight,
                 header = headerHeight,
-                bottom = bottomInset.roundToPx(),
+                bottom = 0,
                 actions = actionHeight,
-                hasActions = floatingActions != null || useLegacy,
-                desiredLift = if (floatingActions != null) floatingLift.roundToPx() else 0,
+                hasActions = hasActions,
+                desiredLift = 0,
                 minimumContent = 72.dp.roundToPx()
             )
         }
@@ -100,18 +109,16 @@ internal fun SettingsScaffold(
             Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, content = topBarActions)
         }
-        if (floatingActions != null) {
-            // With landscape, IME or large text, the action stack stays inside the available page.
+        if (hasActions) {
             val availableHeight = with(density) { geometry.actionLimit.toDp() }
-            Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = bottomInset + with(density) { geometry.actionLift.toDp() })
-                .widthIn(max = (maxWidth - 32.dp).coerceAtLeast(48.dp))
-                .heightIn(max = availableHeight).onSizeChanged { actionHeight = it.height }
-                .verticalScroll(rememberScrollState())) {
-                floatingActions()
+            Box(
+                Modifier.fillMaxWidth().align(Alignment.BottomCenter).background(background)
+                    .heightIn(max = availableHeight).onSizeChanged { actionHeight = it.height }
+                    .clipToBounds()
+            ) {
+                if (floatingActions != null) floatingActions()
+                else if (bottomBar != null && backdrop != null) bottomBar(backdrop)
             }
-        } else if (bottomBar != null && backdrop != null) {
-            Box(Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = bottomInset)
-                .onSizeChanged { actionHeight = it.height }) { bottomBar(backdrop) }
         }
     }
 }

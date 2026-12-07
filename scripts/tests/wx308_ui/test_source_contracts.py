@@ -12,7 +12,7 @@ import re
 import subprocess
 import unittest
 
-from verify_yoo_ui_source import calls, function, mask
+from verify_yoo_ui_source import calls, function, mask, row_around_hint
 
 ROOT = Path(__file__).resolve().parents[3]
 JAVA = ROOT / "app/src/main/java/dev/yoo"
@@ -145,9 +145,13 @@ class UiSourceContracts(unittest.TestCase):
 
     def test_message_inputs_exist_only_inside_enabled_scope(self):
         spans = condition_spans(self.message, "enabled")
-        calls = list(re.finditer(r"\b(?:ColorPickerRow|VariableInputRow|NumberInputRow|InputRow|PopupChoiceRow)\s*\(", mask(self.message)))
-        self.assertEqual(12, len(calls))
-        self.assertTrue(all(contains(spans, call.start()) for call in calls))
+        nodes = list(re.finditer(r"\b(MessageDetailsStyleColorRow|VariableInputRow|NumberInputRow|InputRow|PopupChoiceRow)\s*\(",
+                                 mask(self.message)))
+        self.assertEqual(12, len(nodes))
+        self.assertEqual(Counter({"MessageDetailsStyleColorRow": 4, "VariableInputRow": 1,
+                                  "NumberInputRow": 5, "InputRow": 1, "PopupChoiceRow": 1}),
+                         Counter(node.group(1) for node in nodes))
+        self.assertTrue(all(contains(spans, node.start()) for node in nodes))
         self.assertTrue(contains(spans, self.message.index("checked = formatContent")))
 
     def test_message_preserves_templates_presets_custom_formats_and_ranges(self):
@@ -161,6 +165,45 @@ class UiSourceContracts(unittest.TestCase):
         self.assertIn("YooExtraSettings.MESSAGE_DETAILS_TEXT_SIZE_MIN", save)
         self.assertIn("YooExtraSettings.MESSAGE_DETAILS_TEXT_SIZE_MAX", save)
         self.assertEqual(4, save.count("cleanMessageDetailsColor("))
+
+    def test_message_four_solid_color_rows_preserve_drafts_resets_and_title_hints(self):
+        rows = calls(self.message, "MessageDetailsStyleColorRow")
+        self.assertEqual(4, len(rows))
+        self.assertEqual([], calls(self.message, "ColorPickerRow"))
+        for state, title, default in (("lightBg", "浅色背景", "LIGHT_BG"),
+                                      ("lightText", "浅色文字", "LIGHT_TEXT"),
+                                      ("darkBg", "深色背景", "DARK_BG"),
+                                      ("darkText", "深色文字", "DARK_TEXT")):
+            bound = [(args, body) for args, body, _ in rows
+                     if re.search(r"\bonReset\s*=\s*\{\s*" + state + r"\s*=", mask(args))]
+            self.assertEqual(1, len(bound), state)
+            args, body = bound[0]
+            self.assertIn('"' + title + '"', args)
+            self.assertRegex(mask(args), r"\b" + state + r"\s*,")
+            self.assertIn(state + " = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_" + default, args)
+            self.assertRegex(mask(body), r"\{\s*" + state + r"\s*=\s*it\.take\(9\)\s*\}")
+            self.assertEqual([], preference_puts(args + body))
+        helper = function(source("ui/miuix/MessageDetailsStyleColorRow.kt"), "MessageDetailsStyleColorRow")
+        hint_args, hint_body, _ = row_around_hint(helper)
+        self.assertIn("SettingsRowTitle(title, modifier = Modifier.weight(1f, fill = false))", hint_body)
+        self.assertLess(hint_body.index("SettingsRowTitle("), hint_body.index("InteractionHint()"))
+        self.assertNotIn("Arrangement.spacedBy", hint_args)
+        self.assertNotIn(".padding(", hint_args)
+        self.assertIn('FeatureSummaryText("$summary，支持 #RRGGBB / #AARRGGBB")', helper)
+        self.assertLess(helper.index("InteractionHint()"), helper.index("FeatureSummaryText("))
+        self.assertIn("ColorPreviewDot(MemberTitleStore.cleanColor(value))", helper)
+        fields = calls(helper, "BasicTextField")
+        self.assertEqual(1, len(fields))
+        self.assertIn("onValueChange(it.take(9))", fields[0][0])
+        self.assertIn(".background(MiuixTheme.colorScheme.secondaryVariant)", fields[0][0])
+        self.assertIn(".clickable(onClick = onReset)", helper)
+        self.assertIn("expanded = !expanded", helper)
+        picker = calls(helper, "PsColorPicker")
+        self.assertEqual(1, len(picker))
+        self.assertIn("value = MemberTitleStore.cleanColor(value)", picker[0][0])
+        self.assertIn("onValueChange = onValueChange", picker[0][0])
+        self.assertEqual([], preference_puts(helper))
+        self.assertNotRegex(mask(helper), r"\b(?:saveValues|edit|apply|commit|clear|remove)\s*\(")
 
     def test_no_unrequested_aggregate_feature_or_preference_writes(self):
         for body in (self.dispatch, self.game, self.chat, self.message,
@@ -208,7 +251,18 @@ class UiSourceContracts(unittest.TestCase):
     def test_current_components_typography_and_runtime_picker_are_reused(self):
         self.assertEqual(2, self.game.count("useSettingsRowTypography = true"))
         self.assertEqual(1, self.chat.count("useSettingsRowTypography = true"))
-        self.assertEqual(1, self.message.count("useSettingsRowTypography = true"))
+        self.assertEqual(8, self.message.count("useSettingsRowTypography = true"))
+        for row, expected in (("VariableInputRow", 1), ("InputRow", 1), ("NumberInputRow", 5), ("PopupChoiceRow", 1)):
+            nodes = calls(self.message, row)
+            self.assertEqual(expected, len(nodes))
+            for args, _, _ in nodes:
+                self.assertRegex(mask(args), r"\buseSettingsRowTypography\s*=\s*true\b")
+        self.assertEqual(1, len(calls(self.message, "SettingsActionRow")))
+        self.assertIn("useSettingsRowTypography = true", function(self.pages, "SettingsActionRow"))
+        for row in ("InputRow", "VariableInputRow"):
+            shared = function(self.pages, row)
+            self.assertIn("if (useSettingsRowTypography) SettingsRowTitle(title)", shared)
+            self.assertIn("if (useSettingsRowTypography) FeatureSummaryText(summary)", shared)
         popup = function(self.pages, "PopupChoiceRow")
         self.assertIn("headline1 = textStyles.headline1.copy(fontSize = 15.sp)", popup)
         self.assertIn("body2 = textStyles.body2.copy(fontSize = 12.sp)", popup)
@@ -280,11 +334,15 @@ class MessageDetails309Contracts(unittest.TestCase):
         self.assertEqual([], preference_puts(format_args))
 
     def test_click_gate_preserves_all_twelve_style_inputs_when_click_is_off(self):
-        inputs = list(re.finditer(r"\b(?:ColorPickerRow|VariableInputRow|NumberInputRow|InputRow|PopupChoiceRow)\s*\(",
+        inputs = list(re.finditer(r"\b(?:MessageDetailsStyleColorRow|VariableInputRow|NumberInputRow|InputRow|PopupChoiceRow)\s*\(",
                                  mask(self.message)))
         self.assertEqual(12, len(inputs))
+        self.assertEqual(4, len(calls(self.message, "MessageDetailsStyleColorRow")))
+        self.assertEqual([], calls(self.message, "ColorPickerRow"))
+        enabled_spans = condition_spans(self.message, "enabled")
         click_spans = condition_spans(self.message, "clickShow")
-        self.assertTrue(all(not contains(click_spans, call.start()) for call in inputs))
+        self.assertTrue(all(contains(enabled_spans, node.start()) and not contains(click_spans, node.start())
+                            for node in inputs))
 
     def test_save_button_writes_each_of_fourteen_keys_once_with_existing_types(self):
         save = function(self.message, "saveValues")
@@ -321,11 +379,22 @@ class MessageDetails309Contracts(unittest.TestCase):
         self.assertEqual([("putBoolean", "YooExtraSettings.KEY_MESSAGE_DETAILS")], preference_puts(master))
         self.assertEqual(1, len(calls(master, "edit")))
         self.assertEqual(1, len(calls(master, "apply")))
-        reset_actions = [content for args, content, _ in calls(self.message, "ActionRow") if '"恢复默认"' in args]
+        reset_actions = [content for args, content, _ in calls(self.message, "SettingsActionRow") if '"恢复默认"' in args]
         self.assertEqual(1, len(reset_actions))
         self.assertEqual(1, len(calls(reset_actions[0], "resetValues")))
+        self.assertIn('"已关闭消息时间，请保存默认样式"', reset_actions[0])
         self.assertEqual([], preference_puts(reset_actions[0]))
         self.assertNotRegex(mask(reset_actions[0]), r"\b(?:saveValues|edit|apply|commit|clear|remove)\s*\(")
+        self.assertEqual([], calls(self.message, "ActionRow"))
+        pages = source("ui/miuix/MiuixSettingsPagePages.kt")
+        self.assertIn("useSettingsRowTypography = true", function(pages, "SettingsActionRow"))
+        styled = function(pages, "SettingsStyledSelectRow")
+        hint_args, hint_body, _ = row_around_hint(styled)
+        self.assertIn("SettingsRowTitle(title, modifier = Modifier.weight(1f, fill = false))", hint_body)
+        self.assertIn("FeatureSummaryText(summary)", styled)
+        self.assertLess(styled.index("InteractionHint()"), styled.index("FeatureSummaryText(summary)"))
+        self.assertNotIn("Arrangement.spacedBy", hint_args)
+        self.assertNotIn(".padding(", hint_args)
 
     def test_style_edits_remain_drafts_outside_the_two_immediate_setters(self):
         ui = self.message
