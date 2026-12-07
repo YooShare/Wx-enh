@@ -283,8 +283,8 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text(encoding='utf-8')
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*48\b', build)
-    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"3\.0\.9"', build)
+    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*49\b', build)
+    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"3\.1\.0"', build)
     assert 'versionCode = autoVersionCode' in build and 'versionName = autoVersionName' in build
     dex=(product/'dexkit/DexFinder.java').read_text(encoding='utf-8')
     warmup=java_block(dex, 'public synchronized void resolveAll()')
@@ -495,7 +495,7 @@ def main():
         assert f'const val {capability} = false' in policy
     license_path=ROOT/'app/src/main/assets/third_party/AndroidLiquidGlass/LICENSE'
     assert license_path.is_file() and 'Apache License' in license_path.read_text(encoding='utf-8')
-    print('Wx-enh 3.0.9/Code48 source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, independent product/bootstrap/navigation layers, classified neutral design, inline search, host information, scheduled chat/Moments paths, excluded aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
+    print('Wx-enh 3.1.0/Code49 source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, independent product/bootstrap/navigation layers, classified neutral design, inline search, host information, scheduled chat/Moments paths, excluded aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
 
 if __name__=='__main__':
     main()

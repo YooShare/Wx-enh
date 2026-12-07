@@ -28,7 +28,7 @@ private fun reset(){
  hooks.hooks.toList().forEach(hooks::unhook);hooks.calls=0;hooks.failAt=0;DexInstallScheduler.tasks.clear()
  Handler.immediate.clear();Handler.delayed.clear();View.frames.clear();prefs.values.clear();VoiceForwardMiuixDialog.fail=false
  GameEmojiLocator.available=true;StatusTextLocator.available=true;GameEmojiLocator.runtime="runtime-a";StatusTextLocator.runtime="runtime-a"
- WeChatApis.activity=Activity();KavaReflector.failField=null
+ WeChatApis.activity=Activity();KavaReflector.failField=null;NativeEmojis.partiallyMeasured=false
 }
 private fun install():GameEmojiFeature {val f=GameEmojiFeature();f.install(context);DexInstallScheduler.drain();return f}
 private fun methods()=GameEmojiLocator.resolve(context,GameEmojiLocator.key(context))!!
@@ -97,6 +97,34 @@ fun main(){
  reset();prefs.values[GameEmojiSettings.KEY_FIXED_RESULT]=true;feature=install();service=SendService();GameEmojiLocator.runtime="runtime-b"
  val initial=hooks.hooks.map{it.method};send(service);checkCase(DexInstallScheduler.tasks.isNotEmpty(),"runtime change requests background rebind")
  DexInstallScheduler.drain();checkCase(hooks.hooks.size==3,"runtime rebind replaces handles without duplicates");feature.destroy(context)
+
+ // A native registry can contain a mixture of measured and still-zero-size built-ins.
+ // Model the reported warm subset, then require all nine choices in both modes/entrances.
+ var resultPaths=0
+ for(pick in listOf(false,true)) for(path in listOf("legacy","manager","task")) for(game in listOf(1,2)) {
+  for(result in GameEmojiContract.results(game)) {
+   reset();NativeEmojis.partiallyMeasured=true
+   prefs.values[if(pick)GameEmojiSettings.KEY_PICK_BEFORE_SEND else GameEmojiSettings.KEY_FIXED_RESULT]=true
+   prefs.values[if(game==2)GameEmojiSettings.KEY_DICE_RESULT else GameEmojiSettings.KEY_RPS_RESULT]=result.value
+   feature=install();service=SendService();service.useTask=path=="task"
+   if(path=="legacy")send(service,game) else manager(service,game)
+   if(pick){
+    Handler.drain();checkCase(service.sends==0 && service.queued==null,"$path selection does not send before choice")
+    VoiceForwardMiuixDialog.select(result.value-1);View.advance()
+   }
+   if(path=="task"){
+    checkCase(service.queued!=null && service.sends==0,"task accepts an unmeasured selected result before async dispatch")
+    service.deliverTask()
+   }
+   checkCase(service.sends==1,"$path pick=$pick ${result.label} sends exactly once with a partially measured registry")
+   val sent=service.last as com.tencent.mm.storage.emotion.EmojiInfo
+   checkCase(sent.field_md5==result.md5 && sent.field_content.contains("content=\"${if(game==2)result.value+3 else result.value}\""),"requested result survives native randomization")
+   checkCase(sent.field_size==(if(NativeEmojis.measured(game,result.value))3100+result.value else 0),"native size metadata retained without guessing resource byte counts")
+   feature.destroy(context);resultPaths++
+  }
+ }
+ checkCase(resultPaths==54,"nine results across both modes and all three certified entrances")
+ println("Game result mixed-registry send paths: $resultPaths PASS")
 
  reset();val statusPrefs=YooStorage.preferences(context.hostContext(),StatusTextLimitSettings.PREFS_NAME);statusPrefs.values.clear()
  val status=StatusTextLimitFeature();status.install(context);DexInstallScheduler.drain()

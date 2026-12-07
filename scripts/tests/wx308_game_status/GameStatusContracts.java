@@ -45,6 +45,17 @@ public final class GameStatusContracts {
             EmojiInfo.failCopy=true;boolean threw=false;try{layout.copyNativeResult(source,game,result.value);}catch(Exception expected){threw=true;}
             check(threw && source.field_size==3000+game*100+result.value,"constructor failure leaves source intact");EmojiInfo.failCopy=false;
         }
+        // Both APK manifest importers leave the result record's size at its zero default.
+        // A result must not become usable only after native sending happens to measure it.
+        for(int game:new int[]{1,2}) for(GameEmojiContract.Result result:GameEmojiContract.results(game)) {
+            EmojiInfo source=nativeResult(game,result.value);source.field_size=0;
+            EmojiInfo copy=(EmojiInfo)layout.copyNativeResult(source,game,result.value);
+            check(copy!=null && copy!=source,"unmeasured built-in game result remains sendable: "+result.label);
+            check(copy.field_size==0 && source.field_size==0,"preserve zero size for native resource preparation");
+            check(copy.field_md5.equals(result.md5) && copy.field_content.equals(source.field_content),"cold result preserves certified identity");
+            source.field_size=-1;
+            check(layout.copyNativeResult(source,game,result.value)==null,"negative size still rejected");
+        }
         EmojiInfo nonGame=new EmojiInfo();nonGame.field_catalog=50;nonGame.field_name="dice_party.png";nonGame.field_content="<x type=\"2\"/>";
         check(layout.detect(nonGame)==0,"prefix and arbitrary XML do not identify games");
         nonGame.field_name="dice_1.png";nonGame.field_catalog=17;check(layout.detect(nonGame)==0,"ordinary emoji catalog rejected");

@@ -132,7 +132,9 @@ public final class GameEmojiContract {
             if (!xml.matches() || Integer.parseInt(xml.group(1)) != game ||
                     Integer.parseInt(xml.group(2)) != (game == DICE ? value + 3 : value)) return null;
             Object size = read(original, "field_size");
-            if (!(size instanceof Integer) || (Integer) size <= 0) return null;
+            // Manifest-imported built-in results start at zero. Native send preparation
+            // measures the packaged resource later; rejecting zero prevents that step.
+            if (!(size instanceof Integer) || (Integer) size < 0) return null;
             Object[] values = new Object[FIELDS.length];
             for (int i = 0; i < FIELDS.length; i++) {
                 values[i] = read(original, FIELDS[i]);

@@ -57,7 +57,11 @@ public abstract class XC_MethodHook {
  public static class Unhook {public boolean active=true;public final Method method;public final XC_MethodHook callback;public Unhook(Method m,XC_MethodHook c){method=m;callback=c;}public void unhook(){active=false;}}
 }''',
 'fixtures/NativeEmojis.java': '''package fixtures;import com.tencent.mm.storage.emotion.EmojiInfo;import dev.yoo.compat.GameEmojiContract;
-public final class NativeEmojis {public static EmojiInfo result(int game,int value){GameEmojiContract.Result r=GameEmojiContract.result(game,value);EmojiInfo e=new EmojiInfo();e.field_md5=r.md5;e.field_name=r.name;e.field_catalog=game==1?49:50;e.field_groupId="native-"+game;e.field_size=3100+value;e.field_content="<gameext type=\\\""+game+"\\\" content=\\\""+(game==1?value:value+3)+"\\\" ></gameext>";return e;}}
+public final class NativeEmojis {
+ public static boolean partiallyMeasured;
+ public static boolean measured(int game,int value){return game==1?value==2:value==1||value==4||value==6;}
+ public static EmojiInfo result(int game,int value){GameEmojiContract.Result r=GameEmojiContract.result(game,value);EmojiInfo e=new EmojiInfo();e.field_md5=r.md5;e.field_name=r.name;e.field_catalog=game==1?49:50;e.field_groupId="native-"+game;e.field_size=partiallyMeasured&&!measured(game,value)?0:3100+value;e.field_content="<gameext type=\\\""+game+"\\\" content=\\\""+(game==1?value:value+3)+"\\\" ></gameext>";return e;}}
+
 ''',
 'fixtures/SendService.java': '''package fixtures;
 import com.tencent.mm.storage.emotion.EmojiInfo;import com.tencent.mm.storage.f9;import com.tencent.mm.plugin.msg.MsgIdTalker;import dev.yoo.utils.KavaReflector;import dev.yoo.compat.GameEmojiContract;
