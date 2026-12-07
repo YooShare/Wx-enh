@@ -160,7 +160,7 @@ def main():
     cp = os.pathsep.join(map(str, [classes] + runtime))
     run([javac, '-encoding', 'UTF-8', '--release', '17', '-cp', cp, '-d', classes] + java_sources)
     source = [PROD / name for name in ('MessageDetailsState.kt', 'MessageDetailsPreDrawQueue.kt',
-                                      'MessageDetailsLayout.kt', 'MessageDetailsClickBinding.kt')]
+                                      'MessageDetailsLayout.kt', 'MessageDetailsClickBinding.kt', 'MessageDetailsGeometry.kt')]
     run([java, '-Xmx512m', '-cp', os.pathsep.join(map(str, compiler)),
          'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-stdlib', '-no-reflect', '-jvm-target', '17',
          '-classpath', cp, '-d', classes] + source + [FIX / 'MessageBottomRegression.kt'])

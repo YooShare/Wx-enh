@@ -305,6 +305,7 @@ private class YooExtraHooker(
             YooExtraSettings.KEY_MESSAGE_DETAILS_MARGIN_BOTTOM,
             YooExtraSettings.DEFAULT_MESSAGE_DETAILS_MARGIN_VERTICAL
         )
+        val margins = MessageDetailsGeometry.margins(marginLeftDp, marginTopDp, marginRightDp, marginBottomDp)
         val lightText = messageDetailsTextColor(false)
         val darkText = messageDetailsTextColor(true)
         val lightBg = messageDetailsBgColor(false)
@@ -328,10 +329,10 @@ private class YooExtraHooker(
                 YooExtraSettings.MESSAGE_DETAILS_TEXT_SIZE_MIN,
                 YooExtraSettings.MESSAGE_DETAILS_TEXT_SIZE_MAX
             ).toFloat(),
-            marginLeftDp = marginLeftDp,
-            marginTopDp = marginTopDp,
-            marginRightDp = marginRightDp,
-            marginBottomDp = marginBottomDp,
+            marginLeftDp = margins.left,
+            marginTopDp = margins.top,
+            marginRightDp = margins.right,
+            marginBottomDp = margins.bottom,
             lightTextColor = resolveMessageDetailsColor(
                 lightText,
                 YooExtraSettings.DEFAULT_MESSAGE_DETAILS_LIGHT_TEXT,
@@ -1862,8 +1863,16 @@ private class YooExtraHooker(
             )
         }
 
+        val contentHeightLimit = MessageDetailsGeometry.contentHeightLimit(
+            dp(context, 720f), context.resources.displayMetrics.heightPixels
+        )
+        fun boundedContentHeightSpec(heightSpec: Int): Int {
+            return if (View.MeasureSpec.getMode(heightSpec) == View.MeasureSpec.UNSPECIFIED ||
+                View.MeasureSpec.getSize(heightSpec) > contentHeightLimit
+            ) View.MeasureSpec.makeMeasureSpec(contentHeightLimit, View.MeasureSpec.AT_MOST) else heightSpec
+        }
         val contentHeight = if (initialText.length > 600) {
-            minOf(dp(context, 720f), (context.resources.displayMetrics.heightPixels * 0.78f).toInt())
+            contentHeightLimit
         } else {
             ViewGroup.LayoutParams.WRAP_CONTENT
         }
@@ -1875,7 +1884,11 @@ private class YooExtraHooker(
             includeFontPadding = true
             setPadding(0, 0, 0, 0)
         }
-        val viewScroll = ScrollView(context).apply {
+        val viewScroll = object : ScrollView(context) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                super.onMeasure(widthMeasureSpec, boundedContentHeightSpec(heightMeasureSpec))
+            }
+        }.apply {
             isFillViewport = false
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
@@ -1887,7 +1900,11 @@ private class YooExtraHooker(
                 )
             )
         }
-        val editor = EditText(context).apply {
+        val editor = object : EditText(context) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                super.onMeasure(widthMeasureSpec, boundedContentHeightSpec(heightMeasureSpec))
+            }
+        }.apply {
             setText(initialText)
             setSelectAllOnFocus(false)
             setHorizontallyScrolling(false)
@@ -1976,7 +1993,7 @@ private class YooExtraHooker(
             if (contentHeight > 0 && dialogState.editing) {
                 editor.layoutParams = (editor.layoutParams as LinearLayout.LayoutParams).apply {
                     height = if (show) {
-                        (contentHeight - dp(context, 96f)).coerceAtLeast(dp(context, 420f))
+                        MessageDetailsGeometry.searchContentHeight(contentHeight, dp(context, 96f))
                     } else {
                         contentHeight
                     }

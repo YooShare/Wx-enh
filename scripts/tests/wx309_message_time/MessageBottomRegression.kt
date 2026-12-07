@@ -21,6 +21,48 @@ private fun params(label: TextView) = label.layoutParams as RelativeLayout.Layou
 private class Message(var raw: String)
 
 fun main() {
+    case("unchanged default values render the requested former custom layout in both directions and RTL") {
+        val base = MessageDetailsGeometry.margins(8, 0, 8, 0)
+        check(base == MessageDetailsGeometry.Margins(4, -6, 6, 2))
+        for (density in listOf(0.75f, 1f, 2.75f, 3f)) {
+            fun px(value: Int) = (value * density).toInt()
+            for (linear in listOf(false, true)) for (rtl in listOf(false, true)) for (self in listOf(false, true)) {
+                val root: ViewGroup = if (linear) LinearLayout(ctx) else RelativeLayout(ctx)
+                root.layout(0, 0, px(300), px(500))
+                root.layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+                val body = view(root, px(40), px(30), px(240), px(180))
+                val label = TextView(ctx); val layout = MessageDetailsLayout()
+                val margins = MessageDetailsLayout.Margins(px(base.left), px(base.top), px(base.right), px(base.bottom), px(2))
+                check(layout.attach(label, root, root, listOf(body), self, margins) { true })
+                draw(root)
+                check(if (self != rtl) label.right == body.right - px(6) else label.left == body.left + px(4))
+                check(label.top == body.bottom && (label.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin == px(2))
+                check(root.paddingTop == 0 && root.paddingBottom == 0 && body.parent === root)
+                layout.clear()
+            }
+        }
+    }
+    case("custom numeric adjustments remain incremental around the new baseline without clamping them twice") {
+        val initial = MessageDetailsGeometry.margins(-6, -6, 12, 12)
+        val next = MessageDetailsGeometry.margins(-5, -5, 11, 11)
+        check(initial == MessageDetailsGeometry.Margins(-10, -12, 10, 14))
+        check(next.left - initial.left == 1 && next.top - initial.top == 1)
+        check(next.right - initial.right == -1 && next.bottom - initial.bottom == -1)
+    }
+    case("details content maximum is two thirds of the previous density and screen bound") {
+        for (density in listOf(0.75f, 1f, 2.75f, 3f)) for (screen in listOf(320, 640, 1080, 2344, 4000)) {
+            val oldLimit = minOf((720 * density).toInt(), (screen * 0.78f).toInt())
+            val limit = MessageDetailsGeometry.contentHeightLimit((720 * density).toInt(), screen)
+            check(limit == oldLimit * 2 / 3 && limit > 0 && limit < oldLimit)
+        }
+    }
+    case("search has no old 420dp floor that can enlarge a reduced details viewport") {
+        for (limit in listOf(1, 120, 280, 480, 1440)) for (panel in listOf(0, 32, 96, 288)) {
+            val height = MessageDetailsGeometry.searchContentHeight(limit, panel)
+            check(height in 1..limit)
+            if (panel < limit) check(height + panel == limit) else check(height == 1)
+        }
+    }
     case("message bottom follows the complete quote/card wrapper, not the top text or avatar") {
         val root = relative(); root.setPadding(1, 2, 3, 4)
         val avatar = view(root, 0, 30, 30, 60); avatar.visibility = View.GONE

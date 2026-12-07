@@ -1,6 +1,6 @@
 # Wx-enh
 
-微信功能增强模块。当前源码版本：**3.1.3（Code53）**。继承3.1.2行为，仅将“消息显示时间 → 点击显详情”的原生详情窗口改为24dp圆角矩形，背景跟随窗口主题并保留原背景insets。正文、布局、编辑/搜索替换/复制/关闭及编辑后的显式发送、全部配置与其它功能保持。沿用原包名、原证书、ARM64、libxposed API102、R8和资源压缩；构建、产物与发布结果以随包验证记录为准，未新增真机验收。详见[3.1.3说明与验证边界](docs/YOO_313_RELEASE.md)。
+微信功能增强模块。当前源码版本：**3.1.4（Code54）**。点击显详情的正文高度上限缩为原来的三分之二，并约束短正文、编辑和搜索高度；保留24dp圆角与原操作。消息时间仅调整基础布局，默认数值仍为字号10、左8、上0、右8、下0，默认视觉效果等同旧版10、4、-6、6、2；已保存数值保留并按新基准渲染。沿用原包名、原证书、ARM64、libxposed API102、R8和资源压缩；构建、产物与发布结果以随包验证记录为准，未新增真机验收。详见[3.1.4说明与验证边界](docs/YOO_314_RELEASE.md)。
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 
@@ -32,7 +32,8 @@
 ## 文档
 
 - [历史更新日志](CHANGELOG.md)
-- [2.0.0–3.1.3 发行记录](docs/RELEASES.md)
+- [2.0.0–3.1.4 发行记录](docs/RELEASES.md)
+- [3.1.4 详情高度与消息时间基础布局](docs/YOO_314_RELEASE.md)
 - [3.1.3 消息详情窗口圆角](docs/YOO_313_RELEASE.md)
 - [3.1.2 消息页、QQ点歌名单与原操作横向化](docs/YOO_312_RELEASE.md)
 - [Code51 客服发送对象历史测试](docs/CUSTOMER_SERVICE_PICKER_TEST51.md)
