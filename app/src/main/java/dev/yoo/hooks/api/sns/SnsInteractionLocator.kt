@@ -1,6 +1,9 @@
 package dev.yoo.hooks.api.sns
 
 import android.content.Context
+import android.os.Looper
+import dev.yoo.compat.DynamicFeatureContracts
+import dev.yoo.hooks.core.DexInstallScheduler
 import dev.yoo.dexkit.DexMethodCache
 import dev.yoo.utils.KavaReflector
 import org.luckypray.dexkit.DexKitBridge
@@ -19,29 +22,29 @@ internal class SnsInteractionLocator(
     private val prefs = DexMethodCache.prefs(context, PREFS_NAME)
 
     @Volatile
-    private var likeMethod: Method? = null
+    private var likeMethod: Pair<String, Method>? = null
 
     @Volatile
-    private var commentMethod: Method? = null
+    private var commentMethod: Pair<String, Method>? = null
 
     @Volatile
-    private var commentGuardMethods: List<Method> = emptyList()
+    private var commentGuardMethods: Pair<String, List<Method>>? = null
 
     @Volatile
-    private var refreshConstructor: Constructor<*>? = null
+    private var refreshConstructor: Pair<String, Constructor<*>>? = null
 
-    @Synchronized
     fun nativeLikeMethod(): Method? {
-        likeMethod?.takeIf(::isNativeLikeMethod)?.let { return it }
         val runtimeKey = DexMethodCache.runtimeKey(context, classLoader)
+        likeMethod?.takeIf { runtimeKey.isNotBlank() && it.first == runtimeKey }?.second
+            ?.takeIf(::isNativeLikeMethod)?.let { return it }
         DexMethodCache.load(prefs, runtimeKey, classLoader, CACHE_LIKE)
             ?.takeIf(::isNativeLikeMethod)
             ?.let {
-                likeMethod = it
+                likeMethod = runtimeKey to it
                 return it
             }
         val bridge = dexKitBridge ?: return null
-        return runCatching {
+        return runDexQuery { runCatching {
             bridge.findClass(
                 FindClass().apply {
                     matcher(
@@ -55,26 +58,27 @@ internal class SnsInteractionLocator(
                 .flatMap { KavaReflector.declaredMethods(it).asSequence() }
                 .firstOrNull(::isNativeLikeMethod)
                 ?.also {
-                    likeMethod = it
+                    likeMethod = runtimeKey to it
                     DexMethodCache.save(prefs, runtimeKey, CACHE_LIKE, it)
                 }
         }.onFailure {
+            DynamicFeatureContracts.rethrowCancellation(it)
             logger("定位朋友圈原生点赞方法失败: ${it.message}")
-        }.getOrNull()
+        }.getOrNull() }
     }
 
-    @Synchronized
     fun nativeCommentMethod(): Method? {
-        commentMethod?.takeIf(::isNativeCommentMethod)?.let { return it }
         val runtimeKey = DexMethodCache.runtimeKey(context, classLoader)
+        commentMethod?.takeIf { runtimeKey.isNotBlank() && it.first == runtimeKey }?.second
+            ?.takeIf(::isNativeCommentMethod)?.let { return it }
         DexMethodCache.load(prefs, runtimeKey, classLoader, CACHE_COMMENT)
             ?.takeIf(::isNativeCommentMethod)
             ?.let {
-                commentMethod = it
+                commentMethod = runtimeKey to it
                 return it
             }
         val bridge = dexKitBridge ?: return null
-        return runCatching {
+        return runDexQuery { runCatching {
             bridge.findClass(
                 FindClass().apply {
                     matcher(
@@ -88,12 +92,13 @@ internal class SnsInteractionLocator(
                 .flatMap { KavaReflector.declaredMethods(it).asSequence() }
                 .firstOrNull(::isNativeCommentMethod)
                 ?.also {
-                    commentMethod = it
+                    commentMethod = runtimeKey to it
                     DexMethodCache.save(prefs, runtimeKey, CACHE_COMMENT, it)
                 }
         }.onFailure {
+            DynamicFeatureContracts.rethrowCancellation(it)
             logger("定位朋友圈原生评论方法失败: ${it.message}")
-        }.getOrNull()
+        }.getOrNull() }
     }
 
     fun interactionNodeClass(): Class<*>? {
@@ -102,18 +107,16 @@ internal class SnsInteractionLocator(
         }
     }
 
-    @Synchronized
     fun nativeCommentGuardMethods(): List<Method> {
-        commentGuardMethods.takeIf { methods ->
-            hasCompleteCommentGuardSet(methods)
-        }?.let { return it }
         val runtimeKey = DexMethodCache.runtimeKey(context, classLoader)
+        commentGuardMethods?.takeIf { runtimeKey.isNotBlank() && it.first == runtimeKey }?.second
+            ?.takeIf(::hasCompleteCommentGuardSet)?.let { return it }
         DexMethodCache.loadList(prefs, runtimeKey, classLoader, CACHE_COMMENT_GUARDS)
             .filter(::isNativeCommentGuardMethod)
             .distinctBy { it.toGenericString() }
             .takeIf(::hasCompleteCommentGuardSet)
             ?.let {
-                commentGuardMethods = it
+                commentGuardMethods = runtimeKey to it
                 return it
             }
         val owner = nativeCommentMethod()?.declaringClass ?: return emptyList()
@@ -123,26 +126,26 @@ internal class SnsInteractionLocator(
         if (!hasCompleteCommentGuardSet(methods)) {
             DexMethodCache.clear(prefs, runtimeKey, CACHE_COMMENT_GUARDS)
             logger("朋友圈评论保护入口不完整: count=${methods.size}")
-            commentGuardMethods = emptyList()
+            commentGuardMethods = null
             return emptyList()
         }
         DexMethodCache.saveList(prefs, runtimeKey, CACHE_COMMENT_GUARDS, methods)
-        commentGuardMethods = methods
+        commentGuardMethods = runtimeKey to methods
         return methods
     }
 
-    @Synchronized
     fun timelineRefreshConstructor(): Constructor<*>? {
-        refreshConstructor?.takeIf(::isTimelineRefreshConstructor)?.let { return it }
         val runtimeKey = DexMethodCache.runtimeKey(context, classLoader)
+        refreshConstructor?.takeIf { runtimeKey.isNotBlank() && it.first == runtimeKey }?.second
+            ?.takeIf(::isTimelineRefreshConstructor)?.let { return it }
         DexMethodCache.loadConstructor(prefs, runtimeKey, classLoader, CACHE_REFRESH)
             ?.takeIf(::isTimelineRefreshConstructor)
             ?.let {
-                refreshConstructor = it
+                refreshConstructor = runtimeKey to it
                 return it
             }
         val bridge = dexKitBridge ?: return null
-        return runCatching {
+        return runDexQuery { runCatching {
             bridge.findClass(
                 FindClass().apply {
                     matcher(
@@ -156,12 +159,20 @@ internal class SnsInteractionLocator(
                 .flatMap { KavaReflector.declaredConstructors(it).asSequence() }
                 .firstOrNull(::isTimelineRefreshConstructor)
                 ?.also {
-                    refreshConstructor = it
+                    refreshConstructor = runtimeKey to it
                     DexMethodCache.saveConstructor(prefs, runtimeKey, CACHE_REFRESH, it)
                 }
         }.onFailure {
+            DynamicFeatureContracts.rethrowCancellation(it)
             logger("定位朋友圈原生刷新请求失败: ${it.message}")
-        }.getOrNull()
+        }.getOrNull() }
+    }
+
+    private fun <T> runDexQuery(query: () -> T?): T? {
+        if (Looper.myLooper() == Looper.getMainLooper()) return null
+        var result: T? = null
+        DexInstallScheduler.runDexKitTask(Runnable { result = query() })
+        return result
     }
 
     private fun isNativeLikeMethod(method: Method): Boolean {

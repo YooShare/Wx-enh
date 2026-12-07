@@ -10,26 +10,44 @@ JAVA=ROOT/'app/src/main/java/dev/yoo'
 def read(relative):
     return (JAVA/relative).read_text(encoding='utf-8')
 
+def java_block(source, marker):
+    """Read one Java block, ignoring braces inside comments and quoted literals."""
+    start=source.index('{', source.index(marker))
+    tokens=re.finditer(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[{}]', source[start:], re.DOTALL)
+    depth=0
+    for token in tokens:
+        if token.group()=='{':
+            depth+=1
+        elif token.group()=='}':
+            depth-=1
+            if depth==0:
+                return source[start+1:start+token.start()]
+    raise AssertionError('unterminated Java block: '+marker)
+
+
 def main():
     product=ROOT/'app/src/main/java/dev/yoo'
-    registry=(product/'product/FeatureAssembly.kt').read_text()
+    registry=(product/'product/FeatureAssembly.kt').read_text(encoding='utf-8')
     registered=re.findall(r'\.register\((\w+)\(\)\)',registry)
     expected=['SettingsFeature','WechatApiFeature','AntiRecallFeature','QQMusicOrderFeature',
               'SnsAntiRecallFeature','ScheduledTaskFeature','QuickTerminateFeature','ScriptPluginFeature',
               'SwipeQuoteFeature','RemoveMomentsAdsFeature','InputHintFeature','FakeScanCameraFeature',
-              'TypingReportBlockFeature','CallMediaLimitFeature','EmojiSaveFeature','ProfileIdFeature']
+              'TypingReportBlockFeature','CallMediaLimitFeature','EmojiSaveFeature','ProfileIdFeature',
+              'GameEmojiFeature','MessageDetailsFeature','ChatTimeStyleFeature','StatusTextLimitFeature']
     assert registered==expected,registered
+    assert 'YooExtraFeature' not in registry, 'message time must not register the aggregate feature'
     allowed=read('ui/UIRegistry.kt')
     assert 'FeatureCatalog.contains(provider.featureId())' in allowed
-    catalog=(product/'product/FeatureCatalog.java').read_text()
+    catalog=(product/'product/FeatureCatalog.java').read_text(encoding='utf-8')
     ids=set(re.findall(r'public static final String \w+ = "([a-z_]+)";',catalog))
     assert ids=={'anti_recall','sns_anti_recall','qq_music_order','scheduled_task',
                  'quick_terminate','script_plugin','swipe_quote','remove_moments_ads','input_hint','fake_scan_camera',
-                 'block_typing_report','emoji_save','call_media_limit','profile_id'}
+                 'block_typing_report','emoji_save','call_media_limit','profile_id',
+                 'game_emoji_result','yoo_message_time','chat_time_style','status_text_limit'}
     page=read('ui/miuix/MiuixSettingsPage.kt')
     home=page.split('internal fun MainSettingsPage(',1)[1].split('internal fun List<FeatureSettingsProvider>.filterByIds',1)[0]
     assert 'dev.yoo.ui.YooSettingsHome(context, providers, listState, onOpenProvider, onOpenScriptPluginManager)' in home
-    home=(product/'ui/SettingsHome.kt').read_text()
+    home=(product/'ui/SettingsHome.kt').read_text(encoding='utf-8')
     assert 'title = "Wx-enh"' in home
     assert home.index('InlineHomeSearch(query)') < home.index('HostInfoCard(context)') < home.index('sections.forEach')
     assert 'section.providers.forEachIndexed' in home and 'FeatureControlRow(context, provider)' in home
@@ -42,23 +60,24 @@ def main():
         assert decoration not in home,decoration
     assert 'HomeSearchIcon()' in home and 'drawCircle(' in home and 'drawLine(' in home
     assert 'contentDescription = "搜索"' in home
-    grouping=(product/'ui/HomeFeatureIndex.kt').read_text()
+    grouping=(product/'ui/HomeFeatureIndex.kt').read_text(encoding='utf-8')
     assert 'providers.associateBy { it.featureId() }' in grouping
     grouped_ids=re.findall(r'FeatureCatalog\.(\w+)',grouping)
-    assert len(grouped_ids)==14 and len(set(grouped_ids))==14,grouped_ids
+    assert len(grouped_ids)==18 and len(set(grouped_ids))==18,grouped_ids
     assert all(f'Spec("{key}"' in grouping for key in ('chat','moments','tools','enhance'))
     expected_home_order={
-        'chat':['ANTI_RECALL','INPUT_HINT','GESTURES','TYPING_REPORT_BLOCK'],
+        'chat':['ANTI_RECALL','INPUT_HINT','GESTURES','TYPING_REPORT_BLOCK',
+                'MESSAGE_TIME','CHAT_TIME_STYLE','GAME_EMOJI'],
         'moments':['SNS_ANTI_RECALL','MOMENTS_ADS'],
         'tools':['MUSIC','SCHEDULE','LOCAL_PLUGINS'],
-        'enhance':['EMOJI_SAVE','TERMINATE','SCAN_CAMERA','CALL_MEDIA_LIMIT','PROFILE_ID']}
+        'enhance':['EMOJI_SAVE','TERMINATE','SCAN_CAMERA','CALL_MEDIA_LIMIT','PROFILE_ID','STATUS_TEXT_LIMIT']}
     for key, ids in expected_home_order.items():
         section=grouping.split(f'Spec("{key}"',1)[1].split(')),',1)[0]
         actual=re.findall(r'FeatureCatalog\.(\w+)',section)
         assert actual==ids,(key,actual,ids)
     assert 'withContext(Dispatchers.IO)' in home and 'ScriptPluginManager.listForDisplay(appContext)' in home
     assert 'onDispose { subscription?.unsubscribe() }' in home
-    info=(product/'ui/HostInfoCard.kt').read_text()
+    info=(product/'ui/HostInfoCard.kt').read_text(encoding='utf-8')
     for token in ('WeChatApis.account()', 'getSelfProfileField(WeChatAccountApi.FIELD_WXID)',
                   'getAvatarUrl(wxId, false)', 'getPackageInfo(WECHAT_PACKAGE', 'Dispatchers.IO',
                   'AVATAR_MAX_BYTES', 'AVATAR_THUMBNAIL_EDGE', '.callTimeout(5,',
@@ -112,7 +131,7 @@ def main():
     assert '还没有任务，点击下方加号创建定时任务。' in schedule_main
     assert '发送计划' not in schedule_main and 'floatingActions =' not in schedule_main
     assert '启用定时任务' not in schedule_main and 'onEnabledChange' not in schedule_main
-    assert 'FeatureCatalog.SCHEDULE to TogglePreference(ScheduledTaskSettings.PREFS_NAME, ScheduledTaskSettings.KEY_ENABLE' in (product/'ui/FeatureControlRow.kt').read_text()
+    assert 'FeatureCatalog.SCHEDULE to TogglePreference(ScheduledTaskSettings.PREFS_NAME, ScheduledTaskSettings.KEY_ENABLE' in (product/'ui/FeatureControlRow.kt').read_text(encoding='utf-8')
     scheduled_page=function_body(sections,'ScheduledTaskMiuixPage')
     assert scheduled_page.count('useHomeSearchStyle = true') == 2
     assert 'useHomeSearchStyle = true' in scheduled_page and 'FavoritePickerRequest(' in scheduled_page
@@ -138,7 +157,7 @@ def main():
     manager=function_body(pages,'ScriptPluginManagerPage')
     manager_row=function_body(pages,'ScriptPluginManagerRow')
     toolbar=function_body(pages,'ScriptPluginSelectionToolbar')
-    compact=(product/'ui/CompactSelectionAction.kt').read_text()
+    compact=(product/'ui/CompactSelectionAction.kt').read_text(encoding='utf-8')
     assert 'HomeSearchField(' in manager and 'placeholder = "搜索本地插件"' in manager
     assert 'onQueryChange = { query = it }' in manager and 'SearchBarSurface(' not in manager
     assert '.padding(horizontal = 14.dp, vertical = 8.dp)' in manager_row
@@ -146,9 +165,10 @@ def main():
     assert toolbar.count('visualMinHeight = 24.dp') == 2 and 'minHeight = 48.dp' in compact
     assert 'SettingsActionRow("本地插件管理"' in pages and 'fontSize = 15.sp' in pages and 'fontSize = 12.sp' in pages
 
-    controls=(product/'ui/FeatureControlRow.kt').read_text()
+    controls=(product/'ui/FeatureControlRow.kt').read_text(encoding='utf-8')
     toggle_ids=re.findall(r'FeatureCatalog\.(\w+) to TogglePreference',controls)
-    assert len(toggle_ids)==14 and len(set(toggle_ids))==14,toggle_ids
+    assert len(toggle_ids)==18 and len(set(toggle_ids))==18,toggle_ids
+    assert set(toggle_ids)==set(grouped_ids), 'each authorized feature needs exactly one home switch'
     assert {'GESTURES','SNS_ANTI_RECALL','TYPING_REPORT_BLOCK','EMOJI_SAVE','CALL_MEDIA_LIMIT','PROFILE_ID'} <= set(toggle_ids)
     assert 'readValue = SwipeQuoteSettings::homeEnabled' in controls
     assert 'readValue = SnsAntiRecallSettings::homeEnabled' in controls
@@ -180,19 +200,52 @@ def main():
     assert 'unregisterOnSharedPreferenceChangeListener(listener)' in controls
     for removed in ('"版本"','"点歌用法"','"致谢"','PluginMarketClient.moduleUpdate'):
         assert removed not in home,removed
-    screens=(product/'ui/FeatureScreens.kt').read_text()
+    screens=(product/'ui/FeatureScreens.kt').read_text(encoding='utf-8')
     assert 'FeatureCatalog.LOCAL_PLUGINS -> YooLocalPluginPage(context, provider, onBack)' in screens
     assert 'dev.yoo.ui.FeatureScreen(context, provider, onBack)' in page
-    assert len(re.findall(r'FeatureCatalog\.\w+ ->',screens))==7
+    expected_screen_routes=[
+        ('FeatureCatalog.ANTI_RECALL','AntiRecallMiuixPage'),
+        ('FeatureCatalog.SNS_ANTI_RECALL','SnsAntiRecallMiuixPage'),
+        ('FeatureCatalog.MUSIC','QQMusicOrderMiuixPage'),
+        ('FeatureCatalog.SCHEDULE','ScheduledTaskMiuixPage'),
+        ('FeatureCatalog.LOCAL_PLUGINS','YooLocalPluginPage'),
+        ('FeatureCatalog.GESTURES','SwipeQuoteMiuixPage'),
+        ('FeatureCatalog.INPUT_HINT','InputHintMiuixPage'),
+        ('else','UnsupportedFeaturePage')]
+    route_pattern=r'(?m)^\s*([A-Za-z][\w.]*)\s*->\s*([A-Za-z][\w.]*)\('
+    assert re.findall(route_pattern,function_body(screens,'FeatureScreen'))==expected_screen_routes
+    feature_route=function_body(page,'FeatureSettingsPage')
+    expected_new_routes=[
+        ('GameEmojiFeature.ID','GameEmojiMiuixPage'),
+        ('MessageDetailsSettingsProvider.FEATURE_ID','MessageDetailsConfigPage'),
+        ('ChatTimeStyleFeature.ID','ChatTimeStyleMiuixPage'),
+        ('StatusTextLimitFeature.ID','StatusTextLimitMiuixPage'),
+        ('else','dev.yoo.ui.FeatureScreen')]
+    assert re.findall(route_pattern,feature_route)==expected_new_routes
+    assert 'CompositionLocalProvider(dev.yoo.ui.LocalSettingsNavigateBack provides onBack)' in feature_route
+    assert 'YooStorage.preferences(context, YooExtraSettings.PREFS_NAME)' in feature_route
+    for added in ('GAME_EMOJI','MESSAGE_TIME','CHAT_TIME_STYLE','STATUS_TEXT_LIMIT'):
+        assert f'FeatureCatalog.{added} ->' not in screens, 'new details must use the four-ID Miuix route'
+    message_details=read('hooks/items/yooextra/MessageDetailsFeature.kt')
+    assert 'class MessageDetailsFeature : BaseFeature()' in message_details
+    assert 'registerSettingsProvider(MessageDetailsSettingsProvider())' in message_details
+    assert 'installMessageDetails()' in message_details and 'installForwardedRecordTypes()' in message_details
+    assert not re.search(r'\bYooExtraFeature\s*\(',message_details), 'dedicated message time cannot instantiate the aggregate feature'
+    for excluded_provider in ('GroupMemberHistorySettingsProvider','RedPacketDetailsSettingsProvider','SkipWebRiskSettingsProvider'):
+        assert excluded_provider not in message_details
+    message_provider=read('hooks/items/yooextra/MessageDetailsSettingsProvider.kt')
+    assert 'const val FEATURE_ID = "yoo_message_time"' in message_provider
     for feature in ('TYPING_REPORT_BLOCK','EMOJI_SAVE','CALL_MEDIA_LIMIT','PROFILE_ID'):
         assert f'FeatureCatalog.{feature} ->' not in screens
-    for direct in ('MOMENTS_ADS', 'TERMINATE', 'SCAN_CAMERA', 'TYPING_REPORT_BLOCK',
-                   'EMOJI_SAVE', 'CALL_MEDIA_LIMIT', 'PROFILE_ID'):
+    direct_ids=('MOMENTS_ADS', 'TERMINATE', 'SCAN_CAMERA', 'TYPING_REPORT_BLOCK',
+                'EMOJI_SAVE', 'CALL_MEDIA_LIMIT', 'PROFILE_ID', 'STATUS_TEXT_LIMIT')
+    for direct in direct_ids:
         assert f'FeatureCatalog.{direct} ->' not in screens
-    ui_policy=(product/'ui/FeatureUiPolicy.kt').read_text()
-    for direct in ('MOMENTS_ADS', 'TERMINATE', 'SCAN_CAMERA', 'TYPING_REPORT_BLOCK',
-                   'EMOJI_SAVE', 'CALL_MEDIA_LIMIT', 'PROFILE_ID'):
+    ui_policy=(product/'ui/FeatureUiPolicy.kt').read_text(encoding='utf-8')
+    for direct in direct_ids:
         assert f'FeatureCatalog.{direct}' in ui_policy
+    policy_direct=ui_policy.split('private val directSwitchIds = setOf(',1)[1].split(')',1)[0]
+    assert re.findall(r'FeatureCatalog\.(\w+)',policy_direct)==list(direct_ids)
     assert 'FeatureUiPolicy.hasDetails' in page
     sns_page=function_body(page,'SnsAntiRecallMiuixPage')
     assert sns_page.count('useSecondaryVariantSurface = true') == 2
@@ -228,14 +281,46 @@ def main():
     assert 'page is DetailPage.ScriptPluginAgent || page is DetailPage.ScriptPluginMarket' in page
     strings=ET.parse(ROOT/'app/src/main/res/values/strings.xml').getroot()
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
-    build=(ROOT/'app/build.gradle.kts').read_text()
+    build=(ROOT/'app/build.gradle.kts').read_text(encoding='utf-8')
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*44\b', build)
-    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"3\.0\.7"', build)
+    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*47\b', build)
+    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"3\.0\.8"', build)
     assert 'versionCode = autoVersionCode' in build and 'versionName = autoVersionName' in build
-    dex=(product/'dexkit/DexFinder.java').read_text()
-    cache_branch=dex.split('if (loadCache()) {',1)[1].split('cacheDescriptorInvalid = false',1)[0]
-    assert cache_branch.index('repairCachedXmlAppMsgApi();') < cache_branch.index('resolvedAll = true;')
+    dex=(product/'dexkit/DexFinder.java').read_text(encoding='utf-8')
+    warmup=java_block(dex, 'public synchronized void resolveAll()')
+    assert 'if (!cacheLoadAttempted) loadCache();' in warmup
+    assert 'if (loadCache())' not in warmup, 'a partial cache must not skip independent capability warmup'
+    guarded=re.findall(r'resolveCapability\("(\w+)",\s*this::(\w+)\);', warmup)
+    assert len(guarded)==42 and len({name for name,_ in guarded})==42, guarded
+    for name,resolver in guarded:
+        assert resolver==('repairCachedXmlAppMsgApi' if name=='resolveSendXmlApi' else name), (name,resolver)
+    assert not re.search(r'\bresolve[A-Z]\w*\(\);', warmup), 'warmup contains an unguarded capability call'
+    assert warmup.index('this::repairCachedXmlAppMsgApi') < warmup.index('resolvedAll = true;') < warmup.index('saveCache();')
+    assert java_block(dex, 'public synchronized boolean isWarmupComplete()').strip()=='return resolvedAll;'
+    capability_guard=java_block(dex, 'private void resolveCapability(')
+    for token in ('if (!beginCapability(capability)) return;', 'resolver.run();', 'throwIfCancelled(failure);',
+                  'resolutionPolicy.fail(capability);', 'finally',
+                  'resolutionPolicy.complete(capability, isCapabilityReady(capability));'):
+        assert token in capability_guard, token
+    cache_snapshot=java_block(dex, 'private boolean loadCache()')
+    assert 'CACHE_SNAPSHOT_VERSION' in cache_snapshot and 'cacheReadSnapshot = cachePrefs.getAll();' in cache_snapshot
+    assert 'CACHE_COMPLETE' not in cache_snapshot and 'isCoreCacheComplete()' not in cache_snapshot
+    assert 'resolvedAll = true;' not in cache_snapshot, 'restoring a snapshot is not a completed warmup scan'
+    assert 'for (String key : invalidCacheItems) repair.remove(key);' in cache_snapshot
+    assert 'resetCacheForRuntimeKey();' not in cache_snapshot.split('addMsgClasses = loadClassList(',1)[1]
+    for loader in ('private Class<?> loadClass(', 'private List<Class<?>> loadClassList(',
+                   'private Method loadMethod(', 'private List<Method> loadMethodList('):
+        item_loader=java_block(dex, loader)
+        assert 'invalidCacheItems.add(key)' in item_loader and 'resetCacheForRuntimeKey' not in item_loader
+    snapshot_save=java_block(dex, 'private void saveCache()')
+    assert 'editor.putString(CACHE_SNAPSHOT_VERSION_KEY, CACHE_SNAPSHOT_VERSION);' in snapshot_save
+    assert 'boolean snapshotReady = resolvedAll;' in snapshot_save
+    assert 'editor.putBoolean(CACHE_COMPLETE, snapshotReady);' in snapshot_save
+    capability_ready=java_block(dex, 'private boolean isCapabilityReady(')
+    xml_ready=capability_ready.split('case "resolveSendXmlApi":',1)[1].split('case ',1)[0]
+    for token in ('isSendXmlAppMsgMethod(sendXmlAppMsgMethod)', 'isSendXmlAppMsgCacheCurrent()',
+                  'isAppMsgParseMethod(appMsgParseMethod, sendXmlAppMsgMethod.getParameterTypes()[0])'):
+        assert token in xml_ready, token
     cache_repair=dex.split('private void repairCachedXmlAppMsgApi()',1)[1].split('public void resolveSendXmlApi()',1)[0]
     for required in ('resolveSendXmlApi();', 'cachedWrapper != sendXmlAppMsgMethod',
                      'cachedParser != appMsgParseMethod', 'saveCache();'):
@@ -264,14 +349,14 @@ def main():
     assert 'args[10] = Boolean.FALSE;' in message_sender and 'args[11] = "";' in message_sender
     assert 'args[6] = clientMsgId;' in message_sender and 'args[4] = "";' in message_sender
     assert 'args[12]' not in message_sender
-    wrapper_test=(ROOT/'app/src/test/java/dev/yoo/hooks/api/message/WeChatMessageApiHchatWrapperTest.java').read_text()
+    wrapper_test=(ROOT/'app/src/test/java/dev/yoo/hooks/api/message/WeChatMessageApiHchatWrapperTest.java').read_text(encoding='utf-8')
     for token in ('tenParameterArgumentsMatchHchatOrderAndLongZeroTail',
                   'twelveParameterArgumentsMatchHchatMsgIdTalkerAndFlags'):
         assert token in wrapper_test,token
-    hchat_doc=(ROOT/'docs/YOO_305_RELEASE.md').read_text()
+    hchat_doc=(ROOT/'docs/YOO_305_RELEASE.md').read_text(encoding='utf-8')
     assert ('Code 37' in hchat_doc or 'Code37' in hchat_doc), 'missing tested Code37 base'
     assert 'Code39' in hchat_doc and '临时日志' in hchat_doc
-    verifier=(ROOT/'scripts/verify_wxenh_hchat_appmsg.py').read_text()
+    verifier=(ROOT/'scripts/verify_wxenh_hchat_appmsg.py').read_text(encoding='utf-8')
     for token in ('TARGETS', 'Hchat-compatible 12-arg wrapper delegates to raw sender',
                   'unique Hchat 10/12 wrapper shape selects 12-arg overload'):
         assert token in verifier,token
@@ -306,18 +391,37 @@ def main():
                      'shouldWrite = moduleOwnsCurrent && !sameHint(currentHint, nativeHint)'):
         assert required in hint_settings, required
     bootstrap=read('runtime/YooModule.java')
-    assert 'WeChatHostProfile.supports(versionName, versionCode)' in bootstrap
-    assert '!isSupportedHostVersion(info.versionName, code)' in bootstrap
+    assert 'WeChatHostProfile.supports(versionName, versionCode)' in java_block(bootstrap, 'public static boolean isSupportedHostVersion(')
+    host_policy=read('compat/HostLoadPolicy.java')
+    eligibility=java_block(host_policy, 'public static boolean isEligible(')
+    for token in ('TARGET_PACKAGE.equals(packageName)', 'YooHostScope.isSupportedProcess(processName)',
+                  'is64Bit && hasVersionMetadata(versionName, versionCode)'):
+        assert token in eligibility, token
+    assert 'WeChatHostProfile' not in eligibility and 'knownProfile' not in eligibility
+    assert 'TARGET_PACKAGE = "com.tencent.mm"' in host_policy
+    metadata_policy=java_block(host_policy, 'public static boolean hasVersionMetadata(')
+    assert 'versionName != null' in metadata_policy and '!versionName.trim().isEmpty()' in metadata_policy
+    assert 'versionCode > 0L' in metadata_policy
+    assert 'return WeChatHostProfile.forVersion(versionName, versionCode);' in java_block(host_policy, 'public static WeChatHostProfile knownProfile(')
+    bootstrap_gate=java_block(bootstrap, '@Override public void onPackageReady(')
+    assert re.search(r'!HostLoadPolicy\.isEligible\(info\.packageName,\s*processName,\s*Process\.is64Bit\(\),\s*info\.versionName,\s*code\)', bootstrap_gate)
+    assert 'isSupportedHostVersion(' not in bootstrap_gate and 'WeChatHostProfile.supports(' not in bootstrap_gate
+    unknown_profile=java_block(bootstrap_gate, 'if (HostLoadPolicy.knownProfile(')
+    assert '尚未验证' in unknown_profile and not re.search(r'\b(?:return|throw)\b', unknown_profile)
+    assert bootstrap_gate.index('HostLoadPolicy.knownProfile(') < bootstrap_gate.index('delegate.onPackageReady(host);')
     profile=read('compat/WeChatHostProfile.java')
     for target in ('new WeChatHostProfile("8.0.78", 3180L)', 'new WeChatHostProfile("8.0.80", 3220L)'):
         assert target in profile
     assert 'return null;' in profile
     host_runtime=read('runtime/HostRuntime.java')
-    assert '!YooModule.isSupportedHostVersion(host.versionName, host.versionCode)' in host_runtime
+    runtime_gate=java_block(host_runtime, 'public void onPackageReady(')
+    assert re.search(r'!HostLoadPolicy\.isEligible\(host\.packageName,\s*host\.processName,\s*Process\.is64Bit\(\),\s*host\.versionName,\s*host\.versionCode\)', runtime_gate)
+    assert 'isSupportedHostVersion(' not in runtime_gate and 'knownProfile(' not in runtime_gate
+    assert 'entryInstalled.compareAndSet(false, true)' in runtime_gate
     assert 'io.github.kyant0:backdrop' not in build
     glass=read('ui/miuix/YooGlass.kt')
-    scaffold=(product/'ui/SettingsScaffold.kt').read_text()
-    components=(product/'ui/SettingsComponents.kt').read_text()
+    scaffold=(product/'ui/SettingsScaffold.kt').read_text(encoding='utf-8')
+    components=(product/'ui/SettingsComponents.kt').read_text(encoding='utf-8')
     home_row=components.split('internal fun HomeFeatureRow(',1)[1].split('@Composable',1)[0]
     assert 'SettingsRowTitle(title, enabled' in home_row
     assert 'FeatureSummaryText(summary, enabled)' in home_row
@@ -364,9 +468,9 @@ def main():
     assert 'content(PaddingValues())' in scaffold
     assert 'scrollBehavior.state.heightOffsetLimit = 0f' in scaffold
     assert 'geometry.actionLimit.toDp()' in scaffold and 'PageViewportPolicy.measure(' in scaffold
-    actions=(ROOT/'app/src/main/java/dev/yoo/ui/SettingsFloatingActions.kt').read_text()
+    actions=(ROOT/'app/src/main/java/dev/yoo/ui/SettingsFloatingActions.kt').read_text(encoding='utf-8')
     assert 'Column(' in actions and 'settingsClick(enabled = action.enabled' in actions
-    assert 'rootProject.name = "Yoo"' in (ROOT/'settings.gradle.kts').read_text()
+    assert 'rootProject.name = "Yoo"' in (ROOT/'settings.gradle.kts').read_text(encoding='utf-8')
     assert 'YooIdentity.diagnosticMessage(message)' in read('utils/HLog.java')
     for name in ('MiuixSettingsPage.kt','MiuixSettingsPagePages.kt','MiuixSettingsPageSections.kt'):
         assert 'text = "›"' not in read('ui/miuix/'+name),name
@@ -379,8 +483,8 @@ def main():
     assert 'scheduleOnly = true' in support
     scope=read('YooHostScope.java')
     assert 'index <= 4' in scope and 'isSupportedProcess' in scope
-    entry=(product/'runtime/HostRuntime.java').read_text()
-    metadata=(ROOT/'app/src/main/resources/META-INF/xposed/java_init.list').read_text().strip()
+    entry=(product/'runtime/HostRuntime.java').read_text(encoding='utf-8')
+    metadata=(ROOT/'app/src/main/resources/META-INF/xposed/java_init.list').read_text(encoding='utf-8').strip()
     assert metadata=='dev.yoo.runtime.YooModule'
     assert 'FeatureAssembly.create()' in read('hooks/core/FeatureRegistry.kt')
     assert 'ScriptPluginRuntime.installAppBrandProcess(' in entry
@@ -390,8 +494,8 @@ def main():
     for capability in ('AGENT_ENABLED','ONLINE_PLUGINS_ENABLED','MODULE_UPDATES_ENABLED'):
         assert f'const val {capability} = false' in policy
     license_path=ROOT/'app/src/main/assets/third_party/AndroidLiquidGlass/LICENSE'
-    assert license_path.is_file() and 'Apache License' in license_path.read_text()
-    print('Wx-enh source scope PASS: 14 visible features, 16 components, independent product/bootstrap/navigation layers, classified neutral design, inline search, host information, scheduled chat/Moments paths, excluded Agent/market, retained compatibility APIs/package/config.')
+    assert license_path.is_file() and 'Apache License' in license_path.read_text(encoding='utf-8')
+    print('Wx-enh 3.0.8/Code47 source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, independent product/bootstrap/navigation layers, classified neutral design, inline search, host information, scheduled chat/Moments paths, excluded aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
 
 if __name__=='__main__':
     main()

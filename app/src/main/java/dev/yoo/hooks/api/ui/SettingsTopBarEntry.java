@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.MenuItem;
 
 import java.lang.reflect.Method;
+import java.util.concurrent.CancellationException;
 
 import dev.yoo.compat.xposed.XC_MethodHook;
 import dev.yoo.hooks.core.HookRegistry;
@@ -26,7 +27,7 @@ final class SettingsTopBarEntry {
 
     private SettingsTopBarEntry() {}
 
-    static void hook(Class<?> mainSettingsUIClass) {
+    static boolean hook(Class<?> mainSettingsUIClass) {
         XC_MethodHook.Unhook createHook = null;
         try {
             if (mainSettingsUIClass == null
@@ -43,10 +44,18 @@ final class SettingsTopBarEntry {
                     "addTextOptionMenu(int,String,MenuItem.OnMenuItemClickListener)");
 
             createHook = hookLifecycle(mainSettingsUIClass, onCreate, addTextOptionMenu);
-            hookLifecycle(mainSettingsUIClass, onResume, addTextOptionMenu);
+            if (createHook == null) throw new IllegalStateException("onCreate Hook 无句柄");
+            if (hookLifecycle(mainSettingsUIClass, onResume, addTextOptionMenu) == null) {
+                throw new IllegalStateException("onResume Hook 无句柄");
+            }
+            return true;
+        } catch (CancellationException cancelled) {
+            if (createHook != null) HookRegistry.get().unhook(createHook);
+            throw cancelled;
         } catch (Throwable error) {
             if (createHook != null) HookRegistry.get().unhook(createHook);
             HLog.e(TAG + "安装失败: " + error.getMessage(), error);
+            return false;
         }
     }
 

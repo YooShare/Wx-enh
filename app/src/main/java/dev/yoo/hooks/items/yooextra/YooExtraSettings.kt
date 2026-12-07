@@ -44,6 +44,25 @@ object YooExtraSettings {
     const val DEFAULT_RED_PACKET_DETAILS = false
     const val DEFAULT_SKIP_WEB_RISK = false
 
+    /** 独立消息功能只迁移自身配置，保留旧聚合扩展的键及其开关。 */
+    @JvmStatic
+    @Synchronized
+    fun migrateMessageDetailsPreferences(context: Context) {
+        val legacy = YooStorage.preferences(context, LEGACY_PREFS_NAME)
+        val current = YooStorage.preferences(context, PREFS_NAME)
+        val editor = current.edit()
+        legacy.all.filterKeys { it.startsWith("message_details_") }.forEach { (key, value) ->
+            if (!current.contains(key)) {
+                when (value) {
+                    is Boolean -> editor.putBoolean(key, value)
+                    is Int -> editor.putInt(key, value)
+                    is String -> editor.putString(key, value)
+                }
+            }
+        }
+        editor.apply()
+    }
+
     @JvmStatic
     @Synchronized
     fun migrateLegacyPreferences(context: Context) {

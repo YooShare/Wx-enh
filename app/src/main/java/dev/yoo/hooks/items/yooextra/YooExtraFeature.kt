@@ -12,6 +12,9 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
+import android.os.Handler
+import android.os.Looper
+import dev.yoo.dexkit.MessageDetailsLocator
 import android.text.Editable
 import android.text.InputType
 import android.text.TextUtils
@@ -55,7 +58,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.ArrayDeque
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.WeakHashMap
@@ -106,24 +108,36 @@ class YooExtraFeature : BaseFeature() {
     }
 }
 
+internal fun createMessageDetailsHooks(
+    context: FeatureContext,
+    logger: (String, Throwable?) -> Unit
+): MessageDetailsHooks = YooExtraHooker(context, logger)
+
+private typealias MessageDetailsBindState = MessageDetailsBindStack.State<View, Any, Any>
+
 private class YooExtraHooker(
     private val context: FeatureContext,
     private val logger: (String, Throwable?) -> Unit
-) {
-    private data class MessageDetailsBinding(
-        val root: View,
-        val nativeTimeLabel: TextView?,
-        val holder: Any,
-        val container: View?,
-        val nativeMessage: Any?,
+) : MessageDetailsHooks {
+    private class MessageDetailsBinding(
+        root: View,
+        nativeTimeLabel: TextView?,
+        holder: Any,
+        container: View?,
+        nativeMessage: Any?,
         val details: MessageDetails
-    )
-
-    private data class MessageDetailsBindState(
-        val holder: Any?,
-        val root: View? = null,
-        var message: Any? = null
-    )
+    ) {
+        private val rootRef = WeakReference(root)
+        private val timeRef = WeakReference(nativeTimeLabel)
+        private val holderRef = WeakReference(holder)
+        private val containerRef = WeakReference(container)
+        private val messageRef = WeakReference(nativeMessage)
+        val root: View? get() = rootRef.get()
+        val nativeTimeLabel: TextView? get() = timeRef.get()
+        val holder: Any? get() = holderRef.get()
+        val container: View? get() = containerRef.get()
+        val nativeMessage: Any? get() = messageRef.get()
+    }
 
     private data class AvatarDetailsAnchor(
         val parent: RelativeLayout,
@@ -171,7 +185,6 @@ private class YooExtraHooker(
     private val hookedClasses = Collections.newSetFromMap(ConcurrentHashMap<Class<*>, Boolean>())
     private val holderRootFieldCache = ConcurrentHashMap<Class<*>, Field>()
     private val holderRootMissing = ConcurrentHashMap.newKeySet<Class<*>>()
-    private val itemMethodCache = ConcurrentHashMap<Class<*>, Method>()
     private val itemListFieldCache = ConcurrentHashMap<Class<*>, Field>()
     private val holderTimeFieldCache = ConcurrentHashMap<Class<*>, Field>()
     private val holderAvatarFieldCache = ConcurrentHashMap<Class<*>, Field>()
@@ -188,8 +201,12 @@ private class YooExtraHooker(
     private val messageDetailsAttachCallbacks = MessageDetailsAttachQueue()
     private val messageDetailsRetryListeners = MessageDetailsPreDrawQueue()
     private val messageDetailsColorListeners = MessageDetailsPreDrawQueue()
-    private val messageDetailsBindStates = ThreadLocal<ArrayDeque<MessageDetailsBindState>>()
-    private val messageDetailsBindTokens = WeakHashMap<View, Any>()
+    private val messageDetailsBindStates = MessageDetailsBindStack<View, Any, Any>()
+    private val messageDetailsRows = MessageDetailsRows<View, Any, Any>()
+    private val messageDetailsMain = Handler(Looper.getMainLooper())
+    private val messageDetailsUnhooks = ConcurrentHashMap<Method, XC_MethodHook.Unhook>()
+    @Volatile private var messageDetailsTargets: MessageDetailsLocator.Targets? = null
+    @Volatile private var destroyed = false
     @Volatile private var messageDetailsConfig = readMessageDetailsConfig()
     @Volatile private var hideSelfAvatar = hideAvatarPrefs.getBoolean(
         HideChatAvatarSettings.KEY_HIDE_SELF,
@@ -206,6 +223,7 @@ private class YooExtraHooker(
         logger = logger
     )
     private val messageDetailsPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (destroyed) return@OnSharedPreferenceChangeListener
         if (key in MESSAGE_DETAILS_CONFIG_KEYS) {
             messageDetailsConfig = readMessageDetailsConfig()
             forwardedRecordTypes.refresh()
@@ -216,6 +234,7 @@ private class YooExtraHooker(
         }
     }
     private val hideAvatarPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (destroyed) return@OnSharedPreferenceChangeListener
         if (key == HideChatAvatarSettings.KEY_HIDE_SELF || key == HideChatAvatarSettings.KEY_HIDE_OTHER) {
             hideSelfAvatar = hideAvatarPrefs.getBoolean(
                 HideChatAvatarSettings.KEY_HIDE_SELF,
@@ -260,8 +279,7 @@ private class YooExtraHooker(
             YooExtraSettings.KEY_MESSAGE_DETAILS_TIME_FORMAT,
             YooExtraSettings.DEFAULT_MESSAGE_DETAILS_TIME_FORMAT
         ).orEmpty().ifBlank { YooExtraSettings.DEFAULT_MESSAGE_DETAILS_TIME_FORMAT }
-        val timeFormatter = runCatching { DateTimeFormatter.ofPattern(timePattern) }
-            .getOrDefault(DEFAULT_MESSAGE_DETAILS_TIME_FORMATTER)
+        val timeFormatter = MessageDetailsTemplate.formatter(timePattern)
         val marginLeftDp = messageDetailsMargin(
             YooExtraSettings.KEY_MESSAGE_DETAILS_MARGIN_LEFT,
             YooExtraSettings.DEFAULT_MESSAGE_DETAILS_MARGIN_HORIZONTAL
@@ -288,9 +306,7 @@ private class YooExtraHooker(
                 YooExtraSettings.DEFAULT_MESSAGE_DETAILS
             ),
             format = format,
-            tokens = MESSAGE_DETAILS_TOKEN_PATTERN.findAll(format)
-                .map { match -> match.groups[1]?.value ?: match.groups[2]?.value.orEmpty() }
-                .toSet(),
+            tokens = MessageDetailsTemplate.tokens(format),
             timeFormatter = timeFormatter,
             textSizeSp = prefs.getInt(
                 YooExtraSettings.KEY_MESSAGE_DETAILS_TEXT_SIZE,
@@ -341,25 +357,34 @@ private class YooExtraHooker(
         )
     }
 
-    fun destroy() {
-        forwardedRecordTypes.destroy()
+    @Synchronized
+    override fun destroy() {
+        if (destroyed) return
+        destroyed = true
+        messageDetailsRows.close()
+        messageDetailsBindStates.clear()
         prefs.unregisterOnSharedPreferenceChangeListener(messageDetailsPrefsListener)
         hideAvatarPrefs.unregisterOnSharedPreferenceChangeListener(hideAvatarPrefsListener)
-        val labels = synchronized(messageDetailsBindings) {
-            messageDetailsBindings.keys.toList()
+        messageDetailsUnhooks.values.toList().forEach { HookRegistry.get().unhook(it) }
+        messageDetailsUnhooks.clear()
+        messageDetailsTargets = null
+        chattingDataAdapterClass = null
+        forwardedRecordTypes.destroy()
+        messageDetailsMain.removeCallbacksAndMessages(null)
+        val cleanup = Runnable {
+            synchronized(messageDetailsBindings) { messageDetailsBindings.keys.toList() }
+                .forEach(::removeMessageDetailsLabel)
+            synchronized(messageDetailsReservedPaddings) { messageDetailsReservedPaddings.keys.toList() }
+                .forEach(::restoreMessageDetailsPadding)
+            messageDetailsAttachCallbacks.clear()
+            messageDetailsRetryListeners.clear()
+            messageDetailsColorListeners.clear()
         }
-        labels.forEach { removeMessageDetailsLabel(it) }
-        val containers = synchronized(messageDetailsReservedPaddings) {
-            messageDetailsReservedPaddings.keys.toList()
-        }
-        containers.forEach { restoreMessageDetailsPadding(it) }
-        messageDetailsAttachCallbacks.clear()
-        messageDetailsRetryListeners.clear()
-        messageDetailsColorListeners.clear()
-        synchronized(messageDetailsBindTokens) { messageDetailsBindTokens.clear() }
+        if (Looper.myLooper() == Looper.getMainLooper()) cleanup.run() else messageDetailsMain.post(cleanup)
     }
 
-    fun installForwardedRecordTypes(): Boolean = forwardedRecordTypes.install()
+    @Synchronized
+    override fun installForwardedRecordTypes(): Boolean = !destroyed && forwardedRecordTypes.install()
 
     fun install(): Boolean {
         var hooked = 0
@@ -509,51 +534,75 @@ private class YooExtraHooker(
         return hooked
     }
 
-    fun installMessageDetails(): Boolean {
-        val itemBind = locateMessageViewBindMethod()
-        val adapterBinds = locateChattingAdapterBindMethods()
-        val adapterClass = locateChattingDataAdapterClass()
-        val binds = (listOfNotNull(itemBind) + adapterBinds).distinct()
-        var complete = itemBind != null && adapterClass != null &&
-            adapterBinds.any { it.parameterTypes.size == 2 } && adapterBinds.any { it.parameterTypes.size == 3 }
-        for (bind in binds) {
-            if (!hookedMethods.add(bind)) continue
-            val installed = runCatching {
-                HookRegistry.get().hook(bind, object : XC_MethodHook() {
+    @Synchronized
+    override fun installMessageDetails(): Boolean {
+        if (destroyed) return false
+        val targets = MessageDetailsLocator.locate(context) ?: return false
+        messageDetailsTargets = targets
+        val adapterBinds = listOf(targets.adapter.full, targets.adapter.payload)
+        val adapterClass = targets.adapter.full.declaringClass
+        chattingDataAdapterClass = adapterClass
+        var complete = true
+        for (recycle in targets.recycled) {
+            if (messageDetailsUnhooks.containsKey(recycle)) continue
+            try {
+                val unhook = HookRegistry.get().hook(recycle, object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
-                        // The payload method belongs to a shared base adapter. Only chat rows apply.
-                        if (bind in adapterBinds && adapterClass?.isInstance(param.thisObject) != true) return
-                        val state = runCatching {
-                            captureMessageDetailsBindState(param.args)
-                        }.getOrElse {
-                                logger("消息显示时间绑定前状态读取失败", it)
-                                MessageDetailsBindState(null)
-                            }
-                        val stack = messageDetailsBindStates.get()
-                            ?: ArrayDeque<MessageDetailsBindState>().also(messageDetailsBindStates::set)
-                        stack.addLast(state)
+                        if (destroyed || Looper.myLooper() != Looper.getMainLooper() ||
+                            !adapterClass.isInstance(param.thisObject)) return
+                        val row = messageBindHolderAndRoot(param.args)?.second ?: return
+                        clearExcludedMessageDetails(messageRowRoot(row))
+                    }
+                })
+                messageDetailsUnhooks[recycle] = unhook
+            } catch (failure: Throwable) {
+                DexInstallScheduler.rethrowIfCancelled(failure)
+                logger("消息详情回收Hook安装失败: $recycle", failure)
+                complete = false
+            }
+        }
+        for (bind in targets.methods) {
+            if (messageDetailsUnhooks.containsKey(bind)) continue
+            val installed = try {
+                val unhook = HookRegistry.get().hook(bind, object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        if (destroyed || Looper.myLooper() != Looper.getMainLooper()) return
+                        // The payload binder is shared by unrelated adapters; only verified chat rows apply.
+                        if (bind in adapterBinds && !adapterClass.isInstance(param.thisObject)) return
+                        val state = try {
+                            captureMessageDetailsBindState(param.thisObject, param.args)
+                        } catch (failure: Throwable) {
+                            DexInstallScheduler.rethrowIfCancelled(failure)
+                            logger("消息显示时间绑定前状态读取失败", failure)
+                            MessageDetailsBindState(null)
+                        }
+                        messageDetailsBindStates.push(state)
                     }
 
                     override fun afterHookedMethod(param: MethodHookParam) {
-                        if (bind in adapterBinds && adapterClass?.isInstance(param.thisObject) != true) return
-                        val stack = messageDetailsBindStates.get()
-                        val state = stack?.pollLast() ?: MessageDetailsBindState(null)
-                        val outer = stack?.lastOrNull { state.root != null && it.root === state.root }
-                        if (outer != null && state.message != null) outer.message = state.message
-                        if (stack?.isEmpty() == true) messageDetailsBindStates.remove()
-                        if (outer != null || !messageDetailsConfig.enabled || param.hasThrowable()) return
-                        runCatching {
+                        if (Looper.myLooper() != Looper.getMainLooper()) return
+                        if (bind in adapterBinds && !adapterClass.isInstance(param.thisObject)) return
+                        if (destroyed) { messageDetailsBindStates.clear(); return }
+                        val state = messageDetailsBindStates.finish() ?: return
+                        if (param.hasThrowable()) return
+                        try {
+                            // Disabled rows are still remembered, so enabling can repair attached/cached rows.
                             bindBottomMessageDetails(
                                 param.thisObject, param.args, 0,
-                                state.holder, state.message, state.root
+                                state.holder, state.message, state.root, state.authoritative
                             )
-                        }.onFailure { logger("消息显示时间绑定失败", it) }
+                        } catch (failure: Throwable) {
+                            DexInstallScheduler.rethrowIfCancelled(failure)
+                            logger("消息显示时间绑定失败", failure)
+                        }
                     }
                 })
+                // Failed/cancelled installs must never suppress a later scheduler retry.
+                messageDetailsUnhooks[bind] = unhook
                 true
-            }.getOrElse {
-                hookedMethods.remove(bind)
-                logger("消息显示时间Hook安装失败: $bind", it)
+            } catch (failure: Throwable) {
+                DexInstallScheduler.rethrowIfCancelled(failure)
+                logger("消息显示时间Hook安装失败: $bind", failure)
                 false
             }
             complete = installed && complete
@@ -561,18 +610,22 @@ private class YooExtraHooker(
         return complete
     }
 
-    private fun captureMessageDetailsBindState(args: Array<Any?>?): MessageDetailsBindState {
+    private fun captureMessageDetailsBindState(bindObject: Any?, args: Array<Any?>?): MessageDetailsBindState {
         val (adapterHolder, holderRoot) = messageBindHolderAndRoot(args)
             ?: return MessageDetailsBindState(null)
         if (isScrollingContainer(holderRoot)) return MessageDetailsBindState(null)
         val root = messageRowRoot(holderRoot)
-        val holder = holderRoot.tag?.takeIf { isMessageDetailsHolder(it, root) }
-        val state = MessageDetailsBindState(holder, root, resolveMessageFromBindArgs(args))
-        // A full/payload adapter bind invokes the item hook synchronously. Clean each row
-        // once and mount from its outermost hook after all native mutations finish.
-        if (messageDetailsBindStates.get()?.any { it.root === root } == true) return state
+        val holder = holderRoot.tag?.takeIf { isMessageDetailsHolder(it, root) } ?: adapterHolder
+        val adapter = bindObject?.let(::chattingAdapterFromBindObject)
+        val position = messageBindPosition(args)
+        val message = if (adapter != null) {
+            position?.let { resolveNativeMessage(adapterItem(adapter, it)) }
+        } else resolveMessageFromBindArgs(args)
+        val state = MessageDetailsBindState(holder, root, message, authoritative = adapter != null)
+        // Both adapter paths synchronously invoke the item hook. Only the outer callback cleans/mounts.
+        if (messageDetailsBindStates.contains(root)) return state
         messageDetailsAttachCallbacks.cancel(root)
-        synchronized(messageDetailsBindTokens) { messageDetailsBindTokens[root] = Any() }
+        messageDetailsRows.begin(root)
         messageDetailsRetryListeners.cancel(root)
         removeMessageDetailsFromRoot(root)
         return state
@@ -631,121 +684,6 @@ private class YooExtraHooker(
         if (method != null) DexMethodCache.save(methodPrefs, methodCacheKey, cacheName, method)
         else DexMethodCache.clear(methodPrefs, methodCacheKey, cacheName)
         return method
-    }
-
-    private fun locateMessageViewBindMethod(): Method? {
-        val methodCacheKey = methodCacheKey()
-        DexMethodCache.load(methodPrefs, methodCacheKey, context.hostClassLoader(), "chat_message_view_bind")
-            ?.takeIf { isMessageViewBindCandidate(it) }
-            ?.let { return it }
-        val matches = runCatching {
-            context.dexKitBridge().findMethod(
-                FindMethod().apply {
-                    matcher(MethodMatcher().apply {
-                        usingStrings(listOf("MicroMsg.MvvmChattingItem", "[onBindView]"))
-                    })
-                }
-            ).mapNotNull { it.toRuntimeMethodOrNull() }
-        }.getOrElse {
-            logger("消息显示时间定位失败", it)
-            emptyList()
-        }
-        val method = matches.firstOrNull { isMessageViewBindCandidate(it) }
-        if (method != null) DexMethodCache.save(methodPrefs, methodCacheKey, "chat_message_view_bind", method)
-        else DexMethodCache.clear(methodPrefs, methodCacheKey, "chat_message_view_bind")
-        return method
-    }
-
-    private fun locateChattingAdapterBindMethods(): List<Method> {
-        val adapterClass = locateChattingDataAdapterClass() ?: return emptyList()
-        val runtimeKey = methodCacheKey()
-        val cacheName = "chat_adapter_message_binds_v3"
-        fun isBind(method: Method): Boolean {
-            val types = method.parameterTypes
-            return !Modifier.isAbstract(method.modifiers) && !Modifier.isStatic(method.modifiers) &&
-                method.returnType == Void.TYPE && method.declaringClass.isAssignableFrom(adapterClass) &&
-                types.size in 2..3 && isLikelyViewHolderClass(types[0]) && types[1] == Integer.TYPE &&
-                (types.size == 2 || types[2] == List::class.java)
-        }
-        val cached = DexMethodCache.loadList(methodPrefs, runtimeKey, context.hostClassLoader(), cacheName)
-            .filter(::isBind)
-        if (cached.any { it.parameterTypes.size == 2 } && cached.any { it.parameterTypes.size == 3 }) {
-            return cached
-        }
-        val fullBinds = runCatching {
-            context.dexKitBridge().findMethod(FindMethod().apply {
-                matcher(MethodMatcher().apply {
-                    declaredClass(adapterClass.name)
-                    usingStrings(listOf("MicroMsg.ChattingDataAdapterV3", "_onBindViewHolder[", "msgInfo"))
-                })
-            }).mapNotNull { it.toRuntimeMethodOrNull() }
-                .filter { isBind(it) && it.parameterTypes.size == 2 }
-        }.getOrElse {
-            logger("聊天适配器完整绑定定位失败", it)
-            emptyList()
-        }
-        // Pair the verified full binder's exact holder type with (holder, int, List).
-        // This excludes bridge holders and unrelated shared-adapter callbacks.
-        val payloadBinds = methodsRecursive(adapterClass).filter { method ->
-            isBind(method) && method.parameterTypes.size == 3 &&
-                fullBinds.any { it.parameterTypes[0] == method.parameterTypes[0] }
-        }.distinctBy { it.name to it.parameterTypes.toList() }
-        val binds = (fullBinds + payloadBinds).distinct()
-        if (fullBinds.isNotEmpty() && payloadBinds.isNotEmpty()) {
-            DexMethodCache.saveList(methodPrefs, runtimeKey, cacheName, binds)
-        } else {
-            DexMethodCache.clear(methodPrefs, runtimeKey, cacheName)
-        }
-        return binds
-    }
-
-    private fun locateChattingDataAdapterClass(): Class<*>? {
-        chattingDataAdapterClass?.let { return it }
-        val methodCacheKey = methodCacheKey()
-        val prefs = DexMethodCache.prefs(context.hostContext(), "Yoo_extra_class_cache")
-        val key = YooExtraCacheKey.forLookup(methodCacheKey, "chatting_data_adapter")
-        key?.let { prefs.getString(it, null) }?.let { name ->
-            KavaReflector.loadClass(name, context.hostClassLoader())?.let {
-                chattingDataAdapterClass = it
-                return it
-            }
-        }
-        val clazz = runCatching {
-            context.dexKitBridge().findClass(
-                FindClass().apply {
-                    matcher(ClassMatcher().apply {
-                        usingStrings(listOf("MicroMsg.ChattingDataAdapterV3", "[handleMsgChange] isLockNotify:"))
-                    })
-                }
-            ).firstOrNull()?.let { KavaReflector.loadClass(it.name, context.hostClassLoader()) }
-        }.getOrElse {
-            logger("Yoo聊天消息Adapter定位失败", it)
-            null
-        }
-        if (clazz != null) {
-            chattingDataAdapterClass = clazz
-            key?.let { prefs.edit().putString(it, clazz.name).apply() }
-        } else if (key != null) {
-            prefs.edit().remove(key).apply()
-        }
-        return clazz
-    }
-
-    private fun isMessageViewBindCandidate(method: Method): Boolean {
-        val types = method.parameterTypes
-        return types.size >= 3 && types.any { it == Integer.TYPE || it == java.lang.Integer::class.java } &&
-            types.any { isLikelyViewHolderClass(it) }
-    }
-
-    private fun isLikelyViewHolderClass(clazz: Class<*>?): Boolean {
-        if (clazz == null) return false
-        if (findRootField(clazz) != null) return true
-        var current: Class<*>? = clazz
-        while (current != null && current != Any::class.java) {
-            if (KavaReflector.declaredFields(current).any { it.type == View::class.java }) return true
-            current = current.superclass
-        }
-        return false
     }
 
     private fun locateMethodsInClass(cacheName: String, clazz: Class<*>, strings: List<String>): List<Method> {
@@ -1048,8 +986,10 @@ private class YooExtraHooker(
         attempt: Int,
         capturedHolder: Any? = null,
         capturedMessage: Any? = null,
-        capturedRoot: View? = null
+        capturedRoot: View? = null,
+        capturedMessageKnown: Boolean = false
     ): Boolean {
+        if (destroyed) return false
         // 绑定前状态里已经反射解析过 holder 与行根容器，命中时直接复用，
         // 不再为每条消息重复 findRootView / 父链遍历。重试路径仍走完整解析。
         val holder: Any
@@ -1068,8 +1008,12 @@ private class YooExtraHooker(
         }
         val root = capturedRoot ?: messageRowRoot(holderRoot)
         messageDetailsRetryListeners.cancel(root)
-        val nativeMessage = capturedMessage ?: resolveMessageFromBindArgs(args)
-            ?: resolveMessageFromAdapter(bindObject, messageBindPosition(args))
+        val adapter = bindObject?.let(::chattingAdapterFromBindObject)
+        val nativeMessage = when {
+            capturedMessageKnown -> capturedMessage
+            adapter != null -> messageBindPosition(args)?.let { resolveNativeMessage(adapterItem(adapter, it)) }
+            else -> capturedMessage ?: resolveMessageFromBindArgs(args)
+        }
         if (nativeMessage == null) {
             if (attempt >= MESSAGE_DETAILS_MAX_RETRY) {
                 removeMessageDetailsFromRoot(root)
@@ -1087,6 +1031,12 @@ private class YooExtraHooker(
         val viewTag = holderRoot.tag?.takeIf { isMessageDetailsHolder(it, root) }
             ?: capturedHolder?.takeIf { isMessageDetailsHolder(it, root) }
             ?: holder
+        messageDetailsRows.remember(root, viewTag, nativeMessage)
+        observeMessageDetailsAttachment(root)
+        if (!messageDetailsConfig.enabled) {
+            removeMessageDetailsFromRoot(root)
+            return true
+        }
         val label = findHolderTextView(viewTag, "timeTV", holderTimeFieldCache)
         val inserted = insertMessageDetailsLabel(root, label, viewTag, details, nativeMessage = nativeMessage)
         if (!inserted) {
@@ -1139,14 +1089,10 @@ private class YooExtraHooker(
         }
     }
 
-    private fun messageDetailsBindToken(root: View): Any = synchronized(messageDetailsBindTokens) {
-        messageDetailsBindTokens.getOrPut(root) { Any() }
-    }
+    private fun messageDetailsBindToken(root: View): Any = messageDetailsRows.token(root)
 
     private fun isCurrentMessageDetailsBind(root: View, token: Any): Boolean =
-        messageDetailsConfig.enabled && synchronized(messageDetailsBindTokens) {
-            messageDetailsBindTokens[root] === token
-        }
+        !destroyed && messageDetailsConfig.enabled && messageDetailsRows.isCurrent(root, token)
 
     private fun isMessageDetailsHolder(holder: Any, root: View): Boolean {
         val timeView = findHolderTextView(holder, "timeTV", holderTimeFieldCache) ?: return false
@@ -1162,6 +1108,10 @@ private class YooExtraHooker(
         nativeMessage: Any? = null
     ): Boolean {
         // Preference refreshes and deferred layout/attachment callbacks use this entry too.
+        if (destroyed || !messageDetailsConfig.enabled) {
+            removeMessageDetailsFromRoot(root)
+            return true
+        }
         if (!MessageDetailsVisibility.shouldShow(details.type)) {
             clearExcludedMessageDetails(root)
             return true
@@ -1184,8 +1134,9 @@ private class YooExtraHooker(
         }
         configureMessageDetailsLabel(label)
         applyMessageDetailsLabel(label, details)
+        val previousContainer = synchronized(messageDetailsBindings) { messageDetailsBindings[label]?.container }
         val container = attachMessageDetailsLabel(
-            root,
+            avatarAnchor.parent,
             avatarAnchor.positionView,
             nativeTimeLabel,
             label,
@@ -1195,8 +1146,9 @@ private class YooExtraHooker(
                 removeMessageDetailsLabel(label)
                 return false
             }
+        if (previousContainer !== container) restoreMessageDetailsPadding(previousContainer)
         rememberMessageDetailsBinding(label, root, nativeTimeLabel, holder, container, nativeMessage, details)
-        observeMessageDetailsAttachment(root, label)
+        observeMessageDetailsAttachment(root)
         return true
     }
 
@@ -1206,21 +1158,25 @@ private class YooExtraHooker(
         return group.findViewWithTag(TAG_MESSAGE_DETAILS_VIEW) as? TextView
     }
 
-    private fun observeMessageDetailsAttachment(root: View, label: TextView) {
-        val reference = WeakReference(label)
+    private fun observeMessageDetailsAttachment(root: View) {
         val token = messageDetailsBindToken(root)
-        messageDetailsAttachCallbacks.observe(root) { attached ->
+        messageDetailsAttachCallbacks.observe(root, onDetach = { detached ->
+            // Cached rows may reattach without another bind. Restore native padding while detached.
+            removeMessageDetailsFromRoot(detached)
+        }) { attached ->
             if (!isCurrentMessageDetailsBind(attached, token)) return@observe
-            val currentLabel = reference.get() ?: return@observe
-            val binding = synchronized(messageDetailsBindings) { messageDetailsBindings[currentLabel] }
-                ?: return@observe
-            if (binding.root !== attached) return@observe
-            runCatching {
+            val row = messageDetailsRows.get(attached) ?: return@observe
+            val holder = row.holder ?: return@observe
+            val message = row.message ?: return@observe
+            try {
                 insertMessageDetailsLabel(
-                    attached, binding.nativeTimeLabel, binding.holder, binding.details,
-                    preferredLabel = currentLabel, nativeMessage = binding.nativeMessage
+                    attached, findHolderTextView(holder, "timeTV", holderTimeFieldCache), holder,
+                    messageDetails(message), nativeMessage = message
                 )
-            }.onFailure { logger("消息详情重新附着校验失败", it) }
+            } catch (failure: Throwable) {
+                DexInstallScheduler.rethrowIfCancelled(failure)
+                logger("消息详情重新附着校验失败", failure)
+            }
         }
     }
 
@@ -1284,37 +1240,33 @@ private class YooExtraHooker(
             messageDetailsBindings.entries.map { it.key to it.value }
         }
         bindings.forEach { (label, binding) ->
-            binding.root.post {
-                if (label.parent === binding.root) applyMessageDetailsColors(label)
+            val root = binding.root ?: return@forEach
+            root.post {
+                if (destroyed) return@post
+                val current = synchronized(messageDetailsBindings) { messageDetailsBindings[label] }
+                if (current === binding && isViewWithinRoot(label, root)) applyMessageDetailsColors(label)
             }
         }
     }
 
     private fun refreshAttachedMessageDetailsLayouts() {
-        val bindings = synchronized(messageDetailsBindings) {
-            messageDetailsBindings.entries.map { it.key to it.value }
-        }
-        bindings.forEach { (label, binding) ->
-            binding.root.post {
-                val currentBinding = synchronized(messageDetailsBindings) { messageDetailsBindings[label] }
-                if (currentBinding !== binding) return@post
+        // Keep weak row state even while disabled; enabling must not need another scroll/bind.
+        messageDetailsRows.roots().forEach { root ->
+            val row = messageDetailsRows.get(root) ?: return@forEach
+            root.post {
+                if (destroyed || messageDetailsRows.get(root) !== row) return@post
+                messageDetailsRetryListeners.cancel(root)
                 if (!messageDetailsConfig.enabled) {
-                    messageDetailsAttachCallbacks.cancel(binding.root)
-                    messageDetailsRetryListeners.cancel(binding.root)
-                    removeMessageDetailsLabel(label)
+                    removeMessageDetailsFromRoot(root)
                     return@post
                 }
-                if (label.parent === binding.root) {
-                    val details = binding.nativeMessage?.let { messageDetails(it) } ?: binding.details
-                    insertMessageDetailsLabel(
-                        binding.root,
-                        binding.nativeTimeLabel,
-                        binding.holder,
-                        details,
-                        preferredLabel = label,
-                        nativeMessage = binding.nativeMessage
-                    )
-                }
+                val holder = row.holder ?: return@post
+                val message = row.message ?: return@post
+                insertMessageDetailsLabel(
+                    root, findHolderTextView(holder, "timeTV", holderTimeFieldCache), holder,
+                    messageDetails(message), preferredLabel = attachedMessageDetailsLabel(root),
+                    nativeMessage = message
+                )
             }
         }
     }
@@ -1509,44 +1461,19 @@ private class YooExtraHooker(
     }
 
     private fun chattingAdapterFromBindObject(source: Any): Any? {
-        val adapterClass = locateChattingDataAdapterClass()
-        if (adapterClass?.isInstance(source) == true) return source
+        // Installation publishes this verified type. Cache misses never start DexKit in a UI callback.
+        val adapterClass = chattingDataAdapterClass ?: return null
+        if (adapterClass.isInstance(source)) return source
         itemListFieldCache[source.javaClass]?.let { field ->
-            KavaReflector.readField(field, source)?.let { return it }
+            KavaReflector.readField(field, source)?.takeIf(adapterClass::isInstance)?.let { return it }
         }
-        var current: Class<*>? = source.javaClass
-        while (current != null && current != Any::class.java) {
-            for (field in KavaReflector.declaredFields(current)) {
-                if (adapterClass != null && !adapterClass.isAssignableFrom(field.type)) continue
-                val value = KavaReflector.readField(field, source) ?: continue
-                if (hasGetItemMethod(value.javaClass)) {
-                    itemListFieldCache[source.javaClass] = field
-                    return value
-                }
-            }
-            current = current.superclass
-        }
-        if (adapterClass != null) return null
-        current = source.javaClass
-        while (current != null && current != Any::class.java) {
-            for (field in KavaReflector.declaredFields(current)) {
-                val value = KavaReflector.readField(field, source) ?: continue
-                if (hasGetItemMethod(value.javaClass)) {
-                    itemListFieldCache[source.javaClass] = field
-                    return value
-                }
-            }
-            current = current.superclass
+        for (field in fieldsRecursive(source.javaClass)) {
+            if (Modifier.isStatic(field.modifiers) || !adapterClass.isAssignableFrom(field.type)) continue
+            val value = KavaReflector.readField(field, source)?.takeIf(adapterClass::isInstance) ?: continue
+            itemListFieldCache[source.javaClass] = field
+            return value
         }
         return null
-    }
-
-    private fun hasGetItemMethod(clazz: Class<*>): Boolean {
-        return methodsRecursive(clazz).any { method ->
-            method.name == "getItem" &&
-                method.parameterTypes.size == 1 &&
-                (method.parameterTypes[0] == Integer.TYPE || method.parameterTypes[0] == java.lang.Integer::class.java)
-        }
     }
 
     private fun findRootView(holder: Any): View? {
@@ -1697,7 +1624,7 @@ private class YooExtraHooker(
     private fun clearExcludedMessageDetails(root: View) {
         messageDetailsAttachCallbacks.cancel(root)
         messageDetailsRetryListeners.cancel(root)
-        synchronized(messageDetailsBindTokens) { messageDetailsBindTokens[root] = Any() }
+        messageDetailsRows.begin(root)
         removeMessageDetailsFromRoot(root)
     }
 
@@ -1711,64 +1638,9 @@ private class YooExtraHooker(
 
     private fun adapterItem(adapter: Any, position: Int): Any? {
         if (position < 0) return null
-        itemMethodCache[adapter.javaClass]?.let { return KavaReflector.invoke(it, adapter, position) }
-        var current: Class<*>? = adapter.javaClass
-        while (current != null && current != Any::class.java) {
-            val method = KavaReflector.declaredMethods(current).firstOrNull {
-                it.parameterTypes.size == 1 &&
-                    (it.parameterTypes[0] == Integer.TYPE || it.parameterTypes[0] == Int::class.java) &&
-                    (it.name == "J0" || it.name == "getItem" || it.name == "get")
-            }
-            if (method != null) {
-                itemMethodCache[adapter.javaClass] = method
-                KavaReflector.invoke(method, adapter, position)?.let { return it }
-            }
-            current = current.superclass
-        }
-        return adapterListItem(adapter, position)
-    }
-
-    private fun adapterListItem(adapter: Any, position: Int): Any? {
-        itemListFieldCache[adapter.javaClass]?.let { field ->
-            listItem(KavaReflector.readField(field, adapter), position)?.let { return it }
-        }
-        var current: Class<*>? = adapter.javaClass
-        while (current != null && current != Any::class.java) {
-            val field = KavaReflector.declaredFields(current).firstOrNull {
-                it.name == "K" || it.name == "items" || it.name == "data" || it.name == "list"
-            }
-            if (field != null) {
-                itemListFieldCache[adapter.javaClass] = field
-                return listItem(KavaReflector.readField(field, adapter), position)
-            }
-            current = current.superclass
-        }
-        return findNestedListItem(
-            adapter,
-            position,
-            Collections.newSetFromMap(IdentityHashMap<Any, Boolean>()),
-            0
-        )
-    }
-
-    private fun listItem(list: Any?, position: Int): Any? {
-        if (list == null || position < 0) return null
-        if (list is List<*> && position < list.size) return list[position]
-        return KavaReflector.invoke(KavaReflector.findMethod(list.javaClass, "get", Integer.TYPE), list, position)
-            ?: KavaReflector.invoke(KavaReflector.findMethod(list.javaClass, "get", Int::class.java), list, position)
-    }
-
-    private fun findNestedListItem(source: Any?, position: Int, visited: MutableSet<Any>, depth: Int): Any? {
-        if (source == null || position < 0 || depth > 3 || !visited.add(source)) return null
-        listItem(source, position)?.takeIf { resolveNativeMessage(it) != null }?.let { return it }
-        val className = source.javaClass.name
-        if (className.startsWith("java.") || className.startsWith("android.")) return null
-        if (source is View || source is ViewGroup) return null
-        for (field in messageNestedFields(source.javaClass)) {
-            val value = KavaReflector.readField(field, source) ?: continue
-            findNestedListItem(value, position, visited, depth + 1)?.let { return it }
-        }
-        return null
+        val getter = messageDetailsTargets?.adapter?.item ?: return null
+        if (!getter.declaringClass.isInstance(adapter)) return null
+        return KavaReflector.invoke(getter, adapter, position)
     }
 
     private fun resolveNativeMessage(source: Any?): Any? {
@@ -1802,7 +1674,7 @@ private class YooExtraHooker(
         return messageNestedFieldCache[type] ?: fieldsRecursive(type)
             .filter { field ->
                 val fieldType = field.type
-                !fieldType.isPrimitive &&
+                !Modifier.isStatic(field.modifiers) && !fieldType.isPrimitive &&
                     !fieldType.isArray &&
                     fieldType != String::class.java &&
                     !Number::class.java.isAssignableFrom(fieldType)
@@ -2416,14 +2288,10 @@ private class YooExtraHooker(
 
     private fun formatMessageDetailsLabel(details: MessageDetails): String {
         val config = messageDetailsConfig
-        val createTime = details.createTime.takeIf { it > 0L } ?: System.currentTimeMillis()
+        val createTime = details.createTime
         var formattedTime: String? = null
-        fun formatTime(): String {
-            return formattedTime ?: LocalDateTime
-                .ofInstant(Instant.ofEpochMilli(createTime), ZoneId.systemDefault())
-                .format(config.timeFormatter)
-                .also { formattedTime = it }
-        }
+        fun formatTime(): String = formattedTime
+            ?: MessageDetailsTemplate.time(createTime, config.timeFormatter).also { formattedTime = it }
         if (config.format == YooExtraSettings.DEFAULT_MESSAGE_DETAILS_FORMAT) return formatTime()
         return replaceMessageDetailsTokens(config.format) { name ->
             when (name) {
@@ -2447,22 +2315,7 @@ private class YooExtraHooker(
         }
     }
 
-    private fun relativeMessageTime(createTime: Long): String {
-        val zone = ZoneId.systemDefault()
-        val days = LocalDate.now(zone).toEpochDay() -
-            Instant.ofEpochMilli(createTime).atZone(zone).toLocalDate().toEpochDay()
-        if (days > 1L) return "${days}天前"
-        if (days == 1L) return "昨天"
-        val diff = System.currentTimeMillis() - createTime
-        if (diff <= 0L) return "刚刚"
-        val minutes = diff / 60000L
-        val hours = diff / 3600000L
-        return when {
-            minutes < 1L -> "刚刚"
-            hours < 1L -> "${minutes}分钟前"
-            else -> "${hours.coerceAtLeast(1L)}小时前"
-        }
-    }
+    private fun relativeMessageTime(createTime: Long): String = MessageDetailsTemplate.relative(createTime)
 
     private fun mentionedUsersLabel(details: MessageDetails): String {
         return when (atMentionType(details)) {
@@ -2523,12 +2376,8 @@ private class YooExtraHooker(
         }
     }
 
-    private fun replaceMessageDetailsTokens(source: String, valueFor: (String) -> String?): String {
-        return MESSAGE_DETAILS_TOKEN_PATTERN.replace(source) { match ->
-            val name = match.groups[1]?.value ?: match.groups[2]?.value.orEmpty()
-            valueFor(name) ?: match.value
-        }
-    }
+    private fun replaceMessageDetailsTokens(source: String, valueFor: (String) -> String?): String =
+        MessageDetailsTemplate.replace(source, valueFor)
 
     private fun readMessageSourceFromLvBuffer(message: Any): String {
         val buffer = readMessageValue(message, "getLvBuffer", "field_lvbuffer", "lvbuffer") as? ByteArray
@@ -3113,13 +2962,10 @@ private class YooExtraHooker(
 
         /** 记录上次布局参数签名，命中时跳过 setLayoutParams 与同步测量。 */
         private const val TAG_MESSAGE_DETAILS_LAYOUT = 0x4A484354
-        private val MESSAGE_DETAILS_TOKEN_PATTERN = Regex("\\$\\{([A-Za-z][A-Za-z0-9]*)\\}|\\$([A-Za-z][A-Za-z0-9]*)")
         private val AT_USER_LIST_PATTERN = Regex(
             "<atuserlist><!\\[CDATA\\[(.*?)]]></atuserlist>|<atuserlist>(.*?)</atuserlist>",
             setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
         )
-        private val DEFAULT_MESSAGE_DETAILS_TIME_FORMATTER =
-            DateTimeFormatter.ofPattern(YooExtraSettings.DEFAULT_MESSAGE_DETAILS_TIME_FORMAT)
         private const val MASK_LAYOUT_CLASS = "com.tencent.mm.ui.base.MaskLayout"
         private const val CHATTING_AVATAR_VIEW_CLASS = "com.tencent.mm.ui.chatting.view.ChattingAvatarImageView"
         private const val RED_PACKET_RECORD_TIME_ID_NAME = "j6q"

@@ -1,17 +1,14 @@
 package zp0;
 
-/**
- * Mutable current-account registry. Object deliberately stands in for the eq0.a marker
- * boundary so tests can inject an invalid service; this is not a return-type ABI test.
- */
+/** Mutable account fixture with a marker-shaped return contract and injectable wrong service. */
 public final class j1 {
     public static Object currentService;
     public static int serviceGetterCalls;
     public static Class<?> lastRequestedService;
-    public static Object v(Class<?> serviceClass) {
+    public static eq0.a v(Class<?> serviceClass) {
         serviceGetterCalls++;
         lastRequestedService = serviceClass;
-        return currentService;
+        return (eq0.a) currentService;
     }
     public static void reset() {
         currentService = null;

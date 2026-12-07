@@ -1,14 +1,16 @@
 package dev.yoo.dexkit;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Bundle;
 import android.util.SparseArray;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 
-import dev.yoo.hooks.api.runtime.WeChatVersionApi;
-import dev.yoo.preferences.YooStorage;
+import dev.yoo.utils.HLog;
 import dev.yoo.utils.KavaReflector;
 
 import org.luckypray.dexkit.DexKitBridge;
@@ -18,46 +20,43 @@ import org.luckypray.dexkit.result.ClassData;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CancellationException;
 
-
-/**
- * 微信 8.0.78 (3180) 设置顶栏与 LauncherUI 加号菜单的定位和缓存。
- *
- * 顶栏只需要明文 MainSettingsUI；生命周期及原生文字菜单 API 由
- * SettingsTopBarEntry 经 KavaReflector 递归解析。不再定位或缓存列表代理结构。
- * 加号菜单 helper 的 DexKit 定位和独立缓存保持原样。
- */
+/** Independent top-bar and QuickTerminate plus-menu contracts; no list-entry injection. */
 public class SettingsDexFinder {
-
     private static final String TAG = "[Yoo:SettingsDex]";
-    private static final String CACHE_PREFS = "Yoo_settings_dex_cache";
-    private static final String CACHE_COMPLETE = "cache.complete";
-    private static final String CACHE_SCHEMA_VERSION = "settings-topbar-v3";
-    private static final String CACHE_KEY = "cache.key";
-    private static final String CACHE_CORE_COMPLETE = "cache.core.complete";
-    private static final String CACHE_PLUS_COMPLETE = "cache.plus.complete";
+    private static final String MAIN_SETTINGS =
+            "com.tencent.mm.plugin.setting.ui.setting_new.MainSettingsUI";
+    // Existing reference SettingsDexFinder.resolveModernFramework() and baseline
+    // WECHAT_8078_TOPBAR_EVIDENCE document this inheritance anchor. The reference
+    // itself still uses a fixed Activity name; the unique-descendant search is new.
+    private static final String BASE_SETTINGS =
+            "com.tencent.mm.plugin.setting.ui.setting_new.base.BaseSettingPrefUI";
+    private static final String CORE_PREFS = "Yoo_settings_topbar_dex_cache";
+    private static final String PLUS_PREFS = "Yoo_settings_plus_dex_cache";
+    private static final String SCHEMA = "settings-topbar-structure-v4";
+    private static final String ACTIVITY = SCHEMA + ".activity";
+    private static final String ACTIVITY_RUNTIME = SCHEMA + ".runtime";
+    private static final String MENU = SCHEMA + ".menu";
+    private static final String CREATE = SCHEMA + ".create";
+    private static final String RESUME = SCHEMA + ".resume";
+    private static final String PLUS_ADAPTER = "settings-plus-unique-v4.adapter";
+    private static final String PLUS_CLICK = "settings-plus-unique-v4.click";
+    private static final int MAX_SETTINGS_CLASSES = 128;
+
     private final DexKitBridge dexKit;
     private final ClassLoader classLoader;
-    private final SharedPreferences cachePrefs;
-    private final String runtimeCacheKey;
-    private boolean resolutionFailed;
-
-    private static final String[] CORE_CACHE_FIELDS = {
-            "mainSettingsUIClass"
-    };
-    private static final String[] PLUS_CACHE_FIELDS = {
-            "plusSubMenuHelperClass", "plusSubMenuAdapterMethod",
-            "plusSubMenuOnItemClickMethod"
-    };
+    private final Context context;
 
     public Class<?> mainSettingsUIClass;
-
-    // ===== LauncherUI 右上角加号菜单 =====
-    public Class<?> plusSubMenuHelperClass;              // MicroMsg.PlusSubMenuHelper
-    public Method plusSubMenuAdapterMethod;              // 返回 BaseAdapter 的菜单适配器方法
-    public Method plusSubMenuOnItemClickMethod;          // onItemClick(AdapterView, View, int, long)
+    public Class<?> plusSubMenuHelperClass;
+    public Method plusSubMenuAdapterMethod;
+    public Method plusSubMenuOnItemClickMethod;
 
     public SettingsDexFinder(DexKitBridge dexKit, ClassLoader classLoader) {
         this(dexKit, classLoader, null);
@@ -66,273 +65,277 @@ public class SettingsDexFinder {
     public SettingsDexFinder(DexKitBridge dexKit, ClassLoader classLoader, Context context) {
         this.dexKit = dexKit;
         this.classLoader = classLoader;
-        this.cachePrefs = context != null ? YooStorage.preferences(context, CACHE_PREFS) : null;
-        this.runtimeCacheKey = WeChatVersionApi.buildCacheKey(context, classLoader);
+        this.context = context;
     }
 
-    public void resolveAll() {
-        resolveAll(true);
-    }
+    public void resolveAll() { resolveAll(true); }
 
     public void resolveAll(boolean includePlusMenu) {
-        boolean coreReady = loadCache(false);
-        if (!coreReady) {
-            resolutionFailed = false;
-            resolveMissingTargets();
-            if (!resolutionFailed) saveCache(false);
-        }
-        if (includePlusMenu && !loadCache(true)) {
-            resolutionFailed = false;
-            resolvePlusSubMenuHelper();
-            if (!resolutionFailed) saveCache(true);
-        }
+        resolveCore();
+        if (includePlusMenu) resolvePlusMenu();
     }
 
-    private void resolveMissingTargets() {
-        mainSettingsUIClass = KavaReflector.loadClass(
-                "com.tencent.mm.plugin.setting.ui.setting_new.MainSettingsUI", classLoader);
-        if (mainSettingsUIClass == null) {
-            resolutionFailed = true;
-            dev.yoo.utils.HLog.e(TAG + " 受支持微信顶栏目标不可用: "
-                    + "com.tencent.mm.plugin.setting.ui.setting_new.MainSettingsUI");
-        }
-    }
-
-    // ===== LauncherUI 右上角加号菜单 (MicroMsg.PlusSubMenuHelper) =====
-    private void resolvePlusSubMenuHelper() {
-        if (plusSubMenuHelperClass != null
-                && plusSubMenuAdapterMethod != null
-                && plusSubMenuOnItemClickMethod != null) {
-            return;
-        }
+    public boolean resolveCore() {
+        mainSettingsUIClass = null;
         try {
-            FindClass fc = new FindClass();
-            ClassMatcher cm = new ClassMatcher();
-            cm.usingStrings(Arrays.asList("MicroMsg.PlusSubMenuHelper"));
-            fc.matcher(cm);
-            List<ClassData> results = dexKit.findClass(fc);
-            for (ClassData cd : results) {
-                try {
-                    Class<?> cl = KavaReflector.loadClass(cd.getName(), classLoader);
-                    Method clickMethod = findPlusSubMenuClickMethod(cl);
-                    Method adapterMethod = findPlusSubMenuAdapterMethod(cl);
-                    if (clickMethod == null || adapterMethod == null) continue;
-                    if (!hasInstanceFieldAssignableTo(cl, SparseArray.class)) continue;
-                    if (!hasInstanceFieldAssignableTo(cl, Context.class)) continue;
-
-                    plusSubMenuHelperClass = cl;
-                    plusSubMenuOnItemClickMethod = clickMethod;
-                    plusSubMenuAdapterMethod = adapterMethod;
-                    return;
-                } catch (Throwable ignored) {
-                }
-            }
-        } catch (Throwable e) {
-            resolutionFailed = true;
-            dev.yoo.utils.HLog.e(TAG + " PlusSubMenuHelper 失败: " + e.getMessage(), e);
-        }
-    }
-
-    private Method findPlusSubMenuClickMethod(Class<?> cl) {
-        for (Method m : KavaReflector.declaredMethods(cl)) {
-            Class<?>[] p = m.getParameterTypes();
-            if ("onItemClick".equals(m.getName())
-                    && m.getReturnType() == void.class
-                    && p.length == 4
-                    && AdapterView.class.isAssignableFrom(p[0])
-                    && View.class.isAssignableFrom(p[1])
-                    && p[2] == int.class
-                    && p[3] == long.class) {
-                return m;
-            }
-        }
-        return null;
-    }
-
-    private Method findPlusSubMenuAdapterMethod(Class<?> cl) {
-        for (Method m : KavaReflector.declaredMethods(cl)) {
-            if (m.getParameterCount() == 0
-                    && BaseAdapter.class.isAssignableFrom(m.getReturnType())) {
-                return m;
-            }
-        }
-        return null;
-    }
-
-    private boolean hasInstanceFieldAssignableTo(Class<?> cl, Class<?> targetType) {
-        for (Field field : KavaReflector.declaredFields(cl)) {
-            if (!KavaReflector.isStatic(field)
-                    && targetType.isAssignableFrom(field.getType())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-
-    private boolean loadCache(boolean includePlusMenu) {
-        if (cachePrefs == null || runtimeCacheKey == null || runtimeCacheKey.length() == 0) return false;
-        try {
-            String savedKey = cachePrefs.getString(CACHE_KEY, "");
-            if (!DexCacheIdentity.sameRuntime(savedKey, runtimeCacheKey)) {
-                resetCacheForRuntimeKey();
+            String key = runtimeKey(); // Re-read on every attempt, including retries.
+            SharedPreferences prefs = preferences(CORE_PREFS);
+            Class<?> base = KavaReflector.loadClass(BASE_SETTINGS, classLoader);
+            if (base == null || !Activity.class.isAssignableFrom(base)) {
+                HLog.e(TAG + " 顶栏继承锚不可用: " + BASE_SETTINGS);
                 return false;
             }
-            // Old list-entry schemas are discarded once, before loading descriptors.
-            String completedSchema;
-            try {
-                completedSchema = cachePrefs.getString(CACHE_COMPLETE, "");
-            } catch (ClassCastException e) {
-                resetCacheForRuntimeKey();
-                return false;
-            }
-            if (!CACHE_SCHEMA_VERSION.equals(completedSchema)) {
-                resetCacheForRuntimeKey();
-                return false;
-            }
-            boolean coreComplete = cachePrefs.getBoolean(CACHE_CORE_COMPLETE, false);
-            boolean plusComplete = cachePrefs.getBoolean(CACHE_PLUS_COMPLETE, false);
-            loadAllCachedTargets();
-            if (!coreComplete || !cacheFieldsValid(CORE_CACHE_FIELDS)
-                    || mainSettingsUIClass == null) return false;
-            return !includePlusMenu || (plusComplete && cacheFieldsValid(PLUS_CACHE_FIELDS));
-        } catch (Throwable e) {
+            // Preserve the current named fast path; still verify its actual runtime contract.
+            Class<?> target = KavaReflector.loadClass(MAIN_SETTINGS, classLoader);
+            if (!validTopBarActivity(target, base)) target = loadCoreCache(prefs, key, base);
+            if (target == null) target = findUniqueSettingsActivity(base);
+            if (target == null || !runtimeUnchanged(key)) return false;
+            mainSettingsUIClass = target;
+            saveCoreCache(prefs, key, target);
+            return true;
+        } catch (CancellationException cancelled) {
+            throw cancelled;
+        } catch (Throwable failure) {
+            HLog.e(TAG + " 顶栏定位失败", failure);
             return false;
         }
     }
 
-    private void loadAllCachedTargets() {
-        mainSettingsUIClass = loadClass("mainSettingsUIClass");
-        plusSubMenuHelperClass = loadClass("plusSubMenuHelperClass");
-        plusSubMenuAdapterMethod = loadMethod("plusSubMenuAdapterMethod");
-        plusSubMenuOnItemClickMethod = loadMethod("plusSubMenuOnItemClickMethod");
-    }
-
-    private boolean cacheFieldsValid(String[] fields) {
-        for (String key : fields) {
-            String value = cachePrefs.getString(key, null);
-            if (value == null) return false;
-            if (!value.isEmpty() && cachedTarget(key) == null) return false;
+    public boolean resolvePlusMenu() {
+        plusSubMenuHelperClass = null;
+        plusSubMenuAdapterMethod = null;
+        plusSubMenuOnItemClickMethod = null;
+        try {
+            String key = runtimeKey();
+            SharedPreferences prefs = preferences(PLUS_PREFS);
+            Class<?> target = loadPlusCache(prefs, key);
+            if (target == null) {
+                FindClass query = new FindClass();
+                ClassMatcher matcher = new ClassMatcher();
+                matcher.usingEqStrings("MicroMsg.PlusSubMenuHelper");
+                query.matcher(matcher);
+                Set<Class<?>> candidates = new LinkedHashSet<>();
+                for (ClassData data : dexKit.findClass(query)) {
+                    Class<?> candidate = KavaReflector.loadClass(data.getName(), classLoader);
+                    if (validPlusHelper(candidate)) candidates.add(candidate);
+                }
+                if (candidates.size() != 1) {
+                    HLog.e(TAG + " PlusSubMenuHelper 唯一性校验失败: " + candidates.size());
+                    return false;
+                }
+                target = candidates.iterator().next();
+            }
+            if (!runtimeUnchanged(key)) return false;
+            plusSubMenuHelperClass = target;
+            plusSubMenuAdapterMethod = findPlusAdapter(target);
+            plusSubMenuOnItemClickMethod = findPlusClick(target);
+            savePlusCache(prefs, key);
+            return true;
+        } catch (CancellationException cancelled) {
+            throw cancelled;
+        } catch (Throwable failure) {
+            HLog.e(TAG + " PlusSubMenuHelper 定位失败", failure);
+            return false;
         }
-        return true;
     }
 
-    private Object cachedTarget(String key) {
-        if ("mainSettingsUIClass".equals(key)) return mainSettingsUIClass;
-        if ("plusSubMenuHelperClass".equals(key)) return plusSubMenuHelperClass;
-        if ("plusSubMenuAdapterMethod".equals(key)) return plusSubMenuAdapterMethod;
-        if ("plusSubMenuOnItemClickMethod".equals(key)) return plusSubMenuOnItemClickMethod;
+    private Class<?> findUniqueSettingsActivity(Class<?> base) {
+        // Search only the evidenced settings inheritance tree, never all Activities.
+        List<Class<?>> pending = new ArrayList<>();
+        Set<String> visited = new LinkedHashSet<>();
+        Set<Class<?>> candidates = new LinkedHashSet<>();
+        pending.add(base);
+        for (int index = 0; index < pending.size(); index++) {
+            Class<?> parent = pending.get(index);
+            if (!visited.add(parent.getName())) continue;
+            if (visited.size() > MAX_SETTINGS_CLASSES) {
+                HLog.e(TAG + " 顶栏继承候选超过查询上限，停止定位");
+                return null;
+            }
+            FindClass query = new FindClass();
+            ClassMatcher matcher = new ClassMatcher();
+            matcher.superClass(parent.getName());
+            query.matcher(matcher);
+            for (ClassData data : dexKit.findClass(query)) {
+                Class<?> candidate = KavaReflector.loadClass(data.getName(), classLoader);
+                if (candidate == null) {
+                    HLog.e(TAG + " 顶栏候选无法加载，无法证明唯一性: " + data.getName());
+                    return null;
+                }
+                if (candidate == base || !base.isAssignableFrom(candidate)) continue;
+                if (!visited.contains(candidate.getName()) && !pending.contains(candidate)) {
+                    pending.add(candidate);
+                    if (pending.size() > MAX_SETTINGS_CLASSES) {
+                        HLog.e(TAG + " 顶栏继承候选超过查询上限，停止定位");
+                        return null;
+                    }
+                }
+                if (validTopBarActivity(candidate, base)) candidates.add(candidate);
+            }
+        }
+        if (candidates.size() != 1) {
+            HLog.e(TAG + " 顶栏 Activity 唯一性校验失败: " + candidates.size());
+            return null;
+        }
+        return candidates.iterator().next();
+    }
+
+    private boolean validTopBarActivity(Class<?> type, Class<?> base) {
+        return type != null && type != base && !type.isInterface()
+                && !KavaReflector.isAbstract(type.getModifiers())
+                && Activity.class.isAssignableFrom(type) && base.isAssignableFrom(type)
+                && topBarMethod(type) != null
+                && uniqueConcreteVoid(type, "onCreate", Bundle.class) != null
+                && uniqueConcreteVoid(type, "onResume") != null;
+    }
+
+    private Method topBarMethod(Class<?> type) {
+        return uniqueConcreteVoid(type, "addTextOptionMenu", int.class, String.class,
+                MenuItem.OnMenuItemClickListener.class);
+    }
+
+    private Method uniqueConcreteVoid(Class<?> type, String name, Class<?>... params) {
+        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+            Method match = null;
+            for (Method method : KavaReflector.declaredMethods(current)) {
+                if (!name.equals(method.getName()) || !Arrays.equals(params, method.getParameterTypes())) continue;
+                if (match != null) return null;
+                match = method;
+            }
+            if (match != null) {
+                return match.getReturnType() == void.class && !KavaReflector.isStatic(match)
+                        && !KavaReflector.isAbstract(match) ? match : null;
+            }
+        }
         return null;
     }
 
-    private void resetCacheForRuntimeKey() {
-        try {
-            cachePrefs.edit().clear().putString(CACHE_KEY, runtimeCacheKey).commit();
-        } catch (Throwable ignored) {
+    private boolean validPlusHelper(Class<?> type) {
+        return type != null && !type.isInterface() && !KavaReflector.isAbstract(type.getModifiers())
+                && findPlusClick(type) != null && findPlusAdapter(type) != null
+                && hasInstanceField(type, SparseArray.class) && hasInstanceField(type, Context.class);
+    }
+
+    private Method findPlusClick(Class<?> type) {
+        Method found = null;
+        for (Method method : KavaReflector.declaredMethods(type)) {
+            Class<?>[] params = method.getParameterTypes();
+            if ("onItemClick".equals(method.getName()) && method.getReturnType() == void.class
+                    && !KavaReflector.isStatic(method) && !KavaReflector.isAbstract(method)
+                    && params.length == 4 && AdapterView.class.isAssignableFrom(params[0])
+                    && View.class.isAssignableFrom(params[1]) && params[2] == int.class && params[3] == long.class) {
+                if (found != null) return null;
+                found = method;
+            }
         }
+        return found;
     }
 
-    private void saveCache(boolean plusOnly) {
-        if (cachePrefs == null || runtimeCacheKey == null || runtimeCacheKey.length() == 0) return;
-        try {
-            String savedKey = cachePrefs.getString(CACHE_KEY, "");
-            SharedPreferences.Editor editor = cachePrefs.edit();
-            if (!DexCacheIdentity.sameRuntime(savedKey, runtimeCacheKey)) {
-                editor.clear();
+    private Method findPlusAdapter(Class<?> type) {
+        Method found = null;
+        for (Method method : KavaReflector.declaredMethods(type)) {
+            if (!KavaReflector.isStatic(method) && !KavaReflector.isAbstract(method)
+                    && method.getParameterCount() == 0 && BaseAdapter.class.isAssignableFrom(method.getReturnType())) {
+                if (found != null) return null;
+                found = method;
             }
-            if (savedKey == null || savedKey.isEmpty() || !DexCacheIdentity.sameRuntime(savedKey, runtimeCacheKey)) {
-                editor.putString(CACHE_KEY, runtimeCacheKey);
-            }
-            if (!plusOnly) {
-                putClass(editor, "mainSettingsUIClass", mainSettingsUIClass);
-            }
-            if (plusOnly) {
-                putClass(editor, "plusSubMenuHelperClass", plusSubMenuHelperClass);
-                putMethod(editor, "plusSubMenuAdapterMethod", plusSubMenuAdapterMethod);
-                putMethod(editor, "plusSubMenuOnItemClickMethod", plusSubMenuOnItemClickMethod);
-            }
-            editor.putBoolean(plusOnly ? CACHE_PLUS_COMPLETE : CACHE_CORE_COMPLETE, true);
-            editor.putString(CACHE_COMPLETE, CACHE_SCHEMA_VERSION);
-            editor.apply();
-        } catch (Throwable e) {
         }
+        return found;
     }
 
-    private void putClass(SharedPreferences.Editor editor, String key, Class<?> value) {
-        editor.putString(key, value != null ? value.getName() : "");
-    }
-
-    private void putMethod(SharedPreferences.Editor editor, String key, Method value) {
-        editor.putString(key, value != null ? value.getDeclaringClass().getName() + "#" + value.getName() + descriptor(value) : "");
-    }
-
-    private String descriptor(Method method) {
-        StringBuilder sb = new StringBuilder("(");
-        Class<?>[] params = method.getParameterTypes();
-        for (int i = 0; i < params.length; i++) {
-            if (i > 0) sb.append(',');
-            sb.append(params[i].getName());
+    private boolean hasInstanceField(Class<?> type, Class<?> fieldType) {
+        for (Field field : KavaReflector.declaredFields(type)) {
+            if (!KavaReflector.isStatic(field) && fieldType.isAssignableFrom(field.getType())) return true;
         }
-        return sb.append(')').toString();
+        return false;
     }
 
-    private Class<?> loadClass(String key) {
+    private SharedPreferences preferences(String name) {
+        if (context == null) return null;
         try {
-            String name = cachePrefs != null ? cachePrefs.getString(key, "") : "";
-            if (name == null || name.isEmpty()) return null;
-            return KavaReflector.loadClass(name, classLoader);
-        } catch (Throwable ignored) {
+            return DexMethodCache.INSTANCE.prefs(context, name);
+        } catch (CancellationException cancelled) {
+            throw cancelled;
+        } catch (Throwable failure) {
+            HLog.e(TAG + " 定位缓存不可用: " + name, failure);
             return null;
         }
     }
 
-    private Method loadMethod(String key) {
+    private String runtimeKey() {
+        return context != null ? DexMethodCache.INSTANCE.runtimeKey(context, classLoader) : "";
+    }
+
+    private boolean runtimeUnchanged(String key) {
+        if (key.equals(runtimeKey())) return true;
+        HLog.e(TAG + " 定位期间宿主 runtimeKey 已变化，等待重新定位");
+        return false;
+    }
+
+    private Class<?> loadCoreCache(SharedPreferences prefs, String key, Class<?> base) {
+        if (prefs == null || key.isEmpty()) return null;
         try {
-            String spec = cachePrefs != null ? cachePrefs.getString(key, "") : "";
-            if (spec == null || spec.length() == 0) return null;
-            return loadMethodSpec(spec);
-        } catch (Throwable ignored) {
+            // Metadata is also bound to the FULL key; method-cache namespaces need not
+            // clear unrelated entries when this runtime changes.
+            if (!key.equals(prefs.getString(ACTIVITY_RUNTIME, ""))) return null;
+            Method menu = DexMethodCache.INSTANCE.load(prefs, key, classLoader, MENU);
+            Method create = DexMethodCache.INSTANCE.load(prefs, key, classLoader, CREATE);
+            Method resume = DexMethodCache.INSTANCE.load(prefs, key, classLoader, RESUME);
+            Class<?> target = KavaReflector.loadClass(prefs.getString(ACTIVITY, ""), classLoader);
+            if (!validTopBarActivity(target, base) || !topBarMethod(target).equals(menu)
+                    || !uniqueConcreteVoid(target, "onCreate", Bundle.class).equals(create)
+                    || !uniqueConcreteVoid(target, "onResume").equals(resume)) return null;
+            return target;
+        } catch (CancellationException cancelled) {
+            throw cancelled;
+        } catch (Throwable failure) {
+            HLog.e(TAG + " 顶栏缓存校验失败", failure);
             return null;
         }
     }
 
-    private Method loadMethodSpec(String spec) {
+    private void saveCoreCache(SharedPreferences prefs, String key, Class<?> target) {
+        if (prefs == null || key.isEmpty()) return;
         try {
-            int hash = spec.indexOf('#');
-            int left = spec.indexOf('(', hash + 1);
-            int right = spec.indexOf(')', left + 1);
-            if (hash <= 0 || left <= hash || right < left) return null;
-            Class<?> owner = KavaReflector.loadClass(spec.substring(0, hash), classLoader);
-            String name = spec.substring(hash + 1, left);
-            String paramsText = spec.substring(left + 1, right);
-            Class<?>[] params = parseParamTypes(paramsText);
-            return KavaReflector.findDeclaredMethod(owner, name, params);
-        } catch (Throwable ignored) {
+            if (!runtimeUnchanged(key)) return;
+            DexMethodCache.INSTANCE.save(prefs, key, MENU, topBarMethod(target));
+            DexMethodCache.INSTANCE.save(prefs, key, CREATE, uniqueConcreteVoid(target, "onCreate", Bundle.class));
+            DexMethodCache.INSTANCE.save(prefs, key, RESUME, uniqueConcreteVoid(target, "onResume"));
+            prefs.edit().putString(ACTIVITY_RUNTIME, key).putString(ACTIVITY, target.getName()).apply();
+        } catch (CancellationException cancelled) {
+            throw cancelled;
+        } catch (Throwable failure) {
+            HLog.e(TAG + " 顶栏缓存写入失败", failure);
+        }
+    }
+
+    private Class<?> loadPlusCache(SharedPreferences prefs, String key) {
+        if (prefs == null || key.isEmpty()) return null;
+        try {
+            Method adapter = DexMethodCache.INSTANCE.load(prefs, key, classLoader, PLUS_ADAPTER);
+            Method click = DexMethodCache.INSTANCE.load(prefs, key, classLoader, PLUS_CLICK);
+            if (adapter == null || click == null || adapter.getDeclaringClass() != click.getDeclaringClass()) return null;
+            Class<?> target = adapter.getDeclaringClass();
+            return validPlusHelper(target) && adapter.equals(findPlusAdapter(target))
+                    && click.equals(findPlusClick(target)) ? target : null;
+        } catch (CancellationException cancelled) {
+            throw cancelled;
+        } catch (Throwable failure) {
+            HLog.e(TAG + " 加号菜单缓存校验失败", failure);
             return null;
         }
     }
 
-    private Class<?>[] parseParamTypes(String paramsText) throws ClassNotFoundException {
-        if (paramsText == null || paramsText.length() == 0) return new Class<?>[0];
-        String[] names = paramsText.split(",");
-        Class<?>[] result = new Class<?>[names.length];
-        for (int i = 0; i < names.length; i++) {
-            result[i] = typeOf(names[i].trim());
+    private void savePlusCache(SharedPreferences prefs, String key) {
+        if (prefs == null || key.isEmpty()) return;
+        try {
+            if (!runtimeUnchanged(key)) return;
+            DexMethodCache.INSTANCE.save(prefs, key, PLUS_ADAPTER, plusSubMenuAdapterMethod);
+            DexMethodCache.INSTANCE.save(prefs, key, PLUS_CLICK, plusSubMenuOnItemClickMethod);
+        } catch (CancellationException cancelled) {
+            throw cancelled;
+        } catch (Throwable failure) {
+            HLog.e(TAG + " 加号菜单缓存写入失败", failure);
         }
-        return result;
     }
-
-    private Class<?> typeOf(String name) throws ClassNotFoundException {
-        if ("boolean".equals(name)) return boolean.class;
-        if ("byte".equals(name)) return byte.class;
-        if ("char".equals(name)) return char.class;
-        if ("short".equals(name)) return short.class;
-        if ("int".equals(name)) return int.class;
-        if ("long".equals(name)) return long.class;
-        if ("float".equals(name)) return float.class;
-        if ("double".equals(name)) return double.class;
-        if ("void".equals(name)) return void.class;
-        return KavaReflector.loadClass(name, classLoader);
-    }
-
 }

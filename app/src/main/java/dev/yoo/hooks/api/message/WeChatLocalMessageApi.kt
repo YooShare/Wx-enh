@@ -6,7 +6,7 @@ import dev.yoo.utils.HLog
 import dev.yoo.utils.KavaReflector
 
 /**
- * Local system messages using the exact 8.0.78/8.0.80 native host profile.
+ * Local system messages using the complete native contract published by the background finder.
  * Exact placement writes the original row's sorting timestamp directly: no clock hook,
  * Unsafe listener allocation, speculative setter names or void-method success sentinel.
  */
@@ -18,11 +18,11 @@ class WeChatLocalMessageApi(
         fun log(message: String)
     }
 
-    fun isAvailable(): Boolean = dexFinder?.let { it.hostProfile != null && it.hasLocalMessageApi() } == true
+    fun isAvailable(): Boolean = dexFinder?.let { it.hasLocalMessageApi() && it.localMessageBinding?.isValid == true } == true
 
     fun ensureReady() {
-        // This bounded resolver only repairs verified reflection bindings, without DexKit scans.
-        dexFinder?.resolveLocalMessageApi()
+        // Compatibility entry point. The shared background lane publishes the complete binding;
+        // callbacks and API calls only consume that snapshot and never start a DexKit query.
     }
 
     @Deprecated("Exact insertion sets the verified native timestamp directly; use ensureReady")
@@ -50,16 +50,15 @@ class WeChatLocalMessageApi(
         val finder = dexFinder ?: return 0L.also { log("插入系统消息失败: 本地消息API为空") }
         var stage = "prepare"
         return try {
-            val profile = requireNotNull(finder.hostProfile) { "宿主版本未匹配已验证配置" }
-            ensureReady()
-            check(finder.hasLocalMessageApi()) { "${profile.versionName} 原生本地消息API未就绪" }
-            val insert = requireNotNull(finder.localMessageInsertMethod)
-            val msg = KavaReflector.newInstance(requireNotNull(finder.localMessageCtor))
-                ?: error("${profile.messageClassName} 构造失败")
+            val binding = requireNotNull(finder.localMessageBinding) { "原生本地消息合同未就绪" }
+            check(finder.hasLocalMessageApi() && binding.isValid) { "原生本地消息API未就绪" }
+            val insert = binding.insertMethod
+            val msg = KavaReflector.newInstance(binding.messageCtor)
+                ?: error("${binding.messageClass.name} 构造失败")
             var timestamp = normalizeCreateTimeMillis(createTime)
             require(timestamp > 0L) { "消息排序时间必须为正数" }
             if (useWechatCreateTime) {
-                finder.localMessageCreateTimeMethod?.let { clock ->
+                binding.createTimeMethod?.let { clock ->
                     stage = "createTime ${clock.toGenericString()}"
                     val generated = KavaReflector.invokeOrThrow(clock, null, talker, timestamp / 1000L)
                     timestamp = (generated as? Number)?.toLong()?.takeIf { it > 0L }
@@ -67,27 +66,24 @@ class WeChatLocalMessageApi(
                 }
             }
             stage = "fill MsgInfo"
-            // Select one APK-verified profile; never probe another version's setter names.
-            set(msg, profile.messageSendSetterName, Int::class.javaPrimitiveType!!, 0)
-            set(msg, profile.messageTalkerSetterName, String::class.java, talker)
-            set(msg, profile.messageStatusSetterName, Int::class.javaPrimitiveType!!, 6)
-            set(msg, profile.messageContentSetterName, String::class.java, content)
-            set(msg, profile.messageTimeSetterName, Long::class.javaPrimitiveType!!, timestamp)
-            set(msg, "setType", Int::class.javaPrimitiveType!!, WeChatMessageTypes.SYSTEM)
-            val readFlag = KavaReflector.findMethodRecursive(msg.javaClass, profile.messageFlagGetterName)
-                ?: error("${profile.messageClassName}.${profile.messageFlagGetterName}()缺失")
-            val flags = (KavaReflector.invokeOrThrow(readFlag, msg) as? Number)?.toInt()
-                ?: error("${profile.messageClassName} flag读取失败")
-            set(msg, "f1", Int::class.javaPrimitiveType!!, flags or 8)
+            // Use the verified native setters, preserving overrides and ORM dirty flags.
+            set(msg, binding.sendSetterMethod, 0)
+            set(msg, binding.talkerSetterMethod, talker)
+            set(msg, binding.statusSetterMethod, 6)
+            set(msg, binding.contentSetterMethod, content)
+            set(msg, binding.timeSetterMethod, timestamp)
+            set(msg, binding.typeSetterMethod, WeChatMessageTypes.SYSTEM)
+            val flags = (KavaReflector.invokeOrThrow(binding.flagGetterMethod, msg) as? Number)?.toInt()
+                ?: error("${binding.messageClass.name} flag读取失败")
+            set(msg, binding.flagSetterMethod, flags or 8)
 
             // Resolve the current account's service/storage for every insertion. Do not retain
             // an account-bound storage instance or invoke an unrelated contact-creation helper.
-            stage = "service ${finder.localMessageServiceGetterMethod?.toGenericString()}"
+            stage = "service ${binding.serviceGetterMethod.toGenericString()}"
             val service = KavaReflector.invokeOrThrow(
-                requireNotNull(finder.localMessageServiceGetterMethod), null,
-                requireNotNull(finder.localMessageServiceClass)
+                binding.serviceGetterMethod, null, binding.serviceClass
             ) ?: error("微信消息服务尚未就绪")
-            val storageGetter = requireNotNull(finder.localMessageStorageGetterMethod)
+            val storageGetter = binding.storageGetterMethod
             check(storageGetter.declaringClass.isInstance(service)) { "微信消息服务类型不匹配" }
             stage = "storage ${storageGetter.toGenericString()}"
             val storage = KavaReflector.invokeOrThrow(storageGetter, service)
@@ -97,7 +93,7 @@ class WeChatLocalMessageApi(
             val rowId = (KavaReflector.invokeOrThrow(insert, storage, msg) as? Number)?.toLong()
                 ?: error("原生消息存储未返回消息ID")
             check(rowId > 0L) { "原生消息存储拒绝插入: result=$rowId" }
-            // Keep the profile's native insertion path; no raw SQL or fake refresh.
+            // Keep the native insertion path and its acknowledgement/notification behavior.
             rowId
         } catch (failure: Throwable) {
             log("插入系统消息失败: stage=$stage", failure)
@@ -111,22 +107,18 @@ class WeChatLocalMessageApi(
         val finder = dexFinder ?: return 0L
         var lookupDescription = "unavailable"
         return try {
-            val profile = requireNotNull(finder.hostProfile) { "宿主版本未匹配已验证配置" }
-            lookupDescription = "${profile.storageClassName}.${profile.messageLookupMethodName}(String,long)"
-            ensureReady()
-            if (!finder.hasLocalMessageApi()) return 0L
+            val binding = finder.localMessageBinding ?: return 0L
+            if (!finder.hasLocalMessageApi() || !binding.isValid) return 0L
+            // This optional binding has server-ID business evidence; same-signature msgSeq
+            // queries are never tried when it is missing.
+            val lookup = binding.messageLookupMethod ?: return 0L
+            lookupDescription = lookup.toGenericString()
             val service = KavaReflector.invokeOrThrow(
-                requireNotNull(finder.localMessageServiceGetterMethod), null,
-                requireNotNull(finder.localMessageServiceClass)
+                binding.serviceGetterMethod, null, binding.serviceClass
             ) ?: return 0L
-            val storage = KavaReflector.invokeOrThrow(
-                requireNotNull(finder.localMessageStorageGetterMethod), service
-            ) ?: return 0L
-            // The profile selects the server-ID getter; 8.0.80 O3 instead queries msgSeq.
-            val lookup = KavaReflector.findMethodRecursive(
-                storage.javaClass, profile.messageLookupMethodName,
-                String::class.java, Long::class.javaPrimitiveType!!
-            ) ?: return 0L
+            if (!binding.storageGetterMethod.declaringClass.isInstance(service)) return 0L
+            val storage = KavaReflector.invokeOrThrow(binding.storageGetterMethod, service) ?: return 0L
+            if (!lookup.declaringClass.isInstance(storage)) return 0L
             val message = KavaReflector.invokeOrThrow(lookup, storage, talker, serverId) ?: return 0L
             val actualTalker = KavaReflector.readField(message, "field_talker") as? String
             val actualServerId = (KavaReflector.readField(message, "field_msgSvrId") as? Number)?.toLong()
@@ -140,9 +132,7 @@ class WeChatLocalMessageApi(
         }
     }
 
-    private fun set(message: Any, name: String, type: Class<*>, value: Any) {
-        val method = KavaReflector.findMethodRecursive(message.javaClass, name, type)
-            ?: error("MsgInfo setter缺失: ${message.javaClass.name}.$name(${type.name})")
+    private fun set(message: Any, method: java.lang.reflect.Method, value: Any) {
         KavaReflector.invokeOrThrow(method, message, value)
     }
 

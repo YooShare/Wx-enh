@@ -53,6 +53,11 @@ public final class WeChatMessageEventApi {
                 && parseApi != null && eventBus != null;
     }
 
+    /** True only after at least one AddMsg hook was installed. */
+    public boolean isInstalled() {
+        return hooked;
+    }
+
     public void installAddMsgHook() {
         if (!isAvailable()) return;
         if (hooked) {

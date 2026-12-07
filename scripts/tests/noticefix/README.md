@@ -1,37 +1,25 @@
-# 撤回提示修复的离线 JVM 契约测试
+# 撤回提示的离线 JVM 消息语义回归
 
-入口：`python3 scripts/run_notice_fix_tests.py`。
+入口：`python scripts/run_notice_fix_tests.py`。使用真实 JUnit4/Hamcrest，不提供测试引擎替身，不联网或执行 Gradle。
 
-## 测试真实源码
+同一次编译直接使用生产 `WeChatLocalMessageApi.kt`、`WeChatMessageTypes.kt`、`RecallNoticeDelivery.kt`、`LocalMessageBinding.java` 与 `WeChatHostProfile.java`。JUnit4 原样执行 `WeChatLocalMessageApiTest` 的 14 项和 `RecallNoticeDeliveryTest` 的 8 项；本轮没有修改测试源或删减语义断言。suite 统计实际 `@Test` 数量，任何 assumption、ignore 或运行数量不符均使进程失败。
 
-同一次 Kotlin 编译直接使用以下仓库生产源码，而非复制其实现：
+覆盖原有时间归一化、精确毫秒位置、原生 setter 顺序、status=6、flag 原值 `|8`、真实 rowId 返回、失败因果链、每个 setter 失败先于服务获取、服务/存储缺失、账号切换、server-ID 行身份核验和防重复插入。`g9.U3` 是本夹具绑定的 server-ID 入口；同签名 `O3` 继续作为独立计数的 msgSeq 诱饵。
 
-- `WeChatLocalMessageApi.kt`
-- `WeChatMessageTypes.kt`
-- `RecallNoticeDelivery.kt`
+夹具边界：
 
-JUnit4 执行 `WeChatLocalMessageApiTest` 的 14 项测试，以及 `RecallNoticeDeliveryTest` 的 8 项测试。前者通过反射访问本目录的宿主控制字段，使测试文件在常规 Android 测试源编译时也能通过；专用宿主夹具未装入 classpath 时以 JUnit assumption 跳过，独立 runner 须按版本装入隔离夹具运行真实 API。独立 suite 统计实际 `@Test` 数量，任何 assumption、ignore、运行数量不符均令进程失败，避免夹具缺失被误报为测试成功。
+- `DexFinder` 构造时预建带时钟/不带时钟的完整不可变绑定，表示后台定位已完成；真实 API 回调只消费已发布绑定。旧控制字段 `clockEnabled`、`bindingsEnabled` 只选择预建快照，无扫描或宿主业务调用。
+- 此 classpath 仅供应 8.0.80 的 `f9` 消息 / `g9` 存储。旧测试把 profile 控制字段改为 null 时，夹具撤销其已发布的已知快照，表示没有新的有效定位结果；这不是生产版本门。未知 profile 持有完整动态合同的正向行为，由 `run_wxenh_local_binding_tests.py` 编译真实 API 独立执行。
+- `gp3.c4` 继承空 marker `eq0.a`，registry 返回 marker 类型，以满足真实结构合同。可注入 Object 状态保留错误服务回归，错误对象在 registry 返回处抛异常并由真实 API 记录；这不证明真实宿主服务 ABI 或账户状态。
+- 宿主消息、存储、clock、registry 和 marker 均为 Java 夹具，不模拟完整 ORM、ART、原生通知或数据库持久化。生产 locator/DexKit/缓存没有在此套件内执行；完整绑定定位另由新增套件覆盖。
+- `KavaReflector` 以标准反射保留 InvocationTargetException/cause 链；`HLog` 收集真实 API 产生的错误对象。
 
-## 夹具边界
-
-- 当前活动夹具跟随微信 `8.0.80（3220）`：`com.tencent.mm.storage.f9` 为消息对象，`g9.Zb(f9):long` 为插入，`gp3.c4` / `zp0.j1.v(Class)` / `com.tencent.mm.plugin.messenger.foundation.h2.Oj()` 为逐次服务与存储获取，`w41.ba.o(String,long):long` 为时间生成器。它们只暴露已核验调用边界和可控制状态，不模拟完整宿主实现或 ORM 层级。
-- `g9.U3(String,long):f9` 对应 `msgSvrId` 查询；故意保留同签名的 `O3` 作为 `msgSeq` 查询诱饵，返回独立记录并单独计数。真实 API 的正向排序时间测试必须只走 `U3`，不能误用 `O3`。
-- `zp0.j1` 夹具以 `Object` 替代真实 `eq0.a` marker 返回边界，允许注入不匹配服务来验证 API 失败处理；它不验证该 marker 的继承关系或返回类型 ABI。旧 `e9`、`tn3.c4`、`gp0.j1`、`b41.aa` 夹具暂保留但不参与当前 API 的字段绑定和测试调用。
-- `DexFinder.java` 只是字段绑定桩，默认 `hostProfile = WeChatHostProfile.WX_8080`，当前 classpath 只提供8.0.80形状；其它profile不在这套夹具中绑定。真实 `WeChatHostProfile.java` 必须加入离线编译。8.0.78须在隔离classpath中提供其e9消息/f9存储，不能把两版同名f9混放，或仅切换profile字段就声称已验证两版。
-- 字段桩没有执行真实定位、DexKit、缓存读取或 partial-cache 修复；本测试通过不构成生产定位能力正确的证据。
-- `KavaReflector.java` 用标准反射保留真实方法调用及 InvocationTargetException/cause 链；`HLog.java` 收集 API 实际记录的错误对象。
-- 测试覆盖真实 API 的时间归一化、native setter 调用、status/flag、失败处理、真实 rowId 传播、记录身份校验及逐次服务解析逻辑；不证明 ART、真实存储持久化、微信 UI 通知或 DEX 内容。
-
-## 离线运行
-
-runner 复用本地 Gradle Kotlin compiler/transitive/stdlib 与 JUnit4/Hamcrest jar 缓存，优先 Kotlin 2.4.20；缺少依赖会直接报告，不联网、不执行 Gradle，也不读主构建中的 classes 产物。
-
-本地测试 jar 在其它路径时可指定：
+runner 优先复用外层 `.dev-tools/gradle-user-home` 的现有 Kotlin compiler/transitive/stdlib，缺少 Maven compiler artifact 时可使用同一缓存已有的 Gradle wrapper 内 compiler jar；不启动 Gradle。可通过 `--gradle-cache` 指定其它已有缓存。真实 JUnit4/Hamcrest 优先显式参数，其次环境变量，再外层 `.dev-tools/test-libs`，最后已有 Maven 缓存：
 
 ```sh
-python3 scripts/run_notice_fix_tests.py \
-  --junit-jar /本地/junit-4.13.2.jar \
-  --hamcrest-jar /本地/hamcrest-core-1.3.jar
+python scripts/run_notice_fix_tests.py \
+  --junit-jar /已有路径/junit-4.13.2.jar \
+  --hamcrest-jar /已有路径/hamcrest-core-1.3.jar
 ```
 
-也可设置 `JUNIT_JAR`、`HAMCREST_JAR`，或通过 `JAVA`、`JAVAC` 指定已有工具链/包装命令。
+也支持 `JUNIT_JAR`、`HAMCREST_JAR`、`JAVA` 和 `JAVAC`。生成 class 只写本测试目录内的 `TemporaryDirectory` 并清理；不读取 APK、签名、真实微信数据库或主构建 class 产物。

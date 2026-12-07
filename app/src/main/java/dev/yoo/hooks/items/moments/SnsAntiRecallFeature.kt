@@ -4,16 +4,17 @@ import android.content.ContentValues
 import android.content.SharedPreferences
 import android.database.Cursor
 import dev.yoo.compat.xposed.XC_MethodHook
-import dev.yoo.dexkit.DexMethodCache
+import dev.yoo.dexkit.WxEnhFeatureLocator
+import dev.yoo.compat.DynamicFeatureContracts
+import dev.yoo.hooks.core.DexInstallScheduler
 import dev.yoo.hooks.core.BaseFeature
 import dev.yoo.hooks.core.FeatureContext
 import dev.yoo.hooks.core.HookRegistry
-import dev.yoo.hooks.items.momentsfake.MomentsFakeInteractionNodeIdentity
+import dev.yoo.compat.SnsCommentLayout
+import dev.yoo.dexkit.SnsCommentLayoutResolver
 import dev.yoo.preferences.YooStorage
 import dev.yoo.utils.HLog
 import dev.yoo.utils.KavaReflector
-import org.luckypray.dexkit.query.FindMethod
-import org.luckypray.dexkit.query.matchers.MethodMatcher
 import java.io.ByteArrayOutputStream
 import java.lang.reflect.Method
 import java.nio.charset.StandardCharsets
@@ -34,9 +35,14 @@ class SnsAntiRecallFeature : BaseFeature() {
 
     override fun onFeatureInstall(context: FeatureContext) {
         hooker = SnsAntiRecallHooker(context).also { it.install() }
+        // A missing router must not block database protection or mark it as installed.
+        DexInstallScheduler.schedule("$ID:legacy_router", "朋友圈旧主页路由") {
+            hooker?.installLegacyRouter() == true
+        }
     }
 
     override fun onFeatureDestroy(context: FeatureContext) {
+        hooker?.close()
         hooker = null
     }
 
@@ -50,12 +56,14 @@ private class SnsAntiRecallHooker(
 ) {
     private val prefs: SharedPreferences =
         YooStorage.preferences(context.hostContext(), SnsAntiRecallSettings.PREFS_NAME)
-    private val methodPrefs: SharedPreferences =
-        DexMethodCache.prefs(context.hostContext(), CACHE_PREFS)
     private val hookedMethods = Collections.newSetFromMap(ConcurrentHashMap<Method, Boolean>())
     private val internalQuery = ThreadLocal.withInitial { false }
+    private val commentLayouts = SnsCommentLayoutResolver(context)
+
+    fun close() { commentLayouts.close() }
 
     fun install(): Boolean {
+        commentLayouts.warmup()
         var count = 0
         val wrapperClass = context.dexFinder().sqliteDbWrapperClass
         var current: Class<*>? = wrapperClass
@@ -66,7 +74,6 @@ private class SnsAntiRecallHooker(
         count += hookNamedDatabaseClass("com.tencent.wcdb.database.SQLiteDatabase")
         count += hookNamedDatabaseClass("com.tencent.wcdb.compat.SQLiteDatabase")
         count += hookNamedDatabaseClass("android.database.sqlite.SQLiteDatabase")
-        count += hookLegacySnsUserPageSwitch()
         return count > 0
     }
 
@@ -110,6 +117,7 @@ private class SnsAntiRecallHooker(
     }
 
     private fun isCommentAntiRecallEnabled(): Boolean {
+        // Layout readiness is checked independently; a router/profile match cannot prove comment fields.
         return SnsAntiRecallSettings.homeEnabled(prefs) && prefs.getBoolean(
             SnsAntiRecallSettings.KEY_COMMENT_ENABLE,
             SnsAntiRecallSettings.DEFAULT_COMMENT_ENABLE
@@ -188,65 +196,24 @@ private class SnsAntiRecallHooker(
         return method.parameterTypes.any { it == String::class.java }
     }
 
-    private fun hookLegacySnsUserPageSwitch(): Int {
-        val method = findEnableFlutterSnsPageMethod() ?: return 0
-        if (!hookedMethods.add(method)) return 0
+    fun installLegacyRouter(): Boolean {
+        val method = WxEnhFeatureLocator.snsGate(context) ?: return false
+        if (!hookedMethods.add(method)) return true
         return try {
-            HookRegistry.get().hook(method, object : XC_MethodHook() {
+            checkNotNull(HookRegistry.get().hook(method, object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
                     if (isMomentAntiRecallEnabled() && isForceLegacyProfileEnabled()) {
                         param.result = false
                     }
                 }
-            })
-            1
+            })) { "朋友圈路由Hook没有返回句柄" }
+            true
         } catch (e: Throwable) {
+            hookedMethods.remove(method)
+            DynamicFeatureContracts.rethrowCancellation(e)
             HLog.e("[Yoo:SnsAntiRecall] Hook旧版朋友圈主页开关失败: ${e.message}", e)
-            0
+            false
         }
-    }
-
-    private fun findEnableFlutterSnsPageMethod(): Method? {
-        val profile = context.dexFinder().hostProfile ?: return null
-        val runtimeKey = methodCacheKey()
-        DexMethodCache.load(methodPrefs, runtimeKey, context.hostClassLoader(), CACHE_ENABLE_FLUTTER_SNS_PAGE)
-            ?.takeIf { isEnableFlutterSnsPageMethod(it) }
-            ?.let { return it }
-
-        val method = runCatching {
-            context.dexKitBridge().findMethod(
-                FindMethod().apply {
-                    matcher(
-                        MethodMatcher().apply {
-                            // APK-verified per-host gate: 8.0.78 hi4.b / 8.0.80 aj4.b.
-                            // Never select a same-string inlined caller from another profile.
-                            declaredClass(profile.snsRouterClassName)
-                            name("c")
-                            usingEqStrings("enableFlutterSNSPage", "com.tencent.mm.plugin.sns.router.SnsRouter")
-                        }
-                    )
-                }
-            ).mapNotNull { it.getMethodInstance(context.hostClassLoader()) }
-                .firstOrNull { isEnableFlutterSnsPageMethod(it) }
-        }.getOrElse {
-            HLog.e("[Yoo:SnsAntiRecall] 定位旧版朋友圈主页开关失败: ${it.message}", it)
-            null
-        }
-
-        if (method != null) {
-            DexMethodCache.save(methodPrefs, runtimeKey, CACHE_ENABLE_FLUTTER_SNS_PAGE, method)
-        } else {
-            DexMethodCache.clear(methodPrefs, runtimeKey, CACHE_ENABLE_FLUTTER_SNS_PAGE)
-        }
-        return method
-    }
-
-    private fun isEnableFlutterSnsPageMethod(method: Method): Boolean {
-        val profile = context.dexFinder().hostProfile ?: return false
-        return method.declaringClass.name == profile.snsRouterClassName && method.name == "c" &&
-            !java.lang.reflect.Modifier.isStatic(method.modifiers) &&
-            !java.lang.reflect.Modifier.isAbstract(method.modifiers) &&
-            method.parameterTypes.isEmpty() && method.returnType == java.lang.Boolean.TYPE
     }
 
     private fun handleSnsWrite(db: Any?, args: Array<Any?>?, allowMomentDelete: Boolean) {
@@ -273,14 +240,22 @@ private class SnsAntiRecallHooker(
     }
 
     private fun restoreDeletedComments(db: Any?, args: Array<Any?>?, values: ContentValues) {
+        val layout = commentLayouts.ready()
         val attrKey = when {
             values.containsKey("attrBuf") -> "attrBuf"
             values.containsKey("field_attrBuf") -> "field_attrBuf"
             else -> return
         }
         val newBytes = runCatching { values.getAsByteArray(attrKey) }.getOrNull() ?: return
+        if (layout == null) {
+            // Only the Class escapes this callback. This first unprotected write is never replayed.
+            val parsed = parseSnsObject(newBytes) ?: return
+            val types = commentList(parsed).map { it.javaClass }.distinct()
+            if (types.size == 1) commentLayouts.observeCommentClass(types.single())
+            return
+        }
         val oldBytes = queryOldAttrBuf(db, values, args) ?: return
-        val merged = mergeDeletedComments(oldBytes, newBytes) ?: return
+        val merged = mergeDeletedComments(oldBytes, newBytes, layout) ?: return
         values.put(attrKey, merged)
     }
 
@@ -411,20 +386,19 @@ private class SnsAntiRecallHooker(
         }
     }
 
-    private fun mergeDeletedComments(oldBytes: ByteArray, newBytes: ByteArray): ByteArray? {
+    private fun mergeDeletedComments(oldBytes: ByteArray, newBytes: ByteArray, layout: SnsCommentLayout): ByteArray? {
         return try {
             val oldObject = parseSnsObject(oldBytes) ?: return null
             val newObject = parseSnsObject(newBytes) ?: return null
             val oldComments = commentList(oldObject)
             val newComments = commentList(newObject)
             if (oldComments.isEmpty()) return null
-            val newKeys = newComments.mapTo(LinkedHashSet()) { commentKey(it) }
+            if ((oldComments.asSequence() + newComments.asSequence()).any { !layout.accepts(it) }) return null
+            val newKeys = newComments.mapTo(LinkedHashSet()) { commentKey(it, layout) }
             val restored = oldComments.filter { old ->
-                if (MomentsFakeInteractionNodeIdentity.isFakeCommentNode(old)) {
-                    return@filter false
-                }
-                val key = commentKey(old)
-                key !in newKeys && markCommentDeleted(old)
+                if (layout.isFakeComment(old)) return@filter false
+                val key = commentKey(old, layout)
+                key !in newKeys && markCommentDeleted(old, layout)
             }
             if (restored.isEmpty()) return null
             newComments.addAll(restored)
@@ -460,65 +434,24 @@ private class SnsAntiRecallHooker(
         KavaReflector.writeField(snsObject, "CommentUserListCount", count)
     }
 
-    private fun markCommentDeleted(comment: Any): Boolean {
-        val contentField = commentContentField(comment) ?: return false
-        val content = stringField(comment, contentField)
+    private fun markCommentDeleted(comment: Any, layout: SnsCommentLayout): Boolean {
+        val content = layout.content(comment) ?: return false
         val mark = commentCustomMarkText()
         if (content.contains(mark)) return true
-        return KavaReflector.writeField(comment, contentField, markText(content, mark))
+        return layout.markContent(comment, markText(content, mark))
     }
 
-    private fun commentKey(comment: Any): String {
-        val contentField = commentContentField(comment)
-        val serverId = firstPositiveLong(comment, COMMENT_SERVER_ID_FIELDS.asIterable())
-        val localId = firstPositiveInt(comment, COMMENT_LOCAL_ID_FIELDS.filterNot { it == contentField })
-        val createTime = firstPositiveInt(comment, COMMENT_CREATE_TIME_FIELDS.asIterable())
-        val username = stringField(comment, "d")
-        val content = contentField
-            ?.let { stringField(comment, it) }
-            .orEmpty()
+    private fun commentKey(comment: Any, layout: SnsCommentLayout): String {
+        val serverId = layout.serverId(comment)
+        val localId = layout.localId(comment)
+        val createTime = layout.createTime(comment).coerceAtLeast(0)
+        val username = layout.username(comment).orEmpty()
+        val content = layout.content(comment).orEmpty()
             .removePrefix(commentCustomMarkText())
             .trimStart()
         if (serverId > 0L) return "svr:$serverId"
         if (localId > 0) return "local:$localId"
         return "fallback:$username:$createTime:$content"
-    }
-
-    private fun commentContentField(comment: Any): String? {
-        return COMMENT_CONTENT_FIELDS.firstOrNull { KavaReflector.readField(comment, it) is String }
-    }
-
-    private fun firstPositiveInt(target: Any, fieldNames: Iterable<String>): Int {
-        return fieldNames.firstNotNullOfOrNull { fieldName ->
-            intField(target, fieldName).takeIf { it > 0 }
-        } ?: 0
-    }
-
-    private fun firstPositiveLong(target: Any, fieldNames: Iterable<String>): Long {
-        return fieldNames.firstNotNullOfOrNull { fieldName ->
-            longField(target, fieldName).takeIf { it > 0L }
-        } ?: 0L
-    }
-
-    private fun stringField(target: Any, fieldName: String): String {
-        return KavaReflector.readField(target, fieldName) as? String ?: ""
-    }
-
-    private fun intField(target: Any, fieldName: String): Int {
-        val value = KavaReflector.readField(target, fieldName)
-        return (value as? Int) ?: 0
-    }
-
-    private fun longField(target: Any, fieldName: String): Long {
-        val value = KavaReflector.readField(target, fieldName)
-        return (value as? Long) ?: 0L
-    }
-
-    private fun methodCacheKey(): String {
-        return DexMethodCache.runtimeKey(context.hostContext(), context.hostClassLoader())
-            .takeIf { it.isNotBlank() }
-            ?.let { "$it|$CACHE_SCHEMA" }
-            .orEmpty()
     }
 
     private fun enhanceSourceTypeInFilters(sql: String): String {
@@ -708,15 +641,6 @@ private class SnsAntiRecallHooker(
     companion object {
         private const val SNS_OBJECT_CLASS = "com.tencent.mm.protocal.protobuf.SnsObject"
         private const val SNS_CONTENT_FIELD = 5
-        private const val CACHE_PREFS = "Yoo_sns_anti_recall_method_cache"
-        private const val CACHE_SCHEMA = "sns_anti_recall_v2"
-        private const val CACHE_ENABLE_FLUTTER_SNS_PAGE = "enable_flutter_sns_page"
-        // Verified in both 8.0.78 uf6 and 8.0.80 mg6: h=content, i=createTime, m=CommentId(int), r=CommentId2(long).
-        // Keep exact fields; do not guess alternate numeric fields as comment identities.
-        private val COMMENT_CONTENT_FIELDS = arrayOf("h")
-        private val COMMENT_CREATE_TIME_FIELDS = arrayOf("i")
-        private val COMMENT_LOCAL_ID_FIELDS = arrayOf("m")
-        private val COMMENT_SERVER_ID_FIELDS = arrayOf("r")
         private val MOMENTS_CONTENT_TYPES = setOf(
             1, 2, 3, 4, 5, 9, 10, 12, 13, 14, 15, 18, 19, 26, 28, 30, 34, 36, 41, 42, 47, 54
         )

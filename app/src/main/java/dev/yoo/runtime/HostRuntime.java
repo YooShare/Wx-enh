@@ -1,7 +1,7 @@
 package dev.yoo.runtime;
 
-import dev.yoo.BuildConfig;
 import dev.yoo.YooHostScope;
+import dev.yoo.compat.HostLoadPolicy;
 
 import android.app.Application;
 import android.content.Context;
@@ -48,10 +48,9 @@ public final class HostRuntime {
     private FeatureContext featureContext;
 
     public void onPackageReady(HostPackage host) {
-        if (!YooModule.TARGET_PACKAGE.equals(host.packageName)
-                || !YooHostScope.isSupportedProcess(host.processName)
-                || !YooModule.isSupportedHostVersion(host.versionName, host.versionCode)
-                || !Process.is64Bit() || !entryInstalled.compareAndSet(false, true)) return;
+        if (host == null || !HostLoadPolicy.isEligible(host.packageName, host.processName,
+                Process.is64Bit(), host.versionName, host.versionCode)
+                || !entryInstalled.compareAndSet(false, true)) return;
 
         final boolean appBrandProcess = YooHostScope.isAppBrandProcess(host.processName);
         // Mars is only required by main-process media APIs, not by the AppBrand plugin bootstrap.
@@ -102,7 +101,14 @@ public final class HostRuntime {
         try {
             NativeLibraryLoader nativeLibraryLoader = new NativeLibraryLoader();
             nativeLibraryLoader.loadDexKit(hostContext, getClass().getClassLoader());
-            nativeLibraryLoader.loadSilkCodec(hostContext, getClass().getClassLoader());
+            // Silk is optional; extraction/cache setup can throw before its internal load guard.
+            try {
+                nativeLibraryLoader.loadSilkCodec(hostContext, getClass().getClassLoader());
+            } catch (java.util.concurrent.CancellationException cancelled) {
+                throw cancelled;
+            } catch (Throwable failure) {
+                HLog.e(TAG + " Silk 编解码初始化失败", failure);
+            }
             Context moduleContext = createModuleContext(hostContext);
             ConfigStore configStore = new ConfigStore(hostContext);
 
@@ -122,6 +128,8 @@ public final class HostRuntime {
                 featureManager = FeatureRegistry.createDefaultManager();
                 featureManager.installAll(featureContext);
             });
+        } catch (java.util.concurrent.CancellationException cancelled) {
+            throw cancelled;
         } catch (Throwable failure) {
             HLog.e(TAG + " 初始化失败", failure);
         }

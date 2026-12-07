@@ -19,6 +19,14 @@ import dev.yoo.event.Events;
 import dev.yoo.hooks.core.DexInstallScheduler;
 import dev.yoo.hooks.core.Feature;
 import dev.yoo.hooks.core.FeatureContext;
+import dev.yoo.hooks.core.HookRegistry;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CancellationException;
+import java.util.function.BooleanSupplier;
 
 import dev.yoo.utils.HLog;
 
@@ -28,6 +36,14 @@ import dev.yoo.utils.HLog;
 public class WechatApiFeature implements Feature {
     public static final String ID = "wechat_api";
     private static final String TAG = "[Yoo:WechatApi]";
+    private static final long FAILURE_LOG_INTERVAL_NS = 60_000_000_000L;
+    private final Set<String> installedApiHooks = ConcurrentHashMap.newKeySet();
+    private final Map<String, Long> failureLogAt = new ConcurrentHashMap<>();
+
+    @FunctionalInterface
+    private interface ApiInstaller {
+        boolean install() throws Throwable;
+    }
 
     @Override
     public String featureId() {
@@ -46,6 +62,8 @@ public class WechatApiFeature implements Feature {
 
     @Override
     public void install(FeatureContext context) throws Throwable {
+        installedApiHooks.clear();
+        failureLogAt.clear();
         WeChatNetworkDispatcher dispatcher = new WeChatNetworkDispatcher(this::log);
         WeChatConfigApi configApi = new WeChatConfigApi(context.hostContext(), this::log);
         WeChatNetworkApi networkApi = new WeChatNetworkApi(dispatcher, this::log);
@@ -63,7 +81,6 @@ public class WechatApiFeature implements Feature {
         WeChatMessageApi messageApi = new WeChatMessageApi(
                 context.dexFinder(), dispatcher, accountApi, contactApi, messageStoreApi, context.eventBus(), this::log);
         WeChatLocalMessageApi localMessageApi = new WeChatLocalMessageApi(context.dexFinder(), this::log);
-        localMessageApi.ensureReady();
         WeChatConversationApi conversationApi = new WeChatConversationApi(
                 databaseApi, contactApi, notifyApi, context.dexFinder(), this::log);
         WeChatUserApi userApi = new WeChatUserApi(accountApi, contactApi, this::log);
@@ -106,20 +123,26 @@ public class WechatApiFeature implements Feature {
         WeChatSnsApi snsApi = new WeChatSnsApi(
                 context.hostContext(), context.dexFinder(), context.hostClassLoader(),
                 context.dexKitBridge(), networkApi, accountApi, contactApi, context, this::log);
-        networkApi.installNetworkHook(context.dexFinder());
-        messageEventApi.installAddMsgHook();
-        // Exact supported-host wrapper binding requires no DexKit query, even before warmup.
-        context.dexFinder().resolveDatabaseWrapperApi();
-        installApiHook("databaseChanges", databaseListenerApi::install);
-        installApiHook("messageChanges", messageChangeApi::install);
-        installApiHook("conversationChanges", conversationChangeApi::install);
-        installApiHook("contactChanges", contactChangeApi::install);
-        installApiHook("chatroomChanges", chatroomChangeApi::install);
-        installApiHook("currentActivity", currentActivityApi::install);
-        installApiHook("activityStart", activityStartApi::install);
-        installApiHook("lifecycle", lifecycleApi::install);
-        installApiHook("messageObserve", messageObserveApi::install);
-        installApiHook("chatPage", chatPageApi::install);
+        Map<String, ApiInstaller> installers = new LinkedHashMap<>();
+        installers.put("localMessages", checked(localMessageApi::ensureReady, localMessageApi::isAvailable));
+        installers.put("network", () -> networkApi.installNetworkHook(context.dexFinder()) && dispatcher.hasNetworkHook());
+        installers.put("messageEvent", checked(messageEventApi::installAddMsgHook, messageEventApi::isInstalled));
+        installers.put("databaseWrapper", checked(context.dexFinder()::resolveDatabaseWrapperApi,
+                () -> context.dexFinder().sqliteDbWrapperClass != null));
+        installers.put("databaseChanges", checked(databaseListenerApi::install, databaseListenerApi::isOperational));
+        installers.put("messageChanges", checked(messageChangeApi::install, messageChangeApi::isInstalled));
+        // These three installers attach one subscription to the non-null listener supplied above.
+        installers.put("conversationChanges", checked(conversationChangeApi::install, () -> true));
+        installers.put("contactChanges", checked(contactChangeApi::install, () -> true));
+        installers.put("chatroomChanges", checked(chatroomChangeApi::install, () -> true));
+        installers.put("currentActivity", checked(currentActivityApi::install, currentActivityApi::isAvailable));
+        installers.put("activityStart", checked(activityStartApi::install, activityStartApi::isAvailable));
+        installers.put("lifecycle", checked(lifecycleApi::install, lifecycleApi::isAvailable));
+        installers.put("messageObserve", checked(messageObserveApi::install,
+                () -> messageEventApi.isInstalled() && messageChangeApi.isInstalled()));
+        installers.put("chatPage", checked(chatPageApi::install, chatPageApi::isAvailable));
+        // Cached/reflection-only bindings can be attempted immediately, under the shared DexKit gate.
+        DexInstallScheduler.runDexKitTask(() -> installers.forEach(this::installApiHook));
         WeChatApis.init(messageApi, databaseApi, accountApi, contactApi,
                 messageStoreApi, conversationApi, notifyApi, configApi, networkApi, userApi,
                 chatroomApi, storageApi, messageParseApi, messageEventApi,
@@ -130,55 +153,42 @@ public class WechatApiFeature implements Feature {
                 transferApi, verifyUserApi, snsApi);
         DexInstallScheduler.scheduleTask("wechat_api:warmup", "微信公共API预热",
                 DexInstallScheduler.Stage.BRIDGE, 1000, () -> {
-            try {
-                context.dexFinder().resolveAll();
-                networkApi.installNetworkHook(context.dexFinder());
-                installApiHook("snsInteractionWarmup", snsApi::warmupInteraction);
-                installApiHook("snsCachedPostsWarmup", snsApi::warmupCachedPosts);
-                installApiHook("snsPostObserverWarmup", snsApi::installPostObserver);
-                messageEventApi.installAddMsgHook();
-                installApiHook("databaseChangesWarmup", databaseListenerApi::install);
-                installApiHook("messageChangesWarmup", messageChangeApi::install);
-                installApiHook("conversationChangesWarmup", conversationChangeApi::install);
-                installApiHook("contactChangesWarmup", contactChangeApi::install);
-                installApiHook("chatroomChangesWarmup", chatroomChangeApi::install);
-                installApiHook("messageObserveWarmup", messageObserveApi::install);
-                installApiHook("chatPageWarmup", chatPageApi::install);
-            } catch (Throwable e) {
-                log("DexKit 预热失败: " + e.getMessage());
-            } finally {
-                try {
-                    DexInstallScheduler.markDexWarmupReady();
-                    context.eventBus().post(new Events.DexReady());
-                } catch (Throwable e) {
-                    log("DexReady 发布失败: " + e.getMessage());
-                }
-            }
-            return true;
-        });
-        DexInstallScheduler.scheduleTask(
-                "wechat_api:database_changes",
-                "数据库变更监听补装",
-                DexInstallScheduler.Stage.WARMUP,
-                -1000,
-                () -> {
-                    context.dexFinder().resolveDatabaseApi();
-                    databaseListenerApi.install();
-                    messageChangeApi.install();
-                    conversationChangeApi.install();
-                    contactChangeApi.install();
-                    chatroomChangeApi.install();
-                    return databaseListenerApi.isOperational() && messageChangeApi.isInstalled();
+                    boolean scanned = installApiHook("warmupScan", () -> {
+                        context.dexFinder().resolveAll();
+                        if (!context.dexFinder().isWarmupComplete()) return false;
+                        // Full scanning can add network candidates and the optional Pat target.
+                        // Re-enter these per-method-idempotent APIs once, then remember their real result.
+                        installedApiHooks.remove("network");
+                        installedApiHooks.remove("messageEvent");
+                        return true;
+                    });
+                    if (!scanned) return false;
+                    // The barrier says all locators were attempted; it does not claim any API hook succeeded.
+                    return installApiHook("dexReady", () -> {
+                        DexInstallScheduler.markDexWarmupReady();
+                        context.eventBus().post(new Events.DexReady());
+                        return true;
+                    });
                 });
-        DexInstallScheduler.scheduleTask(
-                "wechat_api:private_conversation_mute",
-                "私聊免打扰API补定位",
-                DexInstallScheduler.Stage.WARMUP,
-                0,
-                () -> {
+        installers.put("databaseResolve", () -> {
+            if (!databaseApi.isAvailable()) context.dexFinder().resolveDatabaseApi();
+            return databaseApi.isAvailable();
+        });
+        installers.put("snsInteraction", snsApi::warmupInteraction);
+        installers.put("snsCachedPosts", snsApi::warmupCachedPosts);
+        installers.put("snsPostObserver", snsApi::installPostObserver);
+        int priority = -1000;
+        for (Map.Entry<String, ApiInstaller> entry : installers.entrySet()) {
+            String api = entry.getKey();
+            ApiInstaller installer = entry.getValue();
+            DexInstallScheduler.scheduleTask("wechat_api:" + api, "微信公共API补装: " + api,
+                    DexInstallScheduler.Stage.WARMUP, priority++, () -> installApiHook(api, installer));
+        }
+        DexInstallScheduler.scheduleTask("wechat_api:private_conversation_mute", "私聊免打扰API补定位",
+                DexInstallScheduler.Stage.WARMUP, 0, () -> installApiHook("privateConversationMute", () -> {
                     context.dexFinder().resolveConversationMuteApi();
                     return context.dexFinder().isPrivateConversationMuteApiReady();
-                });
+                }));
     }
 
     @Override
@@ -186,6 +196,8 @@ public class WechatApiFeature implements Feature {
         WeChatTaskApi taskApi = WeChatApis.tasks();
         if (taskApi != null) taskApi.shutdown();
         WeChatApis.clear();
+        installedApiHooks.clear();
+        failureLogAt.clear();
     }
 
     private void log(String message) {
@@ -194,12 +206,44 @@ public class WechatApiFeature implements Feature {
         }
     }
 
-    private void installApiHook(String name, Runnable runnable) {
-        try {
-            runnable.run();
-        } catch (Throwable e) {
-            HLog.e(TAG + " " + name + " API安装失败: " + e.getMessage(), e);
+    private static ApiInstaller checked(Runnable install, BooleanSupplier ready) {
+        return () -> {
+            install.run();
+            return ready.getAsBoolean();
+        };
+    }
+
+    private synchronized boolean installApiHook(String name, ApiInstaller installer) {
+        HookRegistry registry = HookRegistry.get();
+        long generation = registry.installationGeneration();
+        if (!registry.isInstallationGenerationActive(generation)) {
+            throw new CancellationException("公共API安装代次已失效");
         }
+        if (installedApiHooks.contains(name)) return true;
+        try {
+            boolean installed = installer.install();
+            if (!registry.isInstallationGenerationActive(generation)) {
+                throw new CancellationException("公共API安装代次已失效");
+            }
+            if (installed) installedApiHooks.add(name);
+            else logFailure(name, null);
+            return installed;
+        } catch (Throwable error) {
+            DexInstallScheduler.rethrowIfCancelled(error);
+            logFailure(name, error);
+            return false;
+        }
+    }
+
+    private void logFailure(String name, Throwable error) {
+        long now = System.nanoTime();
+        String category = name + (error == null ? ":unready" : ":" + error.getClass().getName());
+        Long previous = failureLogAt.get(category);
+        if (previous != null && now - previous < FAILURE_LOG_INTERVAL_NS) return;
+        failureLogAt.put(category, now);
+        String message = TAG + " " + name + (error == null ? " API未就绪，等待有限补装" : " API安装失败");
+        if (error == null) HLog.e(message);
+        else HLog.e(message, error);
     }
 
     private boolean isImportantLog(String message) {

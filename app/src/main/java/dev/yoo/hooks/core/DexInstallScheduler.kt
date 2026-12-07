@@ -67,6 +67,10 @@ object DexInstallScheduler {
     @JvmStatic fun markDexReady() { markDexWarmupReady() }
     @JvmStatic fun markDexWarmupReady() { advanceReady(Stage.WARMUP) }
 
+    /** Read-only ownership check; off-lane cache misses must be deferred, never wait holding a finder lock. */
+    @JvmStatic
+    fun isInDexKitTask(): Boolean = Thread.holdsLock(dexKitExecutionLock)
+
     @JvmStatic
     fun runDexKitTask(task: Runnable) {
         val registry = HookRegistry.get()
@@ -137,8 +141,24 @@ object DexInstallScheduler {
         }
     }
 
+    /** Guards must propagate both direct and reflection-wrapped cancellation unchanged. */
+    @JvmStatic
+    fun rethrowIfCancelled(error: Throwable) {
+        var cause: Throwable? = error
+        val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Throwable, Boolean>())
+        while (cause != null && seen.add(cause)) {
+            if (cause is CancellationException) throw cause
+            if (cause is InterruptedException) {
+                Thread.currentThread().interrupt()
+                throw CancellationException("安装任务已中断").apply { initCause(error) }
+            }
+            cause = cause.cause
+        }
+    }
+
     private fun runInstaller(key: String, state: State) {
         var ok = false
+        var cancelled = false
         try {
             synchronized(dexKitExecutionLock) {
                 val installer = synchronized(stateLock) {
@@ -146,16 +166,20 @@ object DexInstallScheduler {
                 } ?: return
                 ok = HookRegistry.get().withInstallationGeneration(state.generation) { installer() }
             }
-        } catch (_: CancellationException) {
-            // 卸载与正在执行的定位竞争时，旧租约失效属于正常取消。
         } catch (error: Throwable) {
+            try {
+                rethrowIfCancelled(error)
+            } catch (cancellation: CancellationException) {
+                cancelled = true
+                throw cancellation
+            }
             HLog.e("$TAG ${state.label} 安装异常: ${error.message}", error)
         } finally {
             synchronized(stateLock) {
                 state.future = null
                 state.running.set(false)
                 if (states[key] === state) {
-                    if (!isCurrent(key, state)) {
+                    if (cancelled || !isCurrent(key, state)) {
                         states.remove(key, state)
                         cancelState(state)
                     } else if (ok || state.installed.get()) {

@@ -15,8 +15,13 @@ public final class DatabaseWrapperContract {
 
     public static boolean accepts(Class<?> owner, WeChatHostProfile profile) {
         String expected = className(profile);
-        if (owner == null || expected == null || !expected.equals(owner.getName())
-                || owner.isInterface() || Modifier.isAbstract(owner.getModifiers())) return false;
+        return owner != null && expected != null && expected.equals(owner.getName())
+                && acceptsShape(owner);
+    }
+
+    /** Name-independent shape only; the caller must also prove native SqliteDB anchors and uniqueness. */
+    public static boolean acceptsShape(Class<?> owner) {
+        if (owner == null || owner.isInterface() || Modifier.isAbstract(owner.getModifiers())) return false;
         boolean insert = false, update = false;
         for (Method method : dev.yoo.utils.KavaReflector.declaredMethods(owner)) {
             if (Modifier.isStatic(method.getModifiers()) || Modifier.isAbstract(method.getModifiers())) continue;

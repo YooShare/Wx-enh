@@ -22,7 +22,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE = Path.home() / '.gradle/caches/modules-2/files-2.1'
+CACHE = Path(os.environ.get('GRADLE_USER_HOME', str(Path.home() / '.gradle'))) / 'caches/modules-2/files-2.1'
 PRODUCTION = ROOT / 'app/src/main/java'
 # Independent fixed fixture ABI: do not derive these names/types from production contract.
 MODERN_TYPES = [
@@ -156,6 +156,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class HookRegistry {
     private static final HookRegistry INSTANCE = new HookRegistry();
     private static final ConcurrentHashMap<Method, XC_MethodHook> callbacks = new ConcurrentHashMap<>();
+    private static long generation;
+    public long installationGeneration() { return generation; }
     public static boolean returnHandle = true;
     public static int hookCalls, deliveries, interceptions;
     public static HookRegistry get() { return INSTANCE; }
@@ -174,7 +176,7 @@ public final class HookRegistry {
             if (parameter.result != original || parameter.throwable != failure) interceptions++;
         }
     }
-    public static void reset() { callbacks.clear(); returnHandle = true; hookCalls = deliveries = interceptions = 0; }
+    public static void reset() { generation++; callbacks.clear(); returnHandle = true; hookCalls = deliveries = interceptions = 0; }
 }
 ''',
 'dev/yoo/dexkit/DexFinder.java': r'''
@@ -217,7 +219,7 @@ public final class DexMethodCache {
     public static void saveConstructor(Object prefs, String key, String name, Constructor<?> value) { saves++; entries.put(key + "|" + name, value); }
     public static void save(Object prefs, String key, String name, Method value) { saves++; entries.put(key + "|" + name, value); }
     public static void clear(Object prefs, String key, String name) { clears++; entries.remove(key + "|" + name); }
-    public static void seed(ClassLoader loader, String name, Object value) { entries.put("fixture:" + System.identityHashCode(loader) + "|" + name, value); }
+    public static void seed(ClassLoader loader, String name, Object value) { entries.put("fixture:" + System.identityHashCode(loader) + "|finder-detail-exact-v3|" + name, value); }
     public static void reset() { entries.clear(); saves = clears = runtimeKeys = 0; }
 }
 ''',
@@ -546,9 +548,9 @@ fun main(arguments: Array<String>) {
     ensure(WeChatHostProfile.forVersion("8.0.79", 3200L) == null, "unknown host profile")
     reset()
     loader(root, "80").use { cl ->
-        ensure(FinderFeedDetailResolver.locate(FeatureContext(null, cl)) == null, "unknown profile cannot locate")
-        equal(0, KavaReflector.classLoads + KavaReflector.methodScans + KavaReflector.constructorScans, "unknown profile performs no scans")
-        equal(0, HookRegistry.hookCalls, "unknown profile installs no hooks")
+        ensure(FinderFeedDetailResolver.locate(FeatureContext(null, cl)) == null, "unmatched dynamic boundary is unavailable")
+        equal(0, KavaReflector.classLoads + KavaReflector.methodScans + KavaReflector.constructorScans, "legacy exact suite does not supply dynamic candidates")
+        equal(0, HookRegistry.hookCalls, "unmatched dynamic boundary installs no hooks")
     }
     for (modern in listOf(false, true)) {
         contractTests(root, modern)
@@ -565,7 +567,8 @@ fun main(arguments: Array<String>) {
 
 def main():
     production_java = [PRODUCTION / 'dev/yoo/compat/WeChatHostProfile.java',
-                       PRODUCTION / 'dev/yoo/compat/FinderDetailContract.java']
+                       PRODUCTION / 'dev/yoo/compat/FinderDetailContract.java',
+                       PRODUCTION / 'dev/yoo/compat/DynamicFeatureContracts.java']
     production_kotlin = PRODUCTION / 'dev/yoo/hooks/items/shortvideo/FinderFeedDetailResolver.kt'
     for source in production_java + [production_kotlin]:
         if not source.is_file():
@@ -598,6 +601,19 @@ def main():
         classes = temporary / 'classes'
         classes.mkdir()
         common = [put(sources, name, text) for name, text in COMMON.items()]
+        # This legacy suite covers exact 78/80 resolver behavior. Full production dynamic
+        # locating is separately compiled/executed in run_wxenh_dynamic_feature_tests.py.
+        common.append(put(sources, 'dev/yoo/hooks/core/DexInstallScheduler.java', '''package dev.yoo.hooks.core;
+public final class DexInstallScheduler { public static void runDexKitTask(Runnable task) { task.run(); } }
+'''))
+        common.append(put(sources, 'dev/yoo/dexkit/WxEnhFinderDetailLocator.java', '''package dev.yoo.dexkit;
+import dev.yoo.hooks.core.FeatureContext; import dev.yoo.compat.FinderDetailContract;
+import java.lang.reflect.*;
+public final class WxEnhFinderDetailLocator {
+    public static Binding locate(FeatureContext context) { return null; }
+    public static final class Binding { public Constructor<?> constructor; public Method callback; public Method dispatch; public FinderDetailContract contract; }
+}
+'''))
         placeholders = set(MODERN_TYPES + CALLBACK_80 + ['f06.g'])
         placeholders -= {'long', 'int', 'boolean', 'java.lang.String', 'java.lang.Integer', 'com.tencent.mm.protobuf.f'}
         for name in sorted(placeholders):

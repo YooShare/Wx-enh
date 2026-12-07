@@ -18,7 +18,10 @@ import android.widget.TextView;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
+import java.util.concurrent.CancellationException;
 
 import dev.yoo.compat.xposed.XC_MethodHook;
 import dev.yoo.compat.xposed.XposedBridge;
@@ -71,9 +74,17 @@ public class SettingsInjector {
      * 安装全部注入 Hook（对应 WeKit onEnable）。
      */
     public void hookSettings() {
-        SettingsTopBarEntry.hook(dex.mainSettingsUIClass);
+        hookSettingsTopBar();
         // Module configuration stays in native Settings; the plus menu only adds QuickTerminate.
-        hookLauncherPlusMenu();
+        hookPlusMenu();
+    }
+
+    public boolean hookSettingsTopBar() {
+        return SettingsTopBarEntry.hook(dex.mainSettingsUIClass);
+    }
+
+    public boolean hookPlusMenu() {
+        return hookLauncherPlusMenu();
     }
 
     private boolean isPlusMenuEnabled() {
@@ -249,15 +260,17 @@ public class SettingsInjector {
     // hookLauncherPlusMenu — LauncherUI 右上角加号菜单入口
     // ========================================================================
 
-    private void hookLauncherPlusMenu() {
+    private boolean hookLauncherPlusMenu() {
         if (dex.plusSubMenuHelperClass == null
                 || dex.plusSubMenuAdapterMethod == null
                 || dex.plusSubMenuOnItemClickMethod == null) {
-            return;
+            dev.yoo.utils.HLog.e(TAG + " [PlusMenu] 定位未完成，等待独立补装");
+            return false;
         }
 
+        List<XC_MethodHook.Unhook> attempt = new ArrayList<>();
         try {
-            HookRegistry.get().hook(dex.plusSubMenuAdapterMethod, new XC_MethodHook() {
+            attempt.add(HookRegistry.get().hook(dex.plusSubMenuAdapterMethod, new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
                     try {
@@ -269,9 +282,9 @@ public class SettingsInjector {
                         dev.yoo.utils.HLog.e(TAG + " [PlusMenu] 添加入口失败: " + e.getMessage(), e);
                     }
                 }
-            });
+            }));
 
-            HookRegistry.get().hook(dex.plusSubMenuOnItemClickMethod, new XC_MethodHook() {
+            attempt.add(HookRegistry.get().hook(dex.plusSubMenuOnItemClickMethod, new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
                     try {
@@ -302,12 +315,28 @@ public class SettingsInjector {
                         dev.yoo.utils.HLog.e(TAG + " [PlusMenu] 处理菜单点击失败: " + e.getMessage(), e);
                     }
                 }
-            });
+            }));
 
-            hookPlusMenuPopulateAndShowMethods(dex.plusSubMenuHelperClass);
-
+            hookPlusMenuPopulateAndShowMethods(dex.plusSubMenuHelperClass, attempt);
+            if (attempt.contains(null)) throw new IllegalStateException("PlusMenu Hook 无句柄");
+            return true;
+        } catch (CancellationException cancelled) {
+            rollbackPlusHooks(attempt);
+            throw cancelled;
         } catch (Throwable e) {
+            rollbackPlusHooks(attempt);
             dev.yoo.utils.HLog.e(TAG + " [PlusMenu] Hook 失败: " + e.getMessage(), e);
+            return false;
+        }
+    }
+
+    private void rollbackPlusHooks(List<XC_MethodHook.Unhook> attempt) {
+        for (int index = attempt.size() - 1; index >= 0; index--) {
+            try {
+                HookRegistry.get().unhook(attempt.get(index));
+            } catch (Throwable failure) {
+                dev.yoo.utils.HLog.e(TAG + " [PlusMenu] 回滚失败", failure);
+            }
         }
     }
 
@@ -704,26 +733,27 @@ public class SettingsInjector {
         return null;
     }
 
-    private void hookPlusMenuPopulateAndShowMethods(Class<?> helperClass) {
+    private void hookPlusMenuPopulateAndShowMethods(Class<?> helperClass,
+                                                    List<XC_MethodHook.Unhook> attempt) {
         HashSet<Method> methods = new HashSet<>();
         for (Method populateMethod : findPlusMenuPopulateMethods(helperClass)) {
             if (!methods.add(populateMethod)) continue;
-            HookRegistry.get().hook(populateMethod, new XC_MethodHook() {
+            attempt.add(HookRegistry.get().hook(populateMethod, new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
                     appendPlusMenuItemSafely(param.thisObject);
                 }
-            });
+            }));
         }
 
         for (Method showMethod : findPlusMenuBaseShowMethods(helperClass)) {
             if (!methods.add(showMethod)) continue;
-            HookRegistry.get().hook(showMethod, new XC_MethodHook() {
+            attempt.add(HookRegistry.get().hook(showMethod, new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
                     appendPlusMenuItemSafely(param.thisObject);
                 }
-            });
+            }));
         }
     }
 

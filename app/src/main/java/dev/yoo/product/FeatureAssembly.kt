@@ -17,6 +17,10 @@ import dev.yoo.hooks.items.typingreport.TypingReportBlockFeature
 import dev.yoo.hooks.items.callmedialimit.CallMediaLimitFeature
 import dev.yoo.hooks.items.emojisave.EmojiSaveFeature
 import dev.yoo.hooks.items.profileid.ProfileIdFeature
+import dev.yoo.hooks.items.gameemoji.GameEmojiFeature
+import dev.yoo.hooks.items.chattime.ChatTimeStyleFeature
+import dev.yoo.hooks.items.statuslimit.StatusTextLimitFeature
+import dev.yoo.hooks.items.yooextra.MessageDetailsFeature
 
 /** Product assembly is separate from compatibility APIs and retained host adapters. */
 object FeatureAssembly {
@@ -38,4 +42,8 @@ object FeatureAssembly {
         .register(CallMediaLimitFeature())
         .register(EmojiSaveFeature())
         .register(ProfileIdFeature())
+        .register(GameEmojiFeature())
+        .register(MessageDetailsFeature())
+        .register(ChatTimeStyleFeature())
+        .register(StatusTextLimitFeature())
 }

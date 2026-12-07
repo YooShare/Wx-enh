@@ -18,6 +18,10 @@ import dev.yoo.hooks.items.quickterminate.QuickTerminateSettings
 import dev.yoo.hooks.items.swipequote.SwipeQuoteSettings
 import dev.yoo.hooks.items.scheduledtask.ScheduledTaskSettings
 import dev.yoo.hooks.items.script.ScriptPluginSettings
+import dev.yoo.hooks.items.gameemoji.GameEmojiSettings
+import dev.yoo.hooks.items.chattime.ChatTimeStyleSettings
+import dev.yoo.hooks.items.statuslimit.StatusTextLimitSettings
+import dev.yoo.hooks.items.yooextra.YooExtraSettings
 import dev.yoo.preferences.YooStorage
 import dev.yoo.ui.FeatureSettingsProvider
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +33,8 @@ private data class TogglePreference(
     val key: String,
     val default: Boolean,
     val observedKeys: Set<String> = setOf(key),
-    val readValue: ((SharedPreferences) -> Boolean)? = null
+    val readValue: ((SharedPreferences) -> Boolean)? = null,
+    val writeValue: ((SharedPreferences, Boolean) -> Unit)? = null
 ) {
     fun value(preferences: SharedPreferences): Boolean =
         readValue?.invoke(preferences) ?: preferences.getBoolean(key, default)
@@ -70,7 +75,31 @@ private val toggles = mapOf(
     FeatureCatalog.TYPING_REPORT_BLOCK to TogglePreference(TypingReportBlockSettings.PREFS_NAME, TypingReportBlockSettings.KEY_ENABLE, TypingReportBlockSettings.DEFAULT_ENABLE),
     FeatureCatalog.EMOJI_SAVE to TogglePreference(EmojiSaveSettings.PREFS_NAME, EmojiSaveSettings.KEY_ENABLE, EmojiSaveSettings.DEFAULT_ENABLE),
     FeatureCatalog.CALL_MEDIA_LIMIT to TogglePreference(CallMediaLimitSettings.PREFS_NAME, CallMediaLimitSettings.KEY_ENABLE, CallMediaLimitSettings.DEFAULT_ENABLE),
-    FeatureCatalog.PROFILE_ID to TogglePreference(ProfileIdSettings.PREFS_NAME, ProfileIdSettings.KEY_ENABLE, ProfileIdSettings.DEFAULT_ENABLE)
+    FeatureCatalog.PROFILE_ID to TogglePreference(ProfileIdSettings.PREFS_NAME, ProfileIdSettings.KEY_ENABLE, ProfileIdSettings.DEFAULT_ENABLE),
+    FeatureCatalog.GAME_EMOJI to TogglePreference(
+        GameEmojiSettings.PREFS_NAME,
+        GameEmojiSettings.KEY_FIXED_RESULT,
+        GameEmojiSettings.DEFAULT_FIXED_RESULT,
+        observedKeys = setOf(GameEmojiSettings.KEY_FIXED_RESULT, GameEmojiSettings.KEY_PICK_BEFORE_SEND),
+        readValue = { prefs ->
+            prefs.getBoolean(GameEmojiSettings.KEY_FIXED_RESULT, GameEmojiSettings.DEFAULT_FIXED_RESULT) ||
+                prefs.getBoolean(GameEmojiSettings.KEY_PICK_BEFORE_SEND, GameEmojiSettings.DEFAULT_PICK_BEFORE_SEND)
+        },
+        writeValue = { prefs, enabled ->
+            val editor = prefs.edit()
+            if (!enabled) {
+                editor.putBoolean(GameEmojiSettings.KEY_FIXED_RESULT, false)
+                    .putBoolean(GameEmojiSettings.KEY_PICK_BEFORE_SEND, false)
+            } else if (!prefs.getBoolean(GameEmojiSettings.KEY_FIXED_RESULT, GameEmojiSettings.DEFAULT_FIXED_RESULT) &&
+                !prefs.getBoolean(GameEmojiSettings.KEY_PICK_BEFORE_SEND, GameEmojiSettings.DEFAULT_PICK_BEFORE_SEND)) {
+                editor.putBoolean(GameEmojiSettings.KEY_FIXED_RESULT, true)
+            }
+            editor.apply()
+        }
+    ),
+    FeatureCatalog.MESSAGE_TIME to TogglePreference(YooExtraSettings.PREFS_NAME, YooExtraSettings.KEY_MESSAGE_DETAILS, YooExtraSettings.DEFAULT_MESSAGE_DETAILS),
+    FeatureCatalog.CHAT_TIME_STYLE to TogglePreference(ChatTimeStyleSettings.PREFS_NAME, ChatTimeStyleSettings.KEY_ENABLE, ChatTimeStyleSettings.DEFAULT_ENABLE),
+    FeatureCatalog.STATUS_TEXT_LIMIT to TogglePreference(StatusTextLimitSettings.PREFS_NAME, StatusTextLimitSettings.KEY_ENABLE, StatusTextLimitSettings.DEFAULT_ENABLE)
 )
 
 /** Home switches reuse legacy masters or preserve existing children behind new feature gates. */
@@ -111,7 +140,8 @@ internal fun FeatureControlRow(context: Context, provider: FeatureSettingsProvid
                 }
             } else {
                 checked = next
-                preferences.edit().putBoolean(spec.key, next).apply()
+                spec.writeValue?.invoke(preferences, next)
+                    ?: preferences.edit().putBoolean(spec.key, next).apply()
                 if (featureId == FeatureCatalog.SCHEDULE) {
                     dev.yoo.hooks.items.scheduledtask.ScheduledTaskRuntimeCoordinator.reload()
                 }

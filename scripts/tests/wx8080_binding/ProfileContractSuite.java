@@ -2,6 +2,7 @@ package wx8080binding;
 
 import dev.yoo.YooHostScope;
 import dev.yoo.compat.WeChatHostProfile;
+import dev.yoo.compat.HostLoadPolicy;
 import dev.yoo.dexkit.DexFinderBindingHarness;
 import dev.yoo.runtime.YooModuleGateHarness;
 import dev.yoo.utils.HLog;
@@ -121,7 +122,7 @@ public final class ProfileContractSuite {
             check(Modifier.isStatic(finder.localMessageCreateTimeMethod.getModifiers()), "clock method static " + profile.versionName);
             check(finder.localSystemMessageMethod == null, "unused system-message wrapper remains null " + profile.versionName);
             equal(1, finder.localSaves, "capability saved once " + profile.versionName);
-            equal(profile.localMessageLocatorVersion, finder.savedLocatorVersion, "versioned capability save " + profile.versionName);
+            equal("dynamic-local-v1", finder.savedLocatorVersion, "contract schema capability save " + profile.versionName);
             check(KavaReflector.loadClassCalls == 6, "six profile classes loaded once " + profile.versionName);
             check(finder.acceptsInsertForTest(finder.localMessageInsertMethod), "production insert validator accepts exact signature " + profile.versionName);
             check(!finder.acceptsInsertForTest(null), "production insert validator rejects null " + profile.versionName);
@@ -154,12 +155,17 @@ public final class ProfileContractSuite {
             finder.localMessageCreateTimeMethod = Class.forName(profile.messageClockClassName, true, loader)
                     .getDeclaredMethod(profile.messageClockMethodName, String.class, long.class);
             finder.setLocalMessageLocatorResolvedForTest(true);
-            check(finder.hasLocalMessageApi(), "seeded cache fields are valid " + profile.versionName);
+            check(!finder.hasLocalMessageApi(), "legacy seven cached fields alone do not publish readiness " + profile.versionName);
             KavaReflector.resetCounters();
             finder.resolveLocalMessageApi();
-            check(finder.snapshotLoads == 1, "resolved cached locator still checks snapshot " + profile.versionName);
-            check(KavaReflector.loadClassCalls == 0, "resolved valid locator avoids class lookup " + profile.versionName);
-            equal(0, finder.localSaves, "resolved valid locator avoids capability save " + profile.versionName);
+            check(finder.snapshotLoads == 1, "capability preflight checks old resolved snapshot " + profile.versionName);
+            check(KavaReflector.loadClassCalls == 6, "old seven-field snapshot needs a full locator result " + profile.versionName);
+            equal(1, finder.localSaves, "complete published contract saves capability " + profile.versionName);
+            check(finder.hasLocalMessageApi(), "complete contract restores readiness " + profile.versionName);
+            KavaReflector.resetCounters();
+            finder.resolveLocalMessageApi();
+            check(KavaReflector.loadClassCalls == 0 && finder.localSaves == 1,
+                    "published valid binding avoids duplicate lookup/save " + profile.versionName);
         }
     }
 
@@ -188,20 +194,24 @@ public final class ProfileContractSuite {
             DexFinderBindingHarness finder = new DexFinderBindingHarness(profile, loader);
             finder.resolveLocalMessageApi();
             check(finder.hasLocalMessageApi(), "complete binding available before null matrix " + profile.versionName);
-            for (String name : new String[]{"localMessageClass", "localMessageCtor", "localMessageInsertMethod",
-                    "localMessageServiceClass", "localMessageServiceGetterMethod", "localMessageStorageGetterMethod"}) {
-                java.lang.reflect.Field field = DexFinderBindingHarness.class.getField(name);
-                Object original = field.get(finder);
-                field.set(finder, null);
-                check(!finder.hasLocalMessageApi(), "has rejects null " + name + " " + profile.versionName);
-                field.set(finder, original);
+            for (String name : new String[]{"messageClass", "messageCtor", "insertMethod",
+                    "serviceClass", "serviceGetterMethod", "storageGetterMethod"}) {
+                java.lang.reflect.Field field = finder.localMessageBinding.getClass().getField(name);
+                Object original = field.get(finder.localMessageBinding);
+                field.set(finder.localMessageBinding, null);
+                check(!finder.hasLocalMessageApi(), "has rejects null contract member " + name + " " + profile.versionName);
+                field.set(finder.localMessageBinding, original);
                 check(finder.hasLocalMessageApi(), "has restored after null " + name + " " + profile.versionName);
             }
-            Constructor<?> original = finder.localMessageCtor;
-            finder.localMessageCtor = String.class.getDeclaredConstructor();
+            Constructor<?> original = finder.localMessageBinding.messageCtor;
+            finder.localMessageBinding.messageCtor = String.class.getDeclaredConstructor();
             check(!finder.hasLocalMessageApi(), "has rejects constructor from wrong message class " + profile.versionName);
-            finder.localMessageCtor = original;
+            finder.localMessageBinding.messageCtor = original;
             check(finder.hasLocalMessageApi(), "has accepts restored empty constructor " + profile.versionName);
+            finder.localMessageCtor = null;
+            check(finder.hasLocalMessageApi(), "published immutable contract rather than legacy mirror controls readiness " + profile.versionName);
+            finder.localMessageBinding = null;
+            check(!finder.hasLocalMessageApi(), "missing complete contract cannot be reconstructed from leftover mirrors " + profile.versionName);
         }
     }
 
@@ -226,10 +236,12 @@ public final class ProfileContractSuite {
             KavaReflector.resetCounters();
             DexFinderBindingHarness finder = new DexFinderBindingHarness(null, loader);
             finder.resolveLocalMessageApi();
-            check(finder.snapshotLoads == 0, "null profile exits before snapshot load");
+            check(finder.snapshotLoads == 1, "unknown host checks independent capability preflight");
             check(KavaReflector.loadClassCalls == 0, "null profile causes no host class load");
             equal(0, finder.localSaves, "null profile causes no capability save");
-            check(!finder.hasLocalMessageApi(), "null profile has no local API");
+            check(!finder.hasLocalMessageApi(), "unknown host without any proven locator result has no local API");
+            check(HostLoadPolicy.isEligible("com.tencent.mm", "com.tencent.mm", true, "8.0.99", 9999L),
+                    "unknown valid host loads module independently of feature readiness");
         }
     }
 
@@ -253,7 +265,16 @@ public final class ProfileContractSuite {
         check(source.contains("public static boolean isSupportedHostVersion(String versionName, long versionCode)"),
                 "module exposes host version gate");
         check(source.contains("WeChatHostProfile.supports(versionName, versionCode)"),
-                "module delegates exact version/code match to profile");
+                "retained public known-contract query delegates exact match to profile");
+        check(source.contains("HostLoadPolicy.isEligible("), "bootstrap uses host identity/load policy");
+        check(HostLoadPolicy.isEligible("com.tencent.mm", "com.tencent.mm", true, "8.0.79", 3200L),
+                "unknown version with valid metadata is eligible to load");
+        check(HostLoadPolicy.isEligible("com.tencent.mm", "com.tencent.mm", true, "8.0.80", 3180L),
+                "profile name/code mismatch still loads and requires dynamic feature contracts");
+        check(!HostLoadPolicy.isEligible("com.tencent.mm", "com.tencent.mm", true, null, 3220L), "missing version metadata rejected");
+        check(!HostLoadPolicy.isEligible("other", "com.tencent.mm", true, "8.0.99", 9999L), "foreign package rejected");
+        check(!HostLoadPolicy.isEligible("com.tencent.mm", "com.tencent.mm:push", true, "8.0.99", 9999L), "unsupported process rejected");
+        check(!HostLoadPolicy.isEligible("com.tencent.mm", "com.tencent.mm", false, "8.0.99", 9999L), "32-bit process rejected");
         check(!source.contains("TARGET_VERSION = \"8.0.80\""), "no 80-only version constant");
         check(!source.contains("TARGET_VERSION_CODE = 3220L"), "no 3220-only version constant");
     }
@@ -277,12 +298,12 @@ public final class ProfileContractSuite {
         check(WeChatHostProfile.forVersion("8.0.79", 3200L) == null, "unknown version rejected");
         check(WeChatHostProfile.forVersion(null, 3220L) == null, "null version rejected");
         check(WeChatHostProfile.forVersion("8.0.80", -1L) == null, "unknown version code rejected");
-        check(YooModuleGateHarness.isSupportedHostVersion("8.0.78", 3180L), "actual module gate accepts 78");
-        check(YooModuleGateHarness.isSupportedHostVersion("8.0.80", 3220L), "actual module gate accepts 80");
-        check(!YooModuleGateHarness.isSupportedHostVersion("8.0.78", 3220L), "actual module gate rejects 78/code mismatch");
-        check(!YooModuleGateHarness.isSupportedHostVersion("8.0.80", 3180L), "actual module gate rejects 80/code mismatch");
-        check(!YooModuleGateHarness.isSupportedHostVersion("8.0.79", 3200L), "actual module gate rejects unknown");
-        check(!YooModuleGateHarness.isSupportedHostVersion(null, 3220L), "actual module gate rejects null");
+        check(YooModuleGateHarness.isSupportedHostVersion("8.0.78", 3180L), "retained known-contract query accepts 78");
+        check(YooModuleGateHarness.isSupportedHostVersion("8.0.80", 3220L), "retained known-contract query accepts 80");
+        check(!YooModuleGateHarness.isSupportedHostVersion("8.0.78", 3220L), "retained known-contract query rejects 78/code mismatch");
+        check(!YooModuleGateHarness.isSupportedHostVersion("8.0.80", 3180L), "retained known-contract query rejects 80/code mismatch");
+        check(!YooModuleGateHarness.isSupportedHostVersion("8.0.79", 3200L), "retained known-contract query rejects unknown");
+        check(!YooModuleGateHarness.isSupportedHostVersion(null, 3220L), "retained known-contract query rejects null");
 
         try (URLClassLoader loader78 = fixtureLoader(args[0]);
              URLClassLoader loader80 = fixtureLoader(args[1])) {

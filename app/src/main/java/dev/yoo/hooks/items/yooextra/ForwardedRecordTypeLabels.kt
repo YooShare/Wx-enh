@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import dev.yoo.compat.xposed.XC_MethodHook
 import dev.yoo.dexkit.DexMethodCache
+import dev.yoo.hooks.core.DexInstallScheduler
 import dev.yoo.hooks.core.FeatureContext
 import dev.yoo.hooks.core.HookRegistry
 import dev.yoo.utils.KavaReflector
@@ -80,6 +81,7 @@ internal class ForwardedRecordTypeLabels(
             })
             true
         } catch (error: Throwable) {
+            DexInstallScheduler.rethrowIfCancelled(error)
             logger("聊天记录类型Hook安装失败", error)
             false
         }
@@ -176,14 +178,19 @@ internal class ForwardedRecordTypeLabels(
     private fun locate(): Targets? {
         val loader = context.hostClassLoader()
         val key = DexMethodCache.runtimeKey(context.hostContext(), loader)
-        val prefs = DexMethodCache.prefs(context.hostContext(), "Yoo_forwarded_record_type_v1")
+            .takeIf { it.isNotBlank() }?.let { "$it|record-type-fields-v2" }.orEmpty()
+        val prefs = DexMethodCache.prefs(context.hostContext(), "Yoo_forwarded_record_type_v2")
+        val typeKey = key.takeIf { it.isNotBlank() }?.let { "$it|datatype" }
         val bind = DexMethodCache.load(prefs, key, loader, "bind")
         val detail = DexMethodCache.load(prefs, key, loader, "detail")
-        val cachedType = prefs.getString("datatype", null)?.let { descriptor ->
-            runCatching {
+        val cachedType = typeKey?.let { prefs.getString(it, null) }?.let { descriptor ->
+            try {
                 val field = DexField(descriptor).getFieldInstance(loader)
                 KavaReflector.findDeclaredField(field.declaringClass, field.name)
-            }.getOrNull()
+            } catch (failure: Throwable) {
+                DexInstallScheduler.rethrowIfCancelled(failure)
+                null
+            }
         }
         if (bind != null && detail != null && cachedType?.type == Integer.TYPE && validBind(bind) &&
             Activity::class.java.isAssignableFrom(detail.declaringClass)) {
@@ -192,7 +199,7 @@ internal class ForwardedRecordTypeLabels(
         // Never retain a partially parsed descriptor bundle after cache validation fails.
         DexMethodCache.clear(prefs, key, "bind")
         DexMethodCache.clear(prefs, key, "detail")
-        prefs.edit().remove("datatype").apply()
+        typeKey?.let { prefs.edit().remove(it).apply() }
         val bridge = context.dexKitBridge()
         val bindData = bridge.findMethod(FindMethod().apply {
             matcher(MethodMatcher().apply {
@@ -217,7 +224,7 @@ internal class ForwardedRecordTypeLabels(
         val accessibleField = KavaReflector.findDeclaredField(field.declaringClass, field.name) ?: return null
         DexMethodCache.save(prefs, key, "bind", bindMethod)
         DexMethodCache.save(prefs, key, "detail", detailMethod)
-        prefs.edit().putString("datatype", typeFieldData.descriptor).apply()
+        typeKey?.let { prefs.edit().putString(it, typeFieldData.descriptor).apply() }
         return Targets(bindMethod, detailMethod.declaringClass, accessibleField)
     }
 

@@ -1,14 +1,16 @@
 package dev.yoo.dexkit
 
-/** 仅按微信包体与补丁身份判断定位缓存是否仍属于同一运行时。 */
+/** Persistent identities compare every versioned component, including loader and locator schema. */
 object DexCacheIdentity {
+    const val FORMAT = "wxenh-runtime-v2"
+    const val FEATURE_SCHEMA = "wxenh-features-v1"
+
     @JvmStatic
-    fun sameRuntime(cachedKey: String?, runtimeKey: String?): Boolean {
-        if (cachedKey.isNullOrBlank() || runtimeKey.isNullOrBlank()) return false
-        if (cachedKey == runtimeKey) return true
-        val cached = cachedKey.split('|')
-        val runtime = runtimeKey.split('|')
-        if (cached.size < 7 || runtime.size < 7) return false
-        return cached.take(7) == runtime.take(7)
-    }
+    fun sameRuntime(cachedKey: String?, runtimeKey: String?): Boolean =
+        !cachedKey.isNullOrBlank() && !runtimeKey.isNullOrBlank() && cachedKey == runtimeKey
+
+    /** Length framing keeps feature names and runtime values from aliasing each other. */
+    @JvmStatic
+    fun entryKey(runtimeKey: String, name: String): String =
+        "dex.entry.v2:${runtimeKey.length}:$runtimeKey:${name.length}:$name"
 }

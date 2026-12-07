@@ -80,13 +80,11 @@ internal class MessageDetailsPreDrawQueue {
 
 /** Revalidate cached rows once on reattachment, including rows attached without a new bind. */
 internal class MessageDetailsAttachQueue {
-    /**
-     * 同一条消息行反复 bind 时复用同一个监听器。
-     * 原实现每次先移除再添加，View 内部要复制一次监听器数组，滚动时是纯浪费。
-     */
+    /** Every binding owns a listener identity so captured callbacks cannot repair a newer row. */
     private class Entry(
         private val queue: MessageDetailsAttachQueue,
-        var action: (View) -> Unit
+        var action: (View) -> Unit,
+        var onDetach: ((View) -> Unit)?
     ) : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) {
             if (queue.entries[view] !== this) return
@@ -96,7 +94,9 @@ internal class MessageDetailsAttachQueue {
         }
 
         override fun onViewDetachedFromWindow(view: View) {
-            if (queue.entries[view] === this) queue.pending.cancel(view)
+            if (queue.entries[view] !== this) return
+            queue.pending.cancel(view)
+            onDetach?.invoke(view)
         }
     }
 
@@ -104,14 +104,10 @@ internal class MessageDetailsAttachQueue {
     private val pending = MessageDetailsPreDrawQueue()
 
     // The action must not strongly capture the row or its children.
-    fun observe(view: View, action: (View) -> Unit) {
-        val existing = entries[view]
-        if (existing != null) {
-            // 回调内部每次都重新查绑定表，换掉引用即可，旧回调不会指向过期数据。
-            existing.action = action
-            return
-        }
-        val entry = Entry(this, action)
+    fun observe(view: View, onDetach: ((View) -> Unit)? = null, action: (View) -> Unit) {
+        // Replacing only action would let an old attachment-dispatch snapshot run the new bind.
+        cancel(view)
+        val entry = Entry(this, action, onDetach)
         entries[view] = entry
         view.addOnAttachStateChangeListener(entry)
     }

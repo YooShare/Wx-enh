@@ -22,6 +22,20 @@ def check(condition: bool, message: str) -> None:
         raise AssertionError(message)
 
 
+def java_block(source: str, marker: str) -> str:
+    start = source.index("{", source.index(marker))
+    tokens = re.finditer(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[{}]', source[start:], re.DOTALL)
+    depth = 0
+    for token in tokens:
+        if token.group() == "{":
+            depth += 1
+        elif token.group() == "}":
+            depth -= 1
+            if depth == 0:
+                return source[start + 1:start + token.start()]
+    raise AssertionError("unterminated Java block: " + marker)
+
+
 def git_bytes(*args: str) -> bytes:
     result = subprocess.run(
         ["git", *args],
@@ -56,11 +70,58 @@ def test_agreement_gate_removed() -> None:
 def test_host_process_boundaries_preserved() -> None:
     host_runtime = read_source("app/src/main/java/dev/yoo/runtime/HostRuntime.java")
     host_scope = read_source("app/src/main/java/dev/yoo/YooHostScope.java")
-    original_entry_guard = """if (!YooModule.TARGET_PACKAGE.equals(host.packageName)
-                || !YooHostScope.isSupportedProcess(host.processName)
-                || !YooModule.isSupportedHostVersion(host.versionName, host.versionCode)
-                || !Process.is64Bit() || !entryInstalled.compareAndSet(false, true)) return;"""
-    check(original_entry_guard in host_runtime, "HostRuntime target/version/64-bit/process guard changed")
+    host_policy = read_source("app/src/main/java/dev/yoo/compat/HostLoadPolicy.java")
+    bootstrap = read_source("app/src/main/java/dev/yoo/runtime/YooModule.java")
+    eligibility = java_block(host_policy, "public static boolean isEligible(")
+    check(
+        'TARGET_PACKAGE = "com.tencent.mm"' in host_policy
+        and "TARGET_PACKAGE.equals(packageName)" in eligibility
+        and "YooHostScope.isSupportedProcess(processName)" in eligibility
+        and "is64Bit && hasVersionMetadata(versionName, versionCode)" in eligibility,
+        "host eligibility lost exact package/process/64-bit/version metadata boundaries",
+    )
+    metadata = java_block(host_policy, "public static boolean hasVersionMetadata(")
+    check(
+        "versionName != null" in metadata and "!versionName.trim().isEmpty()" in metadata
+        and "versionCode > 0L" in metadata,
+        "host eligibility accepts missing version metadata",
+    )
+    check(
+        "knownProfile" not in eligibility and "WeChatHostProfile" not in eligibility
+        and "return WeChatHostProfile.forVersion(versionName, versionCode);"
+        in java_block(host_policy, "public static WeChatHostProfile knownProfile("),
+        "known profile contracts were coupled back into host eligibility",
+    )
+    runtime_gate = java_block(host_runtime, "public void onPackageReady(")
+    check(
+        re.search(r"!HostLoadPolicy\.isEligible\(host\.packageName,\s*host\.processName,\s*Process\.is64Bit\(\),\s*host\.versionName,\s*host\.versionCode\)", runtime_gate) is not None
+        and "host == null" in runtime_gate
+        and "entryInstalled.compareAndSet(false, true)" in runtime_gate
+        and "isSupportedHostVersion(" not in runtime_gate and "knownProfile(" not in runtime_gate,
+        "HostRuntime no longer uses metadata eligibility independently of known profiles",
+    )
+    bootstrap_gate = java_block(bootstrap, "@Override public void onPackageReady(")
+    check(
+        "extends XposedModule" in bootstrap
+        and 'KavaReflector.findDeclaredMethod(Application.class, "attach", Context.class)' in bootstrap_gate
+        and re.search(r"!HostLoadPolicy\.isEligible\(info\.packageName,\s*processName,\s*Process\.is64Bit\(\),\s*info\.versionName,\s*code\)", bootstrap_gate) is not None
+        and "isSupportedHostVersion(" not in bootstrap_gate,
+        "API102 attach lifecycle or host eligibility changed",
+    )
+    unknown_profile = java_block(bootstrap_gate, "if (HostLoadPolicy.knownProfile(")
+    check(
+        "尚未验证" in unknown_profile
+        and re.search(r"\b(?:return|throw)\b", unknown_profile) is None
+        and bootstrap_gate.index("HostLoadPolicy.knownProfile(") < bootstrap_gate.index("delegate.onPackageReady(host);"),
+        "unknown profiles must log their validation boundary and still reach HostRuntime",
+    )
+    profile = read_source("app/src/main/java/dev/yoo/compat/WeChatHostProfile.java")
+    check(
+        'new WeChatHostProfile("8.0.78", 3180L)' in profile
+        and 'new WeChatHostProfile("8.0.80", 3220L)' in profile
+        and "return null;" in java_block(profile, "public static WeChatHostProfile forVersion("),
+        "exact known profile contracts changed",
+    )
     check(
         "final boolean appBrandProcess = YooHostScope.isAppBrandProcess(host.processName);" in host_runtime,
         "HostRuntime no longer distinguishes the AppBrand process",
@@ -106,6 +167,14 @@ def test_feature_ids_and_enable_checks_preserved() -> None:
         ("MOMENTS_ADS", "remove_moments_ads"),
         ("INPUT_HINT", "input_hint"),
         ("SCAN_CAMERA", "fake_scan_camera"),
+        ("TYPING_REPORT_BLOCK", "block_typing_report"),
+        ("EMOJI_SAVE", "emoji_save"),
+        ("CALL_MEDIA_LIMIT", "call_media_limit"),
+        ("PROFILE_ID", "profile_id"),
+        ("GAME_EMOJI", "game_emoji_result"),
+        ("MESSAGE_TIME", "yoo_message_time"),
+        ("CHAT_TIME_STYLE", "chat_time_style"),
+        ("STATUS_TEXT_LIMIT", "status_text_limit"),
     )
     for name, value in expected_ids:
         check(f'public static final String {name} = "{value}";' in catalog,

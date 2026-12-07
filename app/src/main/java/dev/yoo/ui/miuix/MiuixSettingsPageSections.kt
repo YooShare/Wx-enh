@@ -1869,30 +1869,37 @@ internal fun GameEmojiMiuixPage(
                 item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "固定结果") }
                 item {
                     SettingsCard {
-                        PopupOptionRow(
+                        PopupChoiceRow(
                             title = "骰子点数",
                             summary = "$diceResult 点",
-                            options = (1..6).map { OptionItem("$it 点", it, "") },
-                            currentValue = diceResult,
+                            options = (1..6).map { PopupChoice("$it 点", it.toString()) },
+                            currentValue = diceResult.toString(),
                             onValueChanged = { value ->
-                                diceResult = value
-                                sp.edit().putInt(GameEmojiSettings.KEY_DICE_RESULT, value).apply()
-                            }
+                                val result = value.toIntOrNull()?.takeIf { it in 1..6 }
+                                    ?: return@PopupChoiceRow
+                                diceResult = result
+                                sp.edit().putInt(GameEmojiSettings.KEY_DICE_RESULT, result).apply()
+                            },
+                            useSettingsRowTypography = true
                         )
                         InsetDivider()
-                        PopupOptionRow(
+                        PopupChoiceRow(
                             title = "猜拳结果",
                             summary = GameEmojiSettings.rpsLabel(rpsResult),
                             options = listOf(
-                                OptionItem("剪刀", GameEmojiSettings.RPS_SCISSORS, ""),
-                                OptionItem("石头", GameEmojiSettings.RPS_ROCK, ""),
-                                OptionItem("布", GameEmojiSettings.RPS_PAPER, "")
+                                PopupChoice("剪刀", GameEmojiSettings.RPS_SCISSORS.toString()),
+                                PopupChoice("石头", GameEmojiSettings.RPS_ROCK.toString()),
+                                PopupChoice("布", GameEmojiSettings.RPS_PAPER.toString())
                             ),
-                            currentValue = rpsResult,
+                            currentValue = rpsResult.toString(),
                             onValueChanged = { value ->
-                                rpsResult = value
-                                sp.edit().putInt(GameEmojiSettings.KEY_RPS_RESULT, value).apply()
-                            }
+                                val result = value.toIntOrNull()?.takeIf {
+                                    it in GameEmojiSettings.RPS_SCISSORS..GameEmojiSettings.RPS_PAPER
+                                } ?: return@PopupChoiceRow
+                                rpsResult = result
+                                sp.edit().putInt(GameEmojiSettings.KEY_RPS_RESULT, result).apply()
+                            },
+                            useSettingsRowTypography = true
                         )
                     }
                 }
@@ -2381,7 +2388,8 @@ internal fun ChatTimeStyleMiuixPage(
                             onValueChanged = {
                                 mode = ChatTimeStyleSettings.normalizeMode(it)
                                 sp.edit().putString(ChatTimeStyleSettings.KEY_MODE, mode).apply()
-                            }
+                            },
+                            useSettingsRowTypography = true
                         )
                         if (mode == ChatTimeStyleSettings.MODE_CUSTOM ||
                             mode == ChatTimeStyleSettings.MODE_EVERY

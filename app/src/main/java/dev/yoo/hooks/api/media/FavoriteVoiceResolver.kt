@@ -1,6 +1,9 @@
 package dev.yoo.hooks.api.media
 
 import android.content.Context
+import android.os.Looper
+import dev.yoo.compat.DynamicFeatureContracts
+import dev.yoo.hooks.core.DexInstallScheduler
 import dev.yoo.dexkit.DexMethodCache
 import dev.yoo.hooks.api.core.WeChatApis
 import dev.yoo.utils.KavaReflector
@@ -25,8 +28,8 @@ internal object FavoriteVoiceResolver {
 
     private const val DEFAULT_VOICE_DURATION_MS = 1_000
     private const val METHOD_CACHE_PREFS = "Yoo_favorite_voice_method_cache"
-    private val favoriteDataPathMethodCache = ConcurrentHashMap<Class<*>, Method>()
-    private val favoriteDownloadMethodCache = ConcurrentHashMap<Class<*>, Method>()
+    private val favoriteDataPathMethodCache = ConcurrentHashMap<Pair<String, Class<*>>, Method>()
+    private val favoriteDownloadMethodCache = ConcurrentHashMap<Pair<String, Class<*>>, Method>()
 
     fun resolve(
         hostContext: Context,
@@ -114,19 +117,20 @@ internal object FavoriteVoiceResolver {
         favoriteClass: Class<*>,
         logger: ((String, Throwable?) -> Unit)?
     ): Method? {
-        favoriteDownloadMethodCache[favoriteClass]?.let { method ->
+        val runtimeKey = DexMethodCache.runtimeKey(hostContext, classLoader)
+        val memoryKey = runtimeKey to favoriteClass
+        favoriteDownloadMethodCache[memoryKey]?.takeIf { runtimeKey.isNotBlank() }?.let { method ->
             if (isFavoriteDownloadMethod(method, favoriteClass)) return method
         }
         val prefs = DexMethodCache.prefs(hostContext, METHOD_CACHE_PREFS)
-        val runtimeKey = DexMethodCache.runtimeKey(hostContext, classLoader)
         val cacheName = "fav_voice_download_v1_${favoriteClass.name}"
         val cached = DexMethodCache.load(prefs, runtimeKey, classLoader, cacheName)
         if (cached != null && isFavoriteDownloadMethod(cached, favoriteClass)) {
-            favoriteDownloadMethodCache[favoriteClass] = cached
+            favoriteDownloadMethodCache[memoryKey] = cached
             return cached
         }
         if (dexKitBridge == null) return null
-        return runCatching {
+        return runDexQuery { runCatching {
             val method = dexKitBridge.findMethod(
                 FindMethod().apply {
                     matcher(
@@ -143,16 +147,17 @@ internal object FavoriteVoiceResolver {
                 }
             ).asSequence()
                 .flatMap { it.invokes.asSequence() }
-                .mapNotNull { runCatching { it.getMethodInstance(classLoader) }.getOrNull() }
+                .mapNotNull { runCatching { it.getMethodInstance(classLoader) }.getOrElse { failure -> DynamicFeatureContracts.rethrowCancellation(failure); null } }
                 .firstOrNull { isFavoriteDownloadMethod(it, favoriteClass) }
                 ?: return@runCatching null
-            favoriteDownloadMethodCache[favoriteClass] = method
+            favoriteDownloadMethodCache[memoryKey] = method
             DexMethodCache.save(prefs, runtimeKey, cacheName, method)
             method
         }.getOrElse {
+            DynamicFeatureContracts.rethrowCancellation(it)
             logger?.invoke("收藏语音定位下载方法失败", it)
             null
-        }
+        } }
     }
 
     private fun isFavoriteDownloadMethod(method: Method, favoriteClass: Class<*>): Boolean {
@@ -193,20 +198,27 @@ internal object FavoriteVoiceResolver {
         val dataClass = data.javaClass
         val dataId = favoriteDataId(data)
         val paths = linkedSetOf<String>()
-        favoriteDataPathMethodCache[dataClass]?.let { method ->
+        val runtimeKey = DexMethodCache.runtimeKey(hostContext, classLoader)
+        val memoryKey = runtimeKey to dataClass
+        favoriteDataPathMethodCache[memoryKey]?.takeIf { runtimeKey.isNotBlank() && isFavoriteDataPathMethod(it, dataClass) }?.let { method ->
             (KavaReflector.invoke(method, null, data) as? String)
                 ?.takeIf { favoriteDataPathScore(classLoader, it, dataId, method) >= 0 }
-                ?.let { paths += it }
+                ?.let {
+                    paths += it
+                    if (pathExists(classLoader, it)) return paths.toList()
+                }
         }
         val prefs = DexMethodCache.prefs(hostContext, METHOD_CACHE_PREFS)
         val cacheName = "fav_data_path_v2_${dataClass.name}"
-        val runtimeKey = DexMethodCache.runtimeKey(hostContext, classLoader)
         val cached = DexMethodCache.load(prefs, runtimeKey, classLoader, cacheName)
         if (cached != null && isFavoriteDataPathMethod(cached, dataClass)) {
-            favoriteDataPathMethodCache[dataClass] = cached
+            favoriteDataPathMethodCache[memoryKey] = cached
             (KavaReflector.invoke(cached, null, data) as? String)
                 ?.takeIf { favoriteDataPathScore(classLoader, it, dataId, cached) >= 0 }
-                ?.let { paths += it }
+                ?.let {
+                    paths += it
+                    if (pathExists(classLoader, it)) return paths.toList()
+                }
         }
         val candidates = locateFavoriteDataPathMethods(dexKitBridge, classLoader, dataClass, logger)
         val ranked = candidates
@@ -219,7 +231,7 @@ internal object FavoriteVoiceResolver {
             .sortedByDescending { it.third }
         val selected = ranked.firstOrNull()
         if (selected != null) {
-            favoriteDataPathMethodCache[dataClass] = selected.first
+            favoriteDataPathMethodCache[memoryKey] = selected.first
             DexMethodCache.save(prefs, runtimeKey, cacheName, selected.first)
         }
         ranked.forEach { paths += it.second }
@@ -233,7 +245,7 @@ internal object FavoriteVoiceResolver {
         logger: ((String, Throwable?) -> Unit)? = null
     ): List<Method> {
         if (dexKitBridge == null) return emptyList()
-        return runCatching {
+        return runDexQuery { runCatching {
             dexKitBridge.findMethod(
                 FindMethod().apply {
                     matcher(
@@ -244,13 +256,21 @@ internal object FavoriteVoiceResolver {
                     )
                 }
             ).mapNotNull { result ->
-                runCatching { result.getMethodInstance(classLoader) }.getOrNull()
+                runCatching { result.getMethodInstance(classLoader) }.getOrElse { failure -> DynamicFeatureContracts.rethrowCancellation(failure); null }
             }.filter { isFavoriteDataPathMethod(it, dataClass) }
                 .distinctBy { it.toGenericString() }
         }.getOrElse {
+            DynamicFeatureContracts.rethrowCancellation(it)
             logger?.invoke("收藏媒体定位文件路径方法失败", it)
             emptyList()
-        }
+        } }.orEmpty()
+    }
+
+    private fun <T> runDexQuery(query: () -> T?): T? {
+        if (Looper.myLooper() == Looper.getMainLooper()) return null
+        var result: T? = null
+        DexInstallScheduler.runDexKitTask(Runnable { result = query() })
+        return result
     }
 
     private fun isFavoriteDataPathMethod(method: Method, dataClass: Class<*>): Boolean {

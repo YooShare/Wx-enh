@@ -1,6 +1,7 @@
 package dev.yoo.runtime;
 
 import dev.yoo.YooHostScope;
+import dev.yoo.compat.HostLoadPolicy;
 
 import android.app.Application;
 import android.content.Context;
@@ -19,6 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** API 102 entry; the compatibility facade never loads the legacy Xposed API. */
 public class YooModule extends XposedModule {
     public static final String TARGET_PACKAGE = "com.tencent.mm";
+    /** Known-contract query retained for callers; bootstrap uses HostLoadPolicy instead. */
     public static boolean isSupportedHostVersion(String versionName, long versionCode) {
         return dev.yoo.compat.WeChatHostProfile.supports(versionName, versionCode);
     }
@@ -59,10 +61,15 @@ public class YooModule extends XposedModule {
                     try {
                         PackageInfo info = base.getPackageManager().getPackageInfo(TARGET_PACKAGE, 0);
                         long code = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
-                        if (!TARGET_PACKAGE.equals(info.packageName)
-                                || !isSupportedHostVersion(info.versionName, code)) {
-                            HLog.e("[Yoo:Bootstrap] 跳过宿主版本: " + info.versionName + " (" + code + ")");
+                        if (!HostLoadPolicy.isEligible(info.packageName, processName,
+                                Process.is64Bit(), info.versionName, code)) {
+                            HLog.e("[Yoo:Bootstrap] 宿主身份或版本元数据不合格: "
+                                    + info.versionName + " (" + code + ")");
                             return;
+                        }
+                        if (HostLoadPolicy.knownProfile(info.versionName, code) == null) {
+                            HLog.e("[Yoo:Bootstrap] 未知宿主版本: " + info.versionName + " (" + code
+                                    + ")，各功能独立定位；尚未验证该版本兼容性");
                         }
                         HostPackage host = new HostPackage(TARGET_PACKAGE, processName,
                                 param.getClassLoader(), param.getApplicationInfo(), info.versionName, code);

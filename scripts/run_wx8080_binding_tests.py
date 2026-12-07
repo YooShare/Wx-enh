@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Offline profile and actual-DexFinder-binding JVM contract tests.
+"""Offline exact-profile and DexFinder publication/sync-field JVM contract tests.
 
-The runner extracts four method bodies verbatim from production DexFinder.java:
-resolveLocalMessageApi, hasLocalMessageApi, isLocalMessageInsertMethod, and
-isLocalMessageCreateTimeMethod. It compiles those bodies in a small test harness with
-only the needed DexFinder fields, counters, KavaReflector boundary and cache-save stub.
-Production WeChatHostProfile.java and YooHostScope.java are compiled directly too.
-Version-shaped host classes are isolated in separate fixture class loaders because
-8.0.78 and 8.0.80 use the same binary name for different message/storage classes.
+Four current production DexFinder method bodies and the known-profile module query are
+extracted verbatim. The legacy seven-member locator/binding, capability preflight and
+save are explicit counted boundaries. The complete real native contract/locator/API
+is compiled and tested separately by run_wxenh_local_binding_tests.py; these legacy
+fixtures intentionally do not pretend to validate its semantic or descriptor cache.
+Production WeChatHostProfile, HostLoadPolicy and YooHostScope compile unchanged.
+Both version fixtures retain exact signatures, cross-version and negative regressions.
 
-No Gradle, Android jar, network, APK, actual WeChat code, ART or DB is used. Fixture
-success does not prove the real APK mapping, production runtime classloader, ART or
-persistent database behavior. This runner is intentionally not executed automatically.
+No Gradle, Android jar, network, APK, actual WeChat code, ART or DB is used. Generated
+files stay below scripts/tests/wx8080_binding. Fixture success does not prove APK or
+production runtime/ART/persistence behavior.
 """
 from pathlib import Path
 import os
@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / 'scripts/tests/wx8080_binding'
 PROFILE = ROOT / 'app/src/main/java/dev/yoo/compat/WeChatHostProfile.java'
 HOST_SCOPE = ROOT / 'app/src/main/java/dev/yoo/YooHostScope.java'
+HOST_POLICY = ROOT / 'app/src/main/java/dev/yoo/compat/HostLoadPolicy.java'
 MODULE = ROOT / 'app/src/main/java/dev/yoo/runtime/YooModule.java'
 DEX_FINDER = ROOT / 'app/src/main/java/dev/yoo/dexkit/DexFinder.java'
 SUITE = FIXTURES / 'ProfileContractSuite.java'
@@ -102,6 +103,17 @@ public final class DexFinderBindingHarness {
     public Class<?> localMessageServiceClass;
     public Method localMessageServiceGetterMethod;
     public Method localMessageStorageGetterMethod;
+    public volatile dev.yoo.compat.LocalMessageBinding localMessageBinding;
+    private final Object dexKit = null;
+    private final Object hostContext = null;
+    private final String runtimeCacheKey = "profile-test-runtime";
+    private final ResolutionBoundary resolutionPolicy = new ResolutionBoundary();
+    private static final class ResolutionBoundary { void fail(String capability) {} }
+    private static void throwIfCancelled(Throwable failure) {
+        if (failure instanceof java.util.concurrent.CancellationException) {
+            throw (java.util.concurrent.CancellationException) failure;
+        }
+    }
     private boolean localMessageLocatorResolved;
     public int snapshotLoads;
     public boolean snapshotLoadResult;
@@ -112,13 +124,15 @@ public final class DexFinderBindingHarness {
         this.hostProfile = profile;
         this.classLoader = loader;
     }
-    private boolean ensureSnapshotLoaded() {
+    private boolean ensureSnapshotLoaded(String capability) {
         snapshotLoads++;
-        return snapshotLoadResult;
+        if (!"resolveLocalMessageApi".equals(capability)) throw new AssertionError(capability);
+        // Explicit capability preflight boundary. Global snapshot success alone is insufficient.
+        return hasLocalMessageApi();
     }
     private void saveLocalMessageCapability() {
         localSaves++;
-        if (hostProfile != null) savedLocatorVersion = hostProfile.localMessageLocatorVersion;
+        savedLocatorVersion = "dynamic-local-v1";
     }
     public boolean localMessageLocatorResolvedForTest() { return localMessageLocatorResolved; }
     public void setLocalMessageLocatorResolvedForTest(boolean value) { localMessageLocatorResolved = value; }
@@ -187,7 +201,7 @@ def make_invalid_fixture_sources(temporary, version, fixture_sources, shape):
 
 
 def main():
-    for source in (PROFILE, HOST_SCOPE, MODULE, DEX_FINDER, SUITE):
+    for source in (PROFILE, HOST_SCOPE, HOST_POLICY, MODULE, DEX_FINDER, SUITE):
         if not source.is_file():
             raise SystemExit(f'Missing production/test source: {source}')
     source_text = DEX_FINDER.read_text(encoding='utf-8')
@@ -198,8 +212,11 @@ def main():
     module_gate = extract_java_method(module_source,
                                      'public static boolean isSupportedHostVersion(')
     save_body = extract_java_method(source_text, 'private void saveLocalMessageCapability(')
-    if 'hostProfile.localMessageLocatorVersion' not in save_body:
-        raise SystemExit('Capability save does not use the active profile locator version')
+    if '"dynamic-local-v1"' not in save_body or 'hasLocalMessageApi()' not in save_body:
+        raise SystemExit('Capability save must require a published contract and dynamic schema')
+    resolver = dict(method_bodies)['resolveLocalMessageApi']
+    if 'WxEnhLocalMessageLocator.resolve(' not in resolver or 'binding.isValid()' not in resolver:
+        raise SystemExit('Resolver must delegate to the native contract locator and validate before publication')
     fixture_78 = sorted((FIXTURES / 'wx8078').rglob('*.java'))
     fixture_80 = sorted((FIXTURES / 'wx8080').rglob('*.java'))
     support = sorted(SUPPORT.rglob('*.java'))
@@ -208,9 +225,10 @@ def main():
 
     javac = shlex.split(os.environ.get('JAVAC', 'javac'))
     java = shlex.split(os.environ.get('JAVA', 'java'))
-    print('Compiling actual extracted DexFinder binding methods and both host profiles.', flush=True)
+    print('Compiling actual extracted DexFinder publication/validators and exact profiles/load policy.', flush=True)
+    print('Locator/full-binding are legacy boundaries; real production locator/API use run_wxenh_local_binding_tests.py.', flush=True)
     print('Not proof of real APK mapping, ART reflection, WeChat execution, or DB persistence.', flush=True)
-    with tempfile.TemporaryDirectory(prefix='yoo-wx8080-binding-') as temporary:
+    with tempfile.TemporaryDirectory(prefix='run-', dir=FIXTURES) as temporary:
         temporary = Path(temporary)
         generated = temporary / 'generated/dev/yoo/dexkit/DexFinderBindingHarness.java'
         make_harness(method_bodies, generated)
@@ -224,7 +242,7 @@ def main():
         common.mkdir()
         out_78.mkdir()
         out_80.mkdir()
-        compile_sources(javac, [PROFILE, HOST_SCOPE, SUITE, generated, gate] + support, common)
+        compile_sources(javac, [PROFILE, HOST_SCOPE, HOST_POLICY, SUITE, generated, gate] + support, common)
         compile_sources(javac, fixture_78, out_78, common)
         compile_sources(javac, fixture_80, out_80, common)
         invalid_root = temporary / 'invalid'

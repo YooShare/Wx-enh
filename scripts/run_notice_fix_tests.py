@@ -18,7 +18,11 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE = Path.home() / '.gradle/caches/modules-2/files-2.1'
+TOOLS = ROOT.parent / '.dev-tools'
+DEFAULT_GRADLE_HOME = TOOLS / 'gradle-user-home'
+if not DEFAULT_GRADLE_HOME.is_dir():
+    DEFAULT_GRADLE_HOME = Path(os.environ.get('GRADLE_USER_HOME', str(Path.home() / '.gradle')))
+CACHE = DEFAULT_GRADLE_HOME / 'caches/modules-2/files-2.1'
 FIXTURES = ROOT / 'scripts/tests/noticefix'
 
 
@@ -41,27 +45,42 @@ def local_test_jar(argument, environment, group, artifact, version):
         if not path.is_file():
             raise SystemExit(f'Expected a local jar file: {path}')
         return path
-    return cached(group, artifact, version)
+    local = TOOLS / 'test-libs' / f'{artifact}-{version}.jar'
+    return local if local.is_file() else cached(group, artifact, version)
 
 
 def main():
+    global CACHE
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--junit-jar')
     parser.add_argument('--hamcrest-jar')
+    parser.add_argument('--gradle-cache', type=Path, default=DEFAULT_GRADLE_HOME)
     args = parser.parse_args()
+    CACHE = args.gradle_cache / 'caches/modules-2/files-2.1'
     compiler_jar = (cached('org.jetbrains.kotlin', 'kotlin-compiler-embeddable', '2.4.20', False)
-                    or cached('org.jetbrains.kotlin', 'kotlin-compiler-embeddable'))
-    compiler_version = compiler_jar.parents[1].name
+                    or cached('org.jetbrains.kotlin', 'kotlin-compiler-embeddable', required=False))
+    if compiler_jar is None:
+        wrappers = sorted((args.gradle_cache / 'wrapper/dists').glob('**/lib/kotlin-compiler-embeddable-*.jar'))
+        if not wrappers:
+            raise SystemExit('Missing existing Kotlin compiler; this runner stays offline')
+        compiler_jar = wrappers[-1]
+    compiler_version = compiler_jar.name.removeprefix('kotlin-compiler-embeddable-').removesuffix('.jar')
     compiler = [compiler_jar]
     for artifact in ('kotlin-stdlib', 'kotlin-script-runtime', 'kotlin-reflect', 'kotlin-daemon-embeddable'):
         jar = (cached('org.jetbrains.kotlin', artifact, compiler_version, False)
                or cached('org.jetbrains.kotlin', artifact, required=False))
+        if jar is None:
+            bundled = sorted(compiler_jar.parent.glob(artifact + '-*.jar'))
+            jar = bundled[-1] if bundled else None
         if jar:
             compiler.append(jar)
     for group, artifact in (('org.jetbrains.kotlinx', 'kotlinx-coroutines-core-jvm'),
                             ('org.jetbrains.intellij.deps', 'trove4j'),
                             ('org.jetbrains', 'annotations')):
         jar = cached(group, artifact, required=False)
+        if jar is None:
+            bundled = sorted(compiler_jar.parent.glob(artifact + '-*.jar'))
+            jar = bundled[-1] if bundled else None
         if jar:
             compiler.append(jar)
     runtime = [cached('org.jetbrains.kotlin', 'kotlin-stdlib', compiler_version),
@@ -80,19 +99,20 @@ def main():
         ROOT / 'app/src/test/java/dev/yoo/feature/antirecall/RecallNoticeDeliveryTest.kt',
     ]
     fixture_sources = sorted(FIXTURES.rglob('*.java'))
-    fixture_sources.append(ROOT / 'app/src/main/java/dev/yoo/compat/WeChatHostProfile.java')
+    fixture_sources.extend(ROOT / ('app/src/main/java/dev/yoo/compat/' + name + '.java')
+                           for name in ('WeChatHostProfile', 'LocalMessageBinding'))
     if not fixture_sources:
         raise SystemExit(f'Missing native-shaped Java fixtures: {FIXTURES}')
     for source in sources:
         if not source.is_file():
             raise SystemExit(f'Missing production or test source: {source}')
-    print('Testing real WeChatLocalMessageApi + RecallNoticeDelivery; DexFinder is a field-binding stub.', flush=True)
+    print('Testing real WeChatLocalMessageApi + RecallNoticeDelivery + LocalMessageBinding; DexFinder publishes prebuilt fixture contracts.', flush=True)
     print('Offline fixtures do not prove the production locator/cache, ART or persistent native insertion.', flush=True)
-    with tempfile.TemporaryDirectory(prefix='yoo-notice-fix-') as temporary:
+    with tempfile.TemporaryDirectory(prefix='run-', dir=FIXTURES) as temporary:
         classes = Path(temporary) / 'classes'
         classes.mkdir()
         runtime_cp = os.pathsep.join(map(str, [classes] + runtime))
-        subprocess.run(javac + ['-encoding', 'UTF-8', '-source', '17', '-target', '17',
+        subprocess.run(javac + ['-encoding', 'UTF-8', '--release', '17',
                                 '-classpath', runtime_cp, '-d', str(classes)]
                        + list(map(str, fixture_sources)), check=True)
         subprocess.run(java + ['-Xmx512m', '-cp', os.pathsep.join(map(str, compiler)),

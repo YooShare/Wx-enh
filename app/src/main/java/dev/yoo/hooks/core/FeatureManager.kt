@@ -4,6 +4,7 @@ import dev.yoo.event.Events
 import dev.yoo.hooks.items.conversationgroup.ConversationGroupHomeProjection
 import dev.yoo.utils.HLog
 import java.util.Collections
+import java.util.concurrent.CancellationException
 
 /**
  * 功能模块调度器。
@@ -30,6 +31,8 @@ class FeatureManager {
             try {
                 feature.onInit(context)
                 initializedFeatures.add(feature)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Throwable) {
                 HLog.e("$TAG onInit 失败: $displayName, error=$e", e)
             }
@@ -41,8 +44,11 @@ class FeatureManager {
                 if (!feature.isEnabled(context)) {
                     continue
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Throwable) {
-                HLog.e("$TAG isEnabled 检查异常，默认启用: $displayName", e)
+                HLog.e("$TAG isEnabled 检查异常，跳过功能: $displayName", e)
+                continue
             }
 
             try {
@@ -50,8 +56,12 @@ class FeatureManager {
                 installedFeatures.add(feature)
                 try {
                     context.eventBus().post(Events.FeatureInstalled(displayName))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (_: Throwable) {
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Throwable) {
                 HLog.e("$TAG 功能安装失败: $displayName, error=$e", e)
             }
@@ -61,9 +71,11 @@ class FeatureManager {
 
     fun notifyConfigChanged(context: FeatureContext, featureId: String?, key: String?) {
         for (feature in installedFeatures) {
-            if (featureId != null && featureId != feature.featureId()) continue
             try {
+                if (featureId != null && featureId != feature.featureId()) continue
                 feature.onConfigChanged(context, key)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Throwable) {
                 HLog.e("$TAG onConfigChanged 异常: ${safeName(feature)}, error=$e", e)
             }
@@ -78,6 +90,8 @@ class FeatureManager {
             val feature = installedFeatures[i]
             try {
                 feature.onDestroy(context)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Throwable) {
                 HLog.e("$TAG onDestroy 异常: ${safeName(feature)}, error=$e", e)
             }
@@ -91,6 +105,8 @@ class FeatureManager {
         return try {
             val name = feature.name()
             if (name.isEmpty()) feature.javaClass.name else name
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             feature.javaClass.name
         }

@@ -143,6 +143,11 @@ public class WeChatNetworkDispatcher {
         return dispatcherInstance != null && dispatcherMethod != null;
     }
 
+    /** The same monitor as installation exposes only successfully retained queue hooks. */
+    public synchronized boolean hasNetworkHook() {
+        return !hookedQueueMethods.isEmpty();
+    }
+
     public boolean hasDispatcherInstance() {
         return dispatcherInstance != null;
     }

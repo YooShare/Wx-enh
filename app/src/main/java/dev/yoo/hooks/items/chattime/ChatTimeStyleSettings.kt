@@ -1,5 +1,9 @@
 package dev.yoo.hooks.items.chattime
 
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
 object ChatTimeStyleSettings {
     const val PREFS_NAME = "Yoo_chat_time_style_config"
 
@@ -18,6 +22,16 @@ object ChatTimeStyleSettings {
 
     /** 微信原生时间间隔：相邻显示的时间标签至少相隔 5 分钟 */
     const val NATIVE_INTERVAL_MS = 5 * 60 * 1000L
+
+    /** Invalid, blank or unbounded imported/user patterns keep a usable native-chat label. */
+    internal fun formatTime(timestamp: Long, pattern: String?, locale: Locale = Locale.getDefault()): String {
+        val safePattern = pattern?.takeIf { it.isNotBlank() && it.length <= 512 } ?: DEFAULT_TIME_FORMAT
+        return try {
+            SimpleDateFormat(safePattern, locale).format(Date(timestamp))
+        } catch (_: IllegalArgumentException) {
+            SimpleDateFormat(DEFAULT_TIME_FORMAT, locale).format(Date(timestamp))
+        }
+    }
 
     fun normalizeMode(value: String?): String = when (value) {
         MODE_EVERY -> MODE_EVERY
