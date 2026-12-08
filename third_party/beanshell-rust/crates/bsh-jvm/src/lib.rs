@@ -217,6 +217,43 @@ const BRIDGE_METHODS: &[(&str, &str, &str)] = &[
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct RuntimeId(pub u64);
 
+/// A successful non-SAM lookup must not be confused with unavailable metadata.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SamMetadata {
+    Functional { arity: usize, return_type: String },
+    NotFunctional,
+    Unavailable,
+}
+
+fn decode_sam_metadata(values: &[String]) -> SamMetadata {
+    if values.is_empty() {
+        return SamMetadata::NotFunctional;
+    }
+    if values.len() == 2 && !values[1].is_empty() {
+        if let Ok(arity) = values[0].parse::<usize>() {
+            return SamMetadata::Functional { arity, return_type: values[1].clone() };
+        }
+    }
+    SamMetadata::Unavailable
+}
+
+#[cfg(test)]
+mod sam_metadata_tests {
+    use super::*;
+
+    #[test]
+    fn distinguishes_non_sam_from_malformed_metadata() {
+        assert_eq!(decode_sam_metadata(&[]), SamMetadata::NotFunctional);
+        for values in [vec!["1"], vec!["unknown", "void"], vec!["1", ""],
+            vec!["1", "void", "unexpected"]] {
+            let values = values.into_iter().map(str::to_string).collect::<Vec<_>>();
+            assert_eq!(decode_sam_metadata(&values), SamMetadata::Unavailable);
+        }
+        assert_eq!(decode_sam_metadata(&["1".into(), "void".into()]),
+            SamMetadata::Functional { arity: 1, return_type: "void".into() });
+    }
+}
+
 fn runtime_arg(runtime: RuntimeId) -> JValue {
     JValue {
         j: runtime.0 as i64,
@@ -932,30 +969,33 @@ impl Jvm {
         .flatten()
     }
 
-    /// (parameter count, return type) of a functional interface's SAM.
-    pub fn sam_info(&self, _runtime: RuntimeId, class: &str) -> Option<(usize, String)> {
+    /// SAM metadata from the existing String[] bridge protocol: null means
+    /// unavailable, an empty array confirms non-SAM, and two entries give the
+    /// arity and return type. Malformed replies and JNI failures stay unknown.
+    pub fn sam_metadata(&self, runtime: RuntimeId, class: &str) -> SamMetadata {
         self.frame(|env| {
             let cn = new_string(env, class);
             let v = self.call_bridge_obj(
                 env,
                 "samInfoEngine",
-                &[runtime_arg(_runtime), JValue { l: cn }],
+                &[runtime_arg(runtime), JValue { l: cn }],
             )?;
             if v.is_null() {
-                return Ok(None);
+                return Ok(SamMetadata::Unavailable);
             }
             let values = self.string_array(env, v)?;
-            if values.len() < 2 {
-                return Ok(None);
-            }
-            let arity = match values[0].parse::<usize>() {
-                Ok(value) => value,
-                Err(_) => return Ok(None),
-            };
-            Ok(Some((arity, values[1].clone())))
+            Ok(decode_sam_metadata(&values))
         })
-        .ok()
-        .flatten()
+        .unwrap_or(SamMetadata::Unavailable)
+    }
+
+    /// (parameter count, return type) of a functional interface's SAM.
+    /// Retained for callers that do not need to distinguish lookup failure.
+    pub fn sam_info(&self, runtime: RuntimeId, class: &str) -> Option<(usize, String)> {
+        match self.sam_metadata(runtime, class) {
+            SamMetadata::Functional { arity, return_type } => Some((arity, return_type)),
+            SamMetadata::NotFunctional | SamMetadata::Unavailable => None,
+        }
     }
 
     pub fn ctor_params(
@@ -1102,13 +1142,15 @@ impl Jvm {
         let create: CreateJavaVmFn =
             unsafe { std::mem::transmute(lookup_symbol(handle, "JNI_CreateJavaVM")?) };
         let mut classpath = classes_dir.to_string_lossy().to_string();
+        let separator = if cfg!(windows) { ';' } else { ':' };
         if let Ok(extra) = std::env::var("CLASSPATH") {
             if !extra.is_empty() {
-                classpath.push(':');
+                classpath.push(separator);
                 classpath.push_str(&extra);
             }
         }
-        classpath.push_str(":.");
+        classpath.push(separator);
+        classpath.push('.');
         let mut opt_strings: Vec<std::ffi::CString> = vec![
             std::ffi::CString::new(format!("-Djava.class.path={}", classpath)).unwrap(),
             std::ffi::CString::new("-Dfile.encoding=UTF-8").unwrap(),

@@ -1,6 +1,6 @@
 # Wx-enh
 
-微信功能增强模块。当前源码版本：**3.1.7（Code57）**。移除首页顶部“Wx-enh”标题及其专属占位，保留状态栏避让，搜索框上移；功能详情等其它页面继续使用原标题栏。沿用原包名、原证书、ARM64、libxposed API102、R8和资源压缩，详见[3.1.7更新说明](docs/YOO_317_RELEASE.md)及[首页布局与验证边界](docs/WX317_HOME_HEADER_EVIDENCE.md)。
+微信功能增强模块。当前源码版本：**3.1.8（Code58）**。修复本地脚本单参数回调在`Consumer`与多方法回调接口间被误判为重载歧义的问题，保留完整回调对象写法。沿用原包名、原证书、ARM64、libxposed API102、R8和资源压缩，详见[3.1.8更新说明](docs/YOO_318_RELEASE.md)及[回调解析与验证边界](docs/WX318_PLUGIN_LAMBDA_EVIDENCE.md)。
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 
@@ -32,7 +32,8 @@
 ## 文档
 
 - [历史更新日志](CHANGELOG.md)
-- [2.0.0–3.1.7 发行记录](docs/RELEASES.md)
+- [2.0.0–3.1.8 发行记录](docs/RELEASES.md)
+- [3.1.8 本地插件回调重载兼容修复](docs/YOO_318_RELEASE.md)
 - [3.1.7 移除首页顶部模块名称](docs/YOO_317_RELEASE.md)
 - [3.1.6 消息时间间距与轻微圆角](docs/YOO_316_RELEASE.md)
 - [3.1.5 消息时间初始布局与底部遮挡修复](docs/YOO_315_RELEASE.md)

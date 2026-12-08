@@ -2388,6 +2388,14 @@ impl Interpreter {
                     .map(|c| c.name.clone())
             };
             if let Some(interface) = interface.filter(|_| !has_java_instance) {
+                if matches!(value, Value::Lambda(_) | Value::MethodRef(_))
+                    && score_host_argument(&jvm, self.runtime_id, &value, &interface).is_none()
+                {
+                    return Err(Error::eval(format!(
+                        "Cannot convert {} to functional interface {}",
+                        value.type_name(), interface
+                    )));
+                }
                 match &value {
                     Value::Lambda(l) => {
                         return self.make_proxy(
@@ -2740,7 +2748,14 @@ impl Interpreter {
         if self.value_instance_of(value, parameter) { return Some((0, 0)); }
         if let Some(jvm) = self.jvm() {
             if matches!(value, Value::Lambda(_) | Value::MethodRef(_) | Value::Object(_)) {
-                return score_host_argument(&jvm, self.runtime_id, value, parameter).map(|_| (1, 0));
+                return score_host_argument(&jvm, self.runtime_id, value, parameter)
+                    .map(|score| {
+                        // Retain SAM specificity without changing script-object costs.
+                        let cost = if matches!(value, Value::Lambda(_) | Value::MethodRef(_)) {
+                            (5 - score) as u8
+                        } else { 0 };
+                        (1, cost)
+                    });
             }
         }
         None
@@ -2963,6 +2978,17 @@ impl Interpreter {
                         .map(|j| j.is_interface(self.runtime_id, expected))
                         .unwrap_or(false);
                     if is_interface {
+                        // Validate here too: the host compatibility fallback and
+                        // direct Java calls can bypass overload scoring.
+                        if matches!(arg, Value::Lambda(_) | Value::MethodRef(_))
+                            && self.jvm().and_then(|jvm|
+                                score_host_argument(&jvm, self.runtime_id, arg, expected)).is_none()
+                        {
+                            return Err(Error::eval(format!(
+                                "Cannot convert {} to functional interface {}",
+                                arg.type_name(), expected
+                            )));
+                        }
                         match arg {
                             Value::Lambda(l) => {
                                 let proxy = self.make_proxy(
@@ -3844,14 +3870,18 @@ fn score_host_argument(
             if !jvm.is_interface(runtime, parameter) {
                 return None;
             }
-            match jvm.sam_info(runtime, parameter) {
-                Some((arity, _)) if arity == lambda.method.params.len() => Some(4),
-                Some(_) => None,
-                None => Some(2),
+            match jvm.sam_metadata(runtime, parameter) {
+                bsh_jvm::SamMetadata::Functional { arity, .. }
+                    if arity == lambda.method.params.len() => Some(4),
+                bsh_jvm::SamMetadata::Functional { .. }
+                    | bsh_jvm::SamMetadata::NotFunctional => None,
+                bsh_jvm::SamMetadata::Unavailable => Some(2),
             }
         }
         Value::MethodRef(_) => {
-            if jvm.is_interface(runtime, parameter) {
+            if jvm.is_interface(runtime, parameter)
+                && !matches!(jvm.sam_metadata(runtime, parameter), bsh_jvm::SamMetadata::NotFunctional)
+            {
                 Some(3)
             } else {
                 None

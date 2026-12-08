@@ -819,7 +819,32 @@ public final class Bridge {
         String[] one = methodParams(target, cn, name, argc, isStatic);
         return one == null ? new String[0][] : new String[][] { one };
     }
+    // Same metadata protocol as the Android bridge; do not use an empty stub,
+    // because an empty reply now carries a successful non-SAM determination.
     static String[] samInfoEngine(long runtime, String cn) {
-        return new String[0];
+        Class<?> type;
+        try { type = resolve(cn); }
+        catch (ClassNotFoundException missing) { return null; }
+        if (!type.isInterface()) return new String[0];
+        Method sam = null;
+        for (Method method : type.getMethods()) {
+            if (!Modifier.isAbstract(method.getModifiers()) || Modifier.isStatic(method.getModifiers())) continue;
+            try {
+                Object.class.getMethod(method.getName(), method.getParameterTypes());
+                continue;
+            } catch (NoSuchMethodException ignored) { }
+            if (sam == null) {
+                sam = method;
+            } else if (!sam.getName().equals(method.getName())
+                    || !java.util.Arrays.equals(sam.getParameterTypes(), method.getParameterTypes())) {
+                return new String[0];
+            } else if (sam.getReturnType().isAssignableFrom(method.getReturnType())) {
+                sam = method;
+            } else if (!method.getReturnType().isAssignableFrom(sam.getReturnType())) {
+                return new String[0];
+            }
+        }
+        return sam == null ? new String[0]
+                : new String[] { Integer.toString(sam.getParameterCount()), sam.getReturnType().getTypeName() };
     }
 }

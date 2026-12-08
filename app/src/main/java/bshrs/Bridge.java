@@ -1229,12 +1229,13 @@ public final class Bridge {
             return signatures.toArray(new String[signatures.size()][]);
         } finally { exit(previous); }
     }
+    // null: metadata unavailable; empty: confirmed non-SAM; otherwise arity/return type.
     static String[] samInfoEngine(long runtime, String cn) {
         Long previous = enter(runtime);
         try {
             Class<?> type;
             try { type = resolve(cn); }
-            catch (ClassNotFoundException missing) { return new String[0]; }
+            catch (ClassNotFoundException missing) { return null; }
             if (!type.isInterface()) return new String[0];
             Method sam = null;
             for (Method method : type.getMethods()) {

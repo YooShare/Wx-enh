@@ -1524,6 +1524,7 @@ int deleted = database.delete(
 - `timeout` 单位是秒。
 - `get/post` 回调参数是响应文本，失败时可能是 `null`。
 - `download` 回调参数是下载后的 `File`，失败时可能是 `null`。
+- 3.1.8起，`download(url, path, headers, file -> { ... })`及`get/post`同类单参数lambda按真实单一抽象方法接口匹配；不会与需要同时实现成功、失败方法的`PluginCallBack`接口误报重载歧义。lambda参数数量必须匹配；完整`new PluginCallBack.DownloadCallback() { ... }`与显式`Consumer`写法继续支持，两个同样适用且互不相关的函数式接口仍可能构成真实歧义。
 - 使用 `PluginCallBack.HttpCallback` 时，成功走 `onSuccess(200, response)`，失败走 `onError(Exception)`。
 - 使用 `PluginCallBack.DownloadCallback` 时，成功走 `onSuccess(File)`，失败走 `onError(Exception)`；`onProgress` 当前只作为兼容方法保留。
 - `downloadImage` / `downloadImages` 是异步图片下载薄封装，保存目录固定为微信媒体目录下的 `Yoo/Image`，脚本不需要自己拼保存路径。
