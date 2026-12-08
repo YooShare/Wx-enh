@@ -48,7 +48,7 @@ def main():
     home=page.split('internal fun MainSettingsPage(',1)[1].split('internal fun List<FeatureSettingsProvider>.filterByIds',1)[0]
     assert 'dev.yoo.ui.YooSettingsHome(context, providers, listState, onOpenProvider, onOpenScriptPluginManager)' in home
     home=(product/'ui/SettingsHome.kt').read_text(encoding='utf-8')
-    assert 'title = "Wx-enh"' in home
+    assert 'PageScaffold(title = "", largeTitle = "", scrollBehavior = scrollBehavior)' in home and 'title = "Wx-enh"' not in home
     assert home.index('InlineHomeSearch(query)') < home.index('HostInfoCard(context)') < home.index('sections.forEach')
     assert 'section.providers.forEachIndexed' in home and 'FeatureControlRow(context, provider)' in home
     assert 'HomeFeatureIndex.sections(providers, query, ::featureSubSearchTerms)' in home
@@ -283,8 +283,8 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text(encoding='utf-8')
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*56\b', build)
-    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"3\.1\.6"', build)
+    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*57\b', build)
+    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"3\.1\.7"', build)
     assert 'versionCode = autoVersionCode' in build and 'versionName = autoVersionName' in build
     dex=(product/'dexkit/DexFinder.java').read_text(encoding='utf-8')
     warmup=java_block(dex, 'public synchronized void resolveAll()')
@@ -498,7 +498,7 @@ def main():
         assert f'const val {capability} = false' in policy
     license_path=ROOT/'app/src/main/assets/third_party/AndroidLiquidGlass/LICENSE'
     assert license_path.is_file() and 'Apache License' in license_path.read_text(encoding='utf-8')
-    print('Wx-enh 3.1.6/Code56 source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, independent product/bootstrap/navigation layers, classified neutral design, inline search, host information, scheduled chat/Moments paths, excluded aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
+    print('Wx-enh 3.1.7/Code57 source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, independent product/bootstrap/navigation layers, classified neutral design, inline search, host information, scheduled chat/Moments paths, excluded aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
 
 if __name__=='__main__':
     main()

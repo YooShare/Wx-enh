@@ -94,20 +94,24 @@ internal fun SettingsScaffold(
         ) {
             content(PaddingValues())
         }
+        // Home keeps only the status-bar inset; detail pages retain their full title bar.
         Box(Modifier.fillMaxWidth().align(Alignment.TopCenter).background(background)
-            .onSizeChanged { headerHeight = it.height }.statusBarsPadding().heightIn(min = 64.dp)) {
-            Text(title, fontSize = 21.sp, fontWeight = FontWeight.SemiBold,
-                color = MiuixTheme.colorScheme.onSurface,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 64.dp, vertical = 18.dp))
-            back?.let { navigate ->
-                Box(Modifier.align(Alignment.CenterStart).padding(start = 4.dp).size(54.dp)
-                    .settingsClick(onClick = navigate), contentAlignment = Alignment.Center) {
-                    Text("返回", fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface)
+            .onSizeChanged { headerHeight = it.height }.statusBarsPadding()
+            .then(if (title.isNotEmpty()) Modifier.heightIn(min = 64.dp) else Modifier)) {
+            if (title.isNotEmpty()) {
+                Text(title, fontSize = 21.sp, fontWeight = FontWeight.SemiBold,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 64.dp, vertical = 18.dp))
+                back?.let { navigate ->
+                    Box(Modifier.align(Alignment.CenterStart).padding(start = 4.dp).size(54.dp)
+                        .settingsClick(onClick = navigate), contentAlignment = Alignment.Center) {
+                        Text("返回", fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface)
+                    }
                 }
+                Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, content = topBarActions)
             }
-            Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically, content = topBarActions)
         }
         if (hasActions) {
             val availableHeight = with(density) { geometry.actionLimit.toDp() }

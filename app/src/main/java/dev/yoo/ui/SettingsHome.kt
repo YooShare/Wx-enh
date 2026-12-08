@@ -86,7 +86,7 @@ internal fun YooSettingsHome(
     }
     LaunchedEffect(query) { if (searching) searchListState.scrollToItem(0) }
     val scrollBehavior = MiuixScrollBehavior()
-    PageScaffold(title = "Wx-enh", largeTitle = "Wx-enh", scrollBehavior = scrollBehavior) { padding ->
+    PageScaffold(title = "", largeTitle = "", scrollBehavior = scrollBehavior) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = if (searching) searchListState else listState,
