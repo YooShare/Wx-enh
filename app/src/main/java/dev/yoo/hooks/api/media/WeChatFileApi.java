@@ -27,6 +27,8 @@ public final class WeChatFileApi {
 
     private final DexFinder dexFinder;
     private final Logger logger;
+    private volatile Method albumUrlSendBaseMethod;
+    private volatile MusicVideoAlbumUrlSendRouteResolver.Route albumUrlSendRoute;
 
     public WeChatFileApi(DexFinder dexFinder, Logger logger) {
         this.dexFinder = dexFinder;
@@ -128,6 +130,83 @@ public final class WeChatFileApi {
         } catch (Throwable e) {
             log("发送媒体消息异常: " + e.getMessage());
             return false;
+        }
+    }
+
+    private boolean sendMediaMessageWithSongAlbumUrl(String talker,
+                                                     Object mediaMessage,
+                                                     String appId,
+                                                     String songAlbumUrl) {
+        if (TextUtils.isEmpty(songAlbumUrl)) {
+            log("发送音乐视频失败: 专辑封面URL为空");
+            return false;
+        }
+        if (TextUtils.isEmpty(talker) || mediaMessage == null || !canSendSilently()) {
+            log("发送音乐视频失败: API未就绪或参数为空");
+            return false;
+        }
+        try {
+            Method baseMethod = dexFinder.sendFileMethod;
+            Class<?> messageClass = baseMethod.getParameterTypes()[0];
+            if (!messageClass.isInstance(mediaMessage)) {
+                log("发送音乐视频失败: WXMediaMessage类型不匹配 " + mediaMessage.getClass().getName());
+                return false;
+            }
+            MusicVideoAlbumUrlSendRouteResolver.Route route = resolveMusicVideoAlbumUrlSendRoute(baseMethod);
+            if (route == null) {
+                log("音乐视频封面URL参数入口不可用，已失败关闭");
+                return false;
+            }
+            Object appInfo = KavaReflector.newInstance(route.appInfoConstructor);
+            if (appInfo == null || !KavaReflector.writeField(route.appAlbumUrlField, appInfo, songAlbumUrl)) {
+                log("音乐视频封面URL元数据初始化失败，已失败关闭");
+                return false;
+            }
+            String safeAppId = TextUtils.isEmpty(appId) ? "wx4310bbd51be7d979" : appId;
+            String session = "Yoo_media_" + System.currentTimeMillis();
+            Object result = KavaReflector.invoke(
+                    route.method,
+                    null,
+                    mediaMessage,
+                    safeAppId,
+                    "WeChat",
+                    talker,
+                    2,
+                    session,
+                    null,
+                    0,
+                    appInfo
+            );
+            if (result instanceof Number && ((Number) result).intValue() < 0) {
+                log("发送音乐视频失败: AppMsgLogic返回 " + result + " talker=" + talker);
+                return false;
+            }
+            return true;
+        } catch (Throwable e) {
+            log("发送音乐视频异常: " + e.getMessage());
+            return false;
+        }
+    }
+
+    private MusicVideoAlbumUrlSendRouteResolver.Route resolveMusicVideoAlbumUrlSendRoute(Method baseMethod) {
+        if (baseMethod == null) return null;
+        MusicVideoAlbumUrlSendRouteResolver.Route cached = albumUrlSendRoute;
+        if (cached != null && albumUrlSendBaseMethod == baseMethod) return cached;
+        synchronized (this) {
+            cached = albumUrlSendRoute;
+            if (cached != null && albumUrlSendBaseMethod == baseMethod) return cached;
+            ClassLoader loader = baseMethod.getDeclaringClass().getClassLoader();
+            Class<?> appInfoClass = KavaReflector.loadClass("com.tencent.mm.pluginsdk.model.app.a", loader);
+            cached = MusicVideoAlbumUrlSendRouteResolver.resolve(
+                    baseMethod,
+                    appInfoClass,
+                    message -> log(message)
+            );
+            if (cached != null) {
+                albumUrlSendBaseMethod = baseMethod;
+                albumUrlSendRoute = cached;
+            }
+            return cached;
         }
     }
 
@@ -235,6 +314,22 @@ public final class WeChatFileApi {
                                    String songLyric,
                                    byte[] thumbData,
                                    String appId) {
+        return shareMusicVideoWithAlbumUrl(
+                talker, title, description, musicUrl, musicDataUrl, singerName,
+                duration, songLyric, "", thumbData, appId);
+    }
+
+    public boolean shareMusicVideoWithAlbumUrl(String talker,
+                                               String title,
+                                               String description,
+                                               String musicUrl,
+                                               String musicDataUrl,
+                                               String singerName,
+                                               int duration,
+                                               String songLyric,
+                                               String songAlbumUrl,
+                                               byte[] thumbData,
+                                               String appId) {
         Object mediaMessage = newMediaMessageFromObject(
                 "com.tencent.mm.opensdk.modelmsg.WXMusicVideoObject",
                 fields(
@@ -250,7 +345,7 @@ public final class WeChatFileApi {
                         "thumbData", thumbData
                 )
         );
-        return mediaMessage != null && sendMediaMessage(talker, mediaMessage, appId);
+        return mediaMessage != null && sendMediaMessageWithSongAlbumUrl(talker, mediaMessage, appId, songAlbumUrl);
     }
 
     public boolean shareMiniProgram(String talker,

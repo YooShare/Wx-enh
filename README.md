@@ -1,6 +1,6 @@
 # Wx-enh
 
-微信功能增强模块。当前源码版本：**3.1.8（Code58）**。修复本地脚本单参数回调在`Consumer`与多方法回调接口间被误判为重载歧义的问题，保留完整回调对象写法。沿用原包名、原证书、ARM64、libxposed API102、R8和资源压缩，详见[3.1.8更新说明](docs/YOO_318_RELEASE.md)及[回调解析与验证边界](docs/WX318_PLUGIN_LAMBDA_EVIDENCE.md)。
+微信功能增强模块。当前源码版本：**3.1.9（Code59）**。QQ 点歌改用微信原生 type=76 音乐视频卡片并补齐播放器内页专辑/头像封面 URL 元数据；保留模块原默认 AppID 与现有歌曲请求流程。沿用原包名、原证书、ARM64、libxposed API102、R8和资源压缩，静态证据与设备验证边界见[3.1.9更新说明](docs/YOO_319_RELEASE.md)及[音乐卡片字段记录](docs/WX319_MUSIC_CARD_EVIDENCE.md)。
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 
@@ -32,7 +32,9 @@
 ## 文档
 
 - [历史更新日志](CHANGELOG.md)
-- [2.0.0–3.1.8 发行记录](docs/RELEASES.md)
+- [2.0.0–3.1.9 发行记录](docs/RELEASES.md)
+- [3.1.9 QQ 点歌 type=76 封面修复与行为更新](docs/YOO_319_RELEASE.md)
+- [3.1.9 音乐卡片字段证据](docs/WX319_MUSIC_CARD_EVIDENCE.md)
 - [3.1.8 本地插件回调重载兼容修复](docs/YOO_318_RELEASE.md)
 - [3.1.7 移除首页顶部模块名称](docs/YOO_317_RELEASE.md)
 - [3.1.6 消息时间间距与轻微圆角](docs/YOO_316_RELEASE.md)

@@ -265,6 +265,13 @@ def main():
     assert 'placeholder = QQMusicOrderSettings.DEFAULT_APP_ID' in qq_page
     qq_route=function_body(sections,'QQMusicOrderMiuixPage')
     assert 'useHomeSearchStyle = true' in qq_route
+    music_runtime=read('feature/music/QQMusicOrderRuntime.kt')
+    assert 'shareMusicVideoWithAlbumUrl(' in music_runtime
+    media_file_api=read('hooks/api/media/WeChatFileApi.java')
+    album_route=read('hooks/api/media/MusicVideoAlbumUrlSendRouteResolver.java')
+    assert 'WXMusicVideoObject' in media_file_api and 'sendMediaMessageWithSongAlbumUrl' in media_file_api
+    assert 'params.length != 9' in album_route and 'params[8] != appInfoClass' in album_route
+    assert 'field c' in album_route or 'findField(appInfoClass, "c")' in album_route
     contact_picker=function_body(pages,'ContactPickerPage')
     assert 'if (request.useHomeSearchStyle)' in contact_picker
     assert 'placeholder = searchSummary' in contact_picker
@@ -283,8 +290,8 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text(encoding='utf-8')
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*58\b', build)
-    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"3\.1\.8"', build)
+    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*59\b', build)
+    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"3\.1\.9"', build)
     assert 'versionCode = autoVersionCode' in build and 'versionName = autoVersionName' in build
     dex=(product/'dexkit/DexFinder.java').read_text(encoding='utf-8')
     warmup=java_block(dex, 'public synchronized void resolveAll()')
@@ -498,7 +505,7 @@ def main():
         assert f'const val {capability} = false' in policy
     license_path=ROOT/'app/src/main/assets/third_party/AndroidLiquidGlass/LICENSE'
     assert license_path.is_file() and 'Apache License' in license_path.read_text(encoding='utf-8')
-    print('Wx-enh 3.1.8/Code58 source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, independent product/bootstrap/navigation layers, classified neutral design, inline search, host information, scheduled chat/Moments paths, excluded aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
+    print('Wx-enh 3.1.9/Code59 source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, independent product/bootstrap/navigation layers, classified neutral design, inline search, host information, scheduled chat/Moments paths, excluded aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
 
 if __name__=='__main__':
     main()

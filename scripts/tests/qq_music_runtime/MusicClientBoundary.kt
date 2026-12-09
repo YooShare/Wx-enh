@@ -6,6 +6,7 @@ data class QQMusicTrack(
     val mid: String,
     val playUrl: String,
     val lyric: String,
+    val durationSeconds: Int,
     val coverUrl: String,
     val landingUrl: String
 )

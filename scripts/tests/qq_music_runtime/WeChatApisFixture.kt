@@ -3,13 +3,27 @@ package dev.yoo.hooks.api.core
 import dev.yoo.hooks.api.message.WeChatMessageChangeApi
 import java.util.concurrent.atomic.AtomicInteger
 
+data class TestMusicVideoRequest(
+    val talker: String,
+    val title: String,
+    val musicUrl: String,
+    val musicDataUrl: String,
+    val singerName: String,
+    val durationSeconds: Int,
+    val songLyric: String,
+    val songAlbumUrl: String,
+    val thumbDataSize: Int,
+    val appId: String
+)
+
 class WeChatTestState(
     val changes: WeChatMessageChangeApi = WeChatMessageChangeApi(),
     var selfWxId: String = "self-account",
     var currentTalker: String = "friend",
     val sender: TestMessageSender = TestMessageSender(),
     val cards: AtomicInteger = AtomicInteger(),
-    val cardTalkers: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+    val cardTalkers: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf()),
+    val musicVideoRequests: MutableList<TestMusicVideoRequest> = java.util.Collections.synchronizedList(mutableListOf())
 )
 
 class TestMessageSender {
@@ -35,7 +49,7 @@ class TestAccount(private val state: WeChatTestState) {
 class TestContact(val remarkName: String = "", val nickname: String = "")
 
 class TestContacts {
-    fun getAvatarUrl(sender: String, large: Boolean): String = ""
+    fun getAvatarUrl(sender: String, large: Boolean): String = "https://avatar.example/$sender.jpg"
     fun getContact(sender: String): TestContact? = null
     fun getGroupMemberDisplayName(talker: String, sender: String): String = ""
 }
@@ -65,18 +79,26 @@ class TestChatPage(private val state: WeChatTestState) {
 }
 
 class TestInteractionMedia(private val state: WeChatTestState) {
-    fun shareMusicWithMetadata(
+    fun shareMusicVideoWithAlbumUrl(
         talker: String,
         title: String,
-        singer: String,
-        landingUrl: String,
-        playUrl: String,
-        lyric: String,
-        albumUrl: String,
+        description: String,
+        musicUrl: String,
+        musicDataUrl: String,
+        singerName: String,
+        duration: Int,
+        songLyric: String,
+        songAlbumUrl: String,
         thumbData: ByteArray?,
         appId: String
     ): Boolean {
         state.cardTalkers.add(talker)
+        state.musicVideoRequests.add(
+            TestMusicVideoRequest(
+                talker, title, musicUrl, musicDataUrl, singerName,
+                duration, songLyric, songAlbumUrl, thumbData?.size ?: 0, appId
+            )
+        )
         state.cards.incrementAndGet()
         return true
     }

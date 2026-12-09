@@ -406,7 +406,15 @@ Lcom/tencent/mm/pluginsdk/model/app/k0;->D(
 
 access=`0x9`（public static），code=`0x3dcbcc`。因此 [媒体卡片 API](<../app/src/main/java/h/Hchat/hooks/api/media/WeChatFileApi.java>) 使用微信自己的 SDK 对象并复用六参发送入口有本版本定义依据；普通音乐卡片无须为了版本号而换成未验证的业务 NetScene。
 
-### 7.2 raw XML/AppMsg 锚点的 13 参数方法
+### 7.2 type-76 音乐视频封面 URL 元数据
+
+8.0.78 样本 `41f7dc1f720767fa78fa20dd13ea034b817bbf6ebd23dfd1324c647499c9c1ba` 中，`WXMusicVideoObject` 含公开 `hdAlbumThumbFilePath` 与 `hdAlbumThumbFileHash` 字段；type-76 SDK 序列化会把路径及 hash 写入 Bundle，AppMsgLogic 构造 type-76 消息时从该路径读取文件作为 `WXMediaMessage.thumbData`。这是卡片缩略图/媒体封面准备路径，并不等于音乐播放页使用的专辑 URL。
+
+同一 AppMsgLogic type-76 分支构造音乐元数据对象时，album URL 从额外 AppInfo 参数的 `c:String` 读取并赋给音乐元数据对象 `songAlbumUrl`；type-3 分支则直接从 `WXMusicObject.songAlbumUrl` 读取。该元数据对象的序列化会写出外层 `<songalbumurl>`，播放器音乐存储/图片加载使用 `songAlbumUrl`。因此发送 type-76 时仅提供 `thumbData` 不会补上 `songalbumurl`，可导致外层卡片封面存在而内页专辑图缺失。
+
+项目在 type-76 入口用独立 `shareMusicVideoWithAlbumUrl(...)` 传递同一个歌曲封面或用户选择的头像 URL，并通过已验证的 AppMsgLogic 带 AppInfo 重载填入 `AppInfo.c`；动态匹配以真实方法参数描述符、顺序和返回类型为锚点，不硬编码混淆方法名。此静态证据只覆盖上述特定 APK 样本；8.0.80 的独立确认见 [WECHAT_8080_EVIDENCE.md](WECHAT_8080_EVIDENCE.md#7-type-76-音乐视频封面-url-元数据)。静态 DEX 路径不等同于所有主题、缓存状态下的设备视觉验收。
+
+### 7.3 raw XML/AppMsg 锚点的 13 参数方法
 
 完整实际描述符：
 
@@ -459,7 +467,7 @@ code_off=0x3da33c, registers=25, ins=12
 
 所以采用第 12 参数委托入口的原生行为时，末尾应传 `null`，让微信生成 source；无需把它填成歌词、收件人或自造标记。
 
-### 7.3 MsgIdTalker 构造
+### 7.4 MsgIdTalker 构造
 
 `classes4.dex` 的真实定义：
 

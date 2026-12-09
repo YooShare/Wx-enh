@@ -81,14 +81,25 @@ fun main() {
     }
 
     test("incoming group command strips only the exact sender prefix") {
-        val h = harness(allowed = setOf(GROUP))
+        val h = harness(allowed = setOf(GROUP), replaceCoverWithAvatar = true)
         try {
             h.emit(message(1, 101, content = "member-a:\n点歌花海"))
             h.awaitRequests(1)
             check(h.keywords == listOf("花海"))
             check(h.state.cards.get() == 1)
+            val card = h.state.musicVideoRequests.single()
+            check(card.musicUrl == "http://c.y.qq.com/v8/playsong.html?songmid=fixture-mid")
+            check(card.singerName == "fixture-singer")
+            check(card.durationSeconds == 264)
+            check(card.songAlbumUrl == "https://avatar.example/member-a.jpg")
+            check(card.thumbDataSize == 3)
+            check(card.appId == "wx485a97c844086dc9")
+            TestStorage.booleans[QQMusicOrderSettings.KEY_REPLACE_COVER_WITH_AVATAR] = false
             h.emit(message(2, 102, content = "$SELF:\\n点歌花海", outgoing = true))
             h.awaitRequests(2)
+            val albumCard = h.state.musicVideoRequests[1]
+            check(albumCard.songAlbumUrl == "https://cover.example/album.jpg")
+            check(albumCard.thumbDataSize == 3)
             check(h.keywords == listOf("花海", "花海"))
         } finally { h.close() }
     }
@@ -271,9 +282,11 @@ private data class Harness(
 
 private fun harness(
     intercept: Boolean = false,
-    allowed: Set<String> = emptySet()
+    allowed: Set<String> = emptySet(),
+    replaceCoverWithAvatar: Boolean = false
 ): Harness {
     TestStorage.reset(intercept, allowed)
+    TestStorage.booleans[QQMusicOrderSettings.KEY_REPLACE_COVER_WITH_AVATAR] = replaceCoverWithAvatar
     ScriptSendButtonHook.clear()
     val state = WeChatTestState()
     val searches = AtomicInteger()
@@ -302,10 +315,12 @@ private fun runtime(
             mid = "fixture-mid",
             playUrl = "",
             lyric = "[00:00.00]fixture lyric",
-            coverUrl = "",
-            landingUrl = ""
+            durationSeconds = 264,
+            coverUrl = "https://cover.example/album.jpg",
+            landingUrl = "http://c.y.qq.com/v8/playsong.html?songmid=fixture-mid"
         ))
-    }
+    },
+    thumbnailLoader = { url -> if (url.isBlank()) null else byteArrayOf(1, 2, 3) }
 )
 
 private fun message(

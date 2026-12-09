@@ -21,7 +21,8 @@ internal class QQMusicOrderRuntime(
     context: Context,
     private val logError: (String, Throwable?) -> Unit,
     private val searchMusic: (String) -> QQMusicSearchResult = QQMusicClient()::search,
-    private val commandGate: QQMusicCommandGate = QQMusicCommandGate()
+    private val commandGate: QQMusicCommandGate = QQMusicCommandGate(),
+    private val thumbnailLoader: ((String) -> ByteArray?)? = null
 ) {
     private val hostContext = context.applicationContext ?: context
     private val settings = QQMusicOrderSettings(context)
@@ -163,14 +164,17 @@ internal class QQMusicOrderRuntime(
             } else {
                 track.coverUrl
             }
-            val thumbData = downloadThumb(albumUrl.replace("R500x500", "R300x300"))
+            val thumbUrl = albumUrl.replace("R500x500", "R300x300")
+            val thumbData = thumbnailLoader?.invoke(thumbUrl) ?: downloadThumb(thumbUrl)
             if (isCancelled()) return
-            WeChatApis.interaction().media()?.shareMusicWithMetadata(
+            WeChatApis.interaction().media()?.shareMusicVideoWithAlbumUrl(
                 talker,
                 track.title,
                 singer,
                 track.landingUrl,
                 track.playUrl,
+                singer,
+                track.durationSeconds,
                 track.lyric.ifBlank { "[99:99.99]暂无歌词" },
                 albumUrl,
                 thumbData,
