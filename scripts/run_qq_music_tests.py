@@ -14,7 +14,7 @@ import tempfile
 from run_notice_fix_tests import local_test_jar
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE = Path.home() / '.gradle/caches/modules-2/files-2.1'
+CACHE = Path(os.environ.get('GRADLE_USER_HOME', str(Path.home() / '.gradle'))) / 'caches/modules-2/files-2.1'
 
 
 def cached(group, artifact, version):

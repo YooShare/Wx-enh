@@ -745,6 +745,14 @@ internal fun QQMusicOrderMainPage(
                 SettingsCard {
                     SwitchRow(
                         sp,
+                        QQMusicOrderSettings.KEY_USE_MUSIC_VIDEO_CARD,
+                        "切换为 type=76 音乐视频卡片",
+                        "默认关闭，使用原 type=3 音乐卡片；开启后使用测试版 2 的 type=76 切歌模式，播放页内封面不作保证",
+                        QQMusicOrderSettings.DEFAULT_USE_MUSIC_VIDEO_CARD
+                    )
+                    InsetDivider()
+                    SwitchRow(
+                        sp,
                         QQMusicOrderSettings.KEY_REPLACE_COVER_WITH_AVATAR,
                         "封面使用点歌人头像",
                         "头像不可用时保留歌曲封面",

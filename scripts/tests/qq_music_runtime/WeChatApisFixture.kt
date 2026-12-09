@@ -3,13 +3,32 @@ package dev.yoo.hooks.api.core
 import dev.yoo.hooks.api.message.WeChatMessageChangeApi
 import java.util.concurrent.atomic.AtomicInteger
 
+data class TestType3MusicRequest(
+    val talker: String,
+    val musicUrl: String,
+    val musicDataUrl: String,
+    val songAlbumUrl: String,
+    val appId: String
+)
+
+data class TestType76MusicRequest(
+    val talker: String,
+    val musicUrl: String,
+    val musicDataUrl: String,
+    val singerName: String,
+    val durationSeconds: Int,
+    val appId: String
+)
+
 class WeChatTestState(
     val changes: WeChatMessageChangeApi = WeChatMessageChangeApi(),
     var selfWxId: String = "self-account",
     var currentTalker: String = "friend",
     val sender: TestMessageSender = TestMessageSender(),
     val cards: AtomicInteger = AtomicInteger(),
-    val cardTalkers: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+    val cardTalkers: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf()),
+    val type3Cards: MutableList<TestType3MusicRequest> = java.util.Collections.synchronizedList(mutableListOf()),
+    val type76Cards: MutableList<TestType76MusicRequest> = java.util.Collections.synchronizedList(mutableListOf())
 )
 
 class TestMessageSender {
@@ -77,6 +96,27 @@ class TestInteractionMedia(private val state: WeChatTestState) {
         appId: String
     ): Boolean {
         state.cardTalkers.add(talker)
+        state.type3Cards.add(TestType3MusicRequest(talker, landingUrl, playUrl, albumUrl, appId))
+        state.cards.incrementAndGet()
+        return true
+    }
+
+    fun shareMusicVideo(
+        talker: String,
+        title: String,
+        description: String,
+        musicUrl: String,
+        musicDataUrl: String,
+        singerName: String,
+        duration: Int,
+        songLyric: String,
+        thumbData: ByteArray?,
+        appId: String
+    ): Boolean {
+        state.cardTalkers.add(talker)
+        state.type76Cards.add(TestType76MusicRequest(
+            talker, musicUrl, musicDataUrl, singerName, duration, appId
+        ))
         state.cards.incrementAndGet()
         return true
     }

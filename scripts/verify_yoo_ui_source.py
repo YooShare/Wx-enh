@@ -112,6 +112,9 @@ def main():
           'dev.yoo.ui.InteractionHint()' in member_color_row and member_color_row.index('dev.yoo.ui.InteractionHint()') < len(member_color_row))
     qq = function(sections, 'QQMusicOrderMainPage')
     plugin = function(pages, 'ScriptPluginSettingsContent')
+    check('QQ point-song mode switch defaults to the preserved type-3 card and describes optional type-76 behavior',
+          'KEY_USE_MUSIC_VIDEO_CARD' in qq and 'DEFAULT_USE_MUSIC_VIDEO_CARD' in qq
+          and '默认关闭' in qq and 'type=3' in qq and 'type=76' in qq)
     check('QQ chat picker uses standardized ActionRow typography and original callback', '允许他人点歌的聊天' in qq and 'onPickTalkers' in qq and 'SettingsActionRow(' in qq)
     check('Plugin management entry uses standardized settings-row typography', 'SettingsActionRow("本地插件管理"' in plugin)
     check('QQ trigger/singer/AppID fields use unified settings typography and gray surface',

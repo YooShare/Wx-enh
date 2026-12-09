@@ -165,17 +165,33 @@ internal class QQMusicOrderRuntime(
             }
             val thumbData = downloadThumb(albumUrl.replace("R500x500", "R300x300"))
             if (isCancelled()) return
-            WeChatApis.interaction().media()?.shareMusicWithMetadata(
-                talker,
-                track.title,
-                singer,
-                track.landingUrl,
-                track.playUrl,
-                track.lyric.ifBlank { "[99:99.99]暂无歌词" },
-                albumUrl,
-                thumbData,
-                settings.appId()
-            ) == true
+            val mediaApi = WeChatApis.interaction().media()
+            if (settings.useMusicVideoCard()) {
+                mediaApi?.shareMusicVideo(
+                    talker,
+                    track.title,
+                    singer,
+                    track.musicVideoLandingUrl,
+                    track.playUrl,
+                    singer,
+                    track.durationSeconds,
+                    track.lyric.ifBlank { "[99:99.99]暂无歌词" },
+                    thumbData,
+                    settings.appId()
+                ) == true
+            } else {
+                mediaApi?.shareMusicWithMetadata(
+                    talker,
+                    track.title,
+                    singer,
+                    track.landingUrl,
+                    track.playUrl,
+                    track.lyric.ifBlank { "[99:99.99]暂无歌词" },
+                    albumUrl,
+                    thumbData,
+                    settings.appId()
+                ) == true
+            }
         } else {
             null
         }

@@ -13,6 +13,8 @@ class QQMusicOrderSettings(context: Context?) {
 
     fun sendAsCard(): Boolean = boolean(KEY_SEND_AS_CARD, DEFAULT_SEND_AS_CARD)
 
+    fun useMusicVideoCard(): Boolean = boolean(KEY_USE_MUSIC_VIDEO_CARD, DEFAULT_USE_MUSIC_VIDEO_CARD)
+
     fun sendAsVoice(): Boolean = boolean(KEY_SEND_AS_VOICE, DEFAULT_SEND_AS_VOICE)
 
     fun customSingerEnabled(): Boolean = boolean(KEY_CUSTOM_SINGER, DEFAULT_CUSTOM_SINGER)
@@ -55,6 +57,7 @@ class QQMusicOrderSettings(context: Context?) {
         const val KEY_INTERCEPT_OWN_COMMAND = "qq_music_order_intercept_own_command"
         const val KEY_SEND_AS_CARD = "qq_music_order_send_as_card"
         const val KEY_SEND_AS_VOICE = "qq_music_order_send_as_voice"
+        const val KEY_USE_MUSIC_VIDEO_CARD = "qq_music_order_use_music_video_card"
         const val KEY_CUSTOM_SINGER = "qq_music_order_custom_singer"
         const val KEY_DEFAULT_SINGER = "qq_music_order_default_singer"
         const val KEY_APP_ID = "qq_music_order_app_id"
@@ -67,6 +70,7 @@ class QQMusicOrderSettings(context: Context?) {
         const val DEFAULT_INTERCEPT_OWN_COMMAND = false
         const val DEFAULT_SEND_AS_CARD = true
         const val DEFAULT_SEND_AS_VOICE = false
+        const val DEFAULT_USE_MUSIC_VIDEO_CARD = false
         const val DEFAULT_CUSTOM_SINGER = false
         const val DEFAULT_SINGER = ""
         const val DEFAULT_APP_ID = "wx485a97c844086dc9"

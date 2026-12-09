@@ -27,6 +27,9 @@ fun main() {
         TestStorage.reset()
         val settings = QQMusicOrderSettings(Context())
         check(settings.appId() == QQMusicOrderSettings.DEFAULT_APP_ID)
+        check(!settings.useMusicVideoCard())
+        TestStorage.booleans[QQMusicOrderSettings.KEY_USE_MUSIC_VIDEO_CARD] = true
+        check(settings.useMusicVideoCard())
         TestStorage.strings[QQMusicOrderSettings.KEY_APP_ID] = ""
         check(settings.appId() == QQMusicOrderSettings.DEFAULT_APP_ID)
         TestStorage.strings[QQMusicOrderSettings.KEY_APP_ID] = "  custom-app-id  "
@@ -87,9 +90,31 @@ fun main() {
             h.awaitRequests(1)
             check(h.keywords == listOf("花海"))
             check(h.state.cards.get() == 1)
+            check(h.state.type3Cards.size == 1)
+            check(h.state.type3Cards.single().musicUrl == "https://y.qq.com/n/ryqq/songDetail/fixture-mid")
+            check(h.state.type3Cards.single().songAlbumUrl.isEmpty())
+            check(h.state.type3Cards.single().appId == QQMusicOrderSettings.DEFAULT_APP_ID)
+            check(h.state.type76Cards.isEmpty())
             h.emit(message(2, 102, content = "$SELF:\\n点歌花海", outgoing = true))
             h.awaitRequests(2)
+            check(h.state.type3Cards.size == 2)
+            check(h.state.type76Cards.isEmpty())
             check(h.keywords == listOf("花海", "花海"))
+        } finally { h.close() }
+    }
+
+    test("type-76 mode switches card type only when explicitly enabled") {
+        val h = harness(allowed = setOf(GROUP), useMusicVideoCard = true)
+        try {
+            h.emit(message(3, 103, content = "member-a:\n点歌花海"))
+            h.awaitRequests(1)
+            check(h.state.type3Cards.isEmpty())
+            val card = h.state.type76Cards.single()
+            check(card.musicUrl == "http://c.y.qq.com/v8/playsong.html?songmid=fixture-mid")
+            check(card.musicDataUrl == "https://fixture.qq/music/stream")
+            check(card.singerName == "fixture-singer")
+            check(card.durationSeconds == 264)
+            check(card.appId == QQMusicOrderSettings.DEFAULT_APP_ID)
         } finally { h.close() }
     }
 
@@ -249,7 +274,7 @@ fun main() {
     println("QQMusicOrderRuntime fixture cases passed: $cases; skipped=0")
 }
 
-private const val EXPECTED_CASES = 13
+private const val EXPECTED_CASES = 14
 
 private data class Harness(
     val state: WeChatTestState,
@@ -271,9 +296,11 @@ private data class Harness(
 
 private fun harness(
     intercept: Boolean = false,
-    allowed: Set<String> = emptySet()
+    allowed: Set<String> = emptySet(),
+    useMusicVideoCard: Boolean = false
 ): Harness {
     TestStorage.reset(intercept, allowed)
+    TestStorage.booleans[QQMusicOrderSettings.KEY_USE_MUSIC_VIDEO_CARD] = useMusicVideoCard
     ScriptSendButtonHook.clear()
     val state = WeChatTestState()
     val searches = AtomicInteger()
@@ -300,10 +327,12 @@ private fun runtime(
             title = "花海",
             singer = "fixture-singer",
             mid = "fixture-mid",
-            playUrl = "",
+            playUrl = "https://fixture.qq/music/stream",
             lyric = "[00:00.00]fixture lyric",
+            durationSeconds = 264,
             coverUrl = "",
-            landingUrl = ""
+            landingUrl = "https://y.qq.com/n/ryqq/songDetail/fixture-mid",
+            musicVideoLandingUrl = "http://c.y.qq.com/v8/playsong.html?songmid=fixture-mid"
         ))
     }
 )

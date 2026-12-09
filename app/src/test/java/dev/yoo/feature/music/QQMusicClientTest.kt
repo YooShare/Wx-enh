@@ -33,8 +33,10 @@ class QQMusicClientTest {
         assertEquals("song-mid", track.mid)
         assertEquals(url, track.playUrl)
         assertEquals("[00:01.00]测试歌词", track.lyric)
+        assertEquals(264, track.durationSeconds)
         assertEquals("https://y.gtimg.cn/music/photo_new/T002R500x500M000album-pmid.jpg", track.coverUrl)
         assertEquals("https://y.qq.com/n/ryqq/songDetail/song-mid", track.landingUrl)
+        assertEquals("http://c.y.qq.com/v8/playsong.html?songmid=song-mid", track.musicVideoLandingUrl)
         assertEquals(listOf("GET", "GET", "POST", "POST"), harness.requests.map { it.request.method })
         assertEquals(MUSICU_URL, harness.requests[0].request.url.toString().substringBefore('?'))
         assertEquals(MUSICU_URL, harness.requests[2].request.url.toString())
@@ -447,6 +449,6 @@ class QQMusicClientTest {
         private const val MUSICU_URL = "https://u.y.qq.com/cgi-bin/musicu.fcg"
         private const val TEMP_URL = "https://cdn.example/song.mp3?vkey=fixture"
         private const val LYRIC_RESPONSE = """{"code":0,"lyric":"[00:01.00]测试歌词"}"""
-        private const val SONG = """{"id":123,"mid":"song-mid","name":"测试歌曲","singer":[{"name":"测试歌手"}],"file":{"media_mid":"media-mid"},"album":{"pmid":"album-pmid"}}"""
+        private const val SONG = """{"id":123,"mid":"song-mid","name":"测试歌曲","interval":264,"singer":[{"name":"测试歌手"}],"file":{"media_mid":"media-mid"},"album":{"pmid":"album-pmid"}}"""
     }
 }

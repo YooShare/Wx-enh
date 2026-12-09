@@ -37,6 +37,7 @@ internal class QQMusicClient(
                 ?.optionalString("name")
                 .orEmpty()
             val songId = detail.optLong("id", 0L)
+            val durationSeconds = detail.optInt("interval", 0).coerceAtLeast(0)
 
             // Upstream order: Desktop/smartbox search -> lyric -> Obtain/temp Vkey or ordinary Vkey.
             val lyric = requestLyric(mid)
@@ -49,10 +50,12 @@ internal class QQMusicClient(
                     mid = mid,
                     playUrl = playUrl,
                     lyric = lyric,
+                    durationSeconds = durationSeconds,
                     coverUrl = albumMid.takeIf { it.isNotBlank() }
                         ?.let { "$PIC_URL$it.jpg" }
                         .orEmpty(),
-                    landingUrl = "https://y.qq.com/n/ryqq/songDetail/$mid"
+                    landingUrl = "https://y.qq.com/n/ryqq/songDetail/$mid",
+                    musicVideoLandingUrl = "http://c.y.qq.com/v8/playsong.html?songmid=$mid"
                 )
             )
         } catch (error: IOException) {
@@ -349,8 +352,10 @@ internal data class QQMusicTrack(
     val mid: String,
     val playUrl: String,
     val lyric: String,
+    val durationSeconds: Int,
     val coverUrl: String,
-    val landingUrl: String
+    val landingUrl: String,
+    val musicVideoLandingUrl: String
 )
 
 internal sealed interface QQMusicSearchResult {
