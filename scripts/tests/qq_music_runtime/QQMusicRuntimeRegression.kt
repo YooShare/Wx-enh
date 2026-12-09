@@ -92,7 +92,8 @@ fun main() {
             check(h.state.cards.get() == 1)
             check(h.state.type3Cards.size == 1)
             check(h.state.type3Cards.single().musicUrl == "https://y.qq.com/n/ryqq/songDetail/fixture-mid")
-            check(h.state.type3Cards.single().songAlbumUrl.isEmpty())
+            check(h.state.type3Cards.single().songAlbumUrl == "https://fixture.qq/album/R500x500.jpg")
+            check(h.state.thumbnailUrls == listOf("https://fixture.qq/album/R300x300.jpg"))
             check(h.state.type3Cards.single().appId == QQMusicOrderSettings.DEFAULT_APP_ID)
             check(h.state.type76Cards.isEmpty())
             h.emit(message(2, 102, content = "$SELF:\\n点歌花海", outgoing = true))
@@ -114,7 +115,29 @@ fun main() {
             check(card.musicDataUrl == "https://fixture.qq/music/stream")
             check(card.singerName == "fixture-singer")
             check(card.durationSeconds == 264)
+            check(card.songLyric == "[00:00.00]fixture lyric")
+            check(card.songAlbumUrl == "https://fixture.qq/album/R500x500.jpg")
+            check(card.thumbData?.contentEquals(byteArrayOf(1, 2, 3)) == true)
+            check(h.state.thumbnailUrls == listOf("https://fixture.qq/album/R300x300.jpg"))
             check(card.appId == QQMusicOrderSettings.DEFAULT_APP_ID)
+        } finally { h.close() }
+    }
+
+    test("type-76 mode sends the selected avatar album URL with its matching thumbnail") {
+        val avatarUrl = "https://fixture.qq/avatar/R500x500.jpg"
+        val h = harness(
+            allowed = setOf(GROUP),
+            useMusicVideoCard = true,
+            replaceCoverWithAvatar = true,
+            avatarUrl = avatarUrl
+        )
+        try {
+            h.emit(message(4, 104, content = "member-a:\n点歌花海"))
+            h.awaitRequests(1)
+            val card = h.state.type76Cards.single()
+            check(card.songAlbumUrl == avatarUrl)
+            check(card.thumbData?.contentEquals(byteArrayOf(1, 2, 3)) == true)
+            check(h.state.thumbnailUrls == listOf("https://fixture.qq/avatar/R300x300.jpg"))
         } finally { h.close() }
     }
 
@@ -274,7 +297,7 @@ fun main() {
     println("QQMusicOrderRuntime fixture cases passed: $cases; skipped=0")
 }
 
-private const val EXPECTED_CASES = 14
+private const val EXPECTED_CASES = 15
 
 private data class Harness(
     val state: WeChatTestState,
@@ -297,12 +320,15 @@ private data class Harness(
 private fun harness(
     intercept: Boolean = false,
     allowed: Set<String> = emptySet(),
-    useMusicVideoCard: Boolean = false
+    useMusicVideoCard: Boolean = false,
+    replaceCoverWithAvatar: Boolean = false,
+    avatarUrl: String = ""
 ): Harness {
     TestStorage.reset(intercept, allowed)
     TestStorage.booleans[QQMusicOrderSettings.KEY_USE_MUSIC_VIDEO_CARD] = useMusicVideoCard
+    TestStorage.booleans[QQMusicOrderSettings.KEY_REPLACE_COVER_WITH_AVATAR] = replaceCoverWithAvatar
     ScriptSendButtonHook.clear()
-    val state = WeChatTestState()
+    val state = WeChatTestState(avatarUrl = avatarUrl)
     val searches = AtomicInteger()
     val keywords = java.util.Collections.synchronizedList(mutableListOf<String>())
     val errors = java.util.Collections.synchronizedList(mutableListOf<String>())
@@ -330,10 +356,14 @@ private fun runtime(
             playUrl = "https://fixture.qq/music/stream",
             lyric = "[00:00.00]fixture lyric",
             durationSeconds = 264,
-            coverUrl = "",
+            coverUrl = "https://fixture.qq/album/R500x500.jpg",
             landingUrl = "https://y.qq.com/n/ryqq/songDetail/fixture-mid",
             musicVideoLandingUrl = "http://c.y.qq.com/v8/playsong.html?songmid=fixture-mid"
         ))
+    },
+    thumbnailLoader = { url ->
+        state.thumbnailUrls += url
+        byteArrayOf(1, 2, 3)
     }
 )
 

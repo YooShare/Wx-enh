@@ -747,7 +747,7 @@ internal fun QQMusicOrderMainPage(
                         sp,
                         QQMusicOrderSettings.KEY_USE_MUSIC_VIDEO_CARD,
                         "切换为 type=76 音乐视频卡片",
-                        "默认关闭，使用原 type=3 音乐卡片；开启后使用测试版 2 的 type=76 切歌模式，播放页内封面不作保证",
+                        "开启后使用 type=76切歌模式",
                         QQMusicOrderSettings.DEFAULT_USE_MUSIC_VIDEO_CARD
                     )
                     InsetDivider()

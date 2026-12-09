@@ -1,6 +1,6 @@
 # Wx-enh
 
-微信功能增强模块。当前源码版本：**3.2.0（Code60）**。QQ 点歌默认沿用 v3.1.8 的 type=3 卡片，新增可选 type=76 音乐视频卡片模式；切换不会更改模块的 QQ 音乐请求流程及默认 AppID。沿用原包名、原证书、ARM64、libxposed API102、R8和资源压缩，详见[3.2.0更新说明](docs/YOO_320_RELEASE.md)。
+微信功能增强模块。当前源码版本：**3.2.1（Code61）**。QQ 点歌默认保留 type=3 卡片，type=76 可选模式改用 v3.1.9 的专辑封面 URL 元数据发送路径；QQ 音乐请求流程、默认 AppID 和已有封面选项保持。沿用原包名、原证书、ARM64、libxposed API102、R8和资源压缩，详见[3.2.1更新说明](docs/YOO_321_RELEASE.md)。
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 
@@ -32,7 +32,8 @@
 ## 文档
 
 - [历史更新日志](CHANGELOG.md)
-- [2.0.0–3.2.0 发行记录](docs/RELEASES.md)
+- [2.0.0–3.2.1 发行记录](docs/RELEASES.md)
+- [3.2.1 QQ 点歌 type=76 专辑封面 URL 修复](docs/YOO_321_RELEASE.md)
 - [3.2.0 QQ 点歌可选音乐卡片格式](docs/YOO_320_RELEASE.md)
 - [3.1.9（历史发布）](https://github.com/YooShare/Wx-enh/blob/v3.1.9/docs/YOO_319_RELEASE.md)
 - [3.1.8 本地插件回调重载兼容修复](docs/YOO_318_RELEASE.md)

@@ -303,6 +303,7 @@ boolean ok = WeChatApis.media().sendMediaMessage(talker, media, appId);
 - 当前底层复用已确认的 `u0.z/A/B/D` 这一套 AppMsg 发送入口；文件发送和 WA 风格 `sendMediaMsg(...)` 也走同一链路。
 - `media` 必须是微信自己的 `com.tencent.mm.opensdk.modelmsg.WXMediaMessage` 实例；脚本层保持 WA 同款 `sendMediaMsg(String talker, Object mediaMessage, String appId)`。
 - 同一层还补了 WA 风格卡片快捷接口：`shareFile(...)`、`shareMiniProgram(...)`、`shareMusic(...)`、`shareMusicVideo(...)`、`shareText(...)`、`shareVideo(...)`、`shareWebpage(...)`。模块内需要同时传递歌词和专辑图时使用 `shareMusicWithMetadata(talker, title, description, musicUrl, musicDataUrl, songLyric, songAlbumUrl, thumbData, appId)`；它在普通音乐卡片字段之外设置 `WXMusicObject.songLyric/songAlbumUrl`。这些接口内部也是先构造微信 opensdk 的 `WX*Object/WXMediaMessage`，再走同一条 AppMsgLogic 高层发送链路。
+- `shareMusicVideo(...)` 保持原有不带专辑 URL 元数据的 WA 兼容行为。仅需把音乐视频卡片封面 URL 写入微信消息元数据的模块调用可使用 `shareMusicVideoWithAlbumUrl(talker, title, description, musicUrl, musicDataUrl, singerName, duration, songLyric, songAlbumUrl, thumbData, appId)`；它通过唯一匹配的 AppMsgLogic 九参数静态入口设置 AppInfo `c:String`，如果入口缺失或不唯一则失败关闭。静态结构证据覆盖微信 8.0.78/8.0.80，未证明设备运行时或消息实际投递，详见 `docs/WX319_MUSIC_CARD_EVIDENCE.md`。
 - 当前 `shareMiniProgram(...)` 只暴露 WA 同款最小参数集：`title/description/userName/path/thumbData/appId`。由于 WA 签名本身不传 `webpageUrl`，这里会按 `userName/path` 生成微信可接受的兜底 `webpageUrl`，避免小程序对象参数不完整直接被微信拒绝。
 
 不要在未确认微信内部参数前添加新的发送增强 API。

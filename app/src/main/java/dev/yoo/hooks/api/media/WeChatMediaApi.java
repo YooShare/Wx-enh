@@ -202,6 +202,23 @@ public final class WeChatMediaApi {
                 talker, title, description, musicUrl, musicDataUrl, singerName, duration, songLyric, thumbData, appId);
     }
 
+    /** Type-76 module path: propagate the album cover URL through AppMsgLogic metadata. */
+    public boolean shareMusicVideoWithAlbumUrl(String talker,
+                                               String title,
+                                               String description,
+                                               String musicUrl,
+                                               String musicDataUrl,
+                                               String singerName,
+                                               int duration,
+                                               String songLyric,
+                                               String songAlbumUrl,
+                                               byte[] thumbData,
+                                               String appId) {
+        return fileApi.shareMusicVideoWithAlbumUrl(
+                talker, title, description, musicUrl, musicDataUrl, singerName,
+                duration, songLyric, songAlbumUrl, thumbData, appId);
+    }
+
     /** WA compatibility wrapper. */
     public boolean shareMiniProgram(String talker,
                                     String title,

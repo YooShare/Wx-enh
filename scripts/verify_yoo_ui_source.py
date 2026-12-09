@@ -72,9 +72,9 @@ def main():
     def check(label, condition):
         if not condition: raise AssertionError(label)
         checks.append(label)
-    pages = (UI/'miuix/MiuixSettingsPagePages.kt').read_text()
-    sections = (UI/'miuix/MiuixSettingsPageSections.kt').read_text()
-    root = (UI/'miuix/MiuixSettingsPage.kt').read_text()
+    pages = (UI/'miuix/MiuixSettingsPagePages.kt').read_text(encoding='utf-8')
+    sections = (UI/'miuix/MiuixSettingsPageSections.kt').read_text(encoding='utf-8')
+    root = (UI/'miuix/MiuixSettingsPage.kt').read_text(encoding='utf-8')
     select = function(pages, 'SettingsStyledSelectRow')
     title_row = select[select.index('Column('):]
     check('SelectRow hint is inside title column before summary', title_row.index('InteractionHint()') < title_row.index('if (summary.isNotBlank())'))
@@ -106,15 +106,19 @@ def main():
           path_row.index('Text(title') < path_row.index('InteractionHint("路径")') < path_row.index('if (summary.isNotBlank())'))
     click_tag = function(pages, 'ClickHintTag')
     check('Legacy click-tag wrapper delegates to shared hint component', 'InteractionHint()' in click_tag and 'text = "单击"' not in click_tag)
-    member_title = (ROOT/'app/src/main/java/dev/yoo/ui/miuix/MemberTitleMiuixDialog.kt').read_text()
+    member_title = (ROOT/'app/src/main/java/dev/yoo/ui/miuix/MemberTitleMiuixDialog.kt').read_text(encoding='utf-8')
     member_color_row = member_title.split('text = label,',1)[1].split('Text(\n                        text = "${summary}',1)[0]
     check('Member-title color hint remains after the title and uses shared hint component',
           'dev.yoo.ui.InteractionHint()' in member_color_row and member_color_row.index('dev.yoo.ui.InteractionHint()') < len(member_color_row))
     qq = function(sections, 'QQMusicOrderMainPage')
     plugin = function(pages, 'ScriptPluginSettingsContent')
-    check('QQ point-song mode switch defaults to the preserved type-3 card and describes optional type-76 behavior',
-          'KEY_USE_MUSIC_VIDEO_CARD' in qq and 'DEFAULT_USE_MUSIC_VIDEO_CARD' in qq
-          and '默认关闭' in qq and 'type=3' in qq and 'type=76' in qq)
+    check('QQ point-song switch keeps the requested type-76 explanation',
+          'KEY_USE_MUSIC_VIDEO_CARD' in qq and 'type=76' in qq
+          and '开启后使用 type=76切歌模式' in qq)
+    qq_provider = (ROOT/'app/src/main/java/dev/yoo/feature/music/QQMusicOrderSettingsProvider.kt').read_text(encoding='utf-8')
+    check('QQ point-song subtitle no longer describes switching between card formats',
+          '搜索 QQ 音乐并发送卡片或歌曲语音' in qq_provider
+          and '可同时发送并切换' not in qq_provider)
     check('QQ chat picker uses standardized ActionRow typography and original callback', '允许他人点歌的聊天' in qq and 'onPickTalkers' in qq and 'SettingsActionRow(' in qq)
     check('Plugin management entry uses standardized settings-row typography', 'SettingsActionRow("本地插件管理"' in plugin)
     check('QQ trigger/singer/AppID fields use unified settings typography and gray surface',
@@ -128,7 +132,7 @@ def main():
     check('Relocation follows layout without stealing focus', 'withFrameNanos' in field and 'bringIntoViewRequester.bringIntoView()' in field and 'requestFocus' not in field)
     check('Relocation attaches to whole field row', '.bringIntoViewRequester(bringIntoViewRequester)' in field and '.onFocusChanged { focused = it.isFocused }' in field)
     popup = function(pages, 'PopupChoiceRow')
-    components = (UI/'SettingsComponents.kt').read_text()
+    components = (UI/'SettingsComponents.kt').read_text(encoding='utf-8')
     row_title = function(components, 'SettingsRowTitle')
     row_summary = function(components, 'FeatureSummaryText')
     check('Task dropdown row sizes match the unchanged home 15/12sp title and summary',
@@ -164,7 +168,7 @@ def main():
     toolbar = function(pages, 'ScriptPluginSelectionToolbar')
     check('Both selection buttons use compact component', toolbar.count('CompactSelectionAction(') == 2)
     check('Selection callbacks and enabled state preserved', 'onClick = onSelectAll' in toolbar and 'onClick = onInvert' in toolbar and toolbar.count('enabled = enabled') == 2)
-    chip = (UI/'CompactSelectionAction.kt').read_text()
+    chip = (UI/'CompactSelectionAction.kt').read_text(encoding='utf-8')
     check('Compact visuals retain accessible hit size and configurable chip height',
           'minWidth = 48.dp, minHeight = 48.dp' in chip and 'visualMinHeight: Dp = 28.dp' in chip
           and 'heightIn(min = visualMinHeight)' in chip and 'fontSize = 12.sp' in chip)
@@ -191,7 +195,7 @@ def main():
           and 'plugin.id' in manager_row and 'plugin.author' in manager_row)
     path_switch = function(pages, 'PathSwitchRow')
     click_tag_wrapper = function(pages, 'ClickHintTag')
-    member_title = (ROOT/'app/src/main/java/dev/yoo/ui/miuix/MemberTitleMiuixDialog.kt').read_text()
+    member_title = (ROOT/'app/src/main/java/dev/yoo/ui/miuix/MemberTitleMiuixDialog.kt').read_text(encoding='utf-8')
     member_hint = member_title.split('text = label,',1)[1].split('Text(\n                        text = "${summary}',1)[0]
     check('Path and single-click badges all use the same shared chip style',
           'InteractionHint("路径")' in path_switch and 'InteractionHint()' in click_tag_wrapper
@@ -201,7 +205,7 @@ def main():
     check('Host retains non-adjust flags while requesting resize', 'SOFT_INPUT_MASK_ADJUST.inv()' in host and 'SOFT_INPUT_ADJUST_RESIZE' in host)
     close = function(host, 'closePage')
     check('Close conditionally restores owned window mode', 'window.attributes.softInputMode == resizedSoftInputMode' in close and 'window.setSoftInputMode(originalSoftInputMode)' in close)
-    scaffold = (PRODUCT/'SettingsScaffold.kt').read_text()
+    scaffold = (PRODUCT/'SettingsScaffold.kt').read_text(encoding='utf-8')
     check('Fixed title stops indefinite Miuix drag consumption', 'scrollBehavior.state.heightOffsetLimit = 0f' in scaffold and 'scrollBehavior.state.heightOffset = 0f' in scaffold)
     check('Content has actual unobscured constraints', 'PageViewportPolicy.measure(' in scaffold and '.padding(top = contentTop, bottom = contentBottom).clipToBounds()' in scaffold and 'content(PaddingValues())' in scaffold)
     check('Existing action row spans the bottom and reserves its measured bounded height',
@@ -209,12 +213,12 @@ def main():
           and 'Modifier.fillMaxWidth().align(Alignment.BottomCenter)' in scaffold
           and '.heightIn(max = availableHeight).onSizeChanged { actionHeight = it.height }' in scaffold
           and 'actions = actionHeight' in scaffold and 'desiredLift = 0' in scaffold)
-    actions = function((UI/'SettingsFloatingActions.kt').read_text(), 'SettingsFloatingActions')
-    button = function((UI/'SettingsComponents.kt').read_text(), 'SettingsActionButton')
+    actions = function((UI/'SettingsFloatingActions.kt').read_text(encoding='utf-8'), 'SettingsFloatingActions')
+    button = function((UI/'SettingsComponents.kt').read_text(encoding='utf-8'), 'SettingsActionButton')
     check('Floating action labels use an explicit centered button box', 'contentAlignment = Alignment.Center' in actions and 'Box(' in actions and '.heightIn(min = 48.dp)' in actions and actions.index('Box(') < actions.index('Text('))
     check('Floating action callbacks and disabled state remain on the button surface', '.settingsClick(enabled = action.enabled, onClick = action.onClick)' in actions and 'if (action.enabled) 1f else 0.42f' in actions)
     check('Regular action labels use the same centered button geometry', 'contentAlignment = Alignment.Center' in button and 'Box(' in button and '.heightIn(min = 48.dp)' in button and button.index('Box(') < button.index('Text('))
-    home = (UI/'SettingsHome.kt').read_text()
+    home = (UI/'SettingsHome.kt').read_text(encoding='utf-8')
     check('Home search gap remains compact', 'calculateTopPadding() + 2.dp' in home and 'padding(horizontal = 12.dp, vertical = 6.dp)' in home)
     home_search = function(home, 'HomeSearchField')
     check('Reusable home search field keeps its icon, rounded gray surface, single-line field, and clear action',

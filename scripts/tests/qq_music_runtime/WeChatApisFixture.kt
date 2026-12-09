@@ -17,6 +17,9 @@ data class TestType76MusicRequest(
     val musicDataUrl: String,
     val singerName: String,
     val durationSeconds: Int,
+    val songLyric: String,
+    val songAlbumUrl: String,
+    val thumbData: ByteArray?,
     val appId: String
 )
 
@@ -28,7 +31,9 @@ class WeChatTestState(
     val cards: AtomicInteger = AtomicInteger(),
     val cardTalkers: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf()),
     val type3Cards: MutableList<TestType3MusicRequest> = java.util.Collections.synchronizedList(mutableListOf()),
-    val type76Cards: MutableList<TestType76MusicRequest> = java.util.Collections.synchronizedList(mutableListOf())
+    val type76Cards: MutableList<TestType76MusicRequest> = java.util.Collections.synchronizedList(mutableListOf()),
+    val thumbnailUrls: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf()),
+    var avatarUrl: String = ""
 )
 
 class TestMessageSender {
@@ -53,8 +58,8 @@ class TestAccount(private val state: WeChatTestState) {
 
 class TestContact(val remarkName: String = "", val nickname: String = "")
 
-class TestContacts {
-    fun getAvatarUrl(sender: String, large: Boolean): String = ""
+class TestContacts(private val state: WeChatTestState) {
+    fun getAvatarUrl(sender: String, large: Boolean): String = state.avatarUrl
     fun getContact(sender: String): TestContact? = null
     fun getGroupMemberDisplayName(talker: String, sender: String): String = ""
 }
@@ -75,7 +80,7 @@ class TestMessageApi(private val state: WeChatTestState) {
 
 class TestContactApi(private val state: WeChatTestState) {
     fun account(): TestAccount = TestAccount(state)
-    fun contacts(): TestContacts = TestContacts()
+    fun contacts(): TestContacts = TestContacts(state)
     fun chatrooms(): TestChatrooms = TestChatrooms()
 }
 
@@ -115,7 +120,28 @@ class TestInteractionMedia(private val state: WeChatTestState) {
     ): Boolean {
         state.cardTalkers.add(talker)
         state.type76Cards.add(TestType76MusicRequest(
-            talker, musicUrl, musicDataUrl, singerName, duration, appId
+            talker, musicUrl, musicDataUrl, singerName, duration, songLyric, "", thumbData, appId
+        ))
+        state.cards.incrementAndGet()
+        return true
+    }
+
+    fun shareMusicVideoWithAlbumUrl(
+        talker: String,
+        title: String,
+        description: String,
+        musicUrl: String,
+        musicDataUrl: String,
+        singerName: String,
+        duration: Int,
+        songLyric: String,
+        songAlbumUrl: String,
+        thumbData: ByteArray?,
+        appId: String
+    ): Boolean {
+        state.cardTalkers.add(talker)
+        state.type76Cards.add(TestType76MusicRequest(
+            talker, musicUrl, musicDataUrl, singerName, duration, songLyric, songAlbumUrl, thumbData, appId
         ))
         state.cards.incrementAndGet()
         return true
