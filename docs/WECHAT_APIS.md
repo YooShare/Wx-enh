@@ -1,12 +1,12 @@
 # Hchat WeChat API
 
-当前源码为3.0.8（Code47），保留既有公共API/脚本签名与配置键，纳入Code45/46跨版本能力，并加入骰子猜拳、消息显示时间、会话时间样式和状态词本地长度解除。新功能优先复用实际已验证的公共能力，独立定位与安装保持缓存/串行/取消边界；详见[3.0.8说明](YOO_308_RELEASE.md)。下方带旧版本号的说明保留其历史证据背景。
+当前源码为 **4.0.0（Code62）**，保留既有公共 API、脚本签名、配置键及 18 项功能，新增微信 8.0.81 / 3240 精确绑定。独立定位与安装保持缓存、串行和取消边界；详见[4.0.0说明](YOO_400_RELEASE.md)、[8.0.81静态证据](WECHAT_8081_EVIDENCE.md)。下方带旧版本号的说明保留其历史证据背景。
 
 本文档记录模块内公共微信 API 的分组、用途和调用方式。新增功能优先调用 `WeChatApis`，不要直接在业务功能里重复写 DexKit 定位、数据库查询或 Xposed hook。
 
 ## 跨版本测试中的能力状态
 
-当前跨版本测试保留原API与脚本调用签名，模块加载不再代表全部微信内部能力可用。已知78/80合同优先；未知版本按实际结构与调用关系定位，未命中或歧义仅影响相应能力。各API安装独立保护并按真实hook结果补装；`Events.DexReady` / `DexFinder.isWarmupComplete()`仅为扫描屏障，调用方必须继续检查对应可用性。
+当前跨版本测试保留原API与脚本调用签名，模块加载不再代表全部微信内部能力可用。已知 78/3180、80/3220、81/3240 合同优先；未知版本按实际结构与调用关系定位，未命中或歧义仅影响相应能力。各API安装独立保护并按真实hook结果补装；`Events.DexReady` / `DexFinder.isWarmupComplete()`仅为扫描屏障，调用方必须继续检查对应可用性。
 
 `WeChatMessageEventApi.isInstalled()`与网络dispatcher的`hasNetworkHook()`用于读取实际安装状态。本地消息API只使用后台发布的完整`LocalMessageBinding`，主线程/回调不临时进行DexKit定位；server-ID lookup等可选能力未绑定时独立返回不可用。数据库wrapper采用精确快路或字符串+结构+唯一候选。收藏/SNS公共定位缓存按实时runtimeKey隔离，UI miss返回未就绪；业务应在后台阶段预热或由既有调度器补装，不能在UI同步扫描。
 
@@ -34,6 +34,7 @@ WeChatApis.payment()
 - `getStoredMessageCreateTime(talker, serverId)`：8.0.78 使用 `f9.O3`，8.0.80 使用 `g9.U3`（`getBySvrId` / `msgSvrId=?`）；两版都核验 talker、server ID、正本地 ID及原始存储排序时间。8.0.80 的同签名 `g9.O3` 是 `getByMsgSeq`，不能把旧名跨版本混用。
 - 插入只在原生存储返回正消息 ID 时成功；零、负值、异常、未就绪返回 `0`，日志包含失败阶段、方法描述符和原始原因。废弃的 `installCreateTimeHook()` 保留为准备能力的兼容别名，不再安装时间 Hook。
 - 8.0.78 原生链为 `gp0.j1.v(tn3.c4.class)` → `foundation.h2.lj()` → `storage.f9.yb(storage.e9)`，setter 为 `k1/u1/t1/b1/e1/setType/f1`、flag getter 为 `r0()`。8.0.80 对应 `zp0.j1.v(gp3.c4.class)` → `foundation.h2.Oj()` → `storage.g9.Zb(storage.f9)`，setter 为 `j1/t1/s1/a1/d1/setType/f1`、flag getter 为 `s0()`。由统一 `WeChatHostProfile` 精确分派，不按反射失败试另一套名字。两版均通过原生 setter 保留 ORM dirty 标记，status=6、flag=原值 `|8`。
+- 8.0.81 / 3240 的精确原生链为 `jr0.i1.v(gt3.c4.class)` → `foundation.h2.hk()` → `storage.j9.Dc(storage.i9)`；消息继承 `i9 → oz0.q3 → tm.d8`，setter 为 `i1/r1/q1/Y0/a1/setType/d1`、flag getter 为 `w0()`。`q1/Y0` 保留 `i9` 覆盖，flag setter 由 profile 选择 `d1`，旧两版仍为 `f1`。服务器 ID 查询使用 `j9.S3(String,long)`，不使用同形序号查询 `R3`。普通时间经过 `o61.ba.p(String,long)`，输入秒、返回毫秒；新版增加并发会话时间抬高，精确插入仍绕过时钟并直接读写 `field_createTime`，不误用会解析消息来源的 `i9.getCreateTime()`。数据库包装为 `ym5.d0`，MsgSource 的 lvbuffer 字段及现有读法保持，证据见[8.0.81合同](WECHAT_8081_EVIDENCE.md)。
 - 聊天撤回功能将“阻断撤回”与“提示插入完成”分开处理；提示失败仍保护原消息，且失败不记入提示成功去重。成功、并发与递归去重由 `RecallNoticeDelivery` 管理。
 
 加载资格见[README](../README.md#兼容范围)。以上两版保留真实APK证据的精确合同；未知或name/code未匹配profile时，必须从系统消息业务锚点、调用边、完整setter/dirty/flag结构唯一定位，未建立完整合同则仅本地消息能力失败关闭，不拒绝全模块加载。可选server-ID lookup未建立时独立返回不可用。原两版证据见 `WECHAT_8078_NOTICE_FIX.md`、`WECHAT_8080_EVIDENCE.md` 与 `YOO_200_RELEASE.md`。本轮合成夹具不证明ART Hook、数据库持久化或任何新微信版本设备效果。

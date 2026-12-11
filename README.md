@@ -1,6 +1,6 @@
 # Wx-enh
 
-微信功能增强模块。当前源码版本：**3.2.1（Code61）**。QQ 点歌默认保留 type=3 卡片，type=76 可选模式改用 v3.1.9 的专辑封面 URL 元数据发送路径；QQ 音乐请求流程、默认 AppID 和已有封面选项保持。沿用原包名、原证书、ARM64、libxposed API102、R8和资源压缩，详见[3.2.1更新说明](docs/YOO_321_RELEASE.md)。
+微信功能增强模块。当前源码版本：**4.0.0（Code62）**。新增微信 **8.0.81 / 3240** 精确绑定，适配本地消息、数据库包装、聊天行绑定、引用、扫码及朋友圈入口；保留 8.0.78 / 3180、8.0.80 / 3220 和未知版本按能力定位。QQ 点歌默认 type=3、可选 type=76、原配置与脚本接口保持。沿用原包名、原证书、ARM64、libxposed API102、R8和资源压缩，详见[4.0.0更新说明](docs/YOO_400_RELEASE.md)。
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 
@@ -12,6 +12,7 @@
 | --- | ---: |
 | 8.0.78 | 3180 |
 | 8.0.80 | 3220 |
+| 8.0.81 | 3240 |
 
 表中版本保留已有精确合同快路；模块仍限定 ARM64 微信进程、libxposed API 102 和既有进程范围，但不再以此表作为全局加载白名单。未知版本可进入当前入口，各功能分别定位、校验、缓存和补装；未命中、歧义或未证实的协议能力单项关闭。进入模块不等于全功能兼容，未知版本及真实设备行为仍须逐项验收。
 
@@ -25,14 +26,15 @@
 
 ## 构建与验证
 
-项目使用 Gradle、ARM64 native 依赖及 libxposed API 102。Release 签名材料从本地受限配置读取，不纳入源码。3.0.0 UI/总开关更新见 `docs/YOO_300_RELEASE.md`；2.0.8 QQ 点歌恢复和崩溃证据边界见 `docs/YOO_208_RELEASE.md`；2.0.7 输入框提示与主页改造记录见 `docs/YOO_207_RELEASE.md`；历史版本记录见 `docs/RELEASES.md`；目标版本静态证据见 `docs/WECHAT_8078_EVIDENCE.md` 和 `docs/WECHAT_8080_EVIDENCE.md`。
+项目使用 Gradle、ARM64 native 依赖及 libxposed API 102。Release 签名材料从本地受限配置读取，不纳入源码。3.0.0 UI/总开关更新见 `docs/YOO_300_RELEASE.md`；2.0.8 QQ 点歌恢复和崩溃证据边界见 `docs/YOO_208_RELEASE.md`；2.0.7 输入框提示与主页改造记录见 `docs/YOO_207_RELEASE.md`；历史版本记录见 `docs/RELEASES.md`；目标版本静态证据见 [8.0.78](docs/WECHAT_8078_EVIDENCE.md)、[8.0.80](docs/WECHAT_8080_EVIDENCE.md) 和 [8.0.81 / 3240](docs/WECHAT_8081_EVIDENCE.md)。4.0.0 新增精确 APK 验证入口 `python scripts/verify_wx8081_target.py --apk <微信APK路径> --report <新报告路径>`，以及 `python scripts/run_wx8081_binding_tests.py`；测试依赖本机已有 JDK/Kotlin，验证边界见[4.0.0说明](docs/YOO_400_RELEASE.md)。
 
 离线测试和静态检查不等同于在真实微信设备上的验收。各版本的实际验证范围与限制见[发行记录](docs/RELEASES.md)及对应技术记录。
 
 ## 文档
 
 - [历史更新日志](CHANGELOG.md)
-- [2.0.0–3.2.1 发行记录](docs/RELEASES.md)
+- [2.0.0–4.0.0 发行记录](docs/RELEASES.md)
+- [4.0.0 微信 8.0.81 / 3240 适配](docs/YOO_400_RELEASE.md)
 - [3.2.1 QQ 点歌 type=76 专辑封面 URL 修复](docs/YOO_321_RELEASE.md)
 - [3.2.0 QQ 点歌可选音乐卡片格式](docs/YOO_320_RELEASE.md)
 - [3.1.9（历史发布）](https://github.com/YooShare/Wx-enh/blob/v3.1.9/docs/YOO_319_RELEASE.md)

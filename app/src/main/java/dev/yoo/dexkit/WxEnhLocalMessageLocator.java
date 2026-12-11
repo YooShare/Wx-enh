@@ -86,7 +86,8 @@ public final class WxEnhLocalMessageLocator {
     }
 
     private static LocalMessageBinding known(ClassLoader loader, WeChatHostProfile profile) {
-        if (profile != WeChatHostProfile.WX_8078 && profile != WeChatHostProfile.WX_8080) return null;
+        if (profile != WeChatHostProfile.WX_8078 && profile != WeChatHostProfile.WX_8080
+                && profile != WeChatHostProfile.WX_8081) return null;
         Class<?> message = KavaReflector.loadClass(profile.messageClassName, loader);
         Class<?> storage = KavaReflector.loadClass(profile.storageClassName, loader);
         Class<?> service = KavaReflector.loadClass(profile.messageServiceClassName, loader);
@@ -106,7 +107,7 @@ public final class WxEnhLocalMessageLocator {
                 KavaReflector.findMethodRecursive(message, profile.messageTimeSetterName, long.class),
                 KavaReflector.findMethodRecursive(message, "setType", int.class),
                 KavaReflector.findMethodRecursive(message, profile.messageFlagGetterName),
-                KavaReflector.findMethodRecursive(message, "f1", int.class),
+                KavaReflector.findMethodRecursive(message, profile.messageFlagSetterName, int.class),
                 KavaReflector.findMethodRecursive(storage, profile.messageLookupMethodName, String.class, long.class));
         return validForLoader(binding, loader) ? binding : null;
     }

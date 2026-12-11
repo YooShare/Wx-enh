@@ -1,0 +1,2091 @@
+{
+  "target": {
+    "version_name": "8.0.81",
+    "version_code": 3240,
+    "bytes": 296719379,
+    "sha256": "60d653e1ab015a9f7a186771fcde6f9dfaccb20ef0de7f38bc7a917d157d83db"
+  },
+  "methods": {
+    "Le24/l;->a(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V": {
+      "reason": "native local-system-message root",
+      "dex": "classes10.dex",
+      "code_off": "0x657df8",
+      "access": 17,
+      "strings": [
+        "will insert sysmsg from:",
+        "content null, cannot to insert sysmsg!",
+        "failed to insert sysmsg",
+        "sysmsg inserted: "
+      ],
+      "calls": [
+        "Ljr0/i1;->v(Ljava/lang/Class;)Lor0/a;",
+        "Lcom/tencent/mm/plugin/messenger/foundation/h2;->hk()Lcom/tencent/mm/storage/j9;",
+        "Lcom/tencent/mm/storage/j9;->Dc(Lcom/tencent/mm/storage/i9;)J",
+        "Lo61/ba;->p(Ljava/lang/String;J)J"
+      ],
+      "fields": []
+    },
+    "Ljr0/i1;->v(Ljava/lang/Class;)Lor0/a;": {
+      "reason": "local-message native concrete binding",
+      "dex": "classes13.dex",
+      "code_off": "0x5bc474",
+      "access": 9,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/messenger/foundation/h2;->hk()Lcom/tencent/mm/storage/j9;": {
+      "reason": "local-message native concrete binding",
+      "dex": "classes10.dex",
+      "code_off": "0x41d9f4",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/storage/j9;->Dc(Lcom/tencent/mm/storage/i9;)J": {
+      "reason": "local-message native concrete binding",
+      "dex": "classes13.dex",
+      "code_off": "0x3ee874",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lo61/ba;->p(Ljava/lang/String;J)J": {
+      "reason": "local-message native concrete binding",
+      "dex": "classes10.dex",
+      "code_off": "0x786b58",
+      "access": 9,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/storage/i9;-><init>()V": {
+      "reason": "local-message native concrete binding",
+      "dex": "classes11.dex",
+      "code_off": "0x43df28",
+      "access": 65537,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/storage/j9;->S3(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;": {
+      "reason": "distinguish server ID from message sequence",
+      "dex": "classes13.dex",
+      "code_off": "0x3ea328",
+      "access": 1,
+      "strings": [
+        "getBySvrId",
+        "msgSvrId=?"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/storage/j9;->R3(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;": {
+      "reason": "distinguish server ID from message sequence",
+      "dex": "classes13.dex",
+      "code_off": "0x3ea21c",
+      "access": 1,
+      "strings": [
+        "getByMsgSeq",
+        " AND msgSeq=?"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Ltm/d8;->i1(I)V": {
+      "reason": "ORM setter writes value and dirty flag",
+      "dex": "classes11.dex",
+      "code_off": "0x7c9144",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": [
+        "Ltm/d8;->field_isSend:I"
+      ],
+      "dirty_write": true
+    },
+    "Ltm/d8;->r1(Ljava/lang/String;)V": {
+      "reason": "ORM setter writes value and dirty flag",
+      "dex": "classes11.dex",
+      "code_off": "0x7c94cc",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": [
+        "Ltm/d8;->field_talker:Ljava/lang/String;"
+      ],
+      "dirty_write": true
+    },
+    "Ltm/d8;->q1(I)V": {
+      "reason": "ORM setter writes value and dirty flag",
+      "dex": "classes11.dex",
+      "code_off": "0x7c94b0",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": [
+        "Ltm/d8;->field_status:I"
+      ],
+      "dirty_write": true
+    },
+    "Ltm/d8;->Y0(Ljava/lang/String;)V": {
+      "reason": "ORM setter writes value and dirty flag",
+      "dex": "classes11.dex",
+      "code_off": "0x7c85ec",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": [
+        "Ltm/d8;->field_content:Ljava/lang/String;"
+      ],
+      "dirty_write": true
+    },
+    "Ltm/d8;->a1(J)V": {
+      "reason": "ORM setter writes value and dirty flag",
+      "dex": "classes11.dex",
+      "code_off": "0x7c8608",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": [
+        "Ltm/d8;->field_createTime:J"
+      ],
+      "dirty_write": true
+    },
+    "Ltm/d8;->setType(I)V": {
+      "reason": "ORM setter writes value and dirty flag",
+      "dex": "classes11.dex",
+      "code_off": "0x7c9520",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": [
+        "Ltm/d8;->field_type:I"
+      ],
+      "dirty_write": true
+    },
+    "Ltm/d8;->d1(I)V": {
+      "reason": "ORM setter writes value and dirty flag",
+      "dex": "classes11.dex",
+      "code_off": "0x7c90f0",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": [
+        "Ltm/d8;->field_flag:I"
+      ],
+      "dirty_write": true
+    },
+    "Ltm/d8;->w0()I": {
+      "reason": "flag getter preserves original flag",
+      "dex": "classes11.dex",
+      "code_off": "0x7c7ec8",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": [
+        "Ltm/d8;->field_flag:I"
+      ]
+    },
+    "Lcom/tencent/mm/storage/i9;->q1(I)V": {
+      "reason": "native message override retains superclass logic",
+      "dex": "classes11.dex",
+      "code_off": "0x43e820",
+      "access": 1,
+      "strings": [],
+      "calls": [
+        "Ltm/d8;->q1(I)V"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/storage/i9;->Y0(Ljava/lang/String;)V": {
+      "reason": "native message override retains superclass logic",
+      "dex": "classes11.dex",
+      "code_off": "0x43e078",
+      "access": 1,
+      "strings": [],
+      "calls": [
+        "Ltm/d8;->Y0(Ljava/lang/String;)V"
+      ],
+      "fields": []
+    },
+    "Ltm/d8;->parseBuff()V": {
+      "reason": "msgSource LVBuffer parse/serialize semantics",
+      "dex": "classes11.dex",
+      "code_off": "0x7c9208",
+      "access": 17,
+      "strings": [
+        "MicroMsg.SDK.BaseMsgInfo",
+        "parse LVBuffer error:"
+      ],
+      "calls": [
+        "Lcom/tencent/mm/sdk/platformtools/f2;-><init>()V",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->i([B)I",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->c()Z",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->g()Ljava/lang/String;",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->e()I",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->d()[B"
+      ],
+      "fields": [
+        "Ltm/d8;->G:Ljava/lang/String;"
+      ]
+    },
+    "Ltm/d8;->convertTo()Landroid/content/ContentValues;": {
+      "reason": "msgSource LVBuffer parse/serialize semantics",
+      "dex": "classes11.dex",
+      "code_off": "0x7c7360",
+      "access": 1,
+      "strings": [
+        "MicroMsg.SDK.BaseMsgInfo",
+        "get value failed, %s"
+      ],
+      "calls": [
+        "Lcom/tencent/mm/sdk/platformtools/f2;-><init>()V",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->h()I",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->m(Ljava/lang/String;)I",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->k(I)I",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->j([B)I",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->a()[B"
+      ],
+      "fields": [
+        "Ltm/d8;->G:Ljava/lang/String;"
+      ]
+    },
+    "Lcom/tencent/mm/storage/j9;->Ma(J)Ljava/lang/String;": {
+      "reason": "native msgSource storage/schema witness",
+      "dex": "classes13.dex",
+      "code_off": "0x3ecc68",
+      "access": 1,
+      "strings": [
+        "lvbuffer"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/storage/j9;->Wd(Lel5/k0;Ljava/lang/String;)V": {
+      "reason": "native msgSource storage/schema witness",
+      "dex": "classes13.dex",
+      "code_off": "0x3f0578",
+      "access": 1,
+      "strings": [
+        "lvbuffer"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lym5/d0;->u(Ljava/lang/String;[Ljava/lang/String;)Landroid/database/Cursor;": {
+      "reason": "database storage operation shape",
+      "dex": "classes13.dex",
+      "code_off": "0x7b3f50",
+      "access": 1,
+      "strings": [
+        "sql is null ",
+        "DB IS CLOSED ! {%s}"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lym5/d0;->m(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J": {
+      "reason": "database storage operation shape",
+      "dex": "classes13.dex",
+      "code_off": "0x7b5474",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lym5/d0;->n(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J": {
+      "reason": "database storage operation shape",
+      "dex": "classes13.dex",
+      "code_off": "0x7b5490",
+      "access": 1,
+      "strings": [
+        "DB IS CLOSED ! {%s}"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lym5/d0;->q(Ljava/lang/String;Landroid/content/ContentValues;Ljava/lang/String;[Ljava/lang/String;)I": {
+      "reason": "database storage operation shape",
+      "dex": "classes13.dex",
+      "code_off": "0x7b4fd0",
+      "access": 1,
+      "strings": [
+        "DB IS CLOSED ! {%s}"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lym5/d0;->w(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J": {
+      "reason": "database storage operation shape",
+      "dex": "classes13.dex",
+      "code_off": "0x7b554c",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/ui/chatting/adapter/k;->E0(Lp16/s0;I)V": {
+      "reason": "full adapter row binding",
+      "dex": "classes10.dex",
+      "code_off": "0x541e58",
+      "access": 1,
+      "strings": [
+        "MicroMsg.ChattingDataAdapterV3",
+        "_onBindViewHolder[",
+        "holder",
+        "itemView",
+        "msgInfo"
+      ],
+      "calls": [
+        "Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->E0(Lp16/s0;I)V"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->F0(Lp16/s0;ILjava/util/List;)V": {
+      "reason": "payload binding reaches converter",
+      "dex": "classes11.dex",
+      "code_off": "0x50ce70",
+      "access": 1,
+      "strings": [],
+      "calls": [
+        "Lp16/r;->h(Lp16/s0;Lp16/c;IIZLjava/util/List;)V"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/ui/chatting/adapter/k;->getItem(I)Ljava/lang/Object;": {
+      "reason": "typed message item delegation",
+      "dex": "classes10.dex",
+      "code_off": "0x541b68",
+      "access": 4161,
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/ui/chatting/adapter/k;->Y0(I)Lcom/tencent/mm/storage/i9;"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/ui/chatting/adapter/k;->Y0(I)Lcom/tencent/mm/storage/i9;": {
+      "reason": "typed message item getter",
+      "dex": "classes10.dex",
+      "code_off": "0x5418d4",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->onAttachedToWindow()V": {
+      "reason": "chat input stable hook binding",
+      "dex": "classes2.dex",
+      "code_off": "0x54fd00",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->getToSendEt()Llz5/i;": {
+      "reason": "chat input stable hook binding",
+      "dex": "classes2.dex",
+      "code_off": "0x542170",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->setMode(I)V": {
+      "reason": "chat input stable hook binding",
+      "dex": "classes2.dex",
+      "code_off": "0x552a58",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->setMsgQuoteRlVisibility(I)V": {
+      "reason": "chat input stable hook binding",
+      "dex": "classes2.dex",
+      "code_off": "0x552a74",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->v2(Ljava/lang/String;JLaf5/i;)V": {
+      "reason": "quote message lookup and business anchor",
+      "dex": "classes2.dex",
+      "code_off": "0x553e38",
+      "access": 1,
+      "strings": [
+        "invalid quote msg id:%s"
+      ],
+      "calls": [
+        "Lpz0/i0;->k2(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/ui/chatting/component/pc;->s0()V": {
+      "reason": "ordinary quote caller passes null af5.i",
+      "dex": "classes10.dex",
+      "code_off": "0x56ac94",
+      "access": 1,
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->v2(Ljava/lang/String;JLaf5/i;)V"
+      ],
+      "fields": [],
+      "instructions": [
+        {
+          "pc": 115,
+          "op": "0x12",
+          "words": [
+            "0x512"
+          ],
+          "dest": "v5",
+          "value": 0
+        },
+        {
+          "pc": 116,
+          "op": "0x6e",
+          "words": [
+            "0x556e",
+            "0x5d33",
+            "0x4321"
+          ],
+          "target": "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->v2(Ljava/lang/String;JLaf5/i;)V",
+          "registers": [
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+            "v5"
+          ]
+        }
+      ]
+    },
+    "Lxc4/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lci5/cd0;)V": {
+      "reason": "QBar complete role log and typed body",
+      "dex": "classes15.dex",
+      "code_off": "0x7a2528",
+      "access": 1,
+      "strings": [
+        "[handleCode-dealQBarString] info ： dealQBarString %s, scanUIScene: %d, source:%d, codeType: %s, codeVersion: %s, getA8KeyScene: %d, processOfflineScan: %b, networkStatus: %d, isFromScanUI: %b",
+        "MicroMsg.QBarStringHandler",
+        "key_offline_scan_show_tips"
+      ],
+      "calls": [],
+      "fields": [
+        "Lxc4/v;->e:I",
+        "Lxc4/v;->f:I"
+      ],
+      "instructions": [
+        {
+          "pc": 35,
+          "op": "0x77",
+          "words": [
+            "0x177",
+            "0xb345",
+            "0x20"
+          ],
+          "target": "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+          "registers": [
+            "p3"
+          ]
+        },
+        {
+          "pc": 39,
+          "op": "0x77",
+          "words": [
+            "0x177",
+            "0xb345",
+            "0x21"
+          ],
+          "target": "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+          "registers": [
+            "p4"
+          ]
+        },
+        {
+          "pc": 47,
+          "op": "0x77",
+          "words": [
+            "0x177",
+            "0xb345",
+            "0x22"
+          ],
+          "target": "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+          "registers": [
+            "p5"
+          ]
+        },
+        {
+          "pc": 93,
+          "op": "0x59",
+          "words": [
+            "0x9059",
+            "0xad5e"
+          ],
+          "field": "Lxc4/v;->e:I",
+          "registers": [
+            "v0",
+            "v9"
+          ]
+        },
+        {
+          "pc": 97,
+          "op": "0x59",
+          "words": [
+            "0x9b59",
+            "0xad5f"
+          ],
+          "field": "Lxc4/v;->f:I",
+          "registers": [
+            "v11",
+            "v9"
+          ]
+        }
+      ]
+    },
+    "Lxc4/v;->h(Landroid/app/Activity;Ljava/lang/String;ILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZ)V": {
+      "reason": "QBar source forwarding and null trailing args",
+      "dex": "classes15.dex",
+      "code_off": "0x7a3d28",
+      "access": 1,
+      "strings": [],
+      "calls": [
+        "Lxc4/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lci5/cd0;)V",
+        "Lxc4/v;->z(I)I"
+      ],
+      "fields": [],
+      "instructions": [
+        {
+          "pc": 26,
+          "op": "0x12",
+          "words": [
+            "0x312"
+          ],
+          "dest": "v3",
+          "value": 0
+        },
+        {
+          "pc": 31,
+          "op": "0x6e",
+          "words": [
+            "0x206e",
+            "0xf45d",
+            "0x5f"
+          ],
+          "target": "Lxc4/v;->z(I)I",
+          "registers": [
+            "v15",
+            "v5"
+          ]
+        },
+        {
+          "pc": 35,
+          "op": "0x13",
+          "words": [
+            "0x1013",
+            "0x0"
+          ],
+          "dest": "v16",
+          "value": 0
+        },
+        {
+          "pc": 37,
+          "op": "0x8",
+          "words": [
+            "0xf08",
+            "0x10"
+          ],
+          "dest": "v15",
+          "src": "v16"
+        },
+        {
+          "pc": 39,
+          "op": "0x74",
+          "words": [
+            "0x1174",
+            "0xf449",
+            "0x0"
+          ],
+          "target": "Lxc4/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lci5/cd0;)V",
+          "registers": [
+            "v0",
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+            "v5",
+            "v6",
+            "v7",
+            "v8",
+            "v9",
+            "v10",
+            "v11",
+            "v12",
+            "v13",
+            "v14",
+            "v15",
+            "v16"
+          ]
+        }
+      ]
+    },
+    "Lxc4/v;->z(I)I": {
+      "reason": "source-to-A8Key-scene mapping",
+      "dex": "classes15.dex",
+      "code_off": "0x7a17d0",
+      "access": 17,
+      "strings": [],
+      "calls": [],
+      "fields": [],
+      "instructions": [
+        {
+          "pc": 0,
+          "op": "0x12",
+          "words": [
+            "0x1012"
+          ],
+          "dest": "v0",
+          "value": 1
+        },
+        {
+          "pc": 1,
+          "op": "0x33",
+          "words": [
+            "0x233",
+            "0x5"
+          ],
+          "registers": [
+            "p1",
+            "v0"
+          ],
+          "branch": 6
+        },
+        {
+          "pc": 3,
+          "op": "0x13",
+          "words": [
+            "0x213",
+            "0x22"
+          ],
+          "dest": "p1",
+          "value": 34
+        },
+        {
+          "pc": 5,
+          "op": "0x28",
+          "words": [
+            "0xd28"
+          ]
+        },
+        {
+          "pc": 6,
+          "op": "0x39",
+          "words": [
+            "0x239",
+            "0x4"
+          ],
+          "registers": [
+            "p1"
+          ],
+          "branch": 10
+        },
+        {
+          "pc": 8,
+          "op": "0x12",
+          "words": [
+            "0x4212"
+          ],
+          "dest": "p1",
+          "value": 4
+        },
+        {
+          "pc": 9,
+          "op": "0x28",
+          "words": [
+            "0x928"
+          ]
+        },
+        {
+          "pc": 10,
+          "op": "0x12",
+          "words": [
+            "0x3012"
+          ],
+          "dest": "v0",
+          "value": 3
+        },
+        {
+          "pc": 11,
+          "op": "0x33",
+          "words": [
+            "0x233",
+            "0x5"
+          ],
+          "registers": [
+            "p1",
+            "v0"
+          ],
+          "branch": 16
+        },
+        {
+          "pc": 13,
+          "op": "0x13",
+          "words": [
+            "0x213",
+            "0x2a"
+          ],
+          "dest": "p1",
+          "value": 42
+        },
+        {
+          "pc": 15,
+          "op": "0x28",
+          "words": [
+            "0x328"
+          ]
+        },
+        {
+          "pc": 16,
+          "op": "0x13",
+          "words": [
+            "0x213",
+            "0x1e"
+          ],
+          "dest": "p1",
+          "value": 30
+        },
+        {
+          "pc": 18,
+          "op": "0xf",
+          "words": [
+            "0x20f"
+          ],
+          "registers": [
+            "p1"
+          ]
+        }
+      ]
+    },
+    "Lhn4/b;->c()Z": {
+      "reason": "SNS Flutter gate",
+      "dex": "classes5.dex",
+      "code_off": "0x748888",
+      "access": 17,
+      "strings": [
+        "enableFlutterSNSPage",
+        "com.tencent.mm.plugin.sns.router.SnsRouter"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/sns/storage/SnsInfo;->getTimeLine()Lcom/tencent/mm/protocal/protobuf/TimeLineObject;": {
+      "reason": "SNS content TimeLineObject parse/serialize",
+      "dex": "classes5.dex",
+      "code_off": "0x44b354",
+      "access": 1,
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/protobuf/f;->parseFrom([B)Lcom/tencent/mm/protobuf/f;"
+      ],
+      "fields": [
+        "Ltm/ua;->field_content:[B"
+      ]
+    },
+    "Lcom/tencent/mm/plugin/sns/storage/SnsInfo;->setTimeLine(Lcom/tencent/mm/protocal/protobuf/TimeLineObject;)V": {
+      "reason": "SNS content TimeLineObject parse/serialize",
+      "dex": "classes5.dex",
+      "code_off": "0x44c640",
+      "access": 1,
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/protobuf/f;->toByteArray()[B"
+      ],
+      "fields": [
+        "Ltm/ua;->field_content:[B"
+      ]
+    },
+    "Lci5/dk6;->op(I[Ljava/lang/Object;)I": {
+      "reason": "protobuf serializer wire field role",
+      "dex": "classes5.dex",
+      "code_off": "0x264f88",
+      "access": 145,
+      "strings": [],
+      "calls": [],
+      "fields": [
+        "Lci5/dk6;->d:Ljava/lang/String;",
+        "Lci5/dk6;->g:I",
+        "Lci5/dk6;->h:Ljava/lang/String;",
+        "Lci5/dk6;->i:I",
+        "Lci5/dk6;->m:I",
+        "Lci5/dk6;->r:J"
+      ]
+    },
+    "Lcom/tencent/mm/protocal/protobuf/TimeLineObject;->op(I[Ljava/lang/Object;)I": {
+      "reason": "protobuf serializer wire field role",
+      "dex": "classes5.dex",
+      "code_off": "0x6192d0",
+      "access": 145,
+      "strings": [],
+      "calls": [],
+      "fields": [
+        "Lcom/tencent/mm/protocal/protobuf/TimeLineObject;->ContentDesc:Ljava/lang/String;"
+      ]
+    },
+    "Lcom/tencent/mm/plugin/sns/model/r2;->J()J": {
+      "reason": "native comment identity getter",
+      "dex": "classes5.dex",
+      "code_off": "0x3f35c0",
+      "access": 1,
+      "strings": [
+        "getCommentId"
+      ],
+      "calls": [],
+      "fields": [
+        "Lci5/dk6;->m:I",
+        "Lci5/dk6;->r:J"
+      ]
+    },
+    "Lcom/tencent/mm/plugin/sns/ui/widget/q2;->m(Lci5/dk6;)Z": {
+      "reason": "normal comment content reader",
+      "dex": "classes5.dex",
+      "code_off": "0x5cc0e4",
+      "access": 17,
+      "strings": [
+        "hasNormalContent"
+      ],
+      "calls": [],
+      "fields": [
+        "Lci5/dk6;->h:Ljava/lang/String;"
+      ]
+    },
+    "Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingPrefUI;->onCreate(Landroid/os/Bundle;)V": {
+      "reason": "settings inherited concrete lifecycle",
+      "dex": "classes.dex",
+      "code_off": "0x2f1360",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/ui/MMActivity;->onResume()V": {
+      "reason": "settings lifecycle/topbar native hook",
+      "dex": "classes15.dex",
+      "code_off": "0x499fa4",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/ui/MMActivity;->addTextOptionMenu(ILjava/lang/String;Landroid/view/MenuItem$OnMenuItemClickListener;)V": {
+      "reason": "settings lifecycle/topbar native hook",
+      "dex": "classes15.dex",
+      "code_off": "0x499024",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->initView()V": {
+      "reason": "profile native UI hook",
+      "dex": "classes10.dex",
+      "code_off": "0x4383d4",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->onPreferenceTreeClick(Lcom/tencent/mm/ui/base/preference/q;Lcom/tencent/mm/ui/base/preference/Preference;)Z": {
+      "reason": "profile native UI hook",
+      "dex": "classes10.dex",
+      "code_off": "0x4368d4",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->onCreate(Landroid/os/Bundle;)V": {
+      "reason": "profile Intent business key",
+      "dex": "classes10.dex",
+      "code_off": "0x43a408",
+      "access": 1,
+      "strings": [
+        "Contact_User"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->initView()V": {
+      "reason": "profile native UI hook",
+      "dex": "classes10.dex",
+      "code_off": "0x2a1d4c",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->onPreferenceTreeClick(Lcom/tencent/mm/ui/base/preference/q;Lcom/tencent/mm/ui/base/preference/Preference;)Z": {
+      "reason": "profile native UI hook",
+      "dex": "classes10.dex",
+      "code_off": "0x29e8f0",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->onCreate(Landroid/os/Bundle;)V": {
+      "reason": "profile Intent business key",
+      "dex": "classes10.dex",
+      "code_off": "0x2a2e1c",
+      "access": 1,
+      "strings": [
+        "RoomInfo_Id"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcs/b0;->a()I": {
+      "reason": "custom emoji max-size unique exact config key",
+      "dex": "classes11.dex",
+      "code_off": "0x5478b0",
+      "access": 9,
+      "strings": [
+        "CustomEmojiMaxSize"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/ui/chatting/component/po;->t0(I)V": {
+      "reason": "typing report send hook",
+      "dex": "classes10.dex",
+      "code_off": "0x56c7fc",
+      "access": 1,
+      "strings": [
+        "MicroMsg.SignallingComponent",
+        "[doDirectSend] mChattingContext is null!"
+      ],
+      "calls": [
+        "Lcom/tencent/mm/modelsimple/l1;-><init>(Ljava/lang/String;I)V",
+        "Lcom/tencent/mm/modelbase/t1;->g(Lcom/tencent/mm/modelbase/o1;)Z",
+        "Lcom/tencent/mm/modelsimple/h0;-><init>(ILjava/util/List;[B)V"
+      ],
+      "fields": []
+    },
+    "Lbr/b;->E(Landroid/content/Context;)Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fe0f8",
+      "access": 9,
+      "strings": [
+        "MicroMsg.DeviceOccupy",
+        "isVoiceUsing"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lbr/b;->F(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fe198",
+      "access": 9,
+      "strings": [
+        "MicroMsg.DeviceOccupy",
+        "isVoiceUsing"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lbr/b;->e(Landroid/content/Context;)Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fe45c",
+      "access": 9,
+      "strings": [
+        "MicroMsg.DeviceOccupy",
+        "checkAppBrandVoiceUsingAndShowToast isVoiceUsing:%b, isCameraUsing:%b"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lbr/b;->f(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fe4f4",
+      "access": 9,
+      "strings": [
+        "MicroMsg.DeviceOccupy",
+        "checkAppBrandVoiceUsingAndShowToast isVoiceUsing:%b, isCameraUsing:%b"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lbr/b;->h(Landroid/content/Context;ZLandroid/content/DialogInterface$OnClickListener;)Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fe5a4",
+      "access": 9,
+      "strings": [
+        "MicroMsg.DeviceOccupy",
+        "isCameraUsing"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lbr/b;->i(Landroid/content/Context;ZLandroid/os/Bundle;)Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fe618",
+      "access": 9,
+      "strings": [
+        "MicroMsg.DeviceOccupy",
+        "isCameraUsing"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lbr/b;->x(Landroid/content/Context;)Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fedd0",
+      "access": 9,
+      "strings": [
+        "MicroMsg.DeviceOccupy",
+        "isMultiTalking"
+      ],
+      "calls": [
+        "Lbr/b;->J()Z"
+      ],
+      "fields": []
+    },
+    "Lbr/b;->y(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fee2c",
+      "access": 9,
+      "strings": [
+        "MicroMsg.DeviceOccupy",
+        "isMultiTalking"
+      ],
+      "calls": [
+        "Lbr/b;->J()Z"
+      ],
+      "fields": []
+    },
+    "Lbr/b;->J()Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fe2a8",
+      "access": 9,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/ui/chatting/viewitems/zq;->g(Lsp5/d;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msgquote/model/MsgQuoteItem;)Z": {
+      "reason": "quote media event guarded caller",
+      "dex": "classes15.dex",
+      "code_off": "0x50bcdc",
+      "access": 9,
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/autogen/events/VoipCheckIsDeviceUsingEvent;-><init>()V"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/sdk/event/IEvent;->e()Z": {
+      "reason": "unique inherited event dispatch",
+      "dex": "classes12.dex",
+      "code_off": "0x4ef038",
+      "access": 17,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/feature/emoji/b0;->ok(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)V": {
+      "reason": "emoji legacy send hook",
+      "dex": "classes11.dex",
+      "code_off": "0x2b7d28",
+      "access": 1,
+      "strings": [
+        "MicroMsg.EmojiFeatureService",
+        "NetSceneUploadEmoji: msgId = %s, md5 %s, len %s"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Ldb2/h;->X(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;I)Z": {
+      "reason": "game manager storage root and send routes",
+      "dex": "classes11.dex",
+      "code_off": "0x559d60",
+      "access": 1,
+      "strings": [
+        "sendEmoji: context is null",
+        "sendEmoji: emoji not found, imgPath %s"
+      ],
+      "calls": [
+        "Lcom/tencent/mm/feature/emoji/b0;->ok(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)V",
+        "Ldb2/h;->Z(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)Z",
+        "Lcom/tencent/mm/storage/o5;->f()Lcom/tencent/mm/storage/o5;",
+        "Lcom/tencent/mm/storage/o5;->c()Lum5/l;",
+        "Lum5/l;->d3(Ljava/lang/String;)Lcom/tencent/mm/storage/emotion/EmojiInfo;"
+      ],
+      "fields": []
+    },
+    "Ldb2/h;->Z(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)Z": {
+      "reason": "task game path and fallback",
+      "dex": "classes11.dex",
+      "code_off": "0x55a03c",
+      "access": 17,
+      "strings": [
+        "trySendEmojiTask failed, fallback legacy"
+      ],
+      "calls": [
+        "Lcom/tencent/mm/feature/emoji/zb;-><init>(Ljava/lang/String;Lcom/tencent/mm/api/IEmojiInfo;I)V"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/feature/emoji/zb;-><init>(Ljava/lang/String;Lcom/tencent/mm/api/IEmojiInfo;I)V": {
+      "reason": "task captures original EmojiInfo",
+      "dex": "classes11.dex",
+      "code_off": "0x2bf974",
+      "access": 65537,
+      "strings": [],
+      "calls": [],
+      "fields": [
+        "Lcom/tencent/mm/feature/emoji/zb;->b:Lcom/tencent/mm/api/IEmojiInfo;"
+      ]
+    },
+    "Lcom/tencent/mm/storage/emotion/EmojiInfo;-><init>(Lcom/tencent/mm/api/IEmojiInfo;)V": {
+      "reason": "private copy preserves native metadata",
+      "dex": "classes11.dex",
+      "code_off": "0x43a784",
+      "access": 65537,
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/textstatus/ui/n6;->afterTextChanged(Landroid/text/Editable;)V": {
+      "reason": "status text watcher source fields and pair",
+      "dex": "classes15.dex",
+      "code_off": "0x3f3588",
+      "access": 1,
+      "strings": [
+        "afterTextChanged inputCount:",
+        "MicroMsg.TextStatus.TextStatusDoWhatActivityV2"
+      ],
+      "calls": [
+        "Lma2/m;->a(Lcom/tencent/mm/ui/tools/b5;)I",
+        "Lma2/m;->b(ILcom/tencent/mm/ui/tools/b5;)Ljava/lang/String;"
+      ],
+      "fields": [
+        "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->J1:I",
+        "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->C:Lcom/tencent/mm/ui/widget/MMEditText;",
+        "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->L1:Landroid/widget/EditText;"
+      ]
+    },
+    "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;-><init>()V": {
+      "reason": "status default limit ten",
+      "dex": "classes15.dex",
+      "code_off": "0x3e0954",
+      "access": 65537,
+      "strings": [],
+      "calls": [],
+      "fields": [],
+      "instructions": [
+        {
+          "pc": 205,
+          "op": "0x13",
+          "words": [
+            "0x13",
+            "0xa"
+          ],
+          "dest": "v0",
+          "value": 10
+        },
+        {
+          "pc": 207,
+          "op": "0x59",
+          "words": [
+            "0x2059",
+            "0x429c"
+          ],
+          "field": "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->J1:I",
+          "registers": [
+            "v0",
+            "p0"
+          ]
+        }
+      ]
+    },
+    "Ltk2/h4;-><init>(JLjava/lang/String;IILjava/lang/String;ZLcom/tencent/mm/protobuf/g;Lcom/tencent/mm/plugin/finder/storage/zp0;JLjava/lang/String;ZZLjava/lang/String;Lci5/t33;ILci5/wb2;ZLci5/yr6;Lcom/tencent/mm/protobuf/g;Ljava/lang/String;Lci5/ke4;Ljava/lang/String;IILjava/lang/String;Ljava/lang/Integer;Lcom/tencent/mm/protobuf/g;Lci5/w53;ZLjava/lang/String;Lci5/bt2;Lci5/mt2;ILkotlin/jvm/internal/j;)V": {
+      "reason": "Finder modern CGI constructor",
+      "dex": "classes4.dex",
+      "code_off": "0x835b38",
+      "access": 65537,
+      "strings": [
+        "/cgi-bin/micromsg-bin/findergetcommentdetail",
+        "feedUsername",
+        "username",
+        "encryptedObjectId",
+        "clientUdfKv",
+        "getIdScene scene:",
+        "CgiGetFinderFeedComment init pullScene:"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Ltk2/h4;->F(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V": {
+      "reason": "Finder virtual CGI callback",
+      "dex": "classes4.dex",
+      "code_off": "0x836638",
+      "access": 1,
+      "strings": [
+        "[onCgiBack] errType=",
+        " errCode=",
+        "[onCgiBack] feedId=",
+        "FinderFeedCgi"
+      ],
+      "calls": [
+        "Lha3/s;->F(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V"
+      ],
+      "fields": []
+    },
+    "Ltk2/h4;->l()Lg56/g;": {
+      "reason": "Finder CGI dispatch override",
+      "dex": "classes4.dex",
+      "code_off": "0x835a04",
+      "access": 1,
+      "strings": [],
+      "calls": [
+        "Lha3/n;->l()Lg56/g;"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/modelbase/i;->l()Lg56/g;": {
+      "reason": "Finder root CGI dispatch",
+      "dex": "classes11.dex",
+      "code_off": "0x2d27d4",
+      "access": 131073,
+      "strings": [
+        "RunCgi NetSceneQueue not ready!"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lha3/n;->k(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V": {
+      "reason": "framework callback reaches virtual Finder callback",
+      "dex": "classes10.dex",
+      "code_off": "0x6db078",
+      "access": 17,
+      "strings": [],
+      "calls": [
+        "Lha3/n;->C(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;Z)V"
+      ],
+      "fields": []
+    },
+    "Lha3/n;->C(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;Z)V": {
+      "reason": "framework callback reaches virtual Finder callback",
+      "dex": "classes10.dex",
+      "code_off": "0x6daecc",
+      "access": 17,
+      "strings": [],
+      "calls": [
+        "Lha3/n;->F(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;": {
+      "reason": "native same-object constructor/mask/dispatch certificate",
+      "dex": "classes12.dex",
+      "code_off": "0x2b24a4",
+      "access": 1,
+      "strings": [
+        "tryGetFinderObject ",
+        "requestFinderObject wait ",
+        "requestFinderObject notify "
+      ],
+      "calls": [
+        "Ltk2/h4;-><init>(JLjava/lang/String;IILjava/lang/String;ZLcom/tencent/mm/protobuf/g;Lcom/tencent/mm/plugin/finder/storage/zp0;JLjava/lang/String;ZZLjava/lang/String;Lci5/t33;ILci5/wb2;ZLci5/yr6;Lcom/tencent/mm/protobuf/g;Ljava/lang/String;Lci5/ke4;Ljava/lang/String;IILjava/lang/String;Ljava/lang/Integer;Lcom/tencent/mm/protobuf/g;Lci5/w53;ZLjava/lang/String;Lci5/bt2;Lci5/mt2;ILkotlin/jvm/internal/j;)V",
+        "Ltk2/h4;->l()Lg56/g;"
+      ],
+      "fields": [],
+      "instructions": [
+        {
+          "pc": 59,
+          "op": "0x8",
+          "words": [
+            "0x108",
+            "0x26"
+          ],
+          "dest": "v1",
+          "src": "v38"
+        },
+        {
+          "pc": 61,
+          "op": "0x12",
+          "words": [
+            "0x2612"
+          ],
+          "dest": "v6",
+          "value": 2
+        },
+        {
+          "pc": 62,
+          "op": "0x1a",
+          "words": [
+            "0x71a",
+            "0x0"
+          ],
+          "dest": "v7",
+          "string": ""
+        },
+        {
+          "pc": 64,
+          "op": "0x12",
+          "words": [
+            "0x1812"
+          ],
+          "dest": "v8",
+          "value": 1
+        },
+        {
+          "pc": 134,
+          "op": "0x13",
+          "words": [
+            "0x2413",
+            "0xdfc0"
+          ],
+          "dest": "v36",
+          "value": -8256
+        },
+        {
+          "pc": 138,
+          "op": "0x76",
+          "words": [
+            "0x2576",
+            "0xe7d9",
+            "0x1"
+          ],
+          "target": "Ltk2/h4;-><init>(JLjava/lang/String;IILjava/lang/String;ZLcom/tencent/mm/protobuf/g;Lcom/tencent/mm/plugin/finder/storage/zp0;JLjava/lang/String;ZZLjava/lang/String;Lci5/t33;ILci5/wb2;ZLci5/yr6;Lcom/tencent/mm/protobuf/g;Ljava/lang/String;Lci5/ke4;Ljava/lang/String;IILjava/lang/String;Ljava/lang/Integer;Lcom/tencent/mm/protobuf/g;Lci5/w53;ZLjava/lang/String;Lci5/bt2;Lci5/mt2;ILkotlin/jvm/internal/j;)V",
+          "registers": [
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+            "v5",
+            "v6",
+            "v7",
+            "v8",
+            "v9",
+            "v10",
+            "v11",
+            "v12",
+            "v13",
+            "v14",
+            "v15",
+            "v16",
+            "v17",
+            "v18",
+            "v19",
+            "v20",
+            "v21",
+            "v22",
+            "v23",
+            "v24",
+            "v25",
+            "v26",
+            "v27",
+            "v28",
+            "v29",
+            "v30",
+            "v31",
+            "v32",
+            "v33",
+            "v34",
+            "v35",
+            "v36",
+            "v37"
+          ]
+        },
+        {
+          "pc": 141,
+          "op": "0x74",
+          "words": [
+            "0x174",
+            "0xe7da",
+            "0x26"
+          ],
+          "target": "Ltk2/h4;->l()Lg56/g;",
+          "registers": [
+            "v38"
+          ]
+        }
+      ]
+    },
+    "Loz0/r;->v(Ljava/lang/String;)Loz0/r;": {
+      "reason": "AppMsg XML parser business identity",
+      "dex": "classes11.dex",
+      "code_off": "0x7171cc",
+      "access": 25,
+      "strings": [
+        "MicroMsg.AppMessage",
+        "parse msg failed"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/modelbase/t1;->g(Lcom/tencent/mm/modelbase/o1;)Z": {
+      "reason": "public network enqueue bridge",
+      "dex": "classes13.dex",
+      "code_off": "0x2f8620",
+      "access": 1,
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/modelbase/t1;->h(Lcom/tencent/mm/modelbase/o1;I)Z"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->H(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)I": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x41518c",
+      "access": 9,
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/model/app/k0;->I(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;)I"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->I(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;)I": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x4151b8",
+      "access": 9,
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/model/app/k0;->J(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->J(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x4151fc",
+      "access": 9,
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/model/app/k0;->L(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->L(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x415294",
+      "access": 9,
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/model/app/k0;->M(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->M(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x4152dc",
+      "access": 9,
+      "strings": [
+        "MicroMsg.AppMsgLogic"
+      ],
+      "calls": [
+        "Lcom/tencent/mm/storage/i9;-><init>()V",
+        "Lcom/tencent/mm/storage/i9;->Y0(Ljava/lang/String;)V",
+        "Lcom/tencent/mm/storage/i9;->q1(I)V"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->N(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[B)Landroid/util/Pair;": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x413234",
+      "access": 9,
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/model/app/k0;->O(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;)Landroid/util/Pair;"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->O(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;)Landroid/util/Pair;": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x41325c",
+      "access": 9,
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/model/app/k0;->P(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;)Landroid/util/Pair;"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->P(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;)Landroid/util/Pair;": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x413294",
+      "access": 9,
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/model/app/k0;->Q(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;)Landroid/util/Pair;"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->Q(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;)Landroid/util/Pair;": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x4132ec",
+      "access": 9,
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/model/app/k0;->R(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/util/Pair;"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->R(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/util/Pair;": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x413338",
+      "access": 9,
+      "strings": [
+        "MicroMsg.AppMsgLogic"
+      ],
+      "calls": [
+        "Lcom/tencent/mm/storage/i9;-><init>()V",
+        "Lcom/tencent/mm/storage/i9;->Y0(Ljava/lang/String;)V",
+        "Lcom/tencent/mm/storage/i9;->q1(I)V"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->z(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Lcom/tencent/mm/pluginsdk/model/app/a;)Ljava/lang/String;": {
+      "reason": "AppInfo album cover passed into tools extension",
+      "dex": "classes11.dex",
+      "code_off": "0x417580",
+      "access": 9,
+      "strings": [],
+      "calls": [],
+      "fields": [
+        "Lcom/tencent/mm/pluginsdk/model/app/a;->c:Ljava/lang/String;",
+        "Lcom/tencent/mm/pluginsdk/ui/tools/i0;->b:Ljava/lang/String;"
+      ]
+    },
+    "Lcom/tencent/mm/pluginsdk/ui/tools/i0;->c(Ljava/lang/StringBuilder;Loz0/r;Ljava/lang/String;Lun/h;II)V": {
+      "reason": "native music XML uses album-cover extension",
+      "dex": "classes11.dex",
+      "code_off": "0x427c10",
+      "access": 1,
+      "strings": [
+        "<songalbumurl>",
+        "</songalbumurl>",
+        "<musicShareItem>"
+      ],
+      "calls": [],
+      "fields": [
+        "Lcom/tencent/mm/pluginsdk/ui/tools/i0;->b:Ljava/lang/String;"
+      ]
+    },
+    "Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->type()I": {
+      "reason": "SDK media type discriminator",
+      "dex": "classes11.dex",
+      "code_off": "0x2dbd30",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": [],
+      "return_constant": 3
+    },
+    "Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->serialize(Landroid/os/Bundle;)V": {
+      "reason": "SDK media bundle wire keys",
+      "dex": "classes11.dex",
+      "code_off": "0x2dbd5c",
+      "access": 1,
+      "strings": [
+        "_wxmusicobject_musicUrl",
+        "_wxmusicobject_musicLowBandUrl",
+        "_wxmusicobject_musicDataUrl",
+        "_wxmusicobject_musicLowBandDataUrl",
+        "_wxmusicobject_musicAlbumUrl",
+        "_wxmusicobject_musicLyric"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->unserialize(Landroid/os/Bundle;)V": {
+      "reason": "SDK media bundle wire keys",
+      "dex": "classes11.dex",
+      "code_off": "0x2dbdc4",
+      "access": 1,
+      "strings": [
+        "_wxmusicobject_musicUrl",
+        "_wxmusicobject_musicLowBandUrl",
+        "_wxmusicobject_musicDataUrl",
+        "_wxmusicobject_musicLowBandDataUrl",
+        "_wxmusicobject_musicAlbumUrl",
+        "_wxmusicobject_musicLyric"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->type()I": {
+      "reason": "SDK media type discriminator",
+      "dex": "classes11.dex",
+      "code_off": "0x2dbfec",
+      "access": 1,
+      "strings": [],
+      "calls": [],
+      "fields": [],
+      "return_constant": 76
+    },
+    "Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->serialize(Landroid/os/Bundle;)V": {
+      "reason": "SDK media bundle wire keys",
+      "dex": "classes11.dex",
+      "code_off": "0x2dc01c",
+      "access": 1,
+      "strings": [
+        "_wxmusicvideoobject_musicUrl",
+        "_wxmusicvideoobject_musicDataUrl",
+        "_wxmusicvideoobject_singerName",
+        "_wxmusicvideoobject_songLyric",
+        "_wxmusicvideoobject_hdAlbumThumbFilePath",
+        "_wxmusicvideoobject_albumName",
+        "_wxmusicvideoobject_musicGenre",
+        "_wxmusicvideoobject_issueDate",
+        "_wxmusicvideoobject_identification",
+        "_wxmusicvideoobject_duration",
+        "_wxmusicvideoobject_musicOperationUrl",
+        "_wxmusicvideoobject_musicVipInfo",
+        "_wxmusicvideoobject_hdAlbumThumbFileHash"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->unserialize(Landroid/os/Bundle;)V": {
+      "reason": "SDK media bundle wire keys",
+      "dex": "classes11.dex",
+      "code_off": "0x2dc104",
+      "access": 1,
+      "strings": [
+        "_wxmusicvideoobject_musicUrl",
+        "_wxmusicvideoobject_musicDataUrl",
+        "_wxmusicvideoobject_singerName",
+        "_wxmusicvideoobject_songLyric",
+        "_wxmusicvideoobject_hdAlbumThumbFilePath",
+        "_wxmusicvideoobject_albumName",
+        "_wxmusicvideoobject_musicGenre",
+        "_wxmusicvideoobject_issueDate",
+        "_wxmusicvideoobject_identification",
+        "_wxmusicvideoobject_duration",
+        "_wxmusicvideoobject_musicOperationUrl",
+        "_wxmusicvideoobject_musicVipInfo",
+        "get WXSceneDataObject from bundle failed: unknown vipInfoObjectStr ",
+        ", ex = ",
+        "MicroMsg.SDK.WXMusicVideoObject",
+        "_wxmusicvideoobject_hdAlbumThumbFileHash"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/ui/chat/r2;->onClick(Landroid/view/View;)V": {
+      "reason": "public sendbutton native locator anchor",
+      "dex": "classes2.dex",
+      "code_off": "0x5642d8",
+      "access": 131073,
+      "strings": [
+        "com/tencent/mm/pluginsdk/ui/chat/ChatFooter$23",
+        "android/view/View$OnClickListener",
+        "onClick",
+        "(Landroid/view/View;)V",
+        "",
+        "MicroMsg.ChatFooter",
+        "send msg onClick"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Li81/s0;-><init>()V": {
+      "reason": "public sendtext native locator anchor",
+      "dex": "classes11.dex",
+      "code_off": "0x5e839c",
+      "access": 65537,
+      "strings": [
+        "MicroMsg.NetSceneSendMsg",
+        "empty msg sender created"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Li81/s0;-><init>(JILjava/lang/String;)V": {
+      "reason": "public sendtext native locator anchor",
+      "dex": "classes11.dex",
+      "code_off": "0x5e8c20",
+      "access": 65537,
+      "strings": [
+        "resend msg , local id = ",
+        "MicroMsg.NetSceneSendMsg"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Li81/s0;-><init>(Ljava/lang/String;Ljava/lang/String;IIJLjava/lang/String;)V": {
+      "reason": "public sendtext native locator anchor",
+      "dex": "classes11.dex",
+      "code_off": "0x5e8970",
+      "access": 65537,
+      "strings": [
+        "MicroMsg.NetSceneSendMsg",
+        "NetSceneSendMsg:MsgSource:%s",
+        "",
+        "UNIQUE constraint failed",
+        "fallback to insert",
+        "new msg inserted to db , local id = "
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Li81/s0;-><init>(Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;Ljava/lang/String;)V": {
+      "reason": "public sendtext native locator anchor",
+      "dex": "classes11.dex",
+      "code_off": "0x5e8410",
+      "access": 65537,
+      "strings": [
+        "[mergeMsgSource] rawSource:%s args is null:%s flag:%s",
+        "MicroMsg.NetSceneSendMsg",
+        "similar_paste_seq",
+        "<msgsource>",
+        "[mergeMsgSource] the msgsource is right? %s",
+        "<",
+        ">",
+        "</"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/modelbase/t1;->i(Lcom/tencent/mm/modelbase/o1;I)V": {
+      "reason": "public network native locator anchor",
+      "dex": "classes13.dex",
+      "code_off": "0x2f8fcc",
+      "access": 17,
+      "strings": [
+        "MicroMsg.NetSceneQueue",
+        "doSceneImp start: mmcgi type:",
+        " hash[",
+        ",",
+        "] run:",
+        " wait:",
+        " afterSec:",
+        " canDo:"
+      ],
+      "calls": [],
+      "fields": []
+    }
+  },
+  "classes": {
+    "Lcom/tencent/mm/storage/i9;": {
+      "super": "Loz0/q3;",
+      "interfaces": [
+        "Ljava/lang/Cloneable;"
+      ],
+      "fields": []
+    },
+    "Loz0/q3;": {
+      "super": "Ltm/d8;",
+      "interfaces": [],
+      "fields": []
+    },
+    "Ltm/d8;": {
+      "super": "Lel5/f0;",
+      "interfaces": [],
+      "fields": []
+    },
+    "Lgt3/c4;": {
+      "super": "Ljava/lang/Object;",
+      "interfaces": [
+        "Lor0/a;"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/messenger/foundation/h2;": {
+      "super": "Ldn5/w;",
+      "interfaces": [
+        "Lgt3/c4;"
+      ],
+      "fields": []
+    },
+    "Lhn4/b;": {
+      "super": "Ljava/lang/Object;",
+      "interfaces": [],
+      "fields": [
+        {
+          "signature": "Lhn4/b;->a:Lhn4/b;",
+          "access": 25
+        }
+      ]
+    },
+    "Lci5/dk6;": {
+      "super": "Lcom/tencent/mm/protobuf/f;",
+      "interfaces": [],
+      "fields": [
+        {
+          "signature": "Lci5/dk6;->d:Ljava/lang/String;",
+          "access": 1
+        },
+        {
+          "signature": "Lci5/dk6;->g:I",
+          "access": 1
+        },
+        {
+          "signature": "Lci5/dk6;->h:Ljava/lang/String;",
+          "access": 1
+        },
+        {
+          "signature": "Lci5/dk6;->i:I",
+          "access": 1
+        },
+        {
+          "signature": "Lci5/dk6;->m:I",
+          "access": 1
+        },
+        {
+          "signature": "Lci5/dk6;->r:J",
+          "access": 1
+        }
+      ]
+    },
+    "Lcom/tencent/mm/plugin/setting/ui/setting_new/MainSettingsUI;": {
+      "super": "Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingPrefUI;",
+      "interfaces": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingPrefUI;": {
+      "super": "Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingUI;",
+      "interfaces": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingUI;": {
+      "super": "Lcom/tencent/mm/plugin/mvvmbase/BaseMvvmActivity;",
+      "interfaces": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/autogen/events/VoipCheckIsDeviceUsingEvent;": {
+      "super": "Lcom/tencent/mm/sdk/event/IEvent;",
+      "interfaces": [],
+      "fields": [
+        {
+          "signature": "Lcom/tencent/mm/autogen/events/VoipCheckIsDeviceUsingEvent;->g:Lqm/f10;",
+          "access": 17
+        }
+      ]
+    },
+    "Lqm/f10;": {
+      "super": "Ljava/lang/Object;",
+      "interfaces": [],
+      "fields": [
+        {
+          "signature": "Lqm/f10;->a:Z",
+          "access": 1
+        },
+        {
+          "signature": "Lqm/f10;->b:Z",
+          "access": 1
+        },
+        {
+          "signature": "Lqm/f10;->c:Z",
+          "access": 1
+        },
+        {
+          "signature": "Lqm/f10;->d:Ljava/lang/String;",
+          "access": 1
+        }
+      ]
+    },
+    "Lcom/tencent/mm/storage/emotion/EmojiInfo;": {
+      "super": "Ltm/w2;",
+      "interfaces": [
+        "Lcom/tencent/mm/api/IEmojiInfo;",
+        "Landroid/os/Parcelable;"
+      ],
+      "fields": []
+    },
+    "Ltm/w2;": {
+      "super": "Lel5/f0;",
+      "interfaces": [],
+      "fields": [
+        {
+          "signature": "Ltm/w2;->field_catalog:I",
+          "access": 1
+        },
+        {
+          "signature": "Ltm/w2;->field_content:Ljava/lang/String;",
+          "access": 1
+        },
+        {
+          "signature": "Ltm/w2;->field_designerID:Ljava/lang/String;",
+          "access": 1
+        },
+        {
+          "signature": "Ltm/w2;->field_groupId:Ljava/lang/String;",
+          "access": 1
+        },
+        {
+          "signature": "Ltm/w2;->field_md5:Ljava/lang/String;",
+          "access": 1
+        },
+        {
+          "signature": "Ltm/w2;->field_name:Ljava/lang/String;",
+          "access": 1
+        },
+        {
+          "signature": "Ltm/w2;->field_reserved3:I",
+          "access": 1
+        },
+        {
+          "signature": "Ltm/w2;->field_reserved4:I",
+          "access": 1
+        },
+        {
+          "signature": "Ltm/w2;->field_size:I",
+          "access": 1
+        },
+        {
+          "signature": "Ltm/w2;->field_source:I",
+          "access": 1
+        },
+        {
+          "signature": "Ltm/w2;->field_svrid:Ljava/lang/String;",
+          "access": 1
+        },
+        {
+          "signature": "Ltm/w2;->field_thumbUrl:Ljava/lang/String;",
+          "access": 1
+        }
+      ]
+    },
+    "Lcom/tencent/mm/plugin/textstatus/ui/n6;": {
+      "super": "Ljava/lang/Object;",
+      "interfaces": [
+        "Landroid/text/TextWatcher;"
+      ],
+      "fields": [
+        {
+          "signature": "Lcom/tencent/mm/plugin/textstatus/ui/n6;->d:Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;",
+          "access": 4113
+        }
+      ]
+    },
+    "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;": {
+      "super": "Lcom/tencent/mm/plugin/secdata/ui/MMSecDataActivity;",
+      "interfaces": [
+        "Lgz5/e0;"
+      ],
+      "fields": [
+        {
+          "signature": "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->J1:I",
+          "access": 17
+        },
+        {
+          "signature": "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->C:Lcom/tencent/mm/ui/widget/MMEditText;",
+          "access": 1
+        },
+        {
+          "signature": "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->L1:Landroid/widget/EditText;",
+          "access": 1
+        }
+      ]
+    },
+    "Lci5/t33;": {
+      "super": "Lcom/tencent/mm/protobuf/e;",
+      "interfaces": [],
+      "fields": []
+    },
+    "Lci5/wb2;": {
+      "super": "Lcom/tencent/mm/protobuf/e;",
+      "interfaces": [],
+      "fields": []
+    },
+    "Lci5/yr6;": {
+      "super": "Lcom/tencent/mm/protobuf/e;",
+      "interfaces": [],
+      "fields": []
+    },
+    "Lci5/ke4;": {
+      "super": "Lcom/tencent/mm/protobuf/e;",
+      "interfaces": [],
+      "fields": []
+    },
+    "Lci5/w53;": {
+      "super": "Lcom/tencent/mm/protobuf/e;",
+      "interfaces": [],
+      "fields": []
+    },
+    "Lci5/bt2;": {
+      "super": "Lcom/tencent/mm/protobuf/e;",
+      "interfaces": [],
+      "fields": []
+    },
+    "Lci5/mt2;": {
+      "super": "Lcom/tencent/mm/protobuf/e;",
+      "interfaces": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/modelbase/o1;": {
+      "super": "Ljava/lang/Object;",
+      "interfaces": [],
+      "fields": []
+    }
+  },
+  "ancestors": {
+    "Ltk2/h4;": [
+      "Lha3/s;",
+      "Lha3/n;",
+      "Lja3/c;",
+      "Lcom/tencent/mm/modelbase/i;",
+      "Ljava/lang/Object;"
+    ],
+    "Lp16/s0;": [
+      "Lp16/r0;",
+      "Landroidx/recyclerview/widget/k3;",
+      "Ljava/lang/Object;"
+    ],
+    "Lcom/tencent/mm/plugin/setting/ui/setting_new/MainSettingsUI;": [
+      "Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingPrefUI;",
+      "Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingUI;",
+      "Lcom/tencent/mm/plugin/mvvmbase/BaseMvvmActivity;",
+      "Lcom/tencent/mm/ui/vas/VASActivity;",
+      "Lcom/tencent/mm/ui/vas/VASActivityJava;",
+      "Lcom/tencent/mm/ui/MMActivity;",
+      "Lcom/tencent/mm/ui/MMFragmentActivity;",
+      "Lcom/tencent/mm/ui/component/glocom/GloUIComponentActivity;",
+      "Lcom/tencent/mm/ui/component/UIComponentActivity;",
+      "Landroidx/appcompat/app/AppCompatActivity;",
+      "Landroidx/fragment/app/FragmentActivity;",
+      "Landroidx/activity/ComponentActivity;",
+      "Landroidx/core/app/ComponentActivity;",
+      "Lcom/tencent/mm/hellhoundlib/activities/HellActivity;",
+      "Landroid/app/Activity;"
+    ]
+  },
+  "wire": {
+    "Lci5/dk6;->op(I[Ljava/lang/Object;)I": {
+      "1": "Lci5/dk6;->d:Ljava/lang/String;",
+      "4": "Lci5/dk6;->g:I",
+      "5": "Lci5/dk6;->h:Ljava/lang/String;",
+      "6": "Lci5/dk6;->i:I",
+      "7": "Lci5/dk6;->m:I",
+      "12": "Lci5/dk6;->r:J"
+    },
+    "Lcom/tencent/mm/protocal/protobuf/TimeLineObject;->op(I[Ljava/lang/Object;)I": {
+      "5": "Lcom/tencent/mm/protocal/protobuf/TimeLineObject;->ContentDesc:Ljava/lang/String;"
+    }
+  },
+  "notes": [
+    "Static APK evidence only; no host bytecode execution or device verification.",
+    "The earlier 8.0.81/3220 SHA-256 4b79d12f6ef12b396d3ba766553563f5010d8886057f37de01abc615f6a36b7a is excluded."
+  ]
+}

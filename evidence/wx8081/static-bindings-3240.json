@@ -1,0 +1,2810 @@
+{
+  "status": "PASS",
+  "target": {
+    "version_name": "8.0.81",
+    "version_code": 3240,
+    "bytes": 296719379,
+    "sha256": "60d653e1ab015a9f7a186771fcde6f9dfaccb20ef0de7f38bc7a917d157d83db"
+  },
+  "check_count": 929,
+  "checks": [
+    "fixture identifies the exact 3240 sample",
+    "exact target APK SHA-256 and byte length",
+    "exact eighteen DEX entry names",
+    "ARM64 native libraries only",
+    "classes.dex DEX magic",
+    "classes.dex DEX size/header/endian",
+    "classes.dex header SHA-1",
+    "classes.dex header Adler32",
+    "unique class Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingUI;",
+    "unique class Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingPrefUI;",
+    "unique native definition Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingPrefUI;->onCreate(Landroid/os/Bundle;)V",
+    "concrete native body Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingPrefUI;->onCreate(Landroid/os/Bundle;)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingPrefUI;->onCreate(Landroid/os/Bundle;)V",
+    "business strings Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingPrefUI;->onCreate(Landroid/os/Bundle;)V",
+    "native call edges Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingPrefUI;->onCreate(Landroid/os/Bundle;)V",
+    "field provenance Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingPrefUI;->onCreate(Landroid/os/Bundle;)V",
+    "unique class Lgt3/c4;",
+    "unique class Lcom/tencent/mm/plugin/setting/ui/setting_new/MainSettingsUI;",
+    "classes2.dex DEX magic",
+    "classes2.dex DEX size/header/endian",
+    "classes2.dex header SHA-1",
+    "classes2.dex header Adler32",
+    "unique class Lci5/wb2;",
+    "unique class Lcom/tencent/mm/pluginsdk/ui/chat/r2;",
+    "unique native definition Lcom/tencent/mm/pluginsdk/ui/chat/r2;->onClick(Landroid/view/View;)V",
+    "concrete native body Lcom/tencent/mm/pluginsdk/ui/chat/r2;->onClick(Landroid/view/View;)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/ui/chat/r2;->onClick(Landroid/view/View;)V",
+    "business strings Lcom/tencent/mm/pluginsdk/ui/chat/r2;->onClick(Landroid/view/View;)V",
+    "native call edges Lcom/tencent/mm/pluginsdk/ui/chat/r2;->onClick(Landroid/view/View;)V",
+    "field provenance Lcom/tencent/mm/pluginsdk/ui/chat/r2;->onClick(Landroid/view/View;)V",
+    "unique class Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;",
+    "unique native definition Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->getToSendEt()Llz5/i;",
+    "concrete native body Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->getToSendEt()Llz5/i;",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->getToSendEt()Llz5/i;",
+    "business strings Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->getToSendEt()Llz5/i;",
+    "native call edges Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->getToSendEt()Llz5/i;",
+    "field provenance Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->getToSendEt()Llz5/i;",
+    "unique native definition Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->onAttachedToWindow()V",
+    "concrete native body Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->onAttachedToWindow()V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->onAttachedToWindow()V",
+    "business strings Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->onAttachedToWindow()V",
+    "native call edges Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->onAttachedToWindow()V",
+    "field provenance Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->onAttachedToWindow()V",
+    "unique native definition Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->setMode(I)V",
+    "concrete native body Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->setMode(I)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->setMode(I)V",
+    "business strings Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->setMode(I)V",
+    "native call edges Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->setMode(I)V",
+    "field provenance Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->setMode(I)V",
+    "unique native definition Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->setMsgQuoteRlVisibility(I)V",
+    "concrete native body Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->setMsgQuoteRlVisibility(I)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->setMsgQuoteRlVisibility(I)V",
+    "business strings Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->setMsgQuoteRlVisibility(I)V",
+    "native call edges Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->setMsgQuoteRlVisibility(I)V",
+    "field provenance Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->setMsgQuoteRlVisibility(I)V",
+    "unique native definition Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->v2(Ljava/lang/String;JLaf5/i;)V",
+    "concrete native body Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->v2(Ljava/lang/String;JLaf5/i;)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->v2(Ljava/lang/String;JLaf5/i;)V",
+    "business strings Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->v2(Ljava/lang/String;JLaf5/i;)V",
+    "native call edges Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->v2(Ljava/lang/String;JLaf5/i;)V",
+    "field provenance Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->v2(Ljava/lang/String;JLaf5/i;)V",
+    "classes3.dex DEX magic",
+    "classes3.dex DEX size/header/endian",
+    "classes3.dex header SHA-1",
+    "classes3.dex header Adler32",
+    "classes4.dex DEX magic",
+    "classes4.dex DEX size/header/endian",
+    "classes4.dex header SHA-1",
+    "classes4.dex header Adler32",
+    "unique class Lci5/bt2;",
+    "unique class Lci5/ke4;",
+    "unique class Lci5/w53;",
+    "unique class Lci5/yr6;",
+    "unique class Ltk2/h4;",
+    "unique native definition Ltk2/h4;-><init>(JLjava/lang/String;IILjava/lang/String;ZLcom/tencent/mm/protobuf/g;Lcom/tencent/mm/plugin/finder/storage/zp0;JLjava/lang/String;ZZLjava/lang/String;Lci5/t33;ILci5/wb2;ZLci5/yr6;Lcom/tencent/mm/protobuf/g;Ljava/lang/String;Lci5/ke4;Ljava/lang/String;IILjava/lang/String;Ljava/lang/Integer;Lcom/tencent/mm/protobuf/g;Lci5/w53;ZLjava/lang/String;Lci5/bt2;Lci5/mt2;ILkotlin/jvm/internal/j;)V",
+    "concrete native body Ltk2/h4;-><init>(JLjava/lang/String;IILjava/lang/String;ZLcom/tencent/mm/protobuf/g;Lcom/tencent/mm/plugin/finder/storage/zp0;JLjava/lang/String;ZZLjava/lang/String;Lci5/t33;ILci5/wb2;ZLci5/yr6;Lcom/tencent/mm/protobuf/g;Ljava/lang/String;Lci5/ke4;Ljava/lang/String;IILjava/lang/String;Ljava/lang/Integer;Lcom/tencent/mm/protobuf/g;Lci5/w53;ZLjava/lang/String;Lci5/bt2;Lci5/mt2;ILkotlin/jvm/internal/j;)V",
+    "exact owner/access/DEX/code offset Ltk2/h4;-><init>(JLjava/lang/String;IILjava/lang/String;ZLcom/tencent/mm/protobuf/g;Lcom/tencent/mm/plugin/finder/storage/zp0;JLjava/lang/String;ZZLjava/lang/String;Lci5/t33;ILci5/wb2;ZLci5/yr6;Lcom/tencent/mm/protobuf/g;Ljava/lang/String;Lci5/ke4;Ljava/lang/String;IILjava/lang/String;Ljava/lang/Integer;Lcom/tencent/mm/protobuf/g;Lci5/w53;ZLjava/lang/String;Lci5/bt2;Lci5/mt2;ILkotlin/jvm/internal/j;)V",
+    "business strings Ltk2/h4;-><init>(JLjava/lang/String;IILjava/lang/String;ZLcom/tencent/mm/protobuf/g;Lcom/tencent/mm/plugin/finder/storage/zp0;JLjava/lang/String;ZZLjava/lang/String;Lci5/t33;ILci5/wb2;ZLci5/yr6;Lcom/tencent/mm/protobuf/g;Ljava/lang/String;Lci5/ke4;Ljava/lang/String;IILjava/lang/String;Ljava/lang/Integer;Lcom/tencent/mm/protobuf/g;Lci5/w53;ZLjava/lang/String;Lci5/bt2;Lci5/mt2;ILkotlin/jvm/internal/j;)V",
+    "native call edges Ltk2/h4;-><init>(JLjava/lang/String;IILjava/lang/String;ZLcom/tencent/mm/protobuf/g;Lcom/tencent/mm/plugin/finder/storage/zp0;JLjava/lang/String;ZZLjava/lang/String;Lci5/t33;ILci5/wb2;ZLci5/yr6;Lcom/tencent/mm/protobuf/g;Ljava/lang/String;Lci5/ke4;Ljava/lang/String;IILjava/lang/String;Ljava/lang/Integer;Lcom/tencent/mm/protobuf/g;Lci5/w53;ZLjava/lang/String;Lci5/bt2;Lci5/mt2;ILkotlin/jvm/internal/j;)V",
+    "field provenance Ltk2/h4;-><init>(JLjava/lang/String;IILjava/lang/String;ZLcom/tencent/mm/protobuf/g;Lcom/tencent/mm/plugin/finder/storage/zp0;JLjava/lang/String;ZZLjava/lang/String;Lci5/t33;ILci5/wb2;ZLci5/yr6;Lcom/tencent/mm/protobuf/g;Ljava/lang/String;Lci5/ke4;Ljava/lang/String;IILjava/lang/String;Ljava/lang/Integer;Lcom/tencent/mm/protobuf/g;Lci5/w53;ZLjava/lang/String;Lci5/bt2;Lci5/mt2;ILkotlin/jvm/internal/j;)V",
+    "unique native definition Ltk2/h4;->F(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V",
+    "concrete native body Ltk2/h4;->F(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V",
+    "exact owner/access/DEX/code offset Ltk2/h4;->F(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V",
+    "business strings Ltk2/h4;->F(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V",
+    "native call edges Ltk2/h4;->F(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V",
+    "field provenance Ltk2/h4;->F(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V",
+    "unique native definition Ltk2/h4;->l()Lg56/g;",
+    "concrete native body Ltk2/h4;->l()Lg56/g;",
+    "exact owner/access/DEX/code offset Ltk2/h4;->l()Lg56/g;",
+    "business strings Ltk2/h4;->l()Lg56/g;",
+    "native call edges Ltk2/h4;->l()Lg56/g;",
+    "field provenance Ltk2/h4;->l()Lg56/g;",
+    "classes5.dex DEX magic",
+    "classes5.dex DEX size/header/endian",
+    "classes5.dex header SHA-1",
+    "classes5.dex header Adler32",
+    "unique class Lci5/dk6;",
+    "unique native definition Lci5/dk6;->op(I[Ljava/lang/Object;)I",
+    "concrete native body Lci5/dk6;->op(I[Ljava/lang/Object;)I",
+    "exact owner/access/DEX/code offset Lci5/dk6;->op(I[Ljava/lang/Object;)I",
+    "business strings Lci5/dk6;->op(I[Ljava/lang/Object;)I",
+    "native call edges Lci5/dk6;->op(I[Ljava/lang/Object;)I",
+    "field provenance Lci5/dk6;->op(I[Ljava/lang/Object;)I",
+    "serializer wire tag 1 -> Lci5/dk6;->d:Ljava/lang/String;",
+    "serializer wire tag 4 -> Lci5/dk6;->g:I",
+    "serializer wire tag 5 -> Lci5/dk6;->h:Ljava/lang/String;",
+    "serializer wire tag 6 -> Lci5/dk6;->i:I",
+    "serializer wire tag 7 -> Lci5/dk6;->m:I",
+    "serializer wire tag 12 -> Lci5/dk6;->r:J",
+    "unique class Lcom/tencent/mm/plugin/sns/model/r2;",
+    "unique native definition Lcom/tencent/mm/plugin/sns/model/r2;->J()J",
+    "concrete native body Lcom/tencent/mm/plugin/sns/model/r2;->J()J",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/plugin/sns/model/r2;->J()J",
+    "business strings Lcom/tencent/mm/plugin/sns/model/r2;->J()J",
+    "native call edges Lcom/tencent/mm/plugin/sns/model/r2;->J()J",
+    "field provenance Lcom/tencent/mm/plugin/sns/model/r2;->J()J",
+    "unique class Lcom/tencent/mm/protocal/protobuf/TimeLineObject;",
+    "unique native definition Lcom/tencent/mm/protocal/protobuf/TimeLineObject;->op(I[Ljava/lang/Object;)I",
+    "concrete native body Lcom/tencent/mm/protocal/protobuf/TimeLineObject;->op(I[Ljava/lang/Object;)I",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/protocal/protobuf/TimeLineObject;->op(I[Ljava/lang/Object;)I",
+    "business strings Lcom/tencent/mm/protocal/protobuf/TimeLineObject;->op(I[Ljava/lang/Object;)I",
+    "native call edges Lcom/tencent/mm/protocal/protobuf/TimeLineObject;->op(I[Ljava/lang/Object;)I",
+    "field provenance Lcom/tencent/mm/protocal/protobuf/TimeLineObject;->op(I[Ljava/lang/Object;)I",
+    "serializer wire tag 5 -> Lcom/tencent/mm/protocal/protobuf/TimeLineObject;->ContentDesc:Ljava/lang/String;",
+    "unique class Lhn4/b;",
+    "unique native definition Lhn4/b;->c()Z",
+    "concrete native body Lhn4/b;->c()Z",
+    "exact owner/access/DEX/code offset Lhn4/b;->c()Z",
+    "business strings Lhn4/b;->c()Z",
+    "native call edges Lhn4/b;->c()Z",
+    "field provenance Lhn4/b;->c()Z",
+    "unique class Lcom/tencent/mm/plugin/sns/storage/SnsInfo;",
+    "unique native definition Lcom/tencent/mm/plugin/sns/storage/SnsInfo;->getTimeLine()Lcom/tencent/mm/protocal/protobuf/TimeLineObject;",
+    "concrete native body Lcom/tencent/mm/plugin/sns/storage/SnsInfo;->getTimeLine()Lcom/tencent/mm/protocal/protobuf/TimeLineObject;",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/plugin/sns/storage/SnsInfo;->getTimeLine()Lcom/tencent/mm/protocal/protobuf/TimeLineObject;",
+    "business strings Lcom/tencent/mm/plugin/sns/storage/SnsInfo;->getTimeLine()Lcom/tencent/mm/protocal/protobuf/TimeLineObject;",
+    "native call edges Lcom/tencent/mm/plugin/sns/storage/SnsInfo;->getTimeLine()Lcom/tencent/mm/protocal/protobuf/TimeLineObject;",
+    "field provenance Lcom/tencent/mm/plugin/sns/storage/SnsInfo;->getTimeLine()Lcom/tencent/mm/protocal/protobuf/TimeLineObject;",
+    "unique native definition Lcom/tencent/mm/plugin/sns/storage/SnsInfo;->setTimeLine(Lcom/tencent/mm/protocal/protobuf/TimeLineObject;)V",
+    "concrete native body Lcom/tencent/mm/plugin/sns/storage/SnsInfo;->setTimeLine(Lcom/tencent/mm/protocal/protobuf/TimeLineObject;)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/plugin/sns/storage/SnsInfo;->setTimeLine(Lcom/tencent/mm/protocal/protobuf/TimeLineObject;)V",
+    "business strings Lcom/tencent/mm/plugin/sns/storage/SnsInfo;->setTimeLine(Lcom/tencent/mm/protocal/protobuf/TimeLineObject;)V",
+    "native call edges Lcom/tencent/mm/plugin/sns/storage/SnsInfo;->setTimeLine(Lcom/tencent/mm/protocal/protobuf/TimeLineObject;)V",
+    "field provenance Lcom/tencent/mm/plugin/sns/storage/SnsInfo;->setTimeLine(Lcom/tencent/mm/protocal/protobuf/TimeLineObject;)V",
+    "unique class Lcom/tencent/mm/plugin/sns/ui/widget/q2;",
+    "unique native definition Lcom/tencent/mm/plugin/sns/ui/widget/q2;->m(Lci5/dk6;)Z",
+    "concrete native body Lcom/tencent/mm/plugin/sns/ui/widget/q2;->m(Lci5/dk6;)Z",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/plugin/sns/ui/widget/q2;->m(Lci5/dk6;)Z",
+    "business strings Lcom/tencent/mm/plugin/sns/ui/widget/q2;->m(Lci5/dk6;)Z",
+    "native call edges Lcom/tencent/mm/plugin/sns/ui/widget/q2;->m(Lci5/dk6;)Z",
+    "field provenance Lcom/tencent/mm/plugin/sns/ui/widget/q2;->m(Lci5/dk6;)Z",
+    "classes6.dex DEX magic",
+    "classes6.dex DEX size/header/endian",
+    "classes6.dex header SHA-1",
+    "classes6.dex header Adler32",
+    "classes7.dex DEX magic",
+    "classes7.dex DEX size/header/endian",
+    "classes7.dex header SHA-1",
+    "classes7.dex header Adler32",
+    "classes8.dex DEX magic",
+    "classes8.dex DEX size/header/endian",
+    "classes8.dex header SHA-1",
+    "classes8.dex header Adler32",
+    "unique class Lci5/mt2;",
+    "unique class Lci5/t33;",
+    "classes9.dex DEX magic",
+    "classes9.dex DEX size/header/endian",
+    "classes9.dex header SHA-1",
+    "classes9.dex header Adler32",
+    "classes10.dex DEX magic",
+    "classes10.dex DEX size/header/endian",
+    "classes10.dex header SHA-1",
+    "classes10.dex header Adler32",
+    "unique class Lcom/tencent/mm/autogen/events/VoipCheckIsDeviceUsingEvent;",
+    "unique class Lcom/tencent/mm/plugin/messenger/foundation/h2;",
+    "unique native definition Lcom/tencent/mm/plugin/messenger/foundation/h2;->hk()Lcom/tencent/mm/storage/j9;",
+    "concrete native body Lcom/tencent/mm/plugin/messenger/foundation/h2;->hk()Lcom/tencent/mm/storage/j9;",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/plugin/messenger/foundation/h2;->hk()Lcom/tencent/mm/storage/j9;",
+    "business strings Lcom/tencent/mm/plugin/messenger/foundation/h2;->hk()Lcom/tencent/mm/storage/j9;",
+    "native call edges Lcom/tencent/mm/plugin/messenger/foundation/h2;->hk()Lcom/tencent/mm/storage/j9;",
+    "field provenance Lcom/tencent/mm/plugin/messenger/foundation/h2;->hk()Lcom/tencent/mm/storage/j9;",
+    "unique class Lha3/n;",
+    "unique native definition Lha3/n;->C(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;Z)V",
+    "concrete native body Lha3/n;->C(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;Z)V",
+    "exact owner/access/DEX/code offset Lha3/n;->C(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;Z)V",
+    "business strings Lha3/n;->C(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;Z)V",
+    "native call edges Lha3/n;->C(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;Z)V",
+    "field provenance Lha3/n;->C(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;Z)V",
+    "unique native definition Lha3/n;->k(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V",
+    "concrete native body Lha3/n;->k(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V",
+    "exact owner/access/DEX/code offset Lha3/n;->k(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V",
+    "business strings Lha3/n;->k(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V",
+    "native call edges Lha3/n;->k(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V",
+    "field provenance Lha3/n;->k(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V",
+    "unique class Lo61/ba;",
+    "unique native definition Lo61/ba;->p(Ljava/lang/String;J)J",
+    "concrete native body Lo61/ba;->p(Ljava/lang/String;J)J",
+    "exact owner/access/DEX/code offset Lo61/ba;->p(Ljava/lang/String;J)J",
+    "business strings Lo61/ba;->p(Ljava/lang/String;J)J",
+    "native call edges Lo61/ba;->p(Ljava/lang/String;J)J",
+    "field provenance Lo61/ba;->p(Ljava/lang/String;J)J",
+    "unique class Lqm/f10;",
+    "unique class Lcom/tencent/mm/ui/chatting/adapter/k;",
+    "unique native definition Lcom/tencent/mm/ui/chatting/adapter/k;->E0(Lp16/s0;I)V",
+    "concrete native body Lcom/tencent/mm/ui/chatting/adapter/k;->E0(Lp16/s0;I)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/ui/chatting/adapter/k;->E0(Lp16/s0;I)V",
+    "business strings Lcom/tencent/mm/ui/chatting/adapter/k;->E0(Lp16/s0;I)V",
+    "native call edges Lcom/tencent/mm/ui/chatting/adapter/k;->E0(Lp16/s0;I)V",
+    "field provenance Lcom/tencent/mm/ui/chatting/adapter/k;->E0(Lp16/s0;I)V",
+    "unique native definition Lcom/tencent/mm/ui/chatting/adapter/k;->Y0(I)Lcom/tencent/mm/storage/i9;",
+    "concrete native body Lcom/tencent/mm/ui/chatting/adapter/k;->Y0(I)Lcom/tencent/mm/storage/i9;",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/ui/chatting/adapter/k;->Y0(I)Lcom/tencent/mm/storage/i9;",
+    "business strings Lcom/tencent/mm/ui/chatting/adapter/k;->Y0(I)Lcom/tencent/mm/storage/i9;",
+    "native call edges Lcom/tencent/mm/ui/chatting/adapter/k;->Y0(I)Lcom/tencent/mm/storage/i9;",
+    "field provenance Lcom/tencent/mm/ui/chatting/adapter/k;->Y0(I)Lcom/tencent/mm/storage/i9;",
+    "unique native definition Lcom/tencent/mm/ui/chatting/adapter/k;->getItem(I)Ljava/lang/Object;",
+    "concrete native body Lcom/tencent/mm/ui/chatting/adapter/k;->getItem(I)Ljava/lang/Object;",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/ui/chatting/adapter/k;->getItem(I)Ljava/lang/Object;",
+    "business strings Lcom/tencent/mm/ui/chatting/adapter/k;->getItem(I)Ljava/lang/Object;",
+    "native call edges Lcom/tencent/mm/ui/chatting/adapter/k;->getItem(I)Ljava/lang/Object;",
+    "field provenance Lcom/tencent/mm/ui/chatting/adapter/k;->getItem(I)Ljava/lang/Object;",
+    "unique class Le24/l;",
+    "unique native definition Le24/l;->a(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
+    "concrete native body Le24/l;->a(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
+    "exact owner/access/DEX/code offset Le24/l;->a(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
+    "business strings Le24/l;->a(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
+    "native call edges Le24/l;->a(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
+    "field provenance Le24/l;->a(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
+    "unique class Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;",
+    "unique native definition Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->initView()V",
+    "concrete native body Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->initView()V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->initView()V",
+    "business strings Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->initView()V",
+    "native call edges Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->initView()V",
+    "field provenance Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->initView()V",
+    "unique native definition Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->onCreate(Landroid/os/Bundle;)V",
+    "concrete native body Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->onCreate(Landroid/os/Bundle;)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->onCreate(Landroid/os/Bundle;)V",
+    "business strings Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->onCreate(Landroid/os/Bundle;)V",
+    "native call edges Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->onCreate(Landroid/os/Bundle;)V",
+    "field provenance Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->onCreate(Landroid/os/Bundle;)V",
+    "unique native definition Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->onPreferenceTreeClick(Lcom/tencent/mm/ui/base/preference/q;Lcom/tencent/mm/ui/base/preference/Preference;)Z",
+    "concrete native body Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->onPreferenceTreeClick(Lcom/tencent/mm/ui/base/preference/q;Lcom/tencent/mm/ui/base/preference/Preference;)Z",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->onPreferenceTreeClick(Lcom/tencent/mm/ui/base/preference/q;Lcom/tencent/mm/ui/base/preference/Preference;)Z",
+    "business strings Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->onPreferenceTreeClick(Lcom/tencent/mm/ui/base/preference/q;Lcom/tencent/mm/ui/base/preference/Preference;)Z",
+    "native call edges Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->onPreferenceTreeClick(Lcom/tencent/mm/ui/base/preference/q;Lcom/tencent/mm/ui/base/preference/Preference;)Z",
+    "field provenance Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->onPreferenceTreeClick(Lcom/tencent/mm/ui/base/preference/q;Lcom/tencent/mm/ui/base/preference/Preference;)Z",
+    "unique class Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;",
+    "unique native definition Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->initView()V",
+    "concrete native body Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->initView()V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->initView()V",
+    "business strings Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->initView()V",
+    "native call edges Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->initView()V",
+    "field provenance Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->initView()V",
+    "unique native definition Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->onCreate(Landroid/os/Bundle;)V",
+    "concrete native body Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->onCreate(Landroid/os/Bundle;)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->onCreate(Landroid/os/Bundle;)V",
+    "business strings Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->onCreate(Landroid/os/Bundle;)V",
+    "native call edges Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->onCreate(Landroid/os/Bundle;)V",
+    "field provenance Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->onCreate(Landroid/os/Bundle;)V",
+    "unique native definition Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->onPreferenceTreeClick(Lcom/tencent/mm/ui/base/preference/q;Lcom/tencent/mm/ui/base/preference/Preference;)Z",
+    "concrete native body Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->onPreferenceTreeClick(Lcom/tencent/mm/ui/base/preference/q;Lcom/tencent/mm/ui/base/preference/Preference;)Z",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->onPreferenceTreeClick(Lcom/tencent/mm/ui/base/preference/q;Lcom/tencent/mm/ui/base/preference/Preference;)Z",
+    "business strings Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->onPreferenceTreeClick(Lcom/tencent/mm/ui/base/preference/q;Lcom/tencent/mm/ui/base/preference/Preference;)Z",
+    "native call edges Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->onPreferenceTreeClick(Lcom/tencent/mm/ui/base/preference/q;Lcom/tencent/mm/ui/base/preference/Preference;)Z",
+    "field provenance Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->onPreferenceTreeClick(Lcom/tencent/mm/ui/base/preference/q;Lcom/tencent/mm/ui/base/preference/Preference;)Z",
+    "unique class Lcom/tencent/mm/ui/chatting/component/pc;",
+    "unique native definition Lcom/tencent/mm/ui/chatting/component/pc;->s0()V",
+    "concrete native body Lcom/tencent/mm/ui/chatting/component/pc;->s0()V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/ui/chatting/component/pc;->s0()V",
+    "business strings Lcom/tencent/mm/ui/chatting/component/pc;->s0()V",
+    "native call edges Lcom/tencent/mm/ui/chatting/component/pc;->s0()V",
+    "field provenance Lcom/tencent/mm/ui/chatting/component/pc;->s0()V",
+    "register/constant instruction pc115 Lcom/tencent/mm/ui/chatting/component/pc;->s0()V",
+    "register/constant instruction pc116 Lcom/tencent/mm/ui/chatting/component/pc;->s0()V",
+    "unique class Lcom/tencent/mm/ui/chatting/component/po;",
+    "unique native definition Lcom/tencent/mm/ui/chatting/component/po;->t0(I)V",
+    "concrete native body Lcom/tencent/mm/ui/chatting/component/po;->t0(I)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/ui/chatting/component/po;->t0(I)V",
+    "business strings Lcom/tencent/mm/ui/chatting/component/po;->t0(I)V",
+    "native call edges Lcom/tencent/mm/ui/chatting/component/po;->t0(I)V",
+    "field provenance Lcom/tencent/mm/ui/chatting/component/po;->t0(I)V",
+    "classes11.dex DEX magic",
+    "classes11.dex DEX size/header/endian",
+    "classes11.dex header SHA-1",
+    "classes11.dex header Adler32",
+    "unique class Lcom/tencent/mm/feature/emoji/b0;",
+    "unique native definition Lcom/tencent/mm/feature/emoji/b0;->ok(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)V",
+    "concrete native body Lcom/tencent/mm/feature/emoji/b0;->ok(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/feature/emoji/b0;->ok(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)V",
+    "business strings Lcom/tencent/mm/feature/emoji/b0;->ok(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)V",
+    "native call edges Lcom/tencent/mm/feature/emoji/b0;->ok(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)V",
+    "field provenance Lcom/tencent/mm/feature/emoji/b0;->ok(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)V",
+    "unique class Lcom/tencent/mm/feature/emoji/zb;",
+    "unique native definition Lcom/tencent/mm/feature/emoji/zb;-><init>(Ljava/lang/String;Lcom/tencent/mm/api/IEmojiInfo;I)V",
+    "concrete native body Lcom/tencent/mm/feature/emoji/zb;-><init>(Ljava/lang/String;Lcom/tencent/mm/api/IEmojiInfo;I)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/feature/emoji/zb;-><init>(Ljava/lang/String;Lcom/tencent/mm/api/IEmojiInfo;I)V",
+    "business strings Lcom/tencent/mm/feature/emoji/zb;-><init>(Ljava/lang/String;Lcom/tencent/mm/api/IEmojiInfo;I)V",
+    "native call edges Lcom/tencent/mm/feature/emoji/zb;-><init>(Ljava/lang/String;Lcom/tencent/mm/api/IEmojiInfo;I)V",
+    "field provenance Lcom/tencent/mm/feature/emoji/zb;-><init>(Ljava/lang/String;Lcom/tencent/mm/api/IEmojiInfo;I)V",
+    "unique class Lcom/tencent/mm/modelbase/i;",
+    "unique native definition Lcom/tencent/mm/modelbase/i;->l()Lg56/g;",
+    "concrete native body Lcom/tencent/mm/modelbase/i;->l()Lg56/g;",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/modelbase/i;->l()Lg56/g;",
+    "business strings Lcom/tencent/mm/modelbase/i;->l()Lg56/g;",
+    "native call edges Lcom/tencent/mm/modelbase/i;->l()Lg56/g;",
+    "field provenance Lcom/tencent/mm/modelbase/i;->l()Lg56/g;",
+    "unique class Lcom/tencent/mm/pluginsdk/model/app/k0;",
+    "unique native definition Lcom/tencent/mm/pluginsdk/model/app/k0;->H(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)I",
+    "concrete native body Lcom/tencent/mm/pluginsdk/model/app/k0;->H(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)I",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/model/app/k0;->H(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)I",
+    "business strings Lcom/tencent/mm/pluginsdk/model/app/k0;->H(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)I",
+    "native call edges Lcom/tencent/mm/pluginsdk/model/app/k0;->H(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)I",
+    "field provenance Lcom/tencent/mm/pluginsdk/model/app/k0;->H(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)I",
+    "unique native definition Lcom/tencent/mm/pluginsdk/model/app/k0;->I(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;)I",
+    "concrete native body Lcom/tencent/mm/pluginsdk/model/app/k0;->I(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;)I",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/model/app/k0;->I(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;)I",
+    "business strings Lcom/tencent/mm/pluginsdk/model/app/k0;->I(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;)I",
+    "native call edges Lcom/tencent/mm/pluginsdk/model/app/k0;->I(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;)I",
+    "field provenance Lcom/tencent/mm/pluginsdk/model/app/k0;->I(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;)I",
+    "unique native definition Lcom/tencent/mm/pluginsdk/model/app/k0;->J(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "concrete native body Lcom/tencent/mm/pluginsdk/model/app/k0;->J(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/model/app/k0;->J(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "business strings Lcom/tencent/mm/pluginsdk/model/app/k0;->J(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "native call edges Lcom/tencent/mm/pluginsdk/model/app/k0;->J(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "field provenance Lcom/tencent/mm/pluginsdk/model/app/k0;->J(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "unique native definition Lcom/tencent/mm/pluginsdk/model/app/k0;->L(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "concrete native body Lcom/tencent/mm/pluginsdk/model/app/k0;->L(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/model/app/k0;->L(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "business strings Lcom/tencent/mm/pluginsdk/model/app/k0;->L(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "native call edges Lcom/tencent/mm/pluginsdk/model/app/k0;->L(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "field provenance Lcom/tencent/mm/pluginsdk/model/app/k0;->L(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "unique native definition Lcom/tencent/mm/pluginsdk/model/app/k0;->M(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "concrete native body Lcom/tencent/mm/pluginsdk/model/app/k0;->M(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/model/app/k0;->M(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "business strings Lcom/tencent/mm/pluginsdk/model/app/k0;->M(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "native call edges Lcom/tencent/mm/pluginsdk/model/app/k0;->M(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "field provenance Lcom/tencent/mm/pluginsdk/model/app/k0;->M(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+    "unique native definition Lcom/tencent/mm/pluginsdk/model/app/k0;->N(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[B)Landroid/util/Pair;",
+    "concrete native body Lcom/tencent/mm/pluginsdk/model/app/k0;->N(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[B)Landroid/util/Pair;",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/model/app/k0;->N(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[B)Landroid/util/Pair;",
+    "business strings Lcom/tencent/mm/pluginsdk/model/app/k0;->N(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[B)Landroid/util/Pair;",
+    "native call edges Lcom/tencent/mm/pluginsdk/model/app/k0;->N(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[B)Landroid/util/Pair;",
+    "field provenance Lcom/tencent/mm/pluginsdk/model/app/k0;->N(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[B)Landroid/util/Pair;",
+    "unique native definition Lcom/tencent/mm/pluginsdk/model/app/k0;->O(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;)Landroid/util/Pair;",
+    "concrete native body Lcom/tencent/mm/pluginsdk/model/app/k0;->O(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;)Landroid/util/Pair;",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/model/app/k0;->O(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;)Landroid/util/Pair;",
+    "business strings Lcom/tencent/mm/pluginsdk/model/app/k0;->O(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;)Landroid/util/Pair;",
+    "native call edges Lcom/tencent/mm/pluginsdk/model/app/k0;->O(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;)Landroid/util/Pair;",
+    "field provenance Lcom/tencent/mm/pluginsdk/model/app/k0;->O(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;)Landroid/util/Pair;",
+    "unique native definition Lcom/tencent/mm/pluginsdk/model/app/k0;->P(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;)Landroid/util/Pair;",
+    "concrete native body Lcom/tencent/mm/pluginsdk/model/app/k0;->P(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;)Landroid/util/Pair;",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/model/app/k0;->P(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;)Landroid/util/Pair;",
+    "business strings Lcom/tencent/mm/pluginsdk/model/app/k0;->P(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;)Landroid/util/Pair;",
+    "native call edges Lcom/tencent/mm/pluginsdk/model/app/k0;->P(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;)Landroid/util/Pair;",
+    "field provenance Lcom/tencent/mm/pluginsdk/model/app/k0;->P(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;)Landroid/util/Pair;",
+    "unique native definition Lcom/tencent/mm/pluginsdk/model/app/k0;->Q(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;)Landroid/util/Pair;",
+    "concrete native body Lcom/tencent/mm/pluginsdk/model/app/k0;->Q(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;)Landroid/util/Pair;",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/model/app/k0;->Q(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;)Landroid/util/Pair;",
+    "business strings Lcom/tencent/mm/pluginsdk/model/app/k0;->Q(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;)Landroid/util/Pair;",
+    "native call edges Lcom/tencent/mm/pluginsdk/model/app/k0;->Q(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;)Landroid/util/Pair;",
+    "field provenance Lcom/tencent/mm/pluginsdk/model/app/k0;->Q(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;)Landroid/util/Pair;",
+    "unique native definition Lcom/tencent/mm/pluginsdk/model/app/k0;->R(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/util/Pair;",
+    "concrete native body Lcom/tencent/mm/pluginsdk/model/app/k0;->R(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/util/Pair;",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/model/app/k0;->R(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/util/Pair;",
+    "business strings Lcom/tencent/mm/pluginsdk/model/app/k0;->R(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/util/Pair;",
+    "native call edges Lcom/tencent/mm/pluginsdk/model/app/k0;->R(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/util/Pair;",
+    "field provenance Lcom/tencent/mm/pluginsdk/model/app/k0;->R(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/util/Pair;",
+    "unique native definition Lcom/tencent/mm/pluginsdk/model/app/k0;->z(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Lcom/tencent/mm/pluginsdk/model/app/a;)Ljava/lang/String;",
+    "concrete native body Lcom/tencent/mm/pluginsdk/model/app/k0;->z(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Lcom/tencent/mm/pluginsdk/model/app/a;)Ljava/lang/String;",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/model/app/k0;->z(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Lcom/tencent/mm/pluginsdk/model/app/a;)Ljava/lang/String;",
+    "business strings Lcom/tencent/mm/pluginsdk/model/app/k0;->z(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Lcom/tencent/mm/pluginsdk/model/app/a;)Ljava/lang/String;",
+    "native call edges Lcom/tencent/mm/pluginsdk/model/app/k0;->z(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Lcom/tencent/mm/pluginsdk/model/app/a;)Ljava/lang/String;",
+    "field provenance Lcom/tencent/mm/pluginsdk/model/app/k0;->z(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Lcom/tencent/mm/pluginsdk/model/app/a;)Ljava/lang/String;",
+    "unique class Lcs/b0;",
+    "unique native definition Lcs/b0;->a()I",
+    "concrete native body Lcs/b0;->a()I",
+    "exact owner/access/DEX/code offset Lcs/b0;->a()I",
+    "business strings Lcs/b0;->a()I",
+    "native call edges Lcs/b0;->a()I",
+    "field provenance Lcs/b0;->a()I",
+    "unique class Ldb2/h;",
+    "unique native definition Ldb2/h;->X(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;I)Z",
+    "concrete native body Ldb2/h;->X(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;I)Z",
+    "exact owner/access/DEX/code offset Ldb2/h;->X(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;I)Z",
+    "business strings Ldb2/h;->X(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;I)Z",
+    "native call edges Ldb2/h;->X(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;I)Z",
+    "field provenance Ldb2/h;->X(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;I)Z",
+    "unique native definition Ldb2/h;->Z(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)Z",
+    "concrete native body Ldb2/h;->Z(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)Z",
+    "exact owner/access/DEX/code offset Ldb2/h;->Z(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)Z",
+    "business strings Ldb2/h;->Z(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)Z",
+    "native call edges Ldb2/h;->Z(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)Z",
+    "field provenance Ldb2/h;->Z(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)Z",
+    "unique class Li81/s0;",
+    "unique native definition Li81/s0;-><init>()V",
+    "concrete native body Li81/s0;-><init>()V",
+    "exact owner/access/DEX/code offset Li81/s0;-><init>()V",
+    "business strings Li81/s0;-><init>()V",
+    "native call edges Li81/s0;-><init>()V",
+    "field provenance Li81/s0;-><init>()V",
+    "unique native definition Li81/s0;-><init>(JILjava/lang/String;)V",
+    "concrete native body Li81/s0;-><init>(JILjava/lang/String;)V",
+    "exact owner/access/DEX/code offset Li81/s0;-><init>(JILjava/lang/String;)V",
+    "business strings Li81/s0;-><init>(JILjava/lang/String;)V",
+    "native call edges Li81/s0;-><init>(JILjava/lang/String;)V",
+    "field provenance Li81/s0;-><init>(JILjava/lang/String;)V",
+    "unique native definition Li81/s0;-><init>(Ljava/lang/String;Ljava/lang/String;IIJLjava/lang/String;)V",
+    "concrete native body Li81/s0;-><init>(Ljava/lang/String;Ljava/lang/String;IIJLjava/lang/String;)V",
+    "exact owner/access/DEX/code offset Li81/s0;-><init>(Ljava/lang/String;Ljava/lang/String;IIJLjava/lang/String;)V",
+    "business strings Li81/s0;-><init>(Ljava/lang/String;Ljava/lang/String;IIJLjava/lang/String;)V",
+    "native call edges Li81/s0;-><init>(Ljava/lang/String;Ljava/lang/String;IIJLjava/lang/String;)V",
+    "field provenance Li81/s0;-><init>(Ljava/lang/String;Ljava/lang/String;IIJLjava/lang/String;)V",
+    "unique native definition Li81/s0;-><init>(Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;Ljava/lang/String;)V",
+    "concrete native body Li81/s0;-><init>(Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;Ljava/lang/String;)V",
+    "exact owner/access/DEX/code offset Li81/s0;-><init>(Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;Ljava/lang/String;)V",
+    "business strings Li81/s0;-><init>(Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;Ljava/lang/String;)V",
+    "native call edges Li81/s0;-><init>(Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;Ljava/lang/String;)V",
+    "field provenance Li81/s0;-><init>(Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;Ljava/lang/String;)V",
+    "unique class Ltm/d8;",
+    "unique native definition Ltm/d8;->Y0(Ljava/lang/String;)V",
+    "concrete native body Ltm/d8;->Y0(Ljava/lang/String;)V",
+    "exact owner/access/DEX/code offset Ltm/d8;->Y0(Ljava/lang/String;)V",
+    "business strings Ltm/d8;->Y0(Ljava/lang/String;)V",
+    "native call edges Ltm/d8;->Y0(Ljava/lang/String;)V",
+    "field provenance Ltm/d8;->Y0(Ljava/lang/String;)V",
+    "ORM dirty-flag write Ltm/d8;->Y0(Ljava/lang/String;)V",
+    "ORM value write Ltm/d8;->Y0(Ljava/lang/String;)V",
+    "unique native definition Ltm/d8;->a1(J)V",
+    "concrete native body Ltm/d8;->a1(J)V",
+    "exact owner/access/DEX/code offset Ltm/d8;->a1(J)V",
+    "business strings Ltm/d8;->a1(J)V",
+    "native call edges Ltm/d8;->a1(J)V",
+    "field provenance Ltm/d8;->a1(J)V",
+    "ORM dirty-flag write Ltm/d8;->a1(J)V",
+    "ORM value write Ltm/d8;->a1(J)V",
+    "unique native definition Ltm/d8;->convertTo()Landroid/content/ContentValues;",
+    "concrete native body Ltm/d8;->convertTo()Landroid/content/ContentValues;",
+    "exact owner/access/DEX/code offset Ltm/d8;->convertTo()Landroid/content/ContentValues;",
+    "business strings Ltm/d8;->convertTo()Landroid/content/ContentValues;",
+    "native call edges Ltm/d8;->convertTo()Landroid/content/ContentValues;",
+    "field provenance Ltm/d8;->convertTo()Landroid/content/ContentValues;",
+    "unique native definition Ltm/d8;->d1(I)V",
+    "concrete native body Ltm/d8;->d1(I)V",
+    "exact owner/access/DEX/code offset Ltm/d8;->d1(I)V",
+    "business strings Ltm/d8;->d1(I)V",
+    "native call edges Ltm/d8;->d1(I)V",
+    "field provenance Ltm/d8;->d1(I)V",
+    "ORM dirty-flag write Ltm/d8;->d1(I)V",
+    "ORM value write Ltm/d8;->d1(I)V",
+    "unique native definition Ltm/d8;->i1(I)V",
+    "concrete native body Ltm/d8;->i1(I)V",
+    "exact owner/access/DEX/code offset Ltm/d8;->i1(I)V",
+    "business strings Ltm/d8;->i1(I)V",
+    "native call edges Ltm/d8;->i1(I)V",
+    "field provenance Ltm/d8;->i1(I)V",
+    "ORM dirty-flag write Ltm/d8;->i1(I)V",
+    "ORM value write Ltm/d8;->i1(I)V",
+    "unique native definition Ltm/d8;->parseBuff()V",
+    "concrete native body Ltm/d8;->parseBuff()V",
+    "exact owner/access/DEX/code offset Ltm/d8;->parseBuff()V",
+    "business strings Ltm/d8;->parseBuff()V",
+    "native call edges Ltm/d8;->parseBuff()V",
+    "field provenance Ltm/d8;->parseBuff()V",
+    "unique native definition Ltm/d8;->q1(I)V",
+    "concrete native body Ltm/d8;->q1(I)V",
+    "exact owner/access/DEX/code offset Ltm/d8;->q1(I)V",
+    "business strings Ltm/d8;->q1(I)V",
+    "native call edges Ltm/d8;->q1(I)V",
+    "field provenance Ltm/d8;->q1(I)V",
+    "ORM dirty-flag write Ltm/d8;->q1(I)V",
+    "ORM value write Ltm/d8;->q1(I)V",
+    "unique native definition Ltm/d8;->r1(Ljava/lang/String;)V",
+    "concrete native body Ltm/d8;->r1(Ljava/lang/String;)V",
+    "exact owner/access/DEX/code offset Ltm/d8;->r1(Ljava/lang/String;)V",
+    "business strings Ltm/d8;->r1(Ljava/lang/String;)V",
+    "native call edges Ltm/d8;->r1(Ljava/lang/String;)V",
+    "field provenance Ltm/d8;->r1(Ljava/lang/String;)V",
+    "ORM dirty-flag write Ltm/d8;->r1(Ljava/lang/String;)V",
+    "ORM value write Ltm/d8;->r1(Ljava/lang/String;)V",
+    "unique native definition Ltm/d8;->setType(I)V",
+    "concrete native body Ltm/d8;->setType(I)V",
+    "exact owner/access/DEX/code offset Ltm/d8;->setType(I)V",
+    "business strings Ltm/d8;->setType(I)V",
+    "native call edges Ltm/d8;->setType(I)V",
+    "field provenance Ltm/d8;->setType(I)V",
+    "ORM dirty-flag write Ltm/d8;->setType(I)V",
+    "ORM value write Ltm/d8;->setType(I)V",
+    "unique native definition Ltm/d8;->w0()I",
+    "concrete native body Ltm/d8;->w0()I",
+    "exact owner/access/DEX/code offset Ltm/d8;->w0()I",
+    "business strings Ltm/d8;->w0()I",
+    "native call edges Ltm/d8;->w0()I",
+    "field provenance Ltm/d8;->w0()I",
+    "unique class Ltm/w2;",
+    "unique class Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;",
+    "unique native definition Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->serialize(Landroid/os/Bundle;)V",
+    "concrete native body Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->serialize(Landroid/os/Bundle;)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->serialize(Landroid/os/Bundle;)V",
+    "business strings Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->serialize(Landroid/os/Bundle;)V",
+    "native call edges Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->serialize(Landroid/os/Bundle;)V",
+    "field provenance Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->serialize(Landroid/os/Bundle;)V",
+    "unique native definition Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->type()I",
+    "concrete native body Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->type()I",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->type()I",
+    "business strings Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->type()I",
+    "native call edges Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->type()I",
+    "field provenance Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->type()I",
+    "SDK media type constant Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->type()I",
+    "unique native definition Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->unserialize(Landroid/os/Bundle;)V",
+    "concrete native body Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->unserialize(Landroid/os/Bundle;)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->unserialize(Landroid/os/Bundle;)V",
+    "business strings Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->unserialize(Landroid/os/Bundle;)V",
+    "native call edges Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->unserialize(Landroid/os/Bundle;)V",
+    "field provenance Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->unserialize(Landroid/os/Bundle;)V",
+    "unique class Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;",
+    "unique native definition Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->serialize(Landroid/os/Bundle;)V",
+    "concrete native body Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->serialize(Landroid/os/Bundle;)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->serialize(Landroid/os/Bundle;)V",
+    "business strings Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->serialize(Landroid/os/Bundle;)V",
+    "native call edges Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->serialize(Landroid/os/Bundle;)V",
+    "field provenance Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->serialize(Landroid/os/Bundle;)V",
+    "unique native definition Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->type()I",
+    "concrete native body Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->type()I",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->type()I",
+    "business strings Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->type()I",
+    "native call edges Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->type()I",
+    "field provenance Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->type()I",
+    "SDK media type constant Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->type()I",
+    "unique native definition Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->unserialize(Landroid/os/Bundle;)V",
+    "concrete native body Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->unserialize(Landroid/os/Bundle;)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->unserialize(Landroid/os/Bundle;)V",
+    "business strings Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->unserialize(Landroid/os/Bundle;)V",
+    "native call edges Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->unserialize(Landroid/os/Bundle;)V",
+    "field provenance Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->unserialize(Landroid/os/Bundle;)V",
+    "unique class Lcom/tencent/mm/pluginsdk/ui/tools/i0;",
+    "unique native definition Lcom/tencent/mm/pluginsdk/ui/tools/i0;->c(Ljava/lang/StringBuilder;Loz0/r;Ljava/lang/String;Lun/h;II)V",
+    "concrete native body Lcom/tencent/mm/pluginsdk/ui/tools/i0;->c(Ljava/lang/StringBuilder;Loz0/r;Ljava/lang/String;Lun/h;II)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/pluginsdk/ui/tools/i0;->c(Ljava/lang/StringBuilder;Loz0/r;Ljava/lang/String;Lun/h;II)V",
+    "business strings Lcom/tencent/mm/pluginsdk/ui/tools/i0;->c(Ljava/lang/StringBuilder;Loz0/r;Ljava/lang/String;Lun/h;II)V",
+    "native call edges Lcom/tencent/mm/pluginsdk/ui/tools/i0;->c(Ljava/lang/StringBuilder;Loz0/r;Ljava/lang/String;Lun/h;II)V",
+    "field provenance Lcom/tencent/mm/pluginsdk/ui/tools/i0;->c(Ljava/lang/StringBuilder;Loz0/r;Ljava/lang/String;Lun/h;II)V",
+    "unique class Lcom/tencent/mm/storage/emotion/EmojiInfo;",
+    "unique native definition Lcom/tencent/mm/storage/emotion/EmojiInfo;-><init>(Lcom/tencent/mm/api/IEmojiInfo;)V",
+    "concrete native body Lcom/tencent/mm/storage/emotion/EmojiInfo;-><init>(Lcom/tencent/mm/api/IEmojiInfo;)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/storage/emotion/EmojiInfo;-><init>(Lcom/tencent/mm/api/IEmojiInfo;)V",
+    "business strings Lcom/tencent/mm/storage/emotion/EmojiInfo;-><init>(Lcom/tencent/mm/api/IEmojiInfo;)V",
+    "native call edges Lcom/tencent/mm/storage/emotion/EmojiInfo;-><init>(Lcom/tencent/mm/api/IEmojiInfo;)V",
+    "field provenance Lcom/tencent/mm/storage/emotion/EmojiInfo;-><init>(Lcom/tencent/mm/api/IEmojiInfo;)V",
+    "unique class Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;",
+    "unique native definition Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->F0(Lp16/s0;ILjava/util/List;)V",
+    "concrete native body Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->F0(Lp16/s0;ILjava/util/List;)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->F0(Lp16/s0;ILjava/util/List;)V",
+    "business strings Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->F0(Lp16/s0;ILjava/util/List;)V",
+    "native call edges Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->F0(Lp16/s0;ILjava/util/List;)V",
+    "field provenance Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->F0(Lp16/s0;ILjava/util/List;)V",
+    "unique class Loz0/q3;",
+    "unique class Loz0/r;",
+    "unique native definition Loz0/r;->v(Ljava/lang/String;)Loz0/r;",
+    "concrete native body Loz0/r;->v(Ljava/lang/String;)Loz0/r;",
+    "exact owner/access/DEX/code offset Loz0/r;->v(Ljava/lang/String;)Loz0/r;",
+    "business strings Loz0/r;->v(Ljava/lang/String;)Loz0/r;",
+    "native call edges Loz0/r;->v(Ljava/lang/String;)Loz0/r;",
+    "field provenance Loz0/r;->v(Ljava/lang/String;)Loz0/r;",
+    "unique class Lcom/tencent/mm/storage/i9;",
+    "unique native definition Lcom/tencent/mm/storage/i9;-><init>()V",
+    "concrete native body Lcom/tencent/mm/storage/i9;-><init>()V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/storage/i9;-><init>()V",
+    "business strings Lcom/tencent/mm/storage/i9;-><init>()V",
+    "native call edges Lcom/tencent/mm/storage/i9;-><init>()V",
+    "field provenance Lcom/tencent/mm/storage/i9;-><init>()V",
+    "unique native definition Lcom/tencent/mm/storage/i9;->Y0(Ljava/lang/String;)V",
+    "concrete native body Lcom/tencent/mm/storage/i9;->Y0(Ljava/lang/String;)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/storage/i9;->Y0(Ljava/lang/String;)V",
+    "business strings Lcom/tencent/mm/storage/i9;->Y0(Ljava/lang/String;)V",
+    "native call edges Lcom/tencent/mm/storage/i9;->Y0(Ljava/lang/String;)V",
+    "field provenance Lcom/tencent/mm/storage/i9;->Y0(Ljava/lang/String;)V",
+    "unique native definition Lcom/tencent/mm/storage/i9;->q1(I)V",
+    "concrete native body Lcom/tencent/mm/storage/i9;->q1(I)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/storage/i9;->q1(I)V",
+    "business strings Lcom/tencent/mm/storage/i9;->q1(I)V",
+    "native call edges Lcom/tencent/mm/storage/i9;->q1(I)V",
+    "field provenance Lcom/tencent/mm/storage/i9;->q1(I)V",
+    "classes12.dex DEX magic",
+    "classes12.dex DEX size/header/endian",
+    "classes12.dex header SHA-1",
+    "classes12.dex header Adler32",
+    "unique class Lcom/tencent/mm/sdk/event/IEvent;",
+    "unique native definition Lcom/tencent/mm/sdk/event/IEvent;->e()Z",
+    "concrete native body Lcom/tencent/mm/sdk/event/IEvent;->e()Z",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/sdk/event/IEvent;->e()Z",
+    "business strings Lcom/tencent/mm/sdk/event/IEvent;->e()Z",
+    "native call edges Lcom/tencent/mm/sdk/event/IEvent;->e()Z",
+    "field provenance Lcom/tencent/mm/sdk/event/IEvent;->e()Z",
+    "unique class Lcom/tencent/mm/plugin/a8;",
+    "unique native definition Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;",
+    "concrete native body Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;",
+    "business strings Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;",
+    "native call edges Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;",
+    "field provenance Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;",
+    "register/constant instruction pc59 Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;",
+    "register/constant instruction pc61 Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;",
+    "register/constant instruction pc62 Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;",
+    "register/constant instruction pc64 Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;",
+    "register/constant instruction pc134 Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;",
+    "register/constant instruction pc138 Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;",
+    "register/constant instruction pc141 Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;",
+    "classes13.dex DEX magic",
+    "classes13.dex DEX size/header/endian",
+    "classes13.dex header SHA-1",
+    "classes13.dex header Adler32",
+    "unique class Lcom/tencent/mm/modelbase/o1;",
+    "unique class Lcom/tencent/mm/storage/j9;",
+    "unique native definition Lcom/tencent/mm/storage/j9;->Dc(Lcom/tencent/mm/storage/i9;)J",
+    "concrete native body Lcom/tencent/mm/storage/j9;->Dc(Lcom/tencent/mm/storage/i9;)J",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/storage/j9;->Dc(Lcom/tencent/mm/storage/i9;)J",
+    "business strings Lcom/tencent/mm/storage/j9;->Dc(Lcom/tencent/mm/storage/i9;)J",
+    "native call edges Lcom/tencent/mm/storage/j9;->Dc(Lcom/tencent/mm/storage/i9;)J",
+    "field provenance Lcom/tencent/mm/storage/j9;->Dc(Lcom/tencent/mm/storage/i9;)J",
+    "unique native definition Lcom/tencent/mm/storage/j9;->Ma(J)Ljava/lang/String;",
+    "concrete native body Lcom/tencent/mm/storage/j9;->Ma(J)Ljava/lang/String;",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/storage/j9;->Ma(J)Ljava/lang/String;",
+    "business strings Lcom/tencent/mm/storage/j9;->Ma(J)Ljava/lang/String;",
+    "native call edges Lcom/tencent/mm/storage/j9;->Ma(J)Ljava/lang/String;",
+    "field provenance Lcom/tencent/mm/storage/j9;->Ma(J)Ljava/lang/String;",
+    "unique native definition Lcom/tencent/mm/storage/j9;->R3(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;",
+    "concrete native body Lcom/tencent/mm/storage/j9;->R3(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/storage/j9;->R3(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;",
+    "business strings Lcom/tencent/mm/storage/j9;->R3(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;",
+    "native call edges Lcom/tencent/mm/storage/j9;->R3(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;",
+    "field provenance Lcom/tencent/mm/storage/j9;->R3(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;",
+    "unique native definition Lcom/tencent/mm/storage/j9;->S3(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;",
+    "concrete native body Lcom/tencent/mm/storage/j9;->S3(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/storage/j9;->S3(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;",
+    "business strings Lcom/tencent/mm/storage/j9;->S3(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;",
+    "native call edges Lcom/tencent/mm/storage/j9;->S3(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;",
+    "field provenance Lcom/tencent/mm/storage/j9;->S3(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;",
+    "unique native definition Lcom/tencent/mm/storage/j9;->Wd(Lel5/k0;Ljava/lang/String;)V",
+    "concrete native body Lcom/tencent/mm/storage/j9;->Wd(Lel5/k0;Ljava/lang/String;)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/storage/j9;->Wd(Lel5/k0;Ljava/lang/String;)V",
+    "business strings Lcom/tencent/mm/storage/j9;->Wd(Lel5/k0;Ljava/lang/String;)V",
+    "native call edges Lcom/tencent/mm/storage/j9;->Wd(Lel5/k0;Ljava/lang/String;)V",
+    "field provenance Lcom/tencent/mm/storage/j9;->Wd(Lel5/k0;Ljava/lang/String;)V",
+    "unique class Ljr0/i1;",
+    "unique native definition Ljr0/i1;->v(Ljava/lang/Class;)Lor0/a;",
+    "concrete native body Ljr0/i1;->v(Ljava/lang/Class;)Lor0/a;",
+    "exact owner/access/DEX/code offset Ljr0/i1;->v(Ljava/lang/Class;)Lor0/a;",
+    "business strings Ljr0/i1;->v(Ljava/lang/Class;)Lor0/a;",
+    "native call edges Ljr0/i1;->v(Ljava/lang/Class;)Lor0/a;",
+    "field provenance Ljr0/i1;->v(Ljava/lang/Class;)Lor0/a;",
+    "unique class Lcom/tencent/mm/modelbase/t1;",
+    "unique native definition Lcom/tencent/mm/modelbase/t1;->g(Lcom/tencent/mm/modelbase/o1;)Z",
+    "concrete native body Lcom/tencent/mm/modelbase/t1;->g(Lcom/tencent/mm/modelbase/o1;)Z",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/modelbase/t1;->g(Lcom/tencent/mm/modelbase/o1;)Z",
+    "business strings Lcom/tencent/mm/modelbase/t1;->g(Lcom/tencent/mm/modelbase/o1;)Z",
+    "native call edges Lcom/tencent/mm/modelbase/t1;->g(Lcom/tencent/mm/modelbase/o1;)Z",
+    "field provenance Lcom/tencent/mm/modelbase/t1;->g(Lcom/tencent/mm/modelbase/o1;)Z",
+    "unique native definition Lcom/tencent/mm/modelbase/t1;->i(Lcom/tencent/mm/modelbase/o1;I)V",
+    "concrete native body Lcom/tencent/mm/modelbase/t1;->i(Lcom/tencent/mm/modelbase/o1;I)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/modelbase/t1;->i(Lcom/tencent/mm/modelbase/o1;I)V",
+    "business strings Lcom/tencent/mm/modelbase/t1;->i(Lcom/tencent/mm/modelbase/o1;I)V",
+    "native call edges Lcom/tencent/mm/modelbase/t1;->i(Lcom/tencent/mm/modelbase/o1;I)V",
+    "field provenance Lcom/tencent/mm/modelbase/t1;->i(Lcom/tencent/mm/modelbase/o1;I)V",
+    "unique class Lym5/d0;",
+    "unique native definition Lym5/d0;->m(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "concrete native body Lym5/d0;->m(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "exact owner/access/DEX/code offset Lym5/d0;->m(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "business strings Lym5/d0;->m(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "native call edges Lym5/d0;->m(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "field provenance Lym5/d0;->m(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "unique native definition Lym5/d0;->n(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "concrete native body Lym5/d0;->n(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "exact owner/access/DEX/code offset Lym5/d0;->n(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "business strings Lym5/d0;->n(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "native call edges Lym5/d0;->n(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "field provenance Lym5/d0;->n(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "unique native definition Lym5/d0;->q(Ljava/lang/String;Landroid/content/ContentValues;Ljava/lang/String;[Ljava/lang/String;)I",
+    "concrete native body Lym5/d0;->q(Ljava/lang/String;Landroid/content/ContentValues;Ljava/lang/String;[Ljava/lang/String;)I",
+    "exact owner/access/DEX/code offset Lym5/d0;->q(Ljava/lang/String;Landroid/content/ContentValues;Ljava/lang/String;[Ljava/lang/String;)I",
+    "business strings Lym5/d0;->q(Ljava/lang/String;Landroid/content/ContentValues;Ljava/lang/String;[Ljava/lang/String;)I",
+    "native call edges Lym5/d0;->q(Ljava/lang/String;Landroid/content/ContentValues;Ljava/lang/String;[Ljava/lang/String;)I",
+    "field provenance Lym5/d0;->q(Ljava/lang/String;Landroid/content/ContentValues;Ljava/lang/String;[Ljava/lang/String;)I",
+    "unique native definition Lym5/d0;->u(Ljava/lang/String;[Ljava/lang/String;)Landroid/database/Cursor;",
+    "concrete native body Lym5/d0;->u(Ljava/lang/String;[Ljava/lang/String;)Landroid/database/Cursor;",
+    "exact owner/access/DEX/code offset Lym5/d0;->u(Ljava/lang/String;[Ljava/lang/String;)Landroid/database/Cursor;",
+    "business strings Lym5/d0;->u(Ljava/lang/String;[Ljava/lang/String;)Landroid/database/Cursor;",
+    "native call edges Lym5/d0;->u(Ljava/lang/String;[Ljava/lang/String;)Landroid/database/Cursor;",
+    "field provenance Lym5/d0;->u(Ljava/lang/String;[Ljava/lang/String;)Landroid/database/Cursor;",
+    "unique native definition Lym5/d0;->w(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "concrete native body Lym5/d0;->w(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "exact owner/access/DEX/code offset Lym5/d0;->w(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "business strings Lym5/d0;->w(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "native call edges Lym5/d0;->w(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "field provenance Lym5/d0;->w(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J",
+    "classes14.dex DEX magic",
+    "classes14.dex DEX size/header/endian",
+    "classes14.dex header SHA-1",
+    "classes14.dex header Adler32",
+    "unique class Lbr/b;",
+    "unique native definition Lbr/b;->E(Landroid/content/Context;)Z",
+    "concrete native body Lbr/b;->E(Landroid/content/Context;)Z",
+    "exact owner/access/DEX/code offset Lbr/b;->E(Landroid/content/Context;)Z",
+    "business strings Lbr/b;->E(Landroid/content/Context;)Z",
+    "native call edges Lbr/b;->E(Landroid/content/Context;)Z",
+    "field provenance Lbr/b;->E(Landroid/content/Context;)Z",
+    "unique native definition Lbr/b;->F(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "concrete native body Lbr/b;->F(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "exact owner/access/DEX/code offset Lbr/b;->F(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "business strings Lbr/b;->F(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "native call edges Lbr/b;->F(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "field provenance Lbr/b;->F(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "unique native definition Lbr/b;->J()Z",
+    "concrete native body Lbr/b;->J()Z",
+    "exact owner/access/DEX/code offset Lbr/b;->J()Z",
+    "business strings Lbr/b;->J()Z",
+    "native call edges Lbr/b;->J()Z",
+    "field provenance Lbr/b;->J()Z",
+    "unique native definition Lbr/b;->e(Landroid/content/Context;)Z",
+    "concrete native body Lbr/b;->e(Landroid/content/Context;)Z",
+    "exact owner/access/DEX/code offset Lbr/b;->e(Landroid/content/Context;)Z",
+    "business strings Lbr/b;->e(Landroid/content/Context;)Z",
+    "native call edges Lbr/b;->e(Landroid/content/Context;)Z",
+    "field provenance Lbr/b;->e(Landroid/content/Context;)Z",
+    "unique native definition Lbr/b;->f(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "concrete native body Lbr/b;->f(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "exact owner/access/DEX/code offset Lbr/b;->f(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "business strings Lbr/b;->f(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "native call edges Lbr/b;->f(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "field provenance Lbr/b;->f(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "unique native definition Lbr/b;->h(Landroid/content/Context;ZLandroid/content/DialogInterface$OnClickListener;)Z",
+    "concrete native body Lbr/b;->h(Landroid/content/Context;ZLandroid/content/DialogInterface$OnClickListener;)Z",
+    "exact owner/access/DEX/code offset Lbr/b;->h(Landroid/content/Context;ZLandroid/content/DialogInterface$OnClickListener;)Z",
+    "business strings Lbr/b;->h(Landroid/content/Context;ZLandroid/content/DialogInterface$OnClickListener;)Z",
+    "native call edges Lbr/b;->h(Landroid/content/Context;ZLandroid/content/DialogInterface$OnClickListener;)Z",
+    "field provenance Lbr/b;->h(Landroid/content/Context;ZLandroid/content/DialogInterface$OnClickListener;)Z",
+    "unique native definition Lbr/b;->i(Landroid/content/Context;ZLandroid/os/Bundle;)Z",
+    "concrete native body Lbr/b;->i(Landroid/content/Context;ZLandroid/os/Bundle;)Z",
+    "exact owner/access/DEX/code offset Lbr/b;->i(Landroid/content/Context;ZLandroid/os/Bundle;)Z",
+    "business strings Lbr/b;->i(Landroid/content/Context;ZLandroid/os/Bundle;)Z",
+    "native call edges Lbr/b;->i(Landroid/content/Context;ZLandroid/os/Bundle;)Z",
+    "field provenance Lbr/b;->i(Landroid/content/Context;ZLandroid/os/Bundle;)Z",
+    "unique native definition Lbr/b;->x(Landroid/content/Context;)Z",
+    "concrete native body Lbr/b;->x(Landroid/content/Context;)Z",
+    "exact owner/access/DEX/code offset Lbr/b;->x(Landroid/content/Context;)Z",
+    "business strings Lbr/b;->x(Landroid/content/Context;)Z",
+    "native call edges Lbr/b;->x(Landroid/content/Context;)Z",
+    "field provenance Lbr/b;->x(Landroid/content/Context;)Z",
+    "unique native definition Lbr/b;->y(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "concrete native body Lbr/b;->y(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "exact owner/access/DEX/code offset Lbr/b;->y(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "business strings Lbr/b;->y(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "native call edges Lbr/b;->y(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "field provenance Lbr/b;->y(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z",
+    "classes15.dex DEX magic",
+    "classes15.dex DEX size/header/endian",
+    "classes15.dex header SHA-1",
+    "classes15.dex header Adler32",
+    "unique class Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;",
+    "unique native definition Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;-><init>()V",
+    "concrete native body Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;-><init>()V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;-><init>()V",
+    "business strings Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;-><init>()V",
+    "native call edges Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;-><init>()V",
+    "field provenance Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;-><init>()V",
+    "register/constant instruction pc205 Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;-><init>()V",
+    "register/constant instruction pc207 Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;-><init>()V",
+    "unique class Lcom/tencent/mm/plugin/textstatus/ui/n6;",
+    "unique native definition Lcom/tencent/mm/plugin/textstatus/ui/n6;->afterTextChanged(Landroid/text/Editable;)V",
+    "concrete native body Lcom/tencent/mm/plugin/textstatus/ui/n6;->afterTextChanged(Landroid/text/Editable;)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/plugin/textstatus/ui/n6;->afterTextChanged(Landroid/text/Editable;)V",
+    "business strings Lcom/tencent/mm/plugin/textstatus/ui/n6;->afterTextChanged(Landroid/text/Editable;)V",
+    "native call edges Lcom/tencent/mm/plugin/textstatus/ui/n6;->afterTextChanged(Landroid/text/Editable;)V",
+    "field provenance Lcom/tencent/mm/plugin/textstatus/ui/n6;->afterTextChanged(Landroid/text/Editable;)V",
+    "unique class Lcom/tencent/mm/ui/chatting/viewitems/zq;",
+    "unique native definition Lcom/tencent/mm/ui/chatting/viewitems/zq;->g(Lsp5/d;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msgquote/model/MsgQuoteItem;)Z",
+    "concrete native body Lcom/tencent/mm/ui/chatting/viewitems/zq;->g(Lsp5/d;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msgquote/model/MsgQuoteItem;)Z",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/ui/chatting/viewitems/zq;->g(Lsp5/d;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msgquote/model/MsgQuoteItem;)Z",
+    "business strings Lcom/tencent/mm/ui/chatting/viewitems/zq;->g(Lsp5/d;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msgquote/model/MsgQuoteItem;)Z",
+    "native call edges Lcom/tencent/mm/ui/chatting/viewitems/zq;->g(Lsp5/d;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msgquote/model/MsgQuoteItem;)Z",
+    "field provenance Lcom/tencent/mm/ui/chatting/viewitems/zq;->g(Lsp5/d;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msgquote/model/MsgQuoteItem;)Z",
+    "unique class Lxc4/v;",
+    "unique native definition Lxc4/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lci5/cd0;)V",
+    "concrete native body Lxc4/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lci5/cd0;)V",
+    "exact owner/access/DEX/code offset Lxc4/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lci5/cd0;)V",
+    "business strings Lxc4/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lci5/cd0;)V",
+    "native call edges Lxc4/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lci5/cd0;)V",
+    "field provenance Lxc4/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lci5/cd0;)V",
+    "register/constant instruction pc35 Lxc4/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lci5/cd0;)V",
+    "register/constant instruction pc39 Lxc4/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lci5/cd0;)V",
+    "register/constant instruction pc47 Lxc4/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lci5/cd0;)V",
+    "register/constant instruction pc93 Lxc4/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lci5/cd0;)V",
+    "register/constant instruction pc97 Lxc4/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lci5/cd0;)V",
+    "unique native definition Lxc4/v;->h(Landroid/app/Activity;Ljava/lang/String;ILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZ)V",
+    "concrete native body Lxc4/v;->h(Landroid/app/Activity;Ljava/lang/String;ILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZ)V",
+    "exact owner/access/DEX/code offset Lxc4/v;->h(Landroid/app/Activity;Ljava/lang/String;ILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZ)V",
+    "business strings Lxc4/v;->h(Landroid/app/Activity;Ljava/lang/String;ILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZ)V",
+    "native call edges Lxc4/v;->h(Landroid/app/Activity;Ljava/lang/String;ILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZ)V",
+    "field provenance Lxc4/v;->h(Landroid/app/Activity;Ljava/lang/String;ILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZ)V",
+    "register/constant instruction pc26 Lxc4/v;->h(Landroid/app/Activity;Ljava/lang/String;ILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZ)V",
+    "register/constant instruction pc31 Lxc4/v;->h(Landroid/app/Activity;Ljava/lang/String;ILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZ)V",
+    "register/constant instruction pc35 Lxc4/v;->h(Landroid/app/Activity;Ljava/lang/String;ILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZ)V",
+    "register/constant instruction pc37 Lxc4/v;->h(Landroid/app/Activity;Ljava/lang/String;ILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZ)V",
+    "register/constant instruction pc39 Lxc4/v;->h(Landroid/app/Activity;Ljava/lang/String;ILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZ)V",
+    "unique native definition Lxc4/v;->z(I)I",
+    "concrete native body Lxc4/v;->z(I)I",
+    "exact owner/access/DEX/code offset Lxc4/v;->z(I)I",
+    "business strings Lxc4/v;->z(I)I",
+    "native call edges Lxc4/v;->z(I)I",
+    "field provenance Lxc4/v;->z(I)I",
+    "register/constant instruction pc0 Lxc4/v;->z(I)I",
+    "register/constant instruction pc1 Lxc4/v;->z(I)I",
+    "register/constant instruction pc3 Lxc4/v;->z(I)I",
+    "register/constant instruction pc5 Lxc4/v;->z(I)I",
+    "register/constant instruction pc6 Lxc4/v;->z(I)I",
+    "register/constant instruction pc8 Lxc4/v;->z(I)I",
+    "register/constant instruction pc9 Lxc4/v;->z(I)I",
+    "register/constant instruction pc10 Lxc4/v;->z(I)I",
+    "register/constant instruction pc11 Lxc4/v;->z(I)I",
+    "register/constant instruction pc13 Lxc4/v;->z(I)I",
+    "register/constant instruction pc15 Lxc4/v;->z(I)I",
+    "register/constant instruction pc16 Lxc4/v;->z(I)I",
+    "register/constant instruction pc18 Lxc4/v;->z(I)I",
+    "unique class Lcom/tencent/mm/ui/MMActivity;",
+    "unique native definition Lcom/tencent/mm/ui/MMActivity;->addTextOptionMenu(ILjava/lang/String;Landroid/view/MenuItem$OnMenuItemClickListener;)V",
+    "concrete native body Lcom/tencent/mm/ui/MMActivity;->addTextOptionMenu(ILjava/lang/String;Landroid/view/MenuItem$OnMenuItemClickListener;)V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/ui/MMActivity;->addTextOptionMenu(ILjava/lang/String;Landroid/view/MenuItem$OnMenuItemClickListener;)V",
+    "business strings Lcom/tencent/mm/ui/MMActivity;->addTextOptionMenu(ILjava/lang/String;Landroid/view/MenuItem$OnMenuItemClickListener;)V",
+    "native call edges Lcom/tencent/mm/ui/MMActivity;->addTextOptionMenu(ILjava/lang/String;Landroid/view/MenuItem$OnMenuItemClickListener;)V",
+    "field provenance Lcom/tencent/mm/ui/MMActivity;->addTextOptionMenu(ILjava/lang/String;Landroid/view/MenuItem$OnMenuItemClickListener;)V",
+    "unique native definition Lcom/tencent/mm/ui/MMActivity;->onResume()V",
+    "concrete native body Lcom/tencent/mm/ui/MMActivity;->onResume()V",
+    "exact owner/access/DEX/code offset Lcom/tencent/mm/ui/MMActivity;->onResume()V",
+    "business strings Lcom/tencent/mm/ui/MMActivity;->onResume()V",
+    "native call edges Lcom/tencent/mm/ui/MMActivity;->onResume()V",
+    "field provenance Lcom/tencent/mm/ui/MMActivity;->onResume()V",
+    "classes16.dex DEX magic",
+    "classes16.dex DEX size/header/endian",
+    "classes16.dex header SHA-1",
+    "classes16.dex header Adler32",
+    "classes17.dex DEX magic",
+    "classes17.dex DEX size/header/endian",
+    "classes17.dex header SHA-1",
+    "classes17.dex header Adler32",
+    "classes18.dex DEX magic",
+    "classes18.dex DEX size/header/endian",
+    "classes18.dex header SHA-1",
+    "classes18.dex header Adler32",
+    "all audited native method definitions present; missing=[]",
+    "SNS comment generic element type ci5.dk6",
+    "required class Lcom/tencent/mm/storage/i9;",
+    "class superclass/interfaces Lcom/tencent/mm/storage/i9;",
+    "required class Loz0/q3;",
+    "class superclass/interfaces Loz0/q3;",
+    "required class Ltm/d8;",
+    "class superclass/interfaces Ltm/d8;",
+    "required class Lgt3/c4;",
+    "class superclass/interfaces Lgt3/c4;",
+    "required class Lcom/tencent/mm/plugin/messenger/foundation/h2;",
+    "class superclass/interfaces Lcom/tencent/mm/plugin/messenger/foundation/h2;",
+    "required class Lhn4/b;",
+    "class superclass/interfaces Lhn4/b;",
+    "declared field name/type/access Lhn4/b;->a:Lhn4/b;",
+    "required class Lci5/dk6;",
+    "class superclass/interfaces Lci5/dk6;",
+    "declared field name/type/access Lci5/dk6;->d:Ljava/lang/String;",
+    "declared field name/type/access Lci5/dk6;->g:I",
+    "declared field name/type/access Lci5/dk6;->h:Ljava/lang/String;",
+    "declared field name/type/access Lci5/dk6;->i:I",
+    "declared field name/type/access Lci5/dk6;->m:I",
+    "declared field name/type/access Lci5/dk6;->r:J",
+    "required class Lcom/tencent/mm/plugin/setting/ui/setting_new/MainSettingsUI;",
+    "class superclass/interfaces Lcom/tencent/mm/plugin/setting/ui/setting_new/MainSettingsUI;",
+    "required class Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingPrefUI;",
+    "class superclass/interfaces Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingPrefUI;",
+    "required class Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingUI;",
+    "class superclass/interfaces Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingUI;",
+    "required class Lcom/tencent/mm/autogen/events/VoipCheckIsDeviceUsingEvent;",
+    "class superclass/interfaces Lcom/tencent/mm/autogen/events/VoipCheckIsDeviceUsingEvent;",
+    "declared field name/type/access Lcom/tencent/mm/autogen/events/VoipCheckIsDeviceUsingEvent;->g:Lqm/f10;",
+    "required class Lqm/f10;",
+    "class superclass/interfaces Lqm/f10;",
+    "declared field name/type/access Lqm/f10;->a:Z",
+    "declared field name/type/access Lqm/f10;->b:Z",
+    "declared field name/type/access Lqm/f10;->c:Z",
+    "declared field name/type/access Lqm/f10;->d:Ljava/lang/String;",
+    "required class Lcom/tencent/mm/storage/emotion/EmojiInfo;",
+    "class superclass/interfaces Lcom/tencent/mm/storage/emotion/EmojiInfo;",
+    "required class Ltm/w2;",
+    "class superclass/interfaces Ltm/w2;",
+    "declared field name/type/access Ltm/w2;->field_catalog:I",
+    "declared field name/type/access Ltm/w2;->field_content:Ljava/lang/String;",
+    "declared field name/type/access Ltm/w2;->field_designerID:Ljava/lang/String;",
+    "declared field name/type/access Ltm/w2;->field_groupId:Ljava/lang/String;",
+    "declared field name/type/access Ltm/w2;->field_md5:Ljava/lang/String;",
+    "declared field name/type/access Ltm/w2;->field_name:Ljava/lang/String;",
+    "declared field name/type/access Ltm/w2;->field_reserved3:I",
+    "declared field name/type/access Ltm/w2;->field_reserved4:I",
+    "declared field name/type/access Ltm/w2;->field_size:I",
+    "declared field name/type/access Ltm/w2;->field_source:I",
+    "declared field name/type/access Ltm/w2;->field_svrid:Ljava/lang/String;",
+    "declared field name/type/access Ltm/w2;->field_thumbUrl:Ljava/lang/String;",
+    "required class Lcom/tencent/mm/plugin/textstatus/ui/n6;",
+    "class superclass/interfaces Lcom/tencent/mm/plugin/textstatus/ui/n6;",
+    "declared field name/type/access Lcom/tencent/mm/plugin/textstatus/ui/n6;->d:Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;",
+    "required class Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;",
+    "class superclass/interfaces Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;",
+    "declared field name/type/access Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->J1:I",
+    "declared field name/type/access Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->C:Lcom/tencent/mm/ui/widget/MMEditText;",
+    "declared field name/type/access Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->L1:Landroid/widget/EditText;",
+    "required class Lci5/t33;",
+    "class superclass/interfaces Lci5/t33;",
+    "required class Lci5/wb2;",
+    "class superclass/interfaces Lci5/wb2;",
+    "required class Lci5/yr6;",
+    "class superclass/interfaces Lci5/yr6;",
+    "required class Lci5/ke4;",
+    "class superclass/interfaces Lci5/ke4;",
+    "required class Lci5/w53;",
+    "class superclass/interfaces Lci5/w53;",
+    "required class Lci5/bt2;",
+    "class superclass/interfaces Lci5/bt2;",
+    "required class Lci5/mt2;",
+    "class superclass/interfaces Lci5/mt2;",
+    "required class Lcom/tencent/mm/modelbase/o1;",
+    "class superclass/interfaces Lcom/tencent/mm/modelbase/o1;",
+    "native inherited hook/dispatch chain Ltk2/h4;",
+    "native inherited hook/dispatch chain Lp16/s0;",
+    "native inherited hook/dispatch chain Lcom/tencent/mm/plugin/setting/ui/setting_new/MainSettingsUI;"
+  ],
+  "dex_inventory": [
+    {
+      "name": "classes.dex",
+      "bytes": 9002240,
+      "sha256": "58dc8933afa0273033cb81e33aa1802fa8721da8d5edd657f68a2e2c479ce448"
+    },
+    {
+      "name": "classes2.dex",
+      "bytes": 12000568,
+      "sha256": "3d346d962b7d061a571a3842221a0c9392699c5f4d680ae2944c989b65f1cf64"
+    },
+    {
+      "name": "classes3.dex",
+      "bytes": 9712252,
+      "sha256": "391a7803a85db749b81140a344fe6d6b1cb163d6a1e9a9b4557f47f32df97ffd"
+    },
+    {
+      "name": "classes4.dex",
+      "bytes": 11800576,
+      "sha256": "7fef2be1dad6ef1e1bdd89971d71299becce1ce46980027d73c1be5c9e109a3e"
+    },
+    {
+      "name": "classes5.dex",
+      "bytes": 14073484,
+      "sha256": "f78563d57f50894ba2abd2ba065f9fc1d93aca609bfba80c844313a038a7fc54"
+    },
+    {
+      "name": "classes6.dex",
+      "bytes": 5813748,
+      "sha256": "6ffb106c96567ecb16616a571ca48894b3bdb8844f8340e67de1d94055e58bce"
+    },
+    {
+      "name": "classes7.dex",
+      "bytes": 10732008,
+      "sha256": "85e35788b31852f607bf707f90be82119b496fe3b77fb77ecc625b00651b564e"
+    },
+    {
+      "name": "classes8.dex",
+      "bytes": 11751412,
+      "sha256": "20fe600efb31de675bdcbb0adea4fe15a590dd4e7b7a05c5efb45bbbdcb5a9d7"
+    },
+    {
+      "name": "classes9.dex",
+      "bytes": 10825336,
+      "sha256": "7762add76edef32016445d5f59bc5c160770beaa9b90b033e1f299a0c82cc6e2"
+    },
+    {
+      "name": "classes10.dex",
+      "bytes": 12418704,
+      "sha256": "8d78510023530085db19e3251f76c54a009509f58d8e28357a8631bf85db6904"
+    },
+    {
+      "name": "classes11.dex",
+      "bytes": 12130300,
+      "sha256": "eff1ccdd82f53ac7f880f203d1d200429630a49cc4ea6c32335dc25b476ea27d"
+    },
+    {
+      "name": "classes12.dex",
+      "bytes": 11396076,
+      "sha256": "3c93cb43805c6bdea749426eb3de797e3755732799a88e3563442daea96e8384"
+    },
+    {
+      "name": "classes13.dex",
+      "bytes": 11175068,
+      "sha256": "66f0d8b145200f507184b568e556cd49424e1c72203d63519c0cae914aaf0c0d"
+    },
+    {
+      "name": "classes14.dex",
+      "bytes": 11414548,
+      "sha256": "0e09b8b9638cba0217c23244edee4f7a2d908f324cbb8ec9c473477c5373d2df"
+    },
+    {
+      "name": "classes15.dex",
+      "bytes": 10930308,
+      "sha256": "018b72e99d88f94097ff9a70ab6d1b9ef93a18523020a78ff8f7ed7d5162edb6"
+    },
+    {
+      "name": "classes16.dex",
+      "bytes": 8898936,
+      "sha256": "431bcee4f3e2031284d836d52b6ec36381c0c896dbdc988daaab7979c4f1156f"
+    },
+    {
+      "name": "classes17.dex",
+      "bytes": 9804436,
+      "sha256": "e203ce2dd6a4a40059b461b211cd238999b3f8bccc9d9960054b7c274bf99d0f"
+    },
+    {
+      "name": "classes18.dex",
+      "bytes": 8456284,
+      "sha256": "016461d3a717cd6bf8b5d9e423ec2ee2039d6f92628a97d40661f36f92c3f35e"
+    }
+  ],
+  "methods": {
+    "Lcom/tencent/mm/plugin/setting/ui/setting_new/base/BaseSettingPrefUI;->onCreate(Landroid/os/Bundle;)V": {
+      "reason": "settings inherited concrete lifecycle",
+      "dex": "classes.dex",
+      "code_off": "0x2f1360",
+      "access": 1,
+      "code_sha256": "f9e5f0c98ca304e4c07f8019e0e8360a5353b82ef930af28f825ea934ae4bb30",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/ui/chat/r2;->onClick(Landroid/view/View;)V": {
+      "reason": "public sendbutton native locator anchor",
+      "dex": "classes2.dex",
+      "code_off": "0x5642d8",
+      "access": 131073,
+      "code_sha256": "117173637f43958f16eee4156a2b513eeeec70406f78b98ec1b0351b60dd3ea6",
+      "strings": [
+        "com/tencent/mm/pluginsdk/ui/chat/ChatFooter$23",
+        "android/view/View$OnClickListener",
+        "onClick",
+        "(Landroid/view/View;)V",
+        "",
+        "MicroMsg.ChatFooter",
+        "send msg onClick"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->getToSendEt()Llz5/i;": {
+      "reason": "chat input stable hook binding",
+      "dex": "classes2.dex",
+      "code_off": "0x542170",
+      "access": 1,
+      "code_sha256": "94df3e90a2e66f4155116e74225148313d372ec5fcd632f8ead4392041bd7b7f",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->onAttachedToWindow()V": {
+      "reason": "chat input stable hook binding",
+      "dex": "classes2.dex",
+      "code_off": "0x54fd00",
+      "access": 1,
+      "code_sha256": "636e122d5096ee1ea78c9be09cfb4eba61662bcdabd2da92f0eb9cc0af8ca55d",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->setMode(I)V": {
+      "reason": "chat input stable hook binding",
+      "dex": "classes2.dex",
+      "code_off": "0x552a58",
+      "access": 1,
+      "code_sha256": "a95810ba8f1008566ae89b4e862167bc40cd610a2a1c5f739303fcf4f49d8992",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->setMsgQuoteRlVisibility(I)V": {
+      "reason": "chat input stable hook binding",
+      "dex": "classes2.dex",
+      "code_off": "0x552a74",
+      "access": 1,
+      "code_sha256": "7fbc95274c612cbc05d2b01997037ef3288c4826a14923bd0263cf2753bd71fb",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->v2(Ljava/lang/String;JLaf5/i;)V": {
+      "reason": "quote message lookup and business anchor",
+      "dex": "classes2.dex",
+      "code_off": "0x553e38",
+      "access": 1,
+      "code_sha256": "5078cc435792e5e5960b832f6abd2d86c96b238f4f83ace25ccfee9ae7841f2b",
+      "strings": [
+        "invalid quote msg id:%s"
+      ],
+      "calls": [
+        "Lpz0/i0;->k2(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;"
+      ],
+      "fields": []
+    },
+    "Ltk2/h4;-><init>(JLjava/lang/String;IILjava/lang/String;ZLcom/tencent/mm/protobuf/g;Lcom/tencent/mm/plugin/finder/storage/zp0;JLjava/lang/String;ZZLjava/lang/String;Lci5/t33;ILci5/wb2;ZLci5/yr6;Lcom/tencent/mm/protobuf/g;Ljava/lang/String;Lci5/ke4;Ljava/lang/String;IILjava/lang/String;Ljava/lang/Integer;Lcom/tencent/mm/protobuf/g;Lci5/w53;ZLjava/lang/String;Lci5/bt2;Lci5/mt2;ILkotlin/jvm/internal/j;)V": {
+      "reason": "Finder modern CGI constructor",
+      "dex": "classes4.dex",
+      "code_off": "0x835b38",
+      "access": 65537,
+      "code_sha256": "8dc6862ba7fcb5e00993e7465cc3fcd390d7935b9174e5a109561f631ca8ff4e",
+      "strings": [
+        "/cgi-bin/micromsg-bin/findergetcommentdetail",
+        "feedUsername",
+        "username",
+        "encryptedObjectId",
+        "clientUdfKv",
+        "getIdScene scene:",
+        "CgiGetFinderFeedComment init pullScene:"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Ltk2/h4;->F(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V": {
+      "reason": "Finder virtual CGI callback",
+      "dex": "classes4.dex",
+      "code_off": "0x836638",
+      "access": 1,
+      "code_sha256": "8bdad54610e6a19f424a2168974bd8d6b126331789efcdd5b94b16fac5df1a85",
+      "strings": [
+        "[onCgiBack] errType=",
+        " errCode=",
+        "[onCgiBack] feedId=",
+        "FinderFeedCgi"
+      ],
+      "calls": [
+        "Lha3/s;->F(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V"
+      ],
+      "fields": []
+    },
+    "Ltk2/h4;->l()Lg56/g;": {
+      "reason": "Finder CGI dispatch override",
+      "dex": "classes4.dex",
+      "code_off": "0x835a04",
+      "access": 1,
+      "code_sha256": "3d720bc64db98119d375ca0fc9cd5d3c0c3d9be67a4ffe0fda9c6f0e33abb394",
+      "strings": [],
+      "calls": [
+        "Lha3/n;->l()Lg56/g;"
+      ],
+      "fields": []
+    },
+    "Lci5/dk6;->op(I[Ljava/lang/Object;)I": {
+      "reason": "protobuf serializer wire field role",
+      "dex": "classes5.dex",
+      "code_off": "0x264f88",
+      "access": 145,
+      "code_sha256": "b5d01707d3d68ec7bd3d6b7db55b5a1abe3cafd11f2589e27c41f7e26312277d",
+      "strings": [],
+      "calls": [],
+      "fields": [
+        {
+          "pc": 31,
+          "opcode": 84,
+          "target": "Lci5/dk6;->d:Ljava/lang/String;"
+        },
+        {
+          "pc": 50,
+          "opcode": 82,
+          "target": "Lci5/dk6;->g:I"
+        },
+        {
+          "pc": 55,
+          "opcode": 84,
+          "target": "Lci5/dk6;->h:Ljava/lang/String;"
+        },
+        {
+          "pc": 62,
+          "opcode": 82,
+          "target": "Lci5/dk6;->i:I"
+        },
+        {
+          "pc": 67,
+          "opcode": 82,
+          "target": "Lci5/dk6;->m:I"
+        },
+        {
+          "pc": 94,
+          "opcode": 83,
+          "target": "Lci5/dk6;->r:J"
+        },
+        {
+          "pc": 185,
+          "opcode": 84,
+          "target": "Lci5/dk6;->d:Ljava/lang/String;"
+        },
+        {
+          "pc": 213,
+          "opcode": 82,
+          "target": "Lci5/dk6;->g:I"
+        },
+        {
+          "pc": 221,
+          "opcode": 84,
+          "target": "Lci5/dk6;->h:Ljava/lang/String;"
+        },
+        {
+          "pc": 231,
+          "opcode": 82,
+          "target": "Lci5/dk6;->i:I"
+        },
+        {
+          "pc": 239,
+          "opcode": 82,
+          "target": "Lci5/dk6;->m:I"
+        },
+        {
+          "pc": 281,
+          "opcode": 83,
+          "target": "Lci5/dk6;->r:J"
+        },
+        {
+          "pc": 650,
+          "opcode": 90,
+          "target": "Lci5/dk6;->r:J"
+        },
+        {
+          "pc": 685,
+          "opcode": 89,
+          "target": "Lci5/dk6;->m:I"
+        },
+        {
+          "pc": 692,
+          "opcode": 89,
+          "target": "Lci5/dk6;->i:I"
+        },
+        {
+          "pc": 699,
+          "opcode": 91,
+          "target": "Lci5/dk6;->h:Ljava/lang/String;"
+        },
+        {
+          "pc": 706,
+          "opcode": 89,
+          "target": "Lci5/dk6;->g:I"
+        },
+        {
+          "pc": 727,
+          "opcode": 91,
+          "target": "Lci5/dk6;->d:Ljava/lang/String;"
+        }
+      ]
+    },
+    "Lcom/tencent/mm/plugin/sns/model/r2;->J()J": {
+      "reason": "native comment identity getter",
+      "dex": "classes5.dex",
+      "code_off": "0x3f35c0",
+      "access": 1,
+      "code_sha256": "ef784841dea4d17ae912c0187b67f5206d4d665ae94c894f712953fddd1dd67e",
+      "strings": [
+        "getCommentId"
+      ],
+      "calls": [],
+      "fields": [
+        {
+          "pc": 22,
+          "opcode": 83,
+          "target": "Lci5/dk6;->r:J"
+        },
+        {
+          "pc": 28,
+          "opcode": 82,
+          "target": "Lci5/dk6;->m:I"
+        }
+      ]
+    },
+    "Lcom/tencent/mm/protocal/protobuf/TimeLineObject;->op(I[Ljava/lang/Object;)I": {
+      "reason": "protobuf serializer wire field role",
+      "dex": "classes5.dex",
+      "code_off": "0x6192d0",
+      "access": 145,
+      "code_sha256": "ae49fcc7a208af808f2fe75594b4b05e067b451830c0be69801bbfcbfac27cbe",
+      "strings": [],
+      "calls": [],
+      "fields": [
+        {
+          "pc": 55,
+          "opcode": 84,
+          "target": "Lcom/tencent/mm/protocal/protobuf/TimeLineObject;->ContentDesc:Ljava/lang/String;"
+        },
+        {
+          "pc": 465,
+          "opcode": 84,
+          "target": "Lcom/tencent/mm/protocal/protobuf/TimeLineObject;->ContentDesc:Ljava/lang/String;"
+        },
+        {
+          "pc": 1536,
+          "opcode": 91,
+          "target": "Lcom/tencent/mm/protocal/protobuf/TimeLineObject;->ContentDesc:Ljava/lang/String;"
+        }
+      ]
+    },
+    "Lhn4/b;->c()Z": {
+      "reason": "SNS Flutter gate",
+      "dex": "classes5.dex",
+      "code_off": "0x748888",
+      "access": 17,
+      "code_sha256": "66d9dfe0a4f656e5328f7d2406abd21cefbf0436df917eebf97f4f042cc9a085",
+      "strings": [
+        "enableFlutterSNSPage",
+        "com.tencent.mm.plugin.sns.router.SnsRouter"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/sns/storage/SnsInfo;->getTimeLine()Lcom/tencent/mm/protocal/protobuf/TimeLineObject;": {
+      "reason": "SNS content TimeLineObject parse/serialize",
+      "dex": "classes5.dex",
+      "code_off": "0x44b354",
+      "access": 1,
+      "code_sha256": "5f0d937a4955295f7b58fafb8faab07bffb22c897c946a4f3fb163cbdf81d17e",
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/protobuf/f;->parseFrom([B)Lcom/tencent/mm/protobuf/f;"
+      ],
+      "fields": [
+        {
+          "pc": 10,
+          "opcode": 84,
+          "target": "Ltm/ua;->field_content:[B"
+        },
+        {
+          "pc": 31,
+          "opcode": 84,
+          "target": "Ltm/ua;->field_content:[B"
+        },
+        {
+          "pc": 90,
+          "opcode": 84,
+          "target": "Ltm/ua;->field_content:[B"
+        }
+      ]
+    },
+    "Lcom/tencent/mm/plugin/sns/storage/SnsInfo;->setTimeLine(Lcom/tencent/mm/protocal/protobuf/TimeLineObject;)V": {
+      "reason": "SNS content TimeLineObject parse/serialize",
+      "dex": "classes5.dex",
+      "code_off": "0x44c640",
+      "access": 1,
+      "code_sha256": "fe8d0e85a3a6d3d65402e39ba9242e5a530eb974ea15f52cc64633e310f918db",
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/protobuf/f;->toByteArray()[B"
+      ],
+      "fields": [
+        {
+          "pc": 12,
+          "opcode": 91,
+          "target": "Ltm/ua;->field_content:[B"
+        },
+        {
+          "pc": 31,
+          "opcode": 84,
+          "target": "Ltm/ua;->field_content:[B"
+        }
+      ]
+    },
+    "Lcom/tencent/mm/plugin/sns/ui/widget/q2;->m(Lci5/dk6;)Z": {
+      "reason": "normal comment content reader",
+      "dex": "classes5.dex",
+      "code_off": "0x5cc0e4",
+      "access": 17,
+      "code_sha256": "82ec06ae12df63002d177bc61a6eefaa86b2c0b47b10634992ef741f7dc2f0a4",
+      "strings": [
+        "hasNormalContent"
+      ],
+      "calls": [],
+      "fields": [
+        {
+          "pc": 13,
+          "opcode": 84,
+          "target": "Lci5/dk6;->h:Ljava/lang/String;"
+        }
+      ]
+    },
+    "Lcom/tencent/mm/plugin/messenger/foundation/h2;->hk()Lcom/tencent/mm/storage/j9;": {
+      "reason": "local-message native concrete binding",
+      "dex": "classes10.dex",
+      "code_off": "0x41d9f4",
+      "access": 1,
+      "code_sha256": "849b3cebf0af44b1c80d5760d7d35363ce6e2e918e096a3ac9213881b91f78ad",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lha3/n;->C(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;Z)V": {
+      "reason": "framework callback reaches virtual Finder callback",
+      "dex": "classes10.dex",
+      "code_off": "0x6daecc",
+      "access": 17,
+      "code_sha256": "71f0e9b1276539f7a00deffc17c7904291d6ba02ef8ef6abb33d161515f54659",
+      "strings": [],
+      "calls": [
+        "Lha3/n;->F(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V"
+      ],
+      "fields": []
+    },
+    "Lha3/n;->k(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;)V": {
+      "reason": "framework callback reaches virtual Finder callback",
+      "dex": "classes10.dex",
+      "code_off": "0x6db078",
+      "access": 17,
+      "code_sha256": "61648b6c9b22547dd41260654880a92cd21245ccd89d1d522e11978b09a81a3e",
+      "strings": [],
+      "calls": [
+        "Lha3/n;->C(IILjava/lang/String;Lcom/tencent/mm/protobuf/f;Lcom/tencent/mm/modelbase/o1;Z)V"
+      ],
+      "fields": []
+    },
+    "Lo61/ba;->p(Ljava/lang/String;J)J": {
+      "reason": "local-message native concrete binding",
+      "dex": "classes10.dex",
+      "code_off": "0x786b58",
+      "access": 9,
+      "code_sha256": "b8bcaa66f6252a2df6d8960c0ce113b19b6503781f7fe160e030e99d120b4760",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/ui/chatting/adapter/k;->E0(Lp16/s0;I)V": {
+      "reason": "full adapter row binding",
+      "dex": "classes10.dex",
+      "code_off": "0x541e58",
+      "access": 1,
+      "code_sha256": "e74f69ee359d0c78d92aaf247ea60e68bda10ce979f085d817d7285e30489269",
+      "strings": [
+        "MicroMsg.ChattingDataAdapterV3",
+        "_onBindViewHolder[",
+        "holder",
+        "itemView",
+        "msgInfo"
+      ],
+      "calls": [
+        "Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->E0(Lp16/s0;I)V"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/ui/chatting/adapter/k;->Y0(I)Lcom/tencent/mm/storage/i9;": {
+      "reason": "typed message item getter",
+      "dex": "classes10.dex",
+      "code_off": "0x5418d4",
+      "access": 1,
+      "code_sha256": "91201b7c06cacff50a53ab37682e3d77f0e09a3ecab066f593acf70894eee4c5",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/ui/chatting/adapter/k;->getItem(I)Ljava/lang/Object;": {
+      "reason": "typed message item delegation",
+      "dex": "classes10.dex",
+      "code_off": "0x541b68",
+      "access": 4161,
+      "code_sha256": "098d8a038ef855bca75e2e5a609dcb3b1ff9e7c074378adb6ceed98bf9142953",
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/ui/chatting/adapter/k;->Y0(I)Lcom/tencent/mm/storage/i9;"
+      ],
+      "fields": []
+    },
+    "Le24/l;->a(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V": {
+      "reason": "native local-system-message root",
+      "dex": "classes10.dex",
+      "code_off": "0x657df8",
+      "access": 17,
+      "code_sha256": "11732829488116f1557861d69d76afce55572ffb2125d80647c8161f36a25d8e",
+      "strings": [
+        "will insert sysmsg from:",
+        "content null, cannot to insert sysmsg!",
+        "failed to insert sysmsg",
+        "sysmsg inserted: "
+      ],
+      "calls": [
+        "Ljr0/i1;->v(Ljava/lang/Class;)Lor0/a;",
+        "Lcom/tencent/mm/plugin/messenger/foundation/h2;->hk()Lcom/tencent/mm/storage/j9;",
+        "Lcom/tencent/mm/storage/j9;->Dc(Lcom/tencent/mm/storage/i9;)J",
+        "Lo61/ba;->p(Ljava/lang/String;J)J"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->initView()V": {
+      "reason": "profile native UI hook",
+      "dex": "classes10.dex",
+      "code_off": "0x2a1d4c",
+      "access": 1,
+      "code_sha256": "6685fb353a702dd87d5ad009a678d22fe6a6a9ea3766f3a6fd290ba0b86d9c93",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->onCreate(Landroid/os/Bundle;)V": {
+      "reason": "profile Intent business key",
+      "dex": "classes10.dex",
+      "code_off": "0x2a2e1c",
+      "access": 1,
+      "code_sha256": "40ee0f565b69bbe15d7e03c20cfadead6a51e0c2d51b3631166b1be24aa5362d",
+      "strings": [
+        "RoomInfo_Id"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/chatroom/ui/ChatroomInfoUI;->onPreferenceTreeClick(Lcom/tencent/mm/ui/base/preference/q;Lcom/tencent/mm/ui/base/preference/Preference;)Z": {
+      "reason": "profile native UI hook",
+      "dex": "classes10.dex",
+      "code_off": "0x29e8f0",
+      "access": 1,
+      "code_sha256": "6d1f3c4e87e59695401c470b73a8097058722d3a275d91c248d3a04af6668ff4",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->initView()V": {
+      "reason": "profile native UI hook",
+      "dex": "classes10.dex",
+      "code_off": "0x4383d4",
+      "access": 1,
+      "code_sha256": "b4f895dd1d03ccb48a3bff9e9ee3626a588a29e732a2e9abbba92a4e1141d8d8",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->onCreate(Landroid/os/Bundle;)V": {
+      "reason": "profile Intent business key",
+      "dex": "classes10.dex",
+      "code_off": "0x43a408",
+      "access": 1,
+      "code_sha256": "b09fae66a1cfefe8ce035a6fa347040360435c83140264668ea2d3b1930ed0f4",
+      "strings": [
+        "Contact_User"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/profile/ui/ContactInfoUI;->onPreferenceTreeClick(Lcom/tencent/mm/ui/base/preference/q;Lcom/tencent/mm/ui/base/preference/Preference;)Z": {
+      "reason": "profile native UI hook",
+      "dex": "classes10.dex",
+      "code_off": "0x4368d4",
+      "access": 1,
+      "code_sha256": "e3c10f23648eddf4abfa13fd4993b14b5fd5144a46878e39d0ae351f3825d239",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/ui/chatting/component/pc;->s0()V": {
+      "reason": "ordinary quote caller passes null af5.i",
+      "dex": "classes10.dex",
+      "code_off": "0x56ac94",
+      "access": 1,
+      "code_sha256": "725d3f2da246913b08646f3761106420d6cb9590cba0c3a1d8af88ab1fbc0dba",
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/ui/chat/ChatFooter;->v2(Ljava/lang/String;JLaf5/i;)V"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/ui/chatting/component/po;->t0(I)V": {
+      "reason": "typing report send hook",
+      "dex": "classes10.dex",
+      "code_off": "0x56c7fc",
+      "access": 1,
+      "code_sha256": "cfe18fdbe9f963628f671eab9cdc1f8b5ae96acd5f130a4276b7919ca3897c09",
+      "strings": [
+        "MicroMsg.SignallingComponent",
+        "[doDirectSend] mChattingContext is null!"
+      ],
+      "calls": [
+        "Lcom/tencent/mm/modelsimple/l1;-><init>(Ljava/lang/String;I)V",
+        "Lcom/tencent/mm/modelbase/t1;->g(Lcom/tencent/mm/modelbase/o1;)Z",
+        "Lcom/tencent/mm/modelsimple/h0;-><init>(ILjava/util/List;[B)V"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/feature/emoji/b0;->ok(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)V": {
+      "reason": "emoji legacy send hook",
+      "dex": "classes11.dex",
+      "code_off": "0x2b7d28",
+      "access": 1,
+      "code_sha256": "1f733668bc28aa71090d53e9ee629f938527cd3fcfa6e6abcb380ac3872a77d8",
+      "strings": [
+        "MicroMsg.EmojiFeatureService",
+        "NetSceneUploadEmoji: msgId = %s, md5 %s, len %s"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/feature/emoji/zb;-><init>(Ljava/lang/String;Lcom/tencent/mm/api/IEmojiInfo;I)V": {
+      "reason": "task captures original EmojiInfo",
+      "dex": "classes11.dex",
+      "code_off": "0x2bf974",
+      "access": 65537,
+      "code_sha256": "5b80a4472980210534b842f6cd5fd6dbdeb4ae15eb4f0523a2141613287f8d92",
+      "strings": [],
+      "calls": [],
+      "fields": [
+        {
+          "pc": 16,
+          "opcode": 91,
+          "target": "Lcom/tencent/mm/feature/emoji/zb;->b:Lcom/tencent/mm/api/IEmojiInfo;"
+        }
+      ]
+    },
+    "Lcom/tencent/mm/modelbase/i;->l()Lg56/g;": {
+      "reason": "Finder root CGI dispatch",
+      "dex": "classes11.dex",
+      "code_off": "0x2d27d4",
+      "access": 131073,
+      "code_sha256": "ca6d5f0da7abaa30bbe2d392495a2572e3c6290f89bc6aab9e46e25e221aba8c",
+      "strings": [
+        "RunCgi NetSceneQueue not ready!"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->H(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)I": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x41518c",
+      "access": 9,
+      "code_sha256": "96a93e3c34de64f934b75c7d183c9ccffd0269a0a9c6c8967f8b4120f54bbdc3",
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/model/app/k0;->I(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;)I"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->I(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;)I": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x4151b8",
+      "access": 9,
+      "code_sha256": "f248096cb1378735695178359b26ad31f1cc37889a44ba7b1f2c18192255d4c2",
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/model/app/k0;->J(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->J(Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x4151fc",
+      "access": 9,
+      "code_sha256": "5ac76b3b56b0b4b4ccb3861ec7fda62c75062c564b3f37da37e75e8e754533b1",
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/model/app/k0;->L(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->L(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x415294",
+      "access": 9,
+      "code_sha256": "4f85fb94b0b6ca08ca75b73e22fa3f4b681c9c331f1a5714d40ebdef32a848b7",
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/model/app/k0;->M(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->M(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILcom/tencent/mm/pluginsdk/model/app/a;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x4152dc",
+      "access": 9,
+      "code_sha256": "f96e2c4355001b099d5fc6f9fbeae87599deafa48cb3433845bf3fc6d19d643c",
+      "strings": [
+        "MicroMsg.AppMsgLogic"
+      ],
+      "calls": [
+        "Lcom/tencent/mm/storage/i9;-><init>()V",
+        "Lcom/tencent/mm/storage/i9;->Y0(Ljava/lang/String;)V",
+        "Lcom/tencent/mm/storage/i9;->q1(I)V"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->N(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[B)Landroid/util/Pair;": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x413234",
+      "access": 9,
+      "code_sha256": "f6b8ad277baa0d31bb51fd5693a7902938280ca83835683f3402c40afde84608",
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/model/app/k0;->O(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;)Landroid/util/Pair;"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->O(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;)Landroid/util/Pair;": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x41325c",
+      "access": 9,
+      "code_sha256": "bb48214fc4877fa427e505231d5e0b4f53cc276a982f724004ae09f3f2454efd",
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/model/app/k0;->P(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;)Landroid/util/Pair;"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->P(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;)Landroid/util/Pair;": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x413294",
+      "access": 9,
+      "code_sha256": "1a582eab4e315865e931b40a370bd21e32ad360a811de3be4922703b6e143cea",
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/model/app/k0;->Q(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;)Landroid/util/Pair;"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->Q(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;)Landroid/util/Pair;": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x4132ec",
+      "access": 9,
+      "code_sha256": "221782487331d1094ae71b1fb6cae50ef259043970f1e64d64d8916deb1ad0cd",
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/pluginsdk/model/app/k0;->R(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/util/Pair;"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->R(Loz0/r;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/util/Pair;": {
+      "reason": "native AppMsg wrapper chain",
+      "dex": "classes11.dex",
+      "code_off": "0x413338",
+      "access": 9,
+      "code_sha256": "301ac0d97762af94d1c5a28756c85d3f2806e263e1f0cf5182c2ee993777892d",
+      "strings": [
+        "MicroMsg.AppMsgLogic"
+      ],
+      "calls": [
+        "Lcom/tencent/mm/storage/i9;-><init>()V",
+        "Lcom/tencent/mm/storage/i9;->Y0(Ljava/lang/String;)V",
+        "Lcom/tencent/mm/storage/i9;->q1(I)V"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/model/app/k0;->z(Loz0/r;Lcom/tencent/mm/opensdk/modelmsg/WXMediaMessage;Ljava/lang/String;Lcom/tencent/mm/pluginsdk/model/app/a;)Ljava/lang/String;": {
+      "reason": "AppInfo album cover passed into tools extension",
+      "dex": "classes11.dex",
+      "code_off": "0x417580",
+      "access": 9,
+      "code_sha256": "3f9910141a35a08ff647bb4ba2acc38c05d17aa9077723758cfc0e8fb7429658",
+      "strings": [],
+      "calls": [],
+      "fields": [
+        {
+          "pc": 578,
+          "opcode": 91,
+          "target": "Lcom/tencent/mm/pluginsdk/ui/tools/i0;->b:Ljava/lang/String;"
+        },
+        {
+          "pc": 642,
+          "opcode": 84,
+          "target": "Lcom/tencent/mm/pluginsdk/model/app/a;->c:Ljava/lang/String;"
+        },
+        {
+          "pc": 646,
+          "opcode": 91,
+          "target": "Lcom/tencent/mm/pluginsdk/ui/tools/i0;->b:Ljava/lang/String;"
+        }
+      ]
+    },
+    "Lcs/b0;->a()I": {
+      "reason": "custom emoji max-size unique exact config key",
+      "dex": "classes11.dex",
+      "code_off": "0x5478b0",
+      "access": 9,
+      "code_sha256": "abbbe2f33fd0f5e6b56b87cb8ecce374e09fa9738410c5b845159da3dab72dd1",
+      "strings": [
+        "CustomEmojiMaxSize"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Ldb2/h;->X(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Lcom/tencent/mm/plugin/msg/MsgIdTalker;I)Z": {
+      "reason": "game manager storage root and send routes",
+      "dex": "classes11.dex",
+      "code_off": "0x559d60",
+      "access": 1,
+      "code_sha256": "b212b78615130d88c17f152dd10479e3be3ddb362323de84c29c59e7dec88287",
+      "strings": [
+        "sendEmoji: context is null",
+        "sendEmoji: emoji not found, imgPath %s"
+      ],
+      "calls": [
+        "Lcom/tencent/mm/feature/emoji/b0;->ok(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)V",
+        "Ldb2/h;->Z(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)Z",
+        "Lcom/tencent/mm/storage/o5;->f()Lcom/tencent/mm/storage/o5;",
+        "Lcom/tencent/mm/storage/o5;->c()Lum5/l;",
+        "Lum5/l;->d3(Ljava/lang/String;)Lcom/tencent/mm/storage/emotion/EmojiInfo;"
+      ],
+      "fields": []
+    },
+    "Ldb2/h;->Z(Ljava/lang/String;Lcom/tencent/mm/storage/emotion/EmojiInfo;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msg/MsgIdTalker;Laf5/d;I)Z": {
+      "reason": "task game path and fallback",
+      "dex": "classes11.dex",
+      "code_off": "0x55a03c",
+      "access": 17,
+      "code_sha256": "4b5c45a7bcb5678648a1d3ce898d49e2c6576ccbf66e88a7ff84e0cee8f3a269",
+      "strings": [
+        "trySendEmojiTask failed, fallback legacy"
+      ],
+      "calls": [
+        "Lcom/tencent/mm/feature/emoji/zb;-><init>(Ljava/lang/String;Lcom/tencent/mm/api/IEmojiInfo;I)V"
+      ],
+      "fields": []
+    },
+    "Li81/s0;-><init>()V": {
+      "reason": "public sendtext native locator anchor",
+      "dex": "classes11.dex",
+      "code_off": "0x5e839c",
+      "access": 65537,
+      "code_sha256": "371bf2826114eaa15a3bd9bec767ef3dc87052cd89cb961a14bd154618c11451",
+      "strings": [
+        "MicroMsg.NetSceneSendMsg",
+        "empty msg sender created"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Li81/s0;-><init>(JILjava/lang/String;)V": {
+      "reason": "public sendtext native locator anchor",
+      "dex": "classes11.dex",
+      "code_off": "0x5e8c20",
+      "access": 65537,
+      "code_sha256": "310487d33c966c04bbe7079fd5815959ebd4b636d4e550cf44f94a6cd0e19227",
+      "strings": [
+        "resend msg , local id = ",
+        "MicroMsg.NetSceneSendMsg"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Li81/s0;-><init>(Ljava/lang/String;Ljava/lang/String;IIJLjava/lang/String;)V": {
+      "reason": "public sendtext native locator anchor",
+      "dex": "classes11.dex",
+      "code_off": "0x5e8970",
+      "access": 65537,
+      "code_sha256": "443ab553b924ced5e90fc8de36bac76da2c2e9068dad879a243f12e00b78c7b2",
+      "strings": [
+        "MicroMsg.NetSceneSendMsg",
+        "NetSceneSendMsg:MsgSource:%s",
+        "",
+        "UNIQUE constraint failed",
+        "fallback to insert",
+        "new msg inserted to db , local id = "
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Li81/s0;-><init>(Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;Ljava/lang/String;)V": {
+      "reason": "public sendtext native locator anchor",
+      "dex": "classes11.dex",
+      "code_off": "0x5e8410",
+      "access": 65537,
+      "code_sha256": "8eaf2db40d80a9e342a9994f2d0e45873a3694ecb7e5396641fd8b9620c24df6",
+      "strings": [
+        "[mergeMsgSource] rawSource:%s args is null:%s flag:%s",
+        "MicroMsg.NetSceneSendMsg",
+        "similar_paste_seq",
+        "<msgsource>",
+        "[mergeMsgSource] the msgsource is right? %s",
+        "<",
+        ">",
+        "</"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Ltm/d8;->Y0(Ljava/lang/String;)V": {
+      "reason": "ORM setter writes value and dirty flag",
+      "dex": "classes11.dex",
+      "code_off": "0x7c85ec",
+      "access": 1,
+      "code_sha256": "965f9748e1348f8efaf4c4ca2a32711dbeba0f2e18ff48eac7cd1a7dfe46003c",
+      "strings": [],
+      "calls": [],
+      "fields": [
+        {
+          "pc": 0,
+          "opcode": 91,
+          "target": "Ltm/d8;->field_content:Ljava/lang/String;"
+        },
+        {
+          "pc": 3,
+          "opcode": 92,
+          "target": "Ltm/d8;->o:Z"
+        }
+      ]
+    },
+    "Ltm/d8;->a1(J)V": {
+      "reason": "ORM setter writes value and dirty flag",
+      "dex": "classes11.dex",
+      "code_off": "0x7c8608",
+      "access": 1,
+      "code_sha256": "a2a4931407459897131f4186f629dbb69ad5dfd6203d1b579ca474bf81aa4e9d",
+      "strings": [],
+      "calls": [],
+      "fields": [
+        {
+          "pc": 0,
+          "opcode": 90,
+          "target": "Ltm/d8;->field_createTime:J"
+        },
+        {
+          "pc": 3,
+          "opcode": 92,
+          "target": "Ltm/d8;->m:Z"
+        }
+      ]
+    },
+    "Ltm/d8;->convertTo()Landroid/content/ContentValues;": {
+      "reason": "msgSource LVBuffer parse/serialize semantics",
+      "dex": "classes11.dex",
+      "code_off": "0x7c7360",
+      "access": 1,
+      "code_sha256": "6c098fb45a31c82f1938c6d1a4de9b1025987c2f914e54908ac4a75ff3f0478d",
+      "strings": [
+        "MicroMsg.SDK.BaseMsgInfo",
+        "get value failed, %s"
+      ],
+      "calls": [
+        "Lcom/tencent/mm/sdk/platformtools/f2;-><init>()V",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->h()I",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->m(Ljava/lang/String;)I",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->k(I)I",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->j([B)I",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->a()[B"
+      ],
+      "fields": [
+        {
+          "pc": 24,
+          "opcode": 84,
+          "target": "Ltm/d8;->G:Ljava/lang/String;"
+        }
+      ]
+    },
+    "Ltm/d8;->d1(I)V": {
+      "reason": "ORM setter writes value and dirty flag",
+      "dex": "classes11.dex",
+      "code_off": "0x7c90f0",
+      "access": 1,
+      "code_sha256": "0f2e824f60d154096e71404cce86f2ef0a4808af54346f656b5a363de2e97ae6",
+      "strings": [],
+      "calls": [],
+      "fields": [
+        {
+          "pc": 0,
+          "opcode": 89,
+          "target": "Ltm/d8;->field_flag:I"
+        },
+        {
+          "pc": 3,
+          "opcode": 92,
+          "target": "Ltm/d8;->z:Z"
+        }
+      ]
+    },
+    "Ltm/d8;->i1(I)V": {
+      "reason": "ORM setter writes value and dirty flag",
+      "dex": "classes11.dex",
+      "code_off": "0x7c9144",
+      "access": 1,
+      "code_sha256": "639e29884ea3ca8018a3ceceba9b11bb1ef6fc8d21566cc3b2080e1574d8fb80",
+      "strings": [],
+      "calls": [],
+      "fields": [
+        {
+          "pc": 0,
+          "opcode": 89,
+          "target": "Ltm/d8;->field_isSend:I"
+        },
+        {
+          "pc": 3,
+          "opcode": 92,
+          "target": "Ltm/d8;->h:Z"
+        }
+      ]
+    },
+    "Ltm/d8;->parseBuff()V": {
+      "reason": "msgSource LVBuffer parse/serialize semantics",
+      "dex": "classes11.dex",
+      "code_off": "0x7c9208",
+      "access": 17,
+      "code_sha256": "3b02c26d4e480c7eeb2eb7b0904188bd1cc947634b6a82864b0bfca933587689",
+      "strings": [
+        "MicroMsg.SDK.BaseMsgInfo",
+        "parse LVBuffer error:"
+      ],
+      "calls": [
+        "Lcom/tencent/mm/sdk/platformtools/f2;-><init>()V",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->i([B)I",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->c()Z",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->g()Ljava/lang/String;",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->e()I",
+        "Lcom/tencent/mm/sdk/platformtools/f2;->d()[B"
+      ],
+      "fields": [
+        {
+          "pc": 75,
+          "opcode": 91,
+          "target": "Ltm/d8;->G:Ljava/lang/String;"
+        }
+      ]
+    },
+    "Ltm/d8;->q1(I)V": {
+      "reason": "ORM setter writes value and dirty flag",
+      "dex": "classes11.dex",
+      "code_off": "0x7c94b0",
+      "access": 1,
+      "code_sha256": "15897f13fa4928a6f938855609c560548e3faa9ffc1048b81c0e4101e12c0321",
+      "strings": [],
+      "calls": [],
+      "fields": [
+        {
+          "pc": 0,
+          "opcode": 89,
+          "target": "Ltm/d8;->field_status:I"
+        },
+        {
+          "pc": 3,
+          "opcode": 92,
+          "target": "Ltm/d8;->g:Z"
+        }
+      ]
+    },
+    "Ltm/d8;->r1(Ljava/lang/String;)V": {
+      "reason": "ORM setter writes value and dirty flag",
+      "dex": "classes11.dex",
+      "code_off": "0x7c94cc",
+      "access": 1,
+      "code_sha256": "d00471068f0e97fbacaf47593ed632c03c52f5cd594d3f59473660341651aa1d",
+      "strings": [],
+      "calls": [],
+      "fields": [
+        {
+          "pc": 0,
+          "opcode": 91,
+          "target": "Ltm/d8;->field_talker:Ljava/lang/String;"
+        },
+        {
+          "pc": 3,
+          "opcode": 92,
+          "target": "Ltm/d8;->n:Z"
+        }
+      ]
+    },
+    "Ltm/d8;->setType(I)V": {
+      "reason": "ORM setter writes value and dirty flag",
+      "dex": "classes11.dex",
+      "code_off": "0x7c9520",
+      "access": 1,
+      "code_sha256": "4fbc1f509e6dbbde66f2ff2af9bae7045d1fe6c7dc998a4ad049d89a6b132bfd",
+      "strings": [],
+      "calls": [],
+      "fields": [
+        {
+          "pc": 0,
+          "opcode": 89,
+          "target": "Ltm/d8;->field_type:I"
+        },
+        {
+          "pc": 3,
+          "opcode": 92,
+          "target": "Ltm/d8;->f:Z"
+        }
+      ]
+    },
+    "Ltm/d8;->w0()I": {
+      "reason": "flag getter preserves original flag",
+      "dex": "classes11.dex",
+      "code_off": "0x7c7ec8",
+      "access": 1,
+      "code_sha256": "8fd3a49b61d5dec4170256720eca4ecb80275bec5d97c5d7bba9c4b6d3fd747a",
+      "strings": [],
+      "calls": [],
+      "fields": [
+        {
+          "pc": 0,
+          "opcode": 82,
+          "target": "Ltm/d8;->field_flag:I"
+        }
+      ]
+    },
+    "Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->serialize(Landroid/os/Bundle;)V": {
+      "reason": "SDK media bundle wire keys",
+      "dex": "classes11.dex",
+      "code_off": "0x2dbd5c",
+      "access": 1,
+      "code_sha256": "86facb7071143b7b1ae4161dd8e01cd222f4b5195532923b3172ce3d1cca44b8",
+      "strings": [
+        "_wxmusicobject_musicUrl",
+        "_wxmusicobject_musicLowBandUrl",
+        "_wxmusicobject_musicDataUrl",
+        "_wxmusicobject_musicLowBandDataUrl",
+        "_wxmusicobject_musicAlbumUrl",
+        "_wxmusicobject_musicLyric"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->type()I": {
+      "reason": "SDK media type discriminator",
+      "dex": "classes11.dex",
+      "code_off": "0x2dbd30",
+      "access": 1,
+      "code_sha256": "c9355cedec409fabd13f111323ad616e3014b8ae4905784d0bb3404264b58efe",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/opensdk/modelmsg/WXMusicObject;->unserialize(Landroid/os/Bundle;)V": {
+      "reason": "SDK media bundle wire keys",
+      "dex": "classes11.dex",
+      "code_off": "0x2dbdc4",
+      "access": 1,
+      "code_sha256": "57e08a57c54115073c283343d6ef6b5c834e73fbd6c82e178358adf8b1c39b1c",
+      "strings": [
+        "_wxmusicobject_musicUrl",
+        "_wxmusicobject_musicLowBandUrl",
+        "_wxmusicobject_musicDataUrl",
+        "_wxmusicobject_musicLowBandDataUrl",
+        "_wxmusicobject_musicAlbumUrl",
+        "_wxmusicobject_musicLyric"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->serialize(Landroid/os/Bundle;)V": {
+      "reason": "SDK media bundle wire keys",
+      "dex": "classes11.dex",
+      "code_off": "0x2dc01c",
+      "access": 1,
+      "code_sha256": "c52161d0e7df20c22371dc7f47016a33c650ac1f3382eeb426320fed59566e6a",
+      "strings": [
+        "_wxmusicvideoobject_musicUrl",
+        "_wxmusicvideoobject_musicDataUrl",
+        "_wxmusicvideoobject_singerName",
+        "_wxmusicvideoobject_songLyric",
+        "_wxmusicvideoobject_hdAlbumThumbFilePath",
+        "_wxmusicvideoobject_albumName",
+        "_wxmusicvideoobject_musicGenre",
+        "_wxmusicvideoobject_issueDate",
+        "_wxmusicvideoobject_identification",
+        "_wxmusicvideoobject_duration",
+        "_wxmusicvideoobject_musicOperationUrl",
+        "_wxmusicvideoobject_musicVipInfo",
+        "_wxmusicvideoobject_hdAlbumThumbFileHash"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->type()I": {
+      "reason": "SDK media type discriminator",
+      "dex": "classes11.dex",
+      "code_off": "0x2dbfec",
+      "access": 1,
+      "code_sha256": "1eb3ad61cda24b6560766ba480d9dc50cff2644c712a8c846c7e8f423901455f",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/opensdk/modelmsg/WXMusicVideoObject;->unserialize(Landroid/os/Bundle;)V": {
+      "reason": "SDK media bundle wire keys",
+      "dex": "classes11.dex",
+      "code_off": "0x2dc104",
+      "access": 1,
+      "code_sha256": "209605a438559c07ff944974bc7854d79d5f436bc87e7d527ed6f793b9459121",
+      "strings": [
+        "_wxmusicvideoobject_musicUrl",
+        "_wxmusicvideoobject_musicDataUrl",
+        "_wxmusicvideoobject_singerName",
+        "_wxmusicvideoobject_songLyric",
+        "_wxmusicvideoobject_hdAlbumThumbFilePath",
+        "_wxmusicvideoobject_albumName",
+        "_wxmusicvideoobject_musicGenre",
+        "_wxmusicvideoobject_issueDate",
+        "_wxmusicvideoobject_identification",
+        "_wxmusicvideoobject_duration",
+        "_wxmusicvideoobject_musicOperationUrl",
+        "_wxmusicvideoobject_musicVipInfo",
+        "get WXSceneDataObject from bundle failed: unknown vipInfoObjectStr ",
+        ", ex = ",
+        "MicroMsg.SDK.WXMusicVideoObject",
+        "_wxmusicvideoobject_hdAlbumThumbFileHash"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/pluginsdk/ui/tools/i0;->c(Ljava/lang/StringBuilder;Loz0/r;Ljava/lang/String;Lun/h;II)V": {
+      "reason": "native music XML uses album-cover extension",
+      "dex": "classes11.dex",
+      "code_off": "0x427c10",
+      "access": 1,
+      "code_sha256": "0435c0bc11db054261a3aef6948f667b62802ae3a5823beb95f5174960e8f01c",
+      "strings": [
+        "<songalbumurl>",
+        "</songalbumurl>",
+        "<musicShareItem>"
+      ],
+      "calls": [],
+      "fields": [
+        {
+          "pc": 0,
+          "opcode": 84,
+          "target": "Lcom/tencent/mm/pluginsdk/ui/tools/i0;->b:Ljava/lang/String;"
+        },
+        {
+          "pc": 13,
+          "opcode": 84,
+          "target": "Lcom/tencent/mm/pluginsdk/ui/tools/i0;->b:Ljava/lang/String;"
+        }
+      ]
+    },
+    "Lcom/tencent/mm/storage/emotion/EmojiInfo;-><init>(Lcom/tencent/mm/api/IEmojiInfo;)V": {
+      "reason": "private copy preserves native metadata",
+      "dex": "classes11.dex",
+      "code_off": "0x43a784",
+      "access": 65537,
+      "code_sha256": "41b362d74b7f2499d67f16dbd920bb0af5801d8785d557fe682217d40fef70c0",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/view/recyclerview/WxRecyclerAdapter;->F0(Lp16/s0;ILjava/util/List;)V": {
+      "reason": "payload binding reaches converter",
+      "dex": "classes11.dex",
+      "code_off": "0x50ce70",
+      "access": 1,
+      "code_sha256": "8b1dcaadf648bb352b380bb484192c8989647fc6c849da263190b9b37b40ad71",
+      "strings": [],
+      "calls": [
+        "Lp16/r;->h(Lp16/s0;Lp16/c;IIZLjava/util/List;)V"
+      ],
+      "fields": []
+    },
+    "Loz0/r;->v(Ljava/lang/String;)Loz0/r;": {
+      "reason": "AppMsg XML parser business identity",
+      "dex": "classes11.dex",
+      "code_off": "0x7171cc",
+      "access": 25,
+      "code_sha256": "4fb9afa38f822e79ce9d352a517bb7890a7f0bc3aedae3810743fba226660192",
+      "strings": [
+        "MicroMsg.AppMessage",
+        "parse msg failed"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/storage/i9;-><init>()V": {
+      "reason": "local-message native concrete binding",
+      "dex": "classes11.dex",
+      "code_off": "0x43df28",
+      "access": 65537,
+      "code_sha256": "dbc30f9c33c3d522eeba6aaffffa95abc039338ff7fb14f75339b53c150d1fcc",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/storage/i9;->Y0(Ljava/lang/String;)V": {
+      "reason": "native message override retains superclass logic",
+      "dex": "classes11.dex",
+      "code_off": "0x43e078",
+      "access": 1,
+      "code_sha256": "181a1f2f0a456c2228a4ded80f628f5a2588be7e4b5dd6014402a1af6483f552",
+      "strings": [],
+      "calls": [
+        "Ltm/d8;->Y0(Ljava/lang/String;)V"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/storage/i9;->q1(I)V": {
+      "reason": "native message override retains superclass logic",
+      "dex": "classes11.dex",
+      "code_off": "0x43e820",
+      "access": 1,
+      "code_sha256": "f97de718c40b29e132480e0c7f1f7e3006a62a91065c958573bd20d5fcfaa9f4",
+      "strings": [],
+      "calls": [
+        "Ltm/d8;->q1(I)V"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/sdk/event/IEvent;->e()Z": {
+      "reason": "unique inherited event dispatch",
+      "dex": "classes12.dex",
+      "code_off": "0x4ef038",
+      "access": 17,
+      "code_sha256": "5400945b9e6ca705286553162e4ede51dc5c5ab435e8ad03e2599deb3bd1f657",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;": {
+      "reason": "native same-object constructor/mask/dispatch certificate",
+      "dex": "classes12.dex",
+      "code_off": "0x2b24a4",
+      "access": 1,
+      "code_sha256": "11327e5464fa73ddfabad8143c0d37cc7c243ef1951e22ffe3488b96be3ee82b",
+      "strings": [
+        "tryGetFinderObject ",
+        "requestFinderObject wait ",
+        "requestFinderObject notify "
+      ],
+      "calls": [
+        "Ltk2/h4;-><init>(JLjava/lang/String;IILjava/lang/String;ZLcom/tencent/mm/protobuf/g;Lcom/tencent/mm/plugin/finder/storage/zp0;JLjava/lang/String;ZZLjava/lang/String;Lci5/t33;ILci5/wb2;ZLci5/yr6;Lcom/tencent/mm/protobuf/g;Ljava/lang/String;Lci5/ke4;Ljava/lang/String;IILjava/lang/String;Ljava/lang/Integer;Lcom/tencent/mm/protobuf/g;Lci5/w53;ZLjava/lang/String;Lci5/bt2;Lci5/mt2;ILkotlin/jvm/internal/j;)V",
+        "Ltk2/h4;->l()Lg56/g;"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/storage/j9;->Dc(Lcom/tencent/mm/storage/i9;)J": {
+      "reason": "local-message native concrete binding",
+      "dex": "classes13.dex",
+      "code_off": "0x3ee874",
+      "access": 1,
+      "code_sha256": "c17de085e43623a3739e18a03d7efb5f2d03456521069100ae0232f28d1ab6c9",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/storage/j9;->Ma(J)Ljava/lang/String;": {
+      "reason": "native msgSource storage/schema witness",
+      "dex": "classes13.dex",
+      "code_off": "0x3ecc68",
+      "access": 1,
+      "code_sha256": "99df3e96d14e0a58534008c8f4ab98628dfad4df50103a671a13065937791b80",
+      "strings": [
+        "lvbuffer"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/storage/j9;->R3(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;": {
+      "reason": "distinguish server ID from message sequence",
+      "dex": "classes13.dex",
+      "code_off": "0x3ea21c",
+      "access": 1,
+      "code_sha256": "652ecfeedff25c6a8382d3c45b049bde15b61e6877a210721e6dff13933e29f2",
+      "strings": [
+        "getByMsgSeq",
+        " AND msgSeq=?"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/storage/j9;->S3(Ljava/lang/String;J)Lcom/tencent/mm/storage/i9;": {
+      "reason": "distinguish server ID from message sequence",
+      "dex": "classes13.dex",
+      "code_off": "0x3ea328",
+      "access": 1,
+      "code_sha256": "c100c3a8dac792291f985221fc9fc2b006c47b05c2a3179edc629c528f91c4d7",
+      "strings": [
+        "getBySvrId",
+        "msgSvrId=?"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/storage/j9;->Wd(Lel5/k0;Ljava/lang/String;)V": {
+      "reason": "native msgSource storage/schema witness",
+      "dex": "classes13.dex",
+      "code_off": "0x3f0578",
+      "access": 1,
+      "code_sha256": "63d923d2cc90f2c1336eaa78c8b1a45ea28bc61b44475749e1548923686f42e5",
+      "strings": [
+        "lvbuffer"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Ljr0/i1;->v(Ljava/lang/Class;)Lor0/a;": {
+      "reason": "local-message native concrete binding",
+      "dex": "classes13.dex",
+      "code_off": "0x5bc474",
+      "access": 9,
+      "code_sha256": "353a4bca517edae949b881eb6a4817b5eca87454e69ead7f60d2d60c004166da",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/modelbase/t1;->g(Lcom/tencent/mm/modelbase/o1;)Z": {
+      "reason": "public network enqueue bridge",
+      "dex": "classes13.dex",
+      "code_off": "0x2f8620",
+      "access": 1,
+      "code_sha256": "6f0f55c4a85d2720c6cc68f31b70372c8a08f042e6f177bdeddcc8965c595eff",
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/modelbase/t1;->h(Lcom/tencent/mm/modelbase/o1;I)Z"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/modelbase/t1;->i(Lcom/tencent/mm/modelbase/o1;I)V": {
+      "reason": "public network native locator anchor",
+      "dex": "classes13.dex",
+      "code_off": "0x2f8fcc",
+      "access": 17,
+      "code_sha256": "7ccdcdbad4288f2b9a17b0a3a36dbfe081d0d1f8a1fd01c70f1bfcc713f19736",
+      "strings": [
+        "MicroMsg.NetSceneQueue",
+        "doSceneImp start: mmcgi type:",
+        " hash[",
+        ",",
+        "] run:",
+        " wait:",
+        " afterSec:",
+        " canDo:"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lym5/d0;->m(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J": {
+      "reason": "database storage operation shape",
+      "dex": "classes13.dex",
+      "code_off": "0x7b5474",
+      "access": 1,
+      "code_sha256": "ba302e4280bb384fe9f0bcee9eb8135447588fffeeef96f1e0d7eb295e0b6790",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lym5/d0;->n(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J": {
+      "reason": "database storage operation shape",
+      "dex": "classes13.dex",
+      "code_off": "0x7b5490",
+      "access": 1,
+      "code_sha256": "ebb1376fab81239b2be879c594b9ac1ac658b0fa8537f446c0188f5a199f1ba5",
+      "strings": [
+        "DB IS CLOSED ! {%s}"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lym5/d0;->q(Ljava/lang/String;Landroid/content/ContentValues;Ljava/lang/String;[Ljava/lang/String;)I": {
+      "reason": "database storage operation shape",
+      "dex": "classes13.dex",
+      "code_off": "0x7b4fd0",
+      "access": 1,
+      "code_sha256": "3c2a1671d106764840c6c4ea2e61f5276577ac366117351573c779a41865e568",
+      "strings": [
+        "DB IS CLOSED ! {%s}"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lym5/d0;->u(Ljava/lang/String;[Ljava/lang/String;)Landroid/database/Cursor;": {
+      "reason": "database storage operation shape",
+      "dex": "classes13.dex",
+      "code_off": "0x7b3f50",
+      "access": 1,
+      "code_sha256": "2e520c28ffa8a4ea20edc6de6e598f7c791630920dbc3f5a1d8577772b175cd1",
+      "strings": [
+        "sql is null ",
+        "DB IS CLOSED ! {%s}"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lym5/d0;->w(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;)J": {
+      "reason": "database storage operation shape",
+      "dex": "classes13.dex",
+      "code_off": "0x7b554c",
+      "access": 1,
+      "code_sha256": "73fa78abf4bde79912452903411429109064586f74a88b445026b293171c65ae",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lbr/b;->E(Landroid/content/Context;)Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fe0f8",
+      "access": 9,
+      "code_sha256": "a1554f0e977edd361caa9225a5559a769280d909ed395ee6be7bc96365b2e28a",
+      "strings": [
+        "MicroMsg.DeviceOccupy",
+        "isVoiceUsing"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lbr/b;->F(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fe198",
+      "access": 9,
+      "code_sha256": "c056c7cf78ccd503a46fd4ab487da1bd2a9234e06d07346dd8500ea34e3eab57",
+      "strings": [
+        "MicroMsg.DeviceOccupy",
+        "isVoiceUsing"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lbr/b;->J()Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fe2a8",
+      "access": 9,
+      "code_sha256": "6beace28e8a5f2b4069836f0163b27d317a900e63c539fbad01a68cce1469886",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lbr/b;->e(Landroid/content/Context;)Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fe45c",
+      "access": 9,
+      "code_sha256": "fbb64d6d28b77876e19579377b56cb02881d59076c15e01ade64d457e6f1eb7d",
+      "strings": [
+        "MicroMsg.DeviceOccupy",
+        "checkAppBrandVoiceUsingAndShowToast isVoiceUsing:%b, isCameraUsing:%b"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lbr/b;->f(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fe4f4",
+      "access": 9,
+      "code_sha256": "e23eba93197416eafe4673cf769c6efff4288644489bd2f9658f9260c8c3896b",
+      "strings": [
+        "MicroMsg.DeviceOccupy",
+        "checkAppBrandVoiceUsingAndShowToast isVoiceUsing:%b, isCameraUsing:%b"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lbr/b;->h(Landroid/content/Context;ZLandroid/content/DialogInterface$OnClickListener;)Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fe5a4",
+      "access": 9,
+      "code_sha256": "bf3bae7bd7abb61914018cb8f2e1e5df1bcd0063a04aa7ca5ffcf89991cb4476",
+      "strings": [
+        "MicroMsg.DeviceOccupy",
+        "isCameraUsing"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lbr/b;->i(Landroid/content/Context;ZLandroid/os/Bundle;)Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fe618",
+      "access": 9,
+      "code_sha256": "a1f69a7396dafeb83537e45d6bcb5c37aa957ea1c393726e3311c0dd8c116c4c",
+      "strings": [
+        "MicroMsg.DeviceOccupy",
+        "isCameraUsing"
+      ],
+      "calls": [],
+      "fields": []
+    },
+    "Lbr/b;->x(Landroid/content/Context;)Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fedd0",
+      "access": 9,
+      "code_sha256": "f73a14779d3a192e0e2f0aa46e71a371cde422a2032985cda5ce8abacc1bc67b",
+      "strings": [
+        "MicroMsg.DeviceOccupy",
+        "isMultiTalking"
+      ],
+      "calls": [
+        "Lbr/b;->J()Z"
+      ],
+      "fields": []
+    },
+    "Lbr/b;->y(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;)Z": {
+      "reason": "call-media occupy guard",
+      "dex": "classes14.dex",
+      "code_off": "0x1fee2c",
+      "access": 9,
+      "code_sha256": "5d882099aaab1acadea369761b2b481f7521392d4af0ef9d31e74bb596b24935",
+      "strings": [
+        "MicroMsg.DeviceOccupy",
+        "isMultiTalking"
+      ],
+      "calls": [
+        "Lbr/b;->J()Z"
+      ],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;-><init>()V": {
+      "reason": "status default limit ten",
+      "dex": "classes15.dex",
+      "code_off": "0x3e0954",
+      "access": 65537,
+      "code_sha256": "09fc3f8812a0bcd6a430286694365150229d37a9ff3436efb6045fd45b57c1ce",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/plugin/textstatus/ui/n6;->afterTextChanged(Landroid/text/Editable;)V": {
+      "reason": "status text watcher source fields and pair",
+      "dex": "classes15.dex",
+      "code_off": "0x3f3588",
+      "access": 1,
+      "code_sha256": "6147006dfb3006b003d3343fd7ad773baac69a9a4bfcb4b6f4a25a4029dcf48e",
+      "strings": [
+        "afterTextChanged inputCount:",
+        "MicroMsg.TextStatus.TextStatusDoWhatActivityV2"
+      ],
+      "calls": [
+        "Lma2/m;->a(Lcom/tencent/mm/ui/tools/b5;)I",
+        "Lma2/m;->b(ILcom/tencent/mm/ui/tools/b5;)Ljava/lang/String;"
+      ],
+      "fields": [
+        {
+          "pc": 4,
+          "opcode": 84,
+          "target": "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->L1:Landroid/widget/EditText;"
+        },
+        {
+          "pc": 13,
+          "opcode": 84,
+          "target": "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->C:Lcom/tencent/mm/ui/widget/MMEditText;"
+        },
+        {
+          "pc": 67,
+          "opcode": 82,
+          "target": "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->J1:I"
+        },
+        {
+          "pc": 77,
+          "opcode": 84,
+          "target": "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->C:Lcom/tencent/mm/ui/widget/MMEditText;"
+        },
+        {
+          "pc": 82,
+          "opcode": 84,
+          "target": "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->L1:Landroid/widget/EditText;"
+        },
+        {
+          "pc": 340,
+          "opcode": 84,
+          "target": "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->L1:Landroid/widget/EditText;"
+        },
+        {
+          "pc": 349,
+          "opcode": 84,
+          "target": "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->C:Lcom/tencent/mm/ui/widget/MMEditText;"
+        },
+        {
+          "pc": 392,
+          "opcode": 84,
+          "target": "Lcom/tencent/mm/plugin/textstatus/ui/TextStatusDoWhatActivityV2;->C:Lcom/tencent/mm/ui/widget/MMEditText;"
+        }
+      ]
+    },
+    "Lcom/tencent/mm/ui/chatting/viewitems/zq;->g(Lsp5/d;Lcom/tencent/mm/storage/i9;Lcom/tencent/mm/plugin/msgquote/model/MsgQuoteItem;)Z": {
+      "reason": "quote media event guarded caller",
+      "dex": "classes15.dex",
+      "code_off": "0x50bcdc",
+      "access": 9,
+      "code_sha256": "cb60e227828f7220dd8d27f4d8b44043a62f55cacf43833b0b947fa8547eefb7",
+      "strings": [],
+      "calls": [
+        "Lcom/tencent/mm/autogen/events/VoipCheckIsDeviceUsingEvent;-><init>()V"
+      ],
+      "fields": []
+    },
+    "Lxc4/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lci5/cd0;)V": {
+      "reason": "QBar complete role log and typed body",
+      "dex": "classes15.dex",
+      "code_off": "0x7a2528",
+      "access": 1,
+      "code_sha256": "b1b68ac2a2722b5c92afe3cd3b44bd37b9e5a8c4f1ab8ee48a728c42c0fffa4d",
+      "strings": [
+        "[handleCode-dealQBarString] info ： dealQBarString %s, scanUIScene: %d, source:%d, codeType: %s, codeVersion: %s, getA8KeyScene: %d, processOfflineScan: %b, networkStatus: %d, isFromScanUI: %b",
+        "MicroMsg.QBarStringHandler",
+        "key_offline_scan_show_tips"
+      ],
+      "calls": [],
+      "fields": [
+        {
+          "pc": 93,
+          "opcode": 89,
+          "target": "Lxc4/v;->e:I"
+        },
+        {
+          "pc": 97,
+          "opcode": 89,
+          "target": "Lxc4/v;->f:I"
+        },
+        {
+          "pc": 514,
+          "opcode": 82,
+          "target": "Lxc4/v;->e:I"
+        },
+        {
+          "pc": 613,
+          "opcode": 82,
+          "target": "Lxc4/v;->e:I"
+        },
+        {
+          "pc": 1058,
+          "opcode": 82,
+          "target": "Lxc4/v;->e:I"
+        },
+        {
+          "pc": 1168,
+          "opcode": 82,
+          "target": "Lxc4/v;->e:I"
+        },
+        {
+          "pc": 1386,
+          "opcode": 82,
+          "target": "Lxc4/v;->e:I"
+        },
+        {
+          "pc": 1492,
+          "opcode": 82,
+          "target": "Lxc4/v;->e:I"
+        },
+        {
+          "pc": 2176,
+          "opcode": 82,
+          "target": "Lxc4/v;->e:I"
+        },
+        {
+          "pc": 2239,
+          "opcode": 82,
+          "target": "Lxc4/v;->e:I"
+        },
+        {
+          "pc": 2514,
+          "opcode": 82,
+          "target": "Lxc4/v;->e:I"
+        },
+        {
+          "pc": 2745,
+          "opcode": 82,
+          "target": "Lxc4/v;->e:I"
+        }
+      ]
+    },
+    "Lxc4/v;->h(Landroid/app/Activity;Ljava/lang/String;ILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZ)V": {
+      "reason": "QBar source forwarding and null trailing args",
+      "dex": "classes15.dex",
+      "code_off": "0x7a3d28",
+      "access": 1,
+      "code_sha256": "c8e5a1e01bd2e0317a1a90b102c02fcdb16be1063b71b5ca5fc0eaa381153a6c",
+      "strings": [],
+      "calls": [
+        "Lxc4/v;->g(Landroid/app/Activity;Ljava/lang/String;IIILjava/lang/String;IILic4/d;Lcom/tencent/mm/plugin/scanner/view/s;Landroid/os/Bundle;ZIZLcom/tencent/qbar/ScanIdentifyReportInfo;Lci5/cd0;)V",
+        "Lxc4/v;->z(I)I"
+      ],
+      "fields": []
+    },
+    "Lxc4/v;->z(I)I": {
+      "reason": "source-to-A8Key-scene mapping",
+      "dex": "classes15.dex",
+      "code_off": "0x7a17d0",
+      "access": 17,
+      "code_sha256": "534437c19b3c667b750c6098864936794e2813ba54a3e261c982ecfe271d42f2",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/ui/MMActivity;->addTextOptionMenu(ILjava/lang/String;Landroid/view/MenuItem$OnMenuItemClickListener;)V": {
+      "reason": "settings lifecycle/topbar native hook",
+      "dex": "classes15.dex",
+      "code_off": "0x499024",
+      "access": 1,
+      "code_sha256": "4c43f9fdef7cf3a0803b16c57cfd4807ece6f2726b4c8917c7e707811672765c",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    },
+    "Lcom/tencent/mm/ui/MMActivity;->onResume()V": {
+      "reason": "settings lifecycle/topbar native hook",
+      "dex": "classes15.dex",
+      "code_off": "0x499fa4",
+      "access": 1,
+      "code_sha256": "129676f53b3303db568a2b48835c9b0c71768522ce982718184ab6c7c9812737",
+      "strings": [],
+      "calls": [],
+      "fields": []
+    }
+  },
+  "scope": "Exact APK static declarations, call edges, wire tags and instruction provenance; not device or end-to-end verification"
+}

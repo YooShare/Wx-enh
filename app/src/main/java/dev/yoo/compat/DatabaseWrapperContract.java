@@ -3,13 +3,14 @@ package dev.yoo.compat;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
-/** Native wrapper owners and mutation signatures verified independently in both target APKs. */
+/** Native wrapper owners and mutation signatures verified independently in each target APK. */
 public final class DatabaseWrapperContract {
     private DatabaseWrapperContract() {}
 
     public static String className(WeChatHostProfile profile) {
         if (profile == WeChatHostProfile.WX_8078) return "kh5.b0";
         if (profile == WeChatHostProfile.WX_8080) return "ai5.d0";
+        if (profile == WeChatHostProfile.WX_8081) return "ym5.d0";
         return null;
     }
 

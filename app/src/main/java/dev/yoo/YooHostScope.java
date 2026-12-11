@@ -1,6 +1,6 @@
 package dev.yoo;
 
-/** Exact processes shared by the verified 8.0.78/3180 and 8.0.80/3220 manifests. */
+/** Exact processes shared by the verified 8.0.78/3180, 8.0.80/3220 and 8.0.81/3240 manifests. */
 public final class YooHostScope {
     private YooHostScope() {}
 

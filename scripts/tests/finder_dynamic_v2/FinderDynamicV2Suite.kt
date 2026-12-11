@@ -196,12 +196,22 @@ private fun establishedPaths() {
 
 private fun actualApkCertificates() {
     data class Sample(val apk: String, val size: Long, val sha: String, val dex: String, val caller: String, val ctor: String, val dispatch: String, val code: Int, val maskPc: Int)
-    val samples = listOf(
+    val samples = mutableListOf(
         Sample(System.getenv("WECHAT_APK_8080") ?: error("Set WECHAT_APK_8080 for --verify-apks"), 286320088L, "024c53bfc192c463d56b66a676d9133f6d5b1cdcd435601d02d4f6632a333152", "classes9.dex", "Lxa1/r7;->am(JLjava/lang/String;I)Lpa6/l;",
             "Lth2/g4;-><init>(JLjava/lang/String;IILjava/lang/String;ZLcom/tencent/mm/protobuf/g;Lcom/tencent/mm/plugin/finder/storage/yn0;JLjava/lang/String;ZZLjava/lang/String;Lgd5/z03;ILgd5/r92;ZLgd5/ho6;Lcom/tencent/mm/protobuf/g;Ljava/lang/String;Lgd5/bb4;Ljava/lang/String;IILjava/lang/String;Ljava/lang/Integer;Lcom/tencent/mm/protobuf/g;Lgd5/c33;ZLjava/lang/String;Lgd5/jq2;Lgd5/rq2;ILkotlin/jvm/internal/j;)V", "Lth2/g4;->k()Lf06/g;", 0x8ec804, 0x88),
-        Sample(System.getenv("WECHAT_APK_8081") ?: error("Set WECHAT_APK_8081 for --verify-apks"), 296164820L, "4b79d12f6ef12b396d3ba766553563f5010d8886057f37de01abc615f6a36b7a", "classes12.dex", "Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;",
-            "Ltk2/h4;-><init>(JLjava/lang/String;IILjava/lang/String;ZLcom/tencent/mm/protobuf/g;Lcom/tencent/mm/plugin/finder/storage/zp0;JLjava/lang/String;ZZLjava/lang/String;Lci5/t33;ILci5/wb2;ZLci5/yr6;Lcom/tencent/mm/protobuf/g;Ljava/lang/String;Lci5/ke4;Ljava/lang/String;IILjava/lang/String;Ljava/lang/Integer;Lcom/tencent/mm/protobuf/g;Lci5/w53;ZLjava/lang/String;Lci5/bt2;Lci5/mt2;ILkotlin/jvm/internal/j;)V", "Ltk2/h4;->l()Lg56/g;", 0x2b25d4, 0x86)
     )
+    val constructor81 = "Ltk2/h4;-><init>(JLjava/lang/String;IILjava/lang/String;ZLcom/tencent/mm/protobuf/g;Lcom/tencent/mm/plugin/finder/storage/zp0;JLjava/lang/String;ZZLjava/lang/String;Lci5/t33;ILci5/wb2;ZLci5/yr6;Lcom/tencent/mm/protobuf/g;Ljava/lang/String;Lci5/ke4;Ljava/lang/String;IILjava/lang/String;Ljava/lang/Integer;Lcom/tencent/mm/protobuf/g;Lci5/w53;ZLjava/lang/String;Lci5/bt2;Lci5/mt2;ILkotlin/jvm/internal/j;)V"
+    System.getenv("WECHAT_APK_8081")?.takeIf { it.isNotBlank() }?.let { apk ->
+        samples.add(Sample(apk, 296164820L, "4b79d12f6ef12b396d3ba766553563f5010d8886057f37de01abc615f6a36b7a", "classes12.dex",
+            "Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;", constructor81,
+            "Ltk2/h4;->l()Lg56/g;", 0x2b25d4, 0x86))
+    }
+    System.getenv("WECHAT_APK_8081_3240")?.takeIf { it.isNotBlank() }?.let { apk ->
+        samples.add(Sample(apk, 296719379L, "60d653e1ab015a9f7a186771fcde6f9dfaccb20ef0de7f38bc7a917d157d83db", "classes12.dex",
+            "Lcom/tencent/mm/plugin/a8;->Bm(JLjava/lang/String;I)Leg6/l;", constructor81,
+            "Ltk2/h4;->l()Lg56/g;", 0x2b24a4, 0x86))
+    }
+    ensure(samples.size >= 2, "Set WECHAT_APK_8081 or WECHAT_APK_8081_3240 for --verify-apks")
     for (sample in samples) {
         val file = File(sample.apk); val hash = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input -> val buffer = ByteArray(1024 * 1024); while (true) { val n = input.read(buffer); if (n < 0) break; hash.update(buffer, 0, n) } }
@@ -213,6 +223,7 @@ private fun actualApkCertificates() {
             mutated[maskOperand] = (mutated[maskOperand].toInt() xor 1).toByte()
             ensure(Reader.proveBytes(mutated, sample.caller, sample.ctor, sample.dispatch) == false, "actual sample caller with one changed mask bit is rejected")
             ensure(Reader.proveBytes(bytes, sample.caller, sample.ctor, sample.dispatch.replace("()", "(I)")) == false, "actual sample requires the correct dispatch signature/receiver")
+            println("PASS production Finder certificate and two negative mutations: ${sample.sha}")
         }
     }
 }
