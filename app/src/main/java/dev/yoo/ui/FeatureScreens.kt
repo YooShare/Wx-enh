@@ -13,7 +13,7 @@ import dev.yoo.ui.miuix.SwipeQuoteMiuixPage
 import dev.yoo.ui.miuix.UnsupportedFeaturePage
 import dev.yoo.ui.miuix.YooLocalPluginPage
 
-/** Only shipped features have navigation roots; excluded legacy screens can be removed by R8. */
+/** Only shipped features have navigation roots. */
 @Composable
 internal fun FeatureScreen(context: Context, provider: FeatureSettingsProvider, onBack: () -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(LocalSettingsNavigateBack provides onBack) {

@@ -1,6 +1,6 @@
 # Wx-enh
 
-微信功能增强模块。当前源码版本：**4.0.0（Code62）**。新增微信 **8.0.81 / 3240** 精确绑定，适配本地消息、数据库包装、聊天行绑定、引用、扫码及朋友圈入口；保留 8.0.78 / 3180、8.0.80 / 3220 和未知版本按能力定位。QQ 点歌默认 type=3、可选 type=76、原配置与脚本接口保持。沿用原包名、原证书、ARM64、libxposed API102、R8和资源压缩，详见[4.0.0更新说明](docs/YOO_400_RELEASE.md)。
+微信功能增强模块。当前源码版本：**4.0.1（Code63）**。移除未装配的上游功能、不可达设置页及 Agent、在线市场、终端专用实现；脚本已读接口改为调用时定位，不再启动快捷已读后台重试。保留当前 18 项功能、公开脚本与微信 API、原配置，以及微信 8.0.78 / 3180、8.0.80 / 3220、8.0.81 / 3240 绑定和未知版本按能力定位。QQ 点歌默认 type=3、可选 type=76。沿用原包名、原证书、ARM64、libxposed API102、R8和资源压缩，详见[4.0.1更新说明](docs/YOO_401_RELEASE.md)。
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 
@@ -33,7 +33,8 @@
 ## 文档
 
 - [历史更新日志](CHANGELOG.md)
-- [2.0.0–4.0.0 发行记录](docs/RELEASES.md)
+- [2.0.0–4.0.1 发行记录](docs/RELEASES.md)
+- [4.0.1 主代码精简与按需已读接口](docs/YOO_401_RELEASE.md)
 - [4.0.0 微信 8.0.81 / 3240 适配](docs/YOO_400_RELEASE.md)
 - [3.2.1 QQ 点歌 type=76 专辑封面 URL 修复](docs/YOO_321_RELEASE.md)
 - [3.2.0 QQ 点歌可选音乐卡片格式](docs/YOO_320_RELEASE.md)

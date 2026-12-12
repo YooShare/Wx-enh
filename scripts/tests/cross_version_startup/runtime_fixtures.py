@@ -80,5 +80,5 @@ public final class WeChatImageApi {public interface Logger {void log(String text
 }''',
  "dev/yoo/crash/CrashReportRuntime.java": '''package dev.yoo.crash;public final class CrashReportRuntime {public static void prepare(android.app.Application app){}public static void install(android.app.Application app,ClassLoader loader){}}''',
  "dev/yoo/hooks/items/script/ScriptPluginRuntime.java": '''package dev.yoo.hooks.items.script;public final class ScriptPluginRuntime {public static void installAppBrandProcess(android.app.Application app,ClassLoader loader,String process){}}''',
- "dev/yoo/hooks/items/script/agent/ModuleResourceContext.java": '''package dev.yoo.hooks.items.script.agent;public final class ModuleResourceContext {public static android.content.Context createModuleContext(android.content.Context context){return context;}}''',
+ "dev/yoo/runtime/resources/ModuleResourceContext.java": '''package dev.yoo.runtime.resources;public final class ModuleResourceContext {public static android.content.Context createModuleContext(android.content.Context context){return context;}}''',
 }

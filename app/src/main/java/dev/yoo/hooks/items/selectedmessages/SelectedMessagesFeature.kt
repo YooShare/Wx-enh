@@ -9,13 +9,10 @@ import android.view.MenuItem
 import android.widget.Toast
 import dev.yoo.compat.xposed.XC_MethodHook
 import dev.yoo.dexkit.DexMethodCache
-import dev.yoo.event.Events
 import dev.yoo.hooks.api.core.WeChatApis
 import dev.yoo.hooks.api.message.MultiSelectMessageMenuLocator
 import dev.yoo.hooks.api.message.MultiSelectMessageResolver
 import dev.yoo.hooks.api.message.MultiSelectMessageUi
-import dev.yoo.hooks.core.BaseFeature
-import dev.yoo.hooks.core.DexInstallScheduler
 import dev.yoo.hooks.core.FeatureContext
 import dev.yoo.hooks.core.HookRegistry
 import dev.yoo.hooks.items.scheduledtask.ScheduledTaskContentItem
@@ -32,43 +29,7 @@ import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
-class SelectedMessagesFeature : BaseFeature() {
-    private var hooker: SelectedMessagesHooker? = null
-
-    override fun featureId(): String = ID
-
-    override fun name(): String = "群发助手"
-
-    override fun onFeatureInit(context: FeatureContext) {
-        registerSettingsProvider(SelectedMessagesSettingsProvider())
-    }
-
-    override fun onFeatureInstall(context: FeatureContext) {
-        hooker = SelectedMessagesHooker(context, ::logFeatureError).also { it.attach() }
-        scheduleInstall()
-        subscribe(Events.DexReady::class.java) { scheduleInstall() }
-    }
-
-    override fun onFeatureDestroy(context: FeatureContext) {
-        hooker?.detach()
-        hooker = null
-    }
-
-    private fun scheduleInstall() {
-        DexInstallScheduler.schedule(ID, name()) {
-            hooker?.install() == true
-        }
-    }
-
-    private fun logFeatureError(message: String, throwable: Throwable?) {
-        logError(message, throwable)
-    }
-
-    companion object {
-        const val ID = "selected_messages"
-    }
-}
-
+/** Sender and multi-select hooks owned by ScheduledTaskSendSupport. */
 internal class SelectedMessagesHooker(
     private val context: FeatureContext,
     private val logger: (String, Throwable?) -> Unit,

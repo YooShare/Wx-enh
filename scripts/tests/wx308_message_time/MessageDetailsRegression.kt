@@ -109,15 +109,16 @@ fun main() {
         YooStorage.reset()
         val legacy = YooStorage.preferences(Context(), "Yoo_wekit_port_config")
         val current = YooStorage.preferences(Context(), YooExtraSettings.PREFS_NAME)
+        val dormantGroupHistoryKey = "group_member_history_enable"
         legacy.edit().putBoolean(YooExtraSettings.KEY_MESSAGE_DETAILS, true)
             .putString(YooExtraSettings.KEY_MESSAGE_DETAILS_TIME_FORMAT, "yyyy-MM-dd")
-            .putBoolean(YooExtraSettings.KEY_GROUP_MEMBER_HISTORY, true).apply()
+            .putBoolean(dormantGroupHistoryKey, true).apply()
         current.edit().putString(YooExtraSettings.KEY_MESSAGE_DETAILS_TIME_FORMAT, "HH:mm:ss").apply()
         YooExtraSettings.migrateMessageDetailsPreferences(Context())
         check(current.getBoolean(YooExtraSettings.KEY_MESSAGE_DETAILS, false))
         check(current.getString(YooExtraSettings.KEY_MESSAGE_DETAILS_TIME_FORMAT, "") == "HH:mm:ss")
-        check(!current.contains(YooExtraSettings.KEY_GROUP_MEMBER_HISTORY))
-        check(legacy.getBoolean(YooExtraSettings.KEY_GROUP_MEMBER_HISTORY, false))
+        check(!current.contains(dormantGroupHistoryKey))
+        check(legacy.getBoolean(dormantGroupHistoryKey, false))
     }
     println("Message details production state/template/migration cases: $cases")
 }

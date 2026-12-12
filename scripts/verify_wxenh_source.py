@@ -100,10 +100,9 @@ def main():
         after=source[match.start():]
         end=re.search(r'(?m)^(?:internal |private )?fun \w+\(',after[1:])
         return after if end is None else after[:end.start()+1]
-    for source,names in ((page,('InputHintMiuixPage','SnsAntiRecallMiuixPage','CallMediaLimitMiuixPage',
-                                'TypingReportBlockMiuixPage','ProfileIdMiuixPage')),
+    for source,names in ((page,('InputHintMiuixPage','SnsAntiRecallMiuixPage')),
                           (sections,('AntiRecallMiuixPage','QQMusicOrderMainPage','SwipeQuoteMiuixPage',
-                                     'ScheduledTaskMainPage','ScheduledTaskEditorPage','EmojiSaveMiuixPage')),
+                                     'ScheduledTaskMainPage','ScheduledTaskEditorPage')),
                           (pages,('ContactPickerPage','FavoritePickerPage','ScriptPluginManagerPage'))):
         for name in names:
             body=function_body(source,name)
@@ -111,6 +110,9 @@ def main():
             assert 'bottomBar =' not in body,(name,'legacy bottom bar still reachable')
             assert 'BottomActionBar(' not in body,(name,'bottom return still reachable')
             assert 'bottom = padding.calculateBottomPadding() + 84.dp' not in body,name
+    for removed in ('CallMediaLimitMiuixPage', 'TypingReportBlockMiuixPage',
+                    'ProfileIdMiuixPage', 'EmojiSaveMiuixPage'):
+        assert removed not in page and removed not in sections,removed
     assert 'floatingActions = {' in local and 'onBack = ::requestBack' in local
     assert 'text = "返回"' not in local
     anti_recall=function_body(sections,'AntiRecallMiuixPage')
@@ -278,13 +280,17 @@ def main():
     assert gesture_page.count('SwitchRow(') == 3
     for removed in ('AgentMiuixPage','AutoRedPacketFeature.ID','CodexTerminal'):
         assert removed not in screens
-    assert 'page is DetailPage.ScriptPluginAgent || page is DetailPage.ScriptPluginMarket' in page
+    for removed in ('DetailPage.ScriptPluginAgent', 'DetailPage.ScriptPluginMarket',
+                    'DetailPage.FeatureGroup', 'onOpenScriptPluginAgent', 'onOpenScriptPluginMarket'):
+        assert removed not in page,removed
+    detail_pages=page.split('internal sealed class DetailPage {',1)[1].split('internal data class SettingsNavKey',1)[0]
+    assert re.findall(r'(?:data )?class (\w+)',detail_pages)==['Feature','ScriptPluginManager']
     strings=ET.parse(ROOT/'app/src/main/res/values/strings.xml').getroot()
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text(encoding='utf-8')
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*62\b', build)
-    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"4\.0\.0"', build)
+    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*63\b', build)
+    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"4\.0\.1"', build)
     music_settings=(product/'hooks/items/musicorder/QQMusicOrderSettings.kt').read_text(encoding='utf-8')
     assert 'KEY_USE_MUSIC_VIDEO_CARD' in music_settings and 'DEFAULT_USE_MUSIC_VIDEO_CARD = false' in music_settings
     music_runtime=(product/'feature/music/QQMusicOrderRuntime.kt').read_text(encoding='utf-8')
@@ -459,9 +465,14 @@ def main():
     assert '.settingsToggleable(checked, enabled, onCheckedChange)' in components
     assert 'drawCircle(thumb.copy' in components
     assert 'imageVector' not in scaffold
-    assert 'ignoreAssetsPatterns.addAll' in build
-    for asset in ('script_plugin_agent_guide.md', 'SCRIPT_PLUGIN_API.md', 'terminal'):
-        assert f'"{asset}"' in build,asset
+    for removed_path in ('app/src/main/assets/terminal',
+                         'app/src/main/assets/script_plugin_agent_guide.md',
+                         'app/src/main/java/com/termux',
+                         'app/src/main/java/dev/yoo/hooks/items/script/agent',
+                         'app/src/main/java/dev/yoo/hooks/items/script/market'):
+        removed=ROOT/removed_path
+        assert not removed.is_file() and not any(path.is_file() for path in removed.rglob('*')),removed_path
+    assert (ROOT/'docs/SCRIPT_PLUGIN_API.md').is_file(), 'retain the public script API documentation'
     for token in ('headerHeight','actionHeight','WindowInsets.ime','navigationButtonBottomInset','LocalSettingsNavigateBack'):
         assert token in scaffold,token
     assert 'RegisterSettingsBackHandler(onBack)' in scaffold
@@ -483,8 +494,8 @@ def main():
     for name in ('MiuixSettingsPage.kt','MiuixSettingsPagePages.kt','MiuixSettingsPageSections.kt'):
         assert 'text = "›"' not in read('ui/miuix/'+name),name
     injector=read('hooks/api/ui/SettingsInjector.java')
-    assert 'PREFS_TITLE = "Wx-enh"' in injector
-    assert 'hookLauncherPlusMenu();' in injector
+    assert 'TITLE = "Wx-enh"' in read('hooks/api/ui/SettingsTopBarEntry.java')
+    assert 'return hookLauncherPlusMenu();' in injector
     assert 'QUICK_TERMINATE_PLUS_MENU_ID = 0x57584551' in injector
     assert 'QuickTerminateRuntime.terminateCurrentProcess();' in injector
     support=read('hooks/items/selectedmessages/ScheduledTaskSendSupport.kt')
@@ -503,7 +514,7 @@ def main():
         assert f'const val {capability} = false' in policy
     license_path=ROOT/'app/src/main/assets/third_party/AndroidLiquidGlass/LICENSE'
     assert license_path.is_file() and 'Apache License' in license_path.read_text(encoding='utf-8')
-    print('Wx-enh 4.0.0/Code62 source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, QQ point-song type-3 default/type-76 opt-in modes, independent product/bootstrap/navigation layers, classified neutral design, inline search, host information, scheduled chat/Moments paths, excluded aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
+    print('Wx-enh 4.0.1/Code63 source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, QQ point-song type-3 default/type-76 opt-in modes, independent product/bootstrap/navigation layers, classified neutral design, inline search, host information, scheduled chat/Moments paths, removed aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
 
 if __name__=='__main__':
     main()

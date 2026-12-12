@@ -5,7 +5,6 @@ import dev.yoo.dexkit.SettingsDexFinder
 import dev.yoo.hooks.core.BaseFeature
 import dev.yoo.hooks.core.DexInstallScheduler
 import dev.yoo.hooks.core.FeatureContext
-import dev.yoo.hooks.items.quickread.QuickMarkReadRuntime
 import dev.yoo.hooks.items.shortvideo.FinderMediaDownloadSupport
 
 class ScriptPluginFeature : BaseFeature() {
@@ -19,7 +18,7 @@ class ScriptPluginFeature : BaseFeature() {
     }
 
     override fun onFeatureInstall(context: FeatureContext) {
-        QuickMarkReadRuntime.install(context)
+        ScriptReadState.bind(context)
         ScriptPluginRuntime.install(context)
         scheduleDexHooks(context)
         subscribe(Events.DexReady::class.java) {

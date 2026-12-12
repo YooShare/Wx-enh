@@ -16,7 +16,6 @@ import dev.yoo.hooks.api.model.WeChatMessage
 import dev.yoo.hooks.api.model.WeChatSnsPost
 import dev.yoo.hooks.api.model.WeChatSnsPrepareResult
 import dev.yoo.hooks.api.runtime.WeChatDatabaseApi
-import dev.yoo.hooks.items.quickread.QuickMarkReadRuntime
 import dev.yoo.hooks.items.shortvideo.FinderMediaDownloadSupport
 import dev.yoo.utils.YooMediaDownloader
 import me.hd.wauxv.data.bean.MsgInfoBean
@@ -959,11 +958,11 @@ class ScriptWaBridge @JvmOverloads internal constructor(
 
     fun clearUnread(talker: String?): Boolean {
         if (talker.isNullOrBlank()) return false
-        return QuickMarkReadRuntime.markConversationRead(bridge.hostContext, talker, false)
+        return ScriptReadState.markConversationRead(bridge.hostContext, talker, false)
     }
 
     fun clearAllUnread(): Boolean {
-        if (QuickMarkReadRuntime.markAllRead(bridge.hostContext, false) < 0) return false
+        if (ScriptReadState.markAllRead(bridge.hostContext, false) < 0) return false
         return WeChatApis.message().conversations()?.getTotalUnreadCount() == 0
     }
 

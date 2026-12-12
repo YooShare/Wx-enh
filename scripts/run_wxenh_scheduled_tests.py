@@ -11,9 +11,10 @@ import os
 import shlex
 import subprocess
 import tempfile
+from verify_yoo_ui_source import function
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE = Path.home() / '.gradle/caches/modules-2/files-2.1'
+CACHE = Path(os.environ.get('GRADLE_USER_HOME', str(Path.home() / '.gradle'))) / 'caches/modules-2/files-2.1'
 TOOLCHAIN = ROOT.parent / 'toolchain'
 
 
@@ -37,7 +38,7 @@ def jar(explicit, environment, filename, group, artifact, version):
 
 
 def static_scope_checks():
-    runtime = (ROOT / 'app/src/main/java/dev/yoo/hooks/items/scheduledtask/ScheduledTaskFeature.kt').read_text()
+    runtime = (ROOT / 'app/src/main/java/dev/yoo/hooks/items/scheduledtask/ScheduledTaskFeature.kt').read_text(encoding='utf-8')
     for required in ('sendMomentsTask(', 'WeChatApis.snsApi()', 'snsApi.uploadText(content)',
                      'snsApi.uploadTextAndPicList(content, images)', 'snsApi.uploadTextAndVideo(content, video)',
                      'sendSnapshotsTask(', 'sendOfficialTask(', 'enqueueScheduledSnapshots(',
@@ -45,26 +46,28 @@ def static_scope_checks():
                      'ScheduledTaskSchedulePolicy.evaluate(', 'ScheduledTaskSendSupport.attach(',
                      'ScheduledTaskSendSupport.install()', 'ScheduledTaskSendSupport.detach()'):
         assert required in runtime, f'Missing preserved scheduler contract: {required}'
-    settings = (ROOT / 'app/src/main/java/dev/yoo/hooks/items/scheduledtask/ScheduledTaskSettings.kt').read_text()
+    settings = (ROOT / 'app/src/main/java/dev/yoo/hooks/items/scheduledtask/ScheduledTaskSettings.kt').read_text(encoding='utf-8')
     for required in ('TARGET_MOMENTS = 1', 'momentsTypeIsValid(', 'normalizedMomentsItems(',
                      'momentsValidationError(', 'isSupportedChatTask(', 'isSupportedMomentsTask('):
         assert required in settings, f'Missing Moments/chat contract: {required}'
-    sections = (ROOT / 'app/src/main/java/dev/yoo/ui/miuix/MiuixSettingsPageSections.kt').read_text()
-    start = sections.index('internal fun ScheduledTaskMiuixPage(')
-    end = sections.index('internal fun FakeScanCameraMiuixPage(', start)
-    own = sections[start:end]
+    sections = (ROOT / 'app/src/main/java/dev/yoo/ui/miuix/MiuixSettingsPageSections.kt').read_text(encoding='utf-8')
+    # Scope preserved scheduler functions by their balanced bodies, independent
+    # of unrelated neighboring pages removed from the focused product.
+    own = '\n'.join(function(sections, name) for name in (
+        'ScheduledTaskMiuixPage', 'ScheduledTaskMainPage', 'ScheduledTaskEditorPage',
+        'ScheduledTaskWeekdayRow', 'ScheduledTaskChatContentRows', 'ScheduledTaskMomentsContentRows',
+        'showScheduledTaskDateTimePicker', 'showScheduledTaskTimeActionPicker', 'showScheduledTaskSecondPicker'))
     for required in ('ScheduledTaskChatContentRows(', 'ScheduledTaskMomentsContentRows(',
                      'scheduledTaskTargetTypeChoices()', 'scheduledTaskMomentsTypeChoices()',
                      'ContactPickerPage(', 'FavoritePickerPage(', 'ScheduledTaskFilePickerBridge.launch(',
                      'showScheduledTaskDateTimePicker(', 'showScheduledTaskSecondPicker(',
                      '新增计划时间', '每周', '超时补发', '立即执行', '删除任务', '朋友圈发布'):
         assert required in own, f'Missing scheduled-task UI contract: {required}'
-    sections = own.split('internal fun ScheduledTaskMainPage(', 1)[1].split(
-        '@Composable\nprivate fun ScheduledTaskAddButton', 1)[0]
-    assert '任务列表(${tasks.size})' in sections and 'ScheduledTaskAddButton(onClick = onAdd)' in sections
-    assert '还没有任务，点击下方加号创建定时任务。' in sections
-    assert '发送计划' not in sections and '启用定时任务' not in sections and 'floatingActions =' not in sections
-    feature_controls = (ROOT / 'app/src/main/java/dev/yoo/ui/FeatureControlRow.kt').read_text()
+    main_page = function(sections, 'ScheduledTaskMainPage')
+    assert '任务列表(${tasks.size})' in main_page and 'ScheduledTaskAddButton(onClick = onAdd)' in main_page
+    assert '还没有任务，点击下方加号创建定时任务。' in main_page
+    assert '发送计划' not in main_page and '启用定时任务' not in main_page and 'floatingActions =' not in main_page
+    feature_controls = (ROOT / 'app/src/main/java/dev/yoo/ui/FeatureControlRow.kt').read_text(encoding='utf-8')
     assert 'FeatureCatalog.SCHEDULE to TogglePreference(ScheduledTaskSettings.PREFS_NAME, ScheduledTaskSettings.KEY_ENABLE' in feature_controls
     assert 'useHomeSearchStyle = true' in own and 'delimiter = "|"' in own
     assert 'minLines = 1' in own and 'minimumFieldHeight = 48.dp' not in own
@@ -156,7 +159,7 @@ def main():
         stubs = []
         for name, text in STUBS.items():
             path = temp / 'stubs' / name; path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text.strip() + '\n'); stubs.append(path)
+            path.write_text(text.strip() + '\n', encoding='utf-8'); stubs.append(path)
         cp = os.pathsep.join(map(str, [classes] + runtime))
         subprocess.run(javac + ['-encoding', 'UTF-8', '-source', '17', '-target', '17',
                                 '-cp', cp, '-d', str(classes)] + list(map(str, stubs)), check=True)

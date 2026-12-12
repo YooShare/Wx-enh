@@ -79,37 +79,18 @@ def main():
     title_row = select[select.index('Column('):]
     check('SelectRow hint is inside title column before summary', title_row.index('InteractionHint()') < title_row.index('if (summary.isNotBlank())'))
     check('SelectRow title does not push badge to far edge', 'Modifier.weight(1f, fill = false)' in title_row)
-    action = function(pages, 'ActionRow')
-    check('ActionRow delegates to the same title/hint row', 'SelectRow(title = title, summary = summary, onClick = onClick)' in action)
-    search_result = function(root, 'FeatureSearchResultRow')
-    custom_avatar = function(sections, 'CustomFriendAvatarRow')
-    group_row = function(sections, 'FeatureGroupRow')
-    feature_row = function(sections, 'FeatureRow')
-    label_row = function(pages, 'MessageBlockLabelListCard')
-    market_row = function(sections, 'PluginMarketListRow')
-    info_row = pages.split('internal fun InfoRow(\n', 1)[1].split(
-        '\n@Composable\ninternal fun XiaozhiMcpStatusRow', 1)[0]
-    hint_placements = (
-        ('FeatureSearchResultRow', search_result, 'result.provider.title()', 'InteractionHint()', 'text = result.summary'),
-        ('CustomFriendAvatarRow', custom_avatar, 'option.label', 'InteractionHint()', '点击更换或恢复微信头像'),
-        ('FeatureGroupRow', group_row, 'group.title', 'InteractionHint()', 'group.providers.size'),
-        ('FeatureRow', feature_row, 'provider.title()', 'InteractionHint()', 'provider.subtitle()'),
-        ('MessageBlockLabelListCard', label_row, 'label.name', 'InteractionHint()', 'label.contactIds.size'),
-        ('InfoRow', info_row, 'text = label', 'InteractionHint()', 'text = value'),
-        ('PluginMarketListRow', market_row, 'plugin.name', 'InteractionHint()', 'buildString'),
-    )
-    check('Every single-tap hint follows the primary title and precedes its summary/value',
-          all(body.index(title) < body.index(hint) < body.index(summary)
-              for _, body, title, hint, summary in hint_placements))
+    action = function(pages, 'SettingsActionRow')
+    check('SettingsActionRow delegates to the same title/hint row',
+          'SettingsStyledSelectRow(title, summary, onClick)' in action)
+    info_row = function(pages, 'InfoRow', 'val modifier =')
+    check('InfoRow hint follows its title and precedes its value',
+          info_row.index('text = label') < info_row.index('InteractionHint()') < info_row.index('text = value'))
     path_row = function(pages, 'PathSwitchRow')
     check('Path badge remains directly after its title',
           path_row.index('Text(title') < path_row.index('InteractionHint("路径")') < path_row.index('if (summary.isNotBlank())'))
-    click_tag = function(pages, 'ClickHintTag')
-    check('Legacy click-tag wrapper delegates to shared hint component', 'InteractionHint()' in click_tag and 'text = "单击"' not in click_tag)
-    member_title = (ROOT/'app/src/main/java/dev/yoo/ui/miuix/MemberTitleMiuixDialog.kt').read_text(encoding='utf-8')
-    member_color_row = member_title.split('text = label,',1)[1].split('Text(\n                        text = "${summary}',1)[0]
-    check('Member-title color hint remains after the title and uses shared hint component',
-          'dev.yoo.ui.InteractionHint()' in member_color_row and member_color_row.index('dev.yoo.ui.InteractionHint()') < len(member_color_row))
+    color_row = function((UI/'miuix/MessageDetailsStyleColorRow.kt').read_text(encoding='utf-8'), 'MessageDetailsStyleColorRow')
+    check('Message-time color hint uses the shared title component and hint',
+          color_row.index('SettingsRowTitle(title') < color_row.index('InteractionHint()') < color_row.index('FeatureSummaryText('))
     qq = function(sections, 'QQMusicOrderMainPage')
     plugin = function(pages, 'ScriptPluginSettingsContent')
     check('QQ point-song switch keeps the requested type-76 explanation',
@@ -194,13 +175,8 @@ def main():
           and 'contentDescription = "管理插件"' in manager_row and 'detectDragGesturesAfterLongPress' in manager_row
           and 'plugin.id' in manager_row and 'plugin.author' in manager_row)
     path_switch = function(pages, 'PathSwitchRow')
-    click_tag_wrapper = function(pages, 'ClickHintTag')
-    member_title = (ROOT/'app/src/main/java/dev/yoo/ui/miuix/MemberTitleMiuixDialog.kt').read_text(encoding='utf-8')
-    member_hint = member_title.split('text = label,',1)[1].split('Text(\n                        text = "${summary}',1)[0]
-    check('Path and single-click badges all use the same shared chip style',
-          'InteractionHint("路径")' in path_switch and 'InteractionHint()' in click_tag_wrapper
-          and 'text = "单击"' not in click_tag_wrapper and 'dev.yoo.ui.InteractionHint()' in member_hint
-          and 'text = "单击"' not in member_title)
+    check('Path and message-time color badges use the shared hint component',
+          'InteractionHint("路径")' in path_switch and 'InteractionHint()' in color_row)
     host = function(root, 'show', 'originalSoftInputMode')
     check('Host retains non-adjust flags while requesting resize', 'SOFT_INPUT_MASK_ADJUST.inv()' in host and 'SOFT_INPUT_ADJUST_RESIZE' in host)
     close = function(host, 'closePage')
@@ -253,7 +229,7 @@ def main():
           and 'selectedIds.contains(id)' in favorite_picker)
     settings_action = function(pages, 'SettingsActionRow')
     check('QQ standardized action row shares click hint and 15/12sp row typography',
-          'SettingsStyledSelectRow(title, summary, useSettingsRowTypography = true' in settings_action
+          'SettingsStyledSelectRow(title, summary, onClick)' in settings_action
           and 'InteractionHint()' in select and 'SettingsRowTitle(title' in select and 'FeatureSummaryText(summary)' in select)
     # Check the real Composable wiring; these are static contracts, not touch tests.
     home_row = function(components, 'HomeFeatureRow')
@@ -309,16 +285,14 @@ def main():
           'weight(1f,fill=false)' in compact_code(home_plugin)
           and '.padding(horizontal=18.dp,vertical=12.dp)' in compact_code(home_plugin)
           and 'settingsClick(onClick=onOpenPluginManager)' in compact_code(home_plugin))
-    check('Excluded select/info/color rows retain original outer spacing and no added minimum',
+    check('Select/info/color rows retain original outer spacing and no added minimum',
           '.padding(horizontal=18.dp,vertical=16.dp)' in compact_code(calls(select, 'Row')[0][0])
           and 'heightIn(' not in mask(select) and 'heightIn(' not in mask(info_row)
           and compact_code(info_row).count('.padding(horizontal=16.dp,vertical=15.dp)') == 2
-          and '.padding(horizontal=16.dp,vertical=14.dp)' in compact_code(calls(function(pages, 'ColorPickerRow'), 'Column')[0][0]))
-    popup_option = function(pages, 'PopupOptionRow')
-    check('Excluded selection menus keep original inside margins and option wiring',
-          all('insideMargin' not in mask(body) for body in (popup, popup_option))
-          and 'options.getOrNull(index)?.let { onValueChanged(it.value) }' in popup_option
-          and 'collapseOnSelection = true' in popup_option)
+          and '.padding(horizontal=18.dp,vertical=14.dp)' in compact_code(calls(color_row, 'Column')[0][0]))
+    check('Selection menu keeps original inside margins and option wiring',
+          'insideMargin' not in mask(popup) and 'onClick = { onValueChanged(option.value) }' in popup
+          and 'collapseOnSelection = true' in popup)
     check('Excluded contact and favorite rows preserve 14dp spacing and selection/preview callbacks',
           '.padding(horizontal=16.dp,vertical=14.dp)' in compact_code(calls(function(pages, 'ContactRow'), 'Row')[0][0])
           and '.padding(horizontal=16.dp,vertical=14.dp)' in compact_code(calls(function(pages, 'FavoriteListCard'), 'Row')[0][0])
@@ -336,6 +310,22 @@ def main():
         for name in names:
             body = function(source, name)
             check(name + ' explicit back without bottom return', 'onBack = onBack' in body and 'BottomActionBar(' not in body and 'bottomBar =' not in body)
+    ui_sources = '\n'.join(path.read_text(encoding='utf-8') for path in UI.rglob('*.kt'))
+    check('Retired Agent, market, terminal and grouped settings pages have no UI implementation',
+          all(name not in ui_sources for name in ('ScriptPluginAgentUi', 'PluginMarketUi', 'XiaozhiMcpStatusRow',
+              'FeatureGroupEntry', 'FeatureGroupRow', 'FeatureSearchResultRow', 'FloatingBottomBarItem',
+              'DetailPage.ScriptPluginAgent', 'DetailPage.PluginMarket', 'dev.yoo.agent', 'dev.yoo.market')))
+    check('Agent compatibility entry remains inert',
+          not mask(function(root, 'showScriptPluginAgent')).split('{', 1)[1].rstrip('} \n\r\t'))
+    check('Plugin settings keep only their local-manager callback',
+          'onOpenManager: () -> Unit' in plugin and 'onOpenMarket' not in plugin and 'onOpenAgent' not in plugin)
+    check('Color UI no longer depends on retired feature stores',
+          'MemberTitleStore' not in ui_sources and 'RealNameTailStore' not in ui_sources)
+    backup = root.split('private val prefsNames = listOf(', 1)[1].split(').distinct()', 1)[0]
+    check('Configuration backup names remain independent of retired feature classes',
+          '.PREFS_NAME' not in backup and '"Yoo_anti_recall_config"' in backup and 'UI_PREFS_NAME' in backup)
+    check('Home preserves the host account card and current feature index',
+          'HostInfoCard(' in home and 'HomeFeatureIndex' in home)
     print(f'Yoo focused static UI contracts PASS: {len(checks)} checks; Android rendering/gesture/IME runtime not executed.')
     for label in checks: print('PASS ' + label)
 

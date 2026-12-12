@@ -3,10 +3,8 @@ package dev.yoo.ui.miuix
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -80,8 +78,6 @@ internal fun YooLocalPluginPage(context: Context, provider: FeatureSettingsProvi
                         item {
                             ScriptPluginSettingsMiuixContent.ScriptPluginSettingsContent(
                                 context = context,
-                                onOpenMarket = {},
-                                onOpenAgent = {},
                                 onOpenManager = { route = YooLocalPluginRoute.Manager },
                                 onEditSource = { route = YooLocalPluginRoute.Editor(it) }
                             )

@@ -1,0 +1,1997 @@
+package dev.yoo.hooks.items.yooextra
+
+import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.SharedPreferences
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.Rect
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.os.Handler
+import android.os.Looper
+import dev.yoo.dexkit.MessageDetailsLocator
+import android.text.Editable
+import android.text.InputType
+import android.text.TextUtils
+import android.text.TextWatcher
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import dev.yoo.compat.xposed.XC_MethodHook
+import dev.yoo.hooks.api.message.MessageSourceReader
+import dev.yoo.hooks.api.model.WeChatMessage
+import dev.yoo.hooks.api.model.WeChatMessageTypes
+import dev.yoo.hooks.api.core.WeChatApis
+import dev.yoo.hooks.core.DexInstallScheduler
+import dev.yoo.hooks.core.FeatureContext
+import dev.yoo.hooks.core.HookRegistry
+import dev.yoo.preferences.YooStorage
+import dev.yoo.utils.KavaReflector
+import java.lang.ref.WeakReference
+import java.lang.reflect.Field
+import java.lang.reflect.Method
+import java.lang.reflect.Modifier
+import java.time.format.DateTimeFormatter
+import java.util.Collections
+import java.util.IdentityHashMap
+import java.util.WeakHashMap
+import java.util.concurrent.ConcurrentHashMap
+
+internal fun createMessageDetailsHooks(
+    context: FeatureContext,
+    logger: (String, Throwable?) -> Unit
+): MessageDetailsHooks = MessageDetailsHooker(context, logger)
+
+private typealias MessageDetailsBindState = MessageDetailsBindStack.State<View, Any, Any>
+
+private class MessageDetailsHooker(
+    private val context: FeatureContext,
+    private val logger: (String, Throwable?) -> Unit
+) : MessageDetailsHooks {
+    private class MessageDetailsBinding(
+        root: View,
+        nativeTimeLabel: TextView?,
+        holder: Any,
+        container: View?,
+        nativeMessage: Any?,
+        val details: MessageDetails
+    ) {
+        private val rootRef = WeakReference(root)
+        private val timeRef = WeakReference(nativeTimeLabel)
+        private val holderRef = WeakReference(holder)
+        private val containerRef = WeakReference(container)
+        private val messageRef = WeakReference(nativeMessage)
+        val root: View? get() = rootRef.get()
+        val nativeTimeLabel: TextView? get() = timeRef.get()
+        val holder: Any? get() = holderRef.get()
+        val container: View? get() = containerRef.get()
+        val nativeMessage: Any? get() = messageRef.get()
+    }
+
+    private data class MessageDetailsConfig(
+        val enabled: Boolean,
+        val clickToShow: Boolean,
+        val format: String,
+        val tokens: Set<String>,
+        val timeFormatter: DateTimeFormatter,
+        val textSizeSp: Float,
+        val marginLeftDp: Int,
+        val marginTopDp: Int,
+        val marginRightDp: Int,
+        val marginBottomDp: Int,
+        val lightTextColor: Int,
+        val darkTextColor: Int,
+        val lightBgColor: Int,
+        val darkBgColor: Int
+    )
+
+    private data class MessageAccessorKey(
+        val type: Class<*>,
+        val getter: String,
+        val primaryField: String,
+        val fallbackField: String
+    )
+
+    private data class MessageAccessor(
+        val getter: Method?,
+        val primaryField: Field?,
+        val fallbackField: Field?
+    )
+
+    private val prefs = YooStorage.preferences(context.hostContext(), YooExtraSettings.PREFS_NAME)
+    private val hideAvatarPrefs = YooStorage.preferences(
+        context.hostContext(),
+        LEGACY_HIDE_AVATAR_PREFS_NAME
+    )
+    private val holderRootFieldCache = ConcurrentHashMap<Class<*>, Field>()
+    private val holderRootMissing = ConcurrentHashMap.newKeySet<Class<*>>()
+    private val itemListFieldCache = ConcurrentHashMap<Class<*>, Field>()
+    private val holderTimeFieldCache = ConcurrentHashMap<Class<*>, Field>()
+    private val holderAvatarFieldCache = ConcurrentHashMap<Class<*>, Field>()
+    private val holderClickAreaFieldCache = ConcurrentHashMap<Class<*>, Field>()
+    private val holderMainContainerMethodCache = ConcurrentHashMap<Class<*>, Method>()
+    private val holderWithoutMainContainerMethod = ConcurrentHashMap.newKeySet<Class<*>>()
+    private val holderContentFieldCache = ConcurrentHashMap<Class<*>, List<Field>>()
+    private val messageAccessorCache = ConcurrentHashMap<MessageAccessorKey, MessageAccessor>()
+    private val nativeMessageClassCache = ConcurrentHashMap<Class<*>, Boolean>()
+    private val messageNestedFieldCache = ConcurrentHashMap<Class<*>, List<Field>>()
+    private val messageDetailsFailureKeys = ConcurrentHashMap.newKeySet<String>()
+    private val messageDetailsBindings = WeakHashMap<TextView, MessageDetailsBinding>()
+    private val messageDetailsAttachCallbacks = MessageDetailsAttachQueue()
+    private val messageDetailsRetryListeners = MessageDetailsPreDrawQueue()
+    private val messageDetailsColorListeners = MessageDetailsPreDrawQueue()
+    private val messageDetailsBindStates = MessageDetailsBindStack<View, Any, Any>()
+    private val messageDetailsRows = MessageDetailsRows<View, Any, Any>()
+    private val messageDetailsLayout = MessageDetailsLayout()
+    private val messageDetailsClicks = MessageDetailsClickBinding(
+        messageDetailsRows,
+        enabled = { !destroyed && messageDetailsConfig.enabled && messageDetailsConfig.clickToShow },
+        open = { viewContext, message ->
+            try {
+                showMessageDetailsDialog(viewContext, messageDetails(message, includeContent = true))
+            } catch (failure: Throwable) {
+                DexInstallScheduler.rethrowIfCancelled(failure)
+                logger("消息详情打开失败", failure)
+            }
+        }
+    )
+    private val messageDetailsMain = Handler(Looper.getMainLooper())
+    private val messageDetailsUnhooks = ConcurrentHashMap<Method, XC_MethodHook.Unhook>()
+    @Volatile private var messageDetailsTargets: MessageDetailsLocator.Targets? = null
+    @Volatile private var destroyed = false
+    @Volatile private var messageDetailsConfig = readMessageDetailsConfig()
+    @Volatile private var hideSelfAvatar = hideAvatarPrefs.getBoolean(
+        LEGACY_KEY_HIDE_SELF,
+        LEGACY_DEFAULT_HIDE_SELF
+    )
+    @Volatile private var hideOtherAvatar = hideAvatarPrefs.getBoolean(
+        LEGACY_KEY_HIDE_OTHER,
+        LEGACY_DEFAULT_HIDE_OTHER
+    )
+    private val forwardedRecordTypes = ForwardedRecordTypeLabels(
+        context,
+        enabled = { messageDetailsConfig.enabled && "type" in messageDetailsConfig.tokens },
+        styleLabel = ::applyForwardedRecordLabel,
+        logger = logger
+    )
+    private val messageDetailsPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (destroyed) return@OnSharedPreferenceChangeListener
+        if (key in MESSAGE_DETAILS_CONFIG_KEYS) {
+            messageDetailsConfig = readMessageDetailsConfig()
+            forwardedRecordTypes.refresh()
+        }
+        when {
+            key in MESSAGE_DETAILS_COLOR_KEYS -> refreshAttachedMessageDetailsLabels()
+            key in MESSAGE_DETAILS_REBIND_KEYS -> refreshAttachedMessageDetailsLayouts()
+        }
+    }
+    private val hideAvatarPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (destroyed) return@OnSharedPreferenceChangeListener
+        if (key == LEGACY_KEY_HIDE_SELF || key == LEGACY_KEY_HIDE_OTHER) {
+            hideSelfAvatar = hideAvatarPrefs.getBoolean(
+                LEGACY_KEY_HIDE_SELF,
+                LEGACY_DEFAULT_HIDE_SELF
+            )
+            hideOtherAvatar = hideAvatarPrefs.getBoolean(
+                LEGACY_KEY_HIDE_OTHER,
+                LEGACY_DEFAULT_HIDE_OTHER
+            )
+            refreshAttachedMessageDetailsLayouts()
+        }
+    }
+    private var chattingDataAdapterClass: Class<*>? = null
+
+    init {
+        migrateMessageDetailsDefaultFormat()
+        messageDetailsConfig = readMessageDetailsConfig()
+        prefs.registerOnSharedPreferenceChangeListener(messageDetailsPrefsListener)
+        hideAvatarPrefs.registerOnSharedPreferenceChangeListener(hideAvatarPrefsListener)
+    }
+
+    private fun migrateMessageDetailsDefaultFormat() {
+        if (!prefs.contains(YooExtraSettings.KEY_MESSAGE_DETAILS_FORMAT)) return
+        val stored = prefs.getString(YooExtraSettings.KEY_MESSAGE_DETAILS_FORMAT, null)
+        if (stored == YooExtraSettings.LEGACY_MESSAGE_DETAILS_FORMAT) {
+            prefs.edit()
+                .putString(
+                    YooExtraSettings.KEY_MESSAGE_DETAILS_FORMAT,
+                    YooExtraSettings.DEFAULT_MESSAGE_DETAILS_FORMAT
+                )
+                .apply()
+        }
+    }
+
+    private fun readMessageDetailsConfig(): MessageDetailsConfig {
+        val format = prefs.getString(
+            YooExtraSettings.KEY_MESSAGE_DETAILS_FORMAT,
+            YooExtraSettings.DEFAULT_MESSAGE_DETAILS_FORMAT
+        ).orEmpty().ifBlank { YooExtraSettings.DEFAULT_MESSAGE_DETAILS_FORMAT }
+        val timePattern = prefs.getString(
+            YooExtraSettings.KEY_MESSAGE_DETAILS_TIME_FORMAT,
+            YooExtraSettings.DEFAULT_MESSAGE_DETAILS_TIME_FORMAT
+        ).orEmpty().ifBlank { YooExtraSettings.DEFAULT_MESSAGE_DETAILS_TIME_FORMAT }
+        val timeFormatter = MessageDetailsTemplate.formatter(timePattern)
+        val marginLeftDp = messageDetailsMargin(
+            YooExtraSettings.KEY_MESSAGE_DETAILS_MARGIN_LEFT,
+            YooExtraSettings.DEFAULT_MESSAGE_DETAILS_MARGIN_HORIZONTAL
+        )
+        val marginTopDp = messageDetailsMargin(
+            YooExtraSettings.KEY_MESSAGE_DETAILS_MARGIN_TOP,
+            YooExtraSettings.DEFAULT_MESSAGE_DETAILS_MARGIN_VERTICAL
+        )
+        val marginRightDp = messageDetailsMargin(
+            YooExtraSettings.KEY_MESSAGE_DETAILS_MARGIN_RIGHT,
+            YooExtraSettings.DEFAULT_MESSAGE_DETAILS_MARGIN_HORIZONTAL
+        )
+        val marginBottomDp = messageDetailsMargin(
+            YooExtraSettings.KEY_MESSAGE_DETAILS_MARGIN_BOTTOM,
+            YooExtraSettings.DEFAULT_MESSAGE_DETAILS_MARGIN_VERTICAL
+        )
+        val margins = MessageDetailsGeometry.margins(marginLeftDp, marginTopDp, marginRightDp, marginBottomDp)
+        val lightText = messageDetailsTextColor(false)
+        val darkText = messageDetailsTextColor(true)
+        val lightBg = messageDetailsBgColor(false)
+        val darkBg = messageDetailsBgColor(true)
+        return MessageDetailsConfig(
+            enabled = prefs.getBoolean(
+                YooExtraSettings.KEY_MESSAGE_DETAILS,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS
+            ),
+            clickToShow = prefs.getBoolean(
+                YooExtraSettings.KEY_MESSAGE_DETAILS_CLICK,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_CLICK
+            ),
+            format = format,
+            tokens = MessageDetailsTemplate.tokens(format),
+            timeFormatter = timeFormatter,
+            textSizeSp = prefs.getInt(
+                YooExtraSettings.KEY_MESSAGE_DETAILS_TEXT_SIZE,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_TEXT_SIZE
+            ).coerceIn(
+                YooExtraSettings.MESSAGE_DETAILS_TEXT_SIZE_MIN,
+                YooExtraSettings.MESSAGE_DETAILS_TEXT_SIZE_MAX
+            ).toFloat(),
+            marginLeftDp = margins.left,
+            marginTopDp = margins.top,
+            marginRightDp = margins.right,
+            marginBottomDp = margins.bottom,
+            lightTextColor = resolveMessageDetailsColor(
+                lightText,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_LIGHT_TEXT,
+                darkText,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_DARK_TEXT,
+                Color.RED
+            ),
+            darkTextColor = resolveMessageDetailsColor(
+                darkText,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_DARK_TEXT,
+                lightText,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_LIGHT_TEXT,
+                Color.RED
+            ),
+            lightBgColor = resolveMessageDetailsColor(
+                lightBg,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_LIGHT_BG,
+                darkBg,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_DARK_BG,
+                Color.TRANSPARENT
+            ),
+            darkBgColor = resolveMessageDetailsColor(
+                darkBg,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_DARK_BG,
+                lightBg,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_LIGHT_BG,
+                Color.TRANSPARENT
+            )
+        )
+    }
+
+    private fun messageDetailsMargin(key: String, default: Int): Int {
+        return prefs.getInt(key, default).coerceIn(
+            YooExtraSettings.MESSAGE_DETAILS_MARGIN_MIN,
+            YooExtraSettings.MESSAGE_DETAILS_MARGIN_MAX
+        )
+    }
+
+    @Synchronized
+    override fun destroy() {
+        if (destroyed) return
+        destroyed = true
+        messageDetailsRows.close()
+        messageDetailsBindStates.clear()
+        prefs.unregisterOnSharedPreferenceChangeListener(messageDetailsPrefsListener)
+        hideAvatarPrefs.unregisterOnSharedPreferenceChangeListener(hideAvatarPrefsListener)
+        messageDetailsUnhooks.values.toList().forEach { HookRegistry.get().unhook(it) }
+        messageDetailsUnhooks.clear()
+        messageDetailsTargets = null
+        chattingDataAdapterClass = null
+        forwardedRecordTypes.destroy()
+        messageDetailsMain.removeCallbacksAndMessages(null)
+        val cleanup = Runnable {
+            synchronized(messageDetailsBindings) { messageDetailsBindings.keys.toList() }
+                .forEach(::removeMessageDetailsLabel)
+            messageDetailsAttachCallbacks.clear()
+            messageDetailsRetryListeners.clear()
+            messageDetailsColorListeners.clear()
+            messageDetailsLayout.clear()
+            messageDetailsClicks.clear()
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) cleanup.run() else messageDetailsMain.post(cleanup)
+    }
+
+    @Synchronized
+    override fun installForwardedRecordTypes(): Boolean = !destroyed && forwardedRecordTypes.install()
+
+    @Synchronized
+    override fun installMessageDetails(): Boolean {
+        if (destroyed) return false
+        val targets = MessageDetailsLocator.locate(context) ?: return false
+        messageDetailsTargets = targets
+        val adapterBinds = listOf(targets.adapter.full, targets.adapter.payload)
+        val adapterClass = targets.adapter.full.declaringClass
+        chattingDataAdapterClass = adapterClass
+        var complete = true
+        for (recycle in targets.recycled) {
+            if (messageDetailsUnhooks.containsKey(recycle)) continue
+            try {
+                val unhook = HookRegistry.get().hook(recycle, object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        if (destroyed || Looper.myLooper() != Looper.getMainLooper() ||
+                            !adapterClass.isInstance(param.thisObject)) return
+                        val row = messageBindHolderAndRoot(param.args)?.second ?: return
+                        clearExcludedMessageDetails(messageRowRoot(row))
+                    }
+                })
+                messageDetailsUnhooks[recycle] = unhook
+            } catch (failure: Throwable) {
+                DexInstallScheduler.rethrowIfCancelled(failure)
+                logger("消息详情回收Hook安装失败: $recycle", failure)
+                complete = false
+            }
+        }
+        for (bind in targets.methods) {
+            if (messageDetailsUnhooks.containsKey(bind)) continue
+            val installed = try {
+                val unhook = HookRegistry.get().hook(bind, object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        if (destroyed || Looper.myLooper() != Looper.getMainLooper()) return
+                        // The payload binder is shared by unrelated adapters; only verified chat rows apply.
+                        if (bind in adapterBinds && !adapterClass.isInstance(param.thisObject)) return
+                        val state = try {
+                            captureMessageDetailsBindState(param.thisObject, param.args)
+                        } catch (failure: Throwable) {
+                            DexInstallScheduler.rethrowIfCancelled(failure)
+                            logger("消息显示时间绑定前状态读取失败", failure)
+                            MessageDetailsBindState(null)
+                        }
+                        messageDetailsBindStates.push(state)
+                    }
+
+                    override fun afterHookedMethod(param: MethodHookParam) {
+                        if (Looper.myLooper() != Looper.getMainLooper()) return
+                        if (bind in adapterBinds && !adapterClass.isInstance(param.thisObject)) return
+                        if (destroyed) { messageDetailsBindStates.clear(); return }
+                        val state = messageDetailsBindStates.finish() ?: return
+                        if (param.hasThrowable()) return
+                        try {
+                            // Disabled rows are still remembered, so enabling can repair attached/cached rows.
+                            bindBottomMessageDetails(
+                                param.thisObject, param.args, 0,
+                                state.holder, state.message, state.root, state.authoritative
+                            )
+                        } catch (failure: Throwable) {
+                            DexInstallScheduler.rethrowIfCancelled(failure)
+                            logger("消息显示时间绑定失败", failure)
+                        }
+                    }
+                })
+                // Failed/cancelled installs must never suppress a later scheduler retry.
+                messageDetailsUnhooks[bind] = unhook
+                true
+            } catch (failure: Throwable) {
+                DexInstallScheduler.rethrowIfCancelled(failure)
+                logger("消息显示时间Hook安装失败: $bind", failure)
+                false
+            }
+            complete = installed && complete
+        }
+        return complete
+    }
+
+    private fun captureMessageDetailsBindState(bindObject: Any?, args: Array<Any?>?): MessageDetailsBindState {
+        val (adapterHolder, holderRoot) = messageBindHolderAndRoot(args)
+            ?: return MessageDetailsBindState(null)
+        if (isScrollingContainer(holderRoot)) return MessageDetailsBindState(null)
+        val root = messageRowRoot(holderRoot)
+        val holder = holderRoot.tag?.takeIf { isMessageDetailsHolder(it, root) } ?: adapterHolder
+        val adapter = bindObject?.let(::chattingAdapterFromBindObject)
+        val position = messageBindPosition(args)
+        val message = if (adapter != null) {
+            position?.let { resolveNativeMessage(adapterItem(adapter, it)) }
+        } else resolveMessageFromBindArgs(args)
+        val state = MessageDetailsBindState(holder, root, message, authoritative = adapter != null)
+        // Both adapter paths synchronously invoke the item hook. Only the outer callback cleans/mounts.
+        if (messageDetailsBindStates.contains(root)) return state
+        messageDetailsAttachCallbacks.cancel(root)
+        messageDetailsRows.begin(root)
+        messageDetailsRetryListeners.cancel(root)
+        removeMessageDetailsFromRoot(root)
+        return state
+    }
+
+    private fun bindBottomMessageDetails(
+        bindObject: Any?,
+        args: Array<Any?>?,
+        attempt: Int,
+        capturedHolder: Any? = null,
+        capturedMessage: Any? = null,
+        capturedRoot: View? = null,
+        capturedMessageKnown: Boolean = false
+    ): Boolean {
+        if (destroyed) return false
+        // 绑定前状态里已经反射解析过 holder 与行根容器，命中时直接复用，
+        // 不再为每条消息重复 findRootView / 父链遍历。重试路径仍走完整解析。
+        val holder: Any
+        val holderRoot: View
+        if (capturedRoot != null) {
+            holderRoot = capturedRoot
+            // 捕获阶段 holder 可能没解析出来（行 tag 不是 holder），这不算失败，补一次解析。
+            holder = capturedHolder
+                ?: messageBindHolderAndRoot(args)?.first
+                ?: return false
+        } else {
+            val resolved = messageBindHolderAndRoot(args) ?: return false
+            holder = resolved.first
+            holderRoot = resolved.second
+            if (isScrollingContainer(holderRoot)) return false
+        }
+        val root = capturedRoot ?: messageRowRoot(holderRoot)
+        messageDetailsRetryListeners.cancel(root)
+        val adapter = bindObject?.let(::chattingAdapterFromBindObject)
+        val nativeMessage = when {
+            capturedMessageKnown -> capturedMessage
+            adapter != null -> messageBindPosition(args)?.let { resolveNativeMessage(adapterItem(adapter, it)) }
+            else -> capturedMessage ?: resolveMessageFromBindArgs(args)
+        }
+        if (nativeMessage == null) {
+            if (attempt >= MESSAGE_DETAILS_MAX_RETRY) {
+                removeMessageDetailsFromRoot(root)
+                logMessageDetailsFailure("message", holder, root)
+            }
+            scheduleMessageDetailsRetry(root, bindObject, args, attempt, capturedHolder)
+            return false
+        }
+        val messageType = messageType(nativeMessage)
+        if (!MessageDetailsVisibility.shouldShow(messageType)) {
+            clearExcludedMessageDetails(root)
+            return true
+        }
+        val details = messageDetails(nativeMessage, knownType = messageType)
+        val viewTag = holderRoot.tag?.takeIf { isMessageDetailsHolder(it, root) }
+            ?: capturedHolder?.takeIf { isMessageDetailsHolder(it, root) }
+            ?: holder
+        messageDetailsRows.remember(root, viewTag, nativeMessage)
+        observeMessageDetailsAttachment(root)
+        if (!messageDetailsConfig.enabled) {
+            removeMessageDetailsFromRoot(root)
+            return true
+        }
+        val label = findHolderTextView(viewTag, "timeTV", holderTimeFieldCache)
+        val inserted = insertMessageDetailsLabel(root, label, viewTag, details, nativeMessage = nativeMessage)
+        if (!inserted) {
+            if (attempt >= MESSAGE_DETAILS_MAX_RETRY) {
+                removeMessageDetailsFromRoot(root)
+                logMessageDetailsFailure("layout", viewTag, root)
+            }
+            scheduleMessageDetailsRetry(root, bindObject, args, attempt, viewTag, nativeMessage)
+        }
+        return inserted
+    }
+
+    private fun resolveMessageFromBindArgs(args: Array<Any?>?): Any? {
+        val item = args?.getOrNull(1) ?: return null
+        // Adapter args[1] is a position; payloads and recycled holder fields are not messages.
+        if (item is Number || item is Collection<*>) return null
+        return resolveNativeMessage(item)
+    }
+
+    private fun logMessageDetailsFailure(reason: String, holder: Any, root: View) {
+        val key = "$reason|${holder.javaClass.name}"
+        if (!messageDetailsFailureKeys.add(key)) return
+        val hasTime = findHolderTextView(holder, "timeTV", holderTimeFieldCache) != null
+        val hasAvatar = findHolderAvatarView(holder) != null || findChattingAvatarView(root) != null
+        val hasClickArea = findHolderView(holder, "clickArea", holderClickAreaFieldCache) != null
+        logger(
+            "消息详情绑定失败 reason=$reason holder=${holder.javaClass.name} " +
+                "root=${root.javaClass.name} " +
+                "time=$hasTime avatar=$hasAvatar clickArea=$hasClickArea",
+            null
+        )
+    }
+
+    private fun scheduleMessageDetailsRetry(
+        root: View,
+        bindObject: Any?,
+        args: Array<Any?>?,
+        attempt: Int,
+        holder: Any?,
+        nativeMessage: Any? = null
+    ) {
+        if (attempt >= MESSAGE_DETAILS_MAX_RETRY) return
+        val nextAttempt = attempt + 1
+        val token = messageDetailsBindToken(root)
+        val bindArgs = args?.copyOf()
+        messageDetailsRetryListeners.schedule(root, root) {
+            if (isCurrentMessageDetailsBind(root, token)) {
+                bindBottomMessageDetails(bindObject, bindArgs, nextAttempt, holder, nativeMessage)
+            }
+        }
+    }
+
+    private fun messageDetailsBindToken(root: View): Any = messageDetailsRows.token(root)
+
+    private fun isCurrentMessageDetailsBind(root: View, token: Any): Boolean =
+        !destroyed && messageDetailsConfig.enabled && messageDetailsRows.isCurrent(root, token)
+
+    private fun isMessageDetailsHolder(holder: Any, root: View): Boolean {
+        val timeView = findHolderTextView(holder, "timeTV", holderTimeFieldCache) ?: return false
+        return isViewWithinRoot(timeView, root)
+    }
+
+    private fun insertMessageDetailsLabel(
+        root: View,
+        nativeTimeLabel: TextView?,
+        holder: Any,
+        details: MessageDetails,
+        preferredLabel: TextView? = null,
+        nativeMessage: Any? = null
+    ): Boolean {
+        // Preference refreshes and deferred layout/attachment callbacks use this entry too.
+        if (destroyed || !messageDetailsConfig.enabled) {
+            removeMessageDetailsFromRoot(root)
+            return true
+        }
+        if (!MessageDetailsVisibility.shouldShow(details.type)) {
+            clearExcludedMessageDetails(root)
+            return true
+        }
+        val content = messageDetailsContentAnchor(root, nativeTimeLabel, holder)
+        if (content == null) {
+            removeMessageDetailsFromRoot(root)
+            return false
+        }
+        val label = preferredLabel?.takeIf { it.tag == TAG_MESSAGE_DETAILS_VIEW }
+            ?: attachedMessageDetailsLabel(root)
+            ?: TextView(nativeTimeLabel?.context ?: root.context).also {
+                it.tag = TAG_MESSAGE_DETAILS_VIEW
+            }
+        configureMessageDetailsLabel(label)
+        applyMessageDetailsLabel(label, details)
+        val token = messageDetailsBindToken(root)
+        val config = messageDetailsConfig
+        val margins = MessageDetailsLayout.Margins(
+            dp(label.context, config.marginLeftDp.toFloat()), dp(label.context, config.marginTopDp.toFloat()),
+            dp(label.context, config.marginRightDp.toFloat()), dp(label.context, config.marginBottomDp.toFloat()),
+            dp(label.context, 2f)
+        )
+        if (!messageDetailsLayout.attach(label, root, content.parent, content.views, details.isSelf, margins,
+                horizontal = content.horizontal, column = content.column) {
+                current -> isCurrentMessageDetailsBind(current, token)
+            }) {
+            removeMessageDetailsLabel(label)
+            return false
+        }
+        messageDetailsClicks.bind(label, root, nativeMessage)
+        rememberMessageDetailsBinding(label, root, nativeTimeLabel, holder, content.parent, nativeMessage, details)
+        observeMessageDetailsAttachment(root)
+        return true
+    }
+
+    /** 取消息行里已经挂过的标签，复用同一实例，避免每次 bind 新建 TextView。 */
+    private fun attachedMessageDetailsLabel(root: View): TextView? {
+        val group = root as? ViewGroup ?: return null
+        return group.findViewWithTag(TAG_MESSAGE_DETAILS_VIEW) as? TextView
+    }
+
+    private fun observeMessageDetailsAttachment(root: View) {
+        val token = messageDetailsBindToken(root)
+        messageDetailsAttachCallbacks.observe(root, onDetach = { detached ->
+            // Cached rows may reattach without another bind. Restore native padding while detached.
+            removeMessageDetailsFromRoot(detached)
+        }) { attached ->
+            if (!isCurrentMessageDetailsBind(attached, token)) return@observe
+            val row = messageDetailsRows.get(attached) ?: return@observe
+            val holder = row.holder ?: return@observe
+            val message = row.message ?: return@observe
+            try {
+                insertMessageDetailsLabel(
+                    attached, findHolderTextView(holder, "timeTV", holderTimeFieldCache), holder,
+                    messageDetails(message), nativeMessage = message
+                )
+            } catch (failure: Throwable) {
+                DexInstallScheduler.rethrowIfCancelled(failure)
+                logger("消息详情重新附着校验失败", failure)
+            }
+        }
+    }
+
+    private fun applyMessageDetailsLabel(label: TextView, details: MessageDetails) {
+        val text = formatMessageDetailsLabel(details)
+        if (!TextUtils.equals(label.text, text)) {
+            label.text = text
+        }
+        applyMessageDetailsColors(label)
+        if (label.alpha != 1f) label.alpha = 1f
+        if (!label.includeFontPadding) label.includeFontPadding = true
+        val horizontalPadding = dp(label.context, 4f)
+        val verticalPadding = dp(label.context, 2f)
+        if (label.paddingLeft != horizontalPadding || label.paddingTop != verticalPadding ||
+            label.paddingRight != horizontalPadding || label.paddingBottom != verticalPadding
+        ) {
+            label.setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding)
+        }
+        val textSize = messageDetailsConfig.textSizeSp
+        if (kotlin.math.abs(label.textSize / label.resources.displayMetrics.scaledDensity - textSize) > 0.01f) {
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize)
+        }
+    }
+
+    private fun applyForwardedRecordLabel(label: TextView, text: String) {
+        if (!TextUtils.equals(label.text, text)) label.text = text
+        applyMessageDetailsColors(label)
+        label.alpha = 1f
+        label.includeFontPadding = true
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, messageDetailsConfig.textSizeSp)
+        label.setPadding(dp(label.context, 4f), dp(label.context, 2f), dp(label.context, 4f), dp(label.context, 2f))
+    }
+
+    private fun applyMessageDetailsColors(label: TextView) {
+        val textColor = messageDetailsResolvedTextColor(label.context)
+        if (label.currentTextColor != textColor) label.setTextColor(textColor)
+        val bgColor = messageDetailsResolvedBgColor(label.context)
+        val radius = dp(label.context, 2f).toFloat()
+        val current = label.background as? GradientDrawable
+        if (current == null || current.color?.defaultColor != bgColor || current.cornerRadius != radius ||
+            current.shape != GradientDrawable.RECTANGLE
+        ) {
+            val padding = Rect(label.paddingLeft, label.paddingTop, label.paddingRight, label.paddingBottom)
+            label.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radius
+                setColor(bgColor)
+            }
+            // A color/theme refresh must not change the label's measured padding.
+            label.setPadding(padding.left, padding.top, padding.right, padding.bottom)
+        }
+    }
+
+    private fun rememberMessageDetailsBinding(
+        label: TextView,
+        root: View,
+        nativeTimeLabel: TextView?,
+        holder: Any,
+        container: View?,
+        nativeMessage: Any?,
+        details: MessageDetails
+    ) {
+        synchronized(messageDetailsBindings) {
+            messageDetailsBindings[label] =
+                MessageDetailsBinding(root, nativeTimeLabel, holder, container, nativeMessage, details)
+        }
+    }
+
+    private fun refreshAttachedMessageDetailsLabels() {
+        val bindings = synchronized(messageDetailsBindings) {
+            messageDetailsBindings.entries.map { it.key to it.value }
+        }
+        bindings.forEach { (label, binding) ->
+            val root = binding.root ?: return@forEach
+            root.post {
+                if (destroyed) return@post
+                val current = synchronized(messageDetailsBindings) { messageDetailsBindings[label] }
+                if (current === binding && isViewWithinRoot(label, root)) applyMessageDetailsColors(label)
+            }
+        }
+    }
+
+    private fun refreshAttachedMessageDetailsLayouts() {
+        // Keep weak row state even while disabled; enabling must not need another scroll/bind.
+        messageDetailsRows.roots().forEach { root ->
+            val row = messageDetailsRows.get(root) ?: return@forEach
+            root.post {
+                if (destroyed || messageDetailsRows.get(root) !== row) return@post
+                messageDetailsRetryListeners.cancel(root)
+                if (!messageDetailsConfig.enabled) {
+                    removeMessageDetailsFromRoot(root)
+                    return@post
+                }
+                val holder = row.holder ?: return@post
+                val message = row.message ?: return@post
+                insertMessageDetailsLabel(
+                    root, findHolderTextView(holder, "timeTV", holderTimeFieldCache), holder,
+                    messageDetails(message), preferredLabel = attachedMessageDetailsLabel(root),
+                    nativeMessage = message
+                )
+            }
+        }
+    }
+
+    private data class MessageDetailsContentAnchor(
+        val parent: ViewGroup, val views: List<View>, val horizontal: View, val column: View?
+    )
+
+    /** Keep whole-message height independent from the shared horizontal message column. */
+    private fun messageDetailsContentAnchor(
+        root: View, nativeTimeLabel: TextView?, holder: Any
+    ): MessageDetailsContentAnchor? {
+        val parents = linkedSetOf<ViewGroup>()
+        var current = nativeTimeLabel?.parent as? ViewGroup
+        while (current != null && isViewWithinRoot(current, root)) {
+            if (MessageDetailsLayout.supported(current)) parents += current
+            if (current === root) break
+            current = current.parent as? ViewGroup
+        }
+        (root as? ViewGroup)?.takeIf(MessageDetailsLayout::supported)?.let(parents::add)
+        val column = messageDetailsColumnView(holder, root)
+        var fallback: MessageDetailsContentAnchor? = null
+        for (parent in parents) {
+            val candidates = messageContentViews(holder, parent, nativeTimeLabel)
+            val main = holderMainContentView(holder, parent)
+                ?: candidates.filter { MessageDetailsLayout.visibleWithin(it, parent) }
+                    .maxByOrNull(::messageDetailsContentScore)
+                ?: continue
+            if (MessageDetailsLayout.directChild(parent, main) == null) continue
+            val content = (listOf(main) + candidates).distinct()
+                .filter { MessageDetailsLayout.directChild(parent, it) != null }
+            val slot = column?.takeIf { MessageDetailsLayout.directChild(parent, it) != null }
+            val anchor = MessageDetailsContentAnchor(parent, content, main, slot)
+            if (slot != null) return anchor
+            if (fallback == null) fallback = anchor
+        }
+        return fallback
+    }
+
+    private fun messageDetailsColumnView(holder: Any, root: View): View? {
+        val avatar = findHolderAvatarView(holder)?.takeIf { isViewWithinRoot(it, root) }
+            ?: findChattingAvatarView(root) ?: return null
+        var current = avatar.parent as? View
+        while (current != null && current !== root) {
+            // Use the full mask bounds, never the avatar's image pixels or its 6dp padding.
+            if (current.javaClass.name == MASK_LAYOUT_CLASS) return current
+            current = current.parent as? View
+        }
+        return null
+    }
+
+    private fun messageDetailsContentScore(view: View): Int {
+        val width = maxOf(view.width, view.measuredWidth, view.layoutParams?.width ?: 0)
+        val height = maxOf(view.height, view.measuredHeight, view.layoutParams?.height ?: 0)
+        return width.coerceAtMost(dp(view.context, 420f)) + height.coerceAtMost(dp(view.context, 420f)) +
+            (if (view is TextView) 80 else 0) + (if (view is ViewGroup) view.childCount.coerceAtMost(8) * 20 else 0)
+    }
+
+    private fun removeMessageDetailsFromRoot(root: View) {
+        // 常规路径：标签就挂在行根容器里，按子树找一次即可，
+        // 不必为每条消息遍历整张绑定表（滚动时那是几十到上百次比较）。
+        var removed = false
+        if (root is ViewGroup) {
+            while (true) {
+                val label = root.findViewWithTag(TAG_MESSAGE_DETAILS_VIEW) as? TextView ?: break
+                removeMessageDetailsLabel(label)
+                removed = true
+            }
+        }
+        if (removed) return
+        // 兜底：标签被微信挪到行外时只按绑定表清理。
+        val labels = synchronized(messageDetailsBindings) {
+            messageDetailsBindings.entries.filter { it.value.root === root }.map { it.key }
+        }
+        labels.forEach { removeMessageDetailsLabel(it) }
+    }
+
+    private fun isViewWithinRoot(view: View, root: View): Boolean {
+        var current: View? = view
+        while (current != null) {
+            if (current === root) return true
+            current = current.parent as? View
+        }
+        return false
+    }
+
+    /** 时间标签固定单行；文本过长时省略，避免撑开消息行。 */
+    private fun configureMessageDetailsLabel(label: TextView) {
+        if (label.maxLines != 1) {
+            label.setSingleLine(true)
+            label.maxLines = 1
+            label.setHorizontallyScrolling(false)
+        }
+        if (label.ellipsize != TextUtils.TruncateAt.END) label.ellipsize = TextUtils.TruncateAt.END
+        if (label.minWidth != 0) label.minWidth = 0
+        if (label.maxWidth != Int.MAX_VALUE) label.maxWidth = Int.MAX_VALUE
+    }
+
+    private fun messageBindPosition(args: Array<Any?>?): Int? {
+        args ?: return null
+        return args.getOrNull(2) as? Int
+            ?: args.firstOrNull { it is Int } as? Int
+    }
+
+    private fun messageBindHolder(args: Array<Any?>?): Any? = messageBindHolderAndRoot(args)?.first
+
+    /** 解析 holder 时顺手带出行根容器，避免对同一对象再反射一次。 */
+    private fun messageBindHolderAndRoot(args: Array<Any?>?): Pair<Any, View>? {
+        args ?: return null
+        args.getOrNull(0)?.let { first -> findRootView(first)?.let { return first to it } }
+        for (arg in args) {
+            if (arg == null) continue
+            findRootView(arg)?.let { return arg to it }
+        }
+        return null
+    }
+
+    private fun resolveMessageFromAdapter(bindObject: Any?, position: Int?): Any? {
+        if (bindObject == null || position == null) return null
+        val adapter = chattingAdapterFromBindObject(bindObject) ?: return null
+        return resolveNativeMessage(adapterItem(adapter, position))
+    }
+
+    private fun chattingAdapterFromBindObject(source: Any): Any? {
+        // Installation publishes this verified type. Cache misses never start DexKit in a UI callback.
+        val adapterClass = chattingDataAdapterClass ?: return null
+        if (adapterClass.isInstance(source)) return source
+        itemListFieldCache[source.javaClass]?.let { field ->
+            KavaReflector.readField(field, source)?.takeIf(adapterClass::isInstance)?.let { return it }
+        }
+        for (field in fieldsRecursive(source.javaClass)) {
+            if (Modifier.isStatic(field.modifiers) || !adapterClass.isAssignableFrom(field.type)) continue
+            val value = KavaReflector.readField(field, source)?.takeIf(adapterClass::isInstance) ?: continue
+            itemListFieldCache[source.javaClass] = field
+            return value
+        }
+        return null
+    }
+
+    private fun findRootView(holder: Any): View? {
+        val clazz = holder.javaClass
+        holderRootFieldCache[clazz]?.let { return KavaReflector.readField(it, holder) as? View }
+        if (holderRootMissing.contains(clazz)) return null
+        // 首条消息付一次按名字查字段的代价，之后直接走缓存的 Field.get。
+        (KavaReflector.readField(holder, "itemView") as? View)?.let { view ->
+            findItemViewField(clazz)?.let { field -> holderRootFieldCache[clazz] = field }
+            return view
+        }
+        val field = findRootField(clazz)
+        if (field == null) {
+            holderRootMissing.add(clazz)
+            return null
+        }
+        holderRootFieldCache[clazz] = field
+        return KavaReflector.readField(field, holder) as? View
+    }
+
+    private fun findItemViewField(clazz: Class<*>): Field? {
+        var current: Class<*>? = clazz
+        while (current != null && current != Any::class.java) {
+            KavaReflector.declaredFields(current).firstOrNull { it.name == "itemView" }?.let { return it }
+            current = current.superclass
+        }
+        return null
+    }
+
+    private fun findRootField(clazz: Class<*>): Field? {
+        holderRootFieldCache[clazz]?.let { return it }
+        var current: Class<*>? = clazz
+        while (current != null && current != Any::class.java) {
+            val field = KavaReflector.declaredFields(current).firstOrNull {
+                it.name == "itemView" || it.type == View::class.java
+            }
+            if (field != null) {
+                holderRootFieldCache[clazz] = field
+                return field
+            }
+            current = current.superclass
+        }
+        return null
+    }
+
+    private fun findHolderTextView(holder: Any, fieldName: String, cache: ConcurrentHashMap<Class<*>, Field>): TextView? {
+        cache[holder.javaClass]?.let { return KavaReflector.readField(it, holder) as? TextView }
+        val field = fieldsRecursive(holder.javaClass).firstOrNull {
+            it.name == fieldName && TextView::class.java.isAssignableFrom(it.type)
+        } ?: return null
+        cache[holder.javaClass] = field
+        return KavaReflector.readField(field, holder) as? TextView
+    }
+
+    private fun findHolderView(
+        holder: Any,
+        fieldName: String,
+        cache: ConcurrentHashMap<Class<*>, Field>
+    ): View? {
+        cache[holder.javaClass]?.let { return KavaReflector.readField(it, holder) as? View }
+        val field = fieldsRecursive(holder.javaClass).firstOrNull {
+            it.name == fieldName && View::class.java.isAssignableFrom(it.type)
+        } ?: return null
+        cache[holder.javaClass] = field
+        return KavaReflector.readField(field, holder) as? View
+    }
+
+    private fun findHolderAvatarView(holder: Any): View? {
+        holderAvatarFieldCache[holder.javaClass]?.let {
+            return KavaReflector.readField(it, holder) as? View
+        }
+        val fields = fieldsRecursive(holder.javaClass)
+            .filter { View::class.java.isAssignableFrom(it.type) }
+        val field = fields.firstOrNull { it.name.equals("avatarIV", ignoreCase = true) }
+            ?: fields.firstOrNull { it.name.contains("avatar", ignoreCase = true) }
+            ?: return null
+        holderAvatarFieldCache[holder.javaClass] = field
+        return KavaReflector.readField(field, holder) as? View
+    }
+
+    private fun findChattingAvatarView(root: View): View? {
+        findChattingAvatarView(root, visibleOnly = true)?.let { return it }
+        return findChattingAvatarView(root, visibleOnly = false)
+    }
+
+    private fun findChattingAvatarView(root: View, visibleOnly: Boolean): View? {
+        if (root.javaClass.name == CHATTING_AVATAR_VIEW_CLASS && (!visibleOnly || isVisibleAvatar(root))) {
+            return root
+        }
+        if (root !is ViewGroup) return null
+        for (index in 0 until root.childCount) {
+            findChattingAvatarView(root.getChildAt(index), visibleOnly)?.let { return it }
+        }
+        return null
+    }
+
+    private fun isVisibleAvatar(view: View): Boolean {
+        return view.visibility == View.VISIBLE &&
+            (view.width > 0 || view.measuredWidth > 0) &&
+            (view.height > 0 || view.measuredHeight > 0)
+    }
+
+    private fun isScrollingContainer(view: View): Boolean {
+        val name = view.javaClass.name
+        return name.contains("RecyclerView") || name.contains("ListView") || name.contains("ScrollView")
+    }
+
+    private fun clearExcludedMessageDetails(root: View) {
+        messageDetailsAttachCallbacks.cancel(root)
+        messageDetailsRetryListeners.cancel(root)
+        messageDetailsRows.begin(root)
+        removeMessageDetailsFromRoot(root)
+    }
+
+    private fun removeMessageDetailsLabel(label: TextView) {
+        messageDetailsColorListeners.cancel(label)
+        messageDetailsLayout.remove(label)
+        messageDetailsClicks.clear(label)
+        synchronized(messageDetailsBindings) { messageDetailsBindings.remove(label) }
+        (label.parent as? ViewGroup)?.removeView(label)
+        if (label.tag == TAG_MESSAGE_DETAILS_VIEW) label.tag = null
+    }
+
+    private fun adapterItem(adapter: Any, position: Int): Any? {
+        if (position < 0) return null
+        val getter = messageDetailsTargets?.adapter?.item ?: return null
+        if (!getter.declaringClass.isInstance(adapter)) return null
+        return KavaReflector.invoke(getter, adapter, position)
+    }
+
+    private fun resolveNativeMessage(source: Any?): Any? {
+        if (source == null) return null
+        if (isLikelyNativeMessage(source) && messageId(source) > 0L) return source
+        return resolveNativeMessage(
+            source,
+            Collections.newSetFromMap(IdentityHashMap<Any, Boolean>()),
+            0
+        )
+    }
+
+    private fun resolveNativeMessage(source: Any?, visited: MutableSet<Any>, depth: Int): Any? {
+        if (source == null || depth > 4 || !visited.add(source)) return null
+        val className = source.javaClass.name
+        if (isLikelyNativeMessage(source) && messageId(source) > 0L) return source
+        if (className.startsWith("java.") || className.startsWith("android.")) return null
+        if (source is View || source is ViewGroup) return null
+        if (source is Collection<*>) {
+            for (item in source) resolveNativeMessage(item, visited, depth + 1)?.let { return it }
+            return null
+        }
+        for (field in messageNestedFields(source.javaClass)) {
+            val value = KavaReflector.readField(field, source) ?: continue
+            resolveNativeMessage(value, visited, depth + 1)?.let { return it }
+        }
+        return null
+    }
+
+    private fun messageNestedFields(type: Class<*>): List<Field> {
+        return messageNestedFieldCache[type] ?: fieldsRecursive(type)
+            .filter { field ->
+                val fieldType = field.type
+                !Modifier.isStatic(field.modifiers) && !fieldType.isPrimitive &&
+                    !fieldType.isArray &&
+                    fieldType != String::class.java &&
+                    !Number::class.java.isAssignableFrom(fieldType)
+            }
+            .also { messageNestedFieldCache.putIfAbsent(type, it) }
+    }
+
+    private fun isLikelyNativeMessage(value: Any): Boolean {
+        val clazz = value.javaClass
+        nativeMessageClassCache[clazz]?.let { return it }
+        val result = KavaReflector.findFieldRecursive(clazz, "field_msgId") != null &&
+            KavaReflector.findFieldRecursive(clazz, "field_msgSvrId") != null &&
+            KavaReflector.findFieldRecursive(clazz, "field_type") != null &&
+            KavaReflector.findFieldRecursive(clazz, "field_content") != null
+        nativeMessageClassCache.putIfAbsent(clazz, result)
+        return result
+    }
+
+    private fun messageId(message: Any): Long {
+        parseLong(readMessageValue(message, "getMsgId", "field_msgId", "msgId"))
+            ?.takeIf { it > 0L }?.let { return it }
+        parseLong(readMessageValue(message, "getMsgID", "msgID", "id"))
+            ?.takeIf { it > 0L }?.let { return it }
+        parseLong(readMessageValue(message, "getId", "id", "field_msgId"))
+            ?.takeIf { it > 0L }?.let { return it }
+        parseLong(readMessageValue(message, "", "field_msgId", "msgId"))
+            ?.takeIf { it > 0L }?.let { return it }
+        parseLong(readMessageValue(message, "", "msgID", "id"))
+            ?.takeIf { it > 0L }?.let { return it }
+        return 0L
+    }
+
+    private fun messageType(message: Any): Int {
+        return parseInt(readMessageValue(message, "getType", "field_type", "type"))
+            ?: readInt(message, "field_type", "type")
+    }
+
+    private fun messageDetails(
+        message: Any,
+        knownType: Int? = null,
+        includeContent: Boolean = false
+    ): MessageDetails {
+        val config = messageDetailsConfig
+        val tokens = config.tokens
+        val needsAtUsers = includeContent || tokens.any {
+            it == "atUserList" || it == "rawAtUserList" || it == "mentionedUsers"
+        }
+        val needsContent = includeContent || needsAtUsers || "type" in tokens || "appType" in tokens
+        val content = if (needsContent) {
+            readMessageString(message, "getContent", "field_content", "content")
+        } else {
+            ""
+        }
+        val talker = if (includeContent || "talker" in tokens) {
+            readMessageString(message, "getTalker", "field_talker", "talker")
+        } else {
+            ""
+        }
+        val msgSource = if (needsAtUsers) {
+            readMessageString(message, "getMsgSource", "field_msgSource", "msgSource")
+                .ifBlank { readMessageSourceFromLvBuffer(message) }
+        } else {
+            ""
+        }
+        val body = if (needsContent) stripGroupSenderPrefix(content) else ""
+        val serverId = if (includeContent || "msgSvrId" in tokens) {
+            parseLong(readMessageValue(message, "getMsgSvrId", "field_msgSvrId", "msgSvrId")) ?: 0L
+        } else {
+            0L
+        }
+        val messageId = if (includeContent || "msgId" in tokens) messageId(message) else 0L
+        val createTime = if (includeContent || "time" in tokens || "relativeTime" in tokens || "createTime" in tokens) {
+            parseLong(readMessageValue(message, "getCreateTime", "field_createTime", "createTime")) ?: 0L
+        } else {
+            0L
+        }
+        return MessageDetails(
+            type = knownType ?: messageType(message),
+            id = messageId,
+            serverId = serverId,
+            talker = talker,
+            sender = senderOf(talker, content),
+            content = content,
+            body = body,
+            msgSource = msgSource,
+            atUserList = if (needsAtUsers) atUserList(msgSource, content) else "",
+            nativeClassName = message.javaClass.simpleName,
+            createTime = createTime,
+            isSelf = (parseInt(readMessageValue(message, "isSend", "field_isSend", "isSend"))
+                ?: parseInt(readMessageValue(message, "getIsSend", "field_isSend", "isSend"))
+                ?: readInt(message, "field_isSend", "isSend")) == 1
+        )
+    }
+
+    private fun showMessageDetailsDialog(context: Context, details: MessageDetails) {
+        val raw = stripGroupSenderPrefix(details.content).ifBlank { details.body }.ifBlank { details.msgSource }
+        val shouldFormat = prefs.getBoolean(
+                YooExtraSettings.KEY_MESSAGE_DETAILS_FORMAT_CONTENT,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_FORMAT_CONTENT
+            ) || looksLikeXml(raw)
+        val initialText = if (shouldFormat) {
+            formatXmlLikeContent(raw)
+        } else {
+            raw
+        }
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            val padH = dp(context, 8f)
+            val padTop = dp(context, 4f)
+            setPadding(padH, padTop, padH, 0)
+        }
+
+        val searchStatusRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val status = TextView(context).apply {
+            textSize = 11f
+            setTextColor(Color.GRAY)
+            text = "搜索"
+        }
+        val closeSearchButton = TextView(context).apply {
+            text = "×"
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(33, 150, 243))
+            visibility = View.GONE
+        }
+        searchStatusRow.addView(status, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        searchStatusRow.addView(closeSearchButton, LinearLayout.LayoutParams(dp(context, 40f), ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        val searchPanel = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, dp(context, 4f), 0, 0)
+        }
+        searchPanel.addView(searchStatusRow)
+        val searchRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val searchInput = EditText(context).apply {
+            hint = "搜索"
+            setSingleLine(true)
+            textSize = 12f
+        }
+        val replaceInput = EditText(context).apply {
+            hint = "替换为"
+            setSingleLine(true)
+            textSize = 12f
+        }
+        searchRow.addView(searchInput, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        searchRow.addView(replaceInput, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        searchPanel.addView(searchRow)
+        val actionRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        fun compactAction(title: String): TextView = TextView(context).apply {
+            text = title
+            textSize = 11f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(33, 150, 243))
+            val padH = dp(context, 8f)
+            val padV = dp(context, 4f)
+            setPadding(padH, padV, padH, padV)
+        }
+        val prevButton = compactAction("上一个")
+        val nextButton = compactAction("下一个")
+        val replaceButton = compactAction("替换")
+        val replaceAllButton = compactAction("全部替换")
+        actionRow.addView(prevButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        actionRow.addView(nextButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        actionRow.addView(replaceButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        actionRow.addView(replaceAllButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        searchPanel.addView(actionRow)
+        root.addView(searchPanel)
+
+        val mentionTargets = mentionTargets(details)
+        if (mentionTargets.isNotEmpty()) {
+            val mentionedUsersText = TextView(context).apply {
+                text = buildString {
+                    append("艾特对象")
+                    mentionTargets.forEach { target -> append('\n').append(target) }
+                }
+                setTextIsSelectable(true)
+                textSize = 13f
+                setTextColor(Color.GRAY)
+                includeFontPadding = true
+                setPadding(0, dp(context, 4f), 0, dp(context, 8f))
+            }
+            root.addView(
+                ScrollView(context).apply {
+                    isVerticalScrollBarEnabled = mentionTargets.size > 4
+                    overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+                    addView(
+                        mentionedUsersText,
+                        ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                        )
+                    )
+                },
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    minOf(dp(context, 120f), dp(context, 30f + mentionTargets.size * 20f))
+                )
+            )
+        }
+
+        val contentHeightLimit = MessageDetailsGeometry.contentHeightLimit(
+            dp(context, 720f), context.resources.displayMetrics.heightPixels
+        )
+        fun boundedContentHeightSpec(heightSpec: Int): Int {
+            return if (View.MeasureSpec.getMode(heightSpec) == View.MeasureSpec.UNSPECIFIED ||
+                View.MeasureSpec.getSize(heightSpec) > contentHeightLimit
+            ) View.MeasureSpec.makeMeasureSpec(contentHeightLimit, View.MeasureSpec.AT_MOST) else heightSpec
+        }
+        val contentHeight = if (initialText.length > 600) {
+            contentHeightLimit
+        } else {
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        }
+        val viewText = TextView(context).apply {
+            text = initialText
+            setTextIsSelectable(true)
+            textSize = 18f
+            typeface = Typeface.DEFAULT
+            includeFontPadding = true
+            setPadding(0, 0, 0, 0)
+        }
+        val viewScroll = object : ScrollView(context) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                super.onMeasure(widthMeasureSpec, boundedContentHeightSpec(heightMeasureSpec))
+            }
+        }.apply {
+            isFillViewport = false
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            addView(
+                viewText,
+                ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+        val editor = object : EditText(context) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                super.onMeasure(widthMeasureSpec, boundedContentHeightSpec(heightMeasureSpec))
+            }
+        }.apply {
+            setText(initialText)
+            setSelectAllOnFocus(false)
+            setHorizontallyScrolling(false)
+            minLines = 14
+            maxLines = 24
+            textSize = 18f
+            typeface = Typeface.DEFAULT
+            background = null
+            setPadding(0, 0, 0, 0)
+            includeFontPadding = true
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            inputType = InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            gravity = Gravity.START or Gravity.TOP
+        }
+        root.addView(
+            viewScroll,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                contentHeight
+            )
+        )
+
+        var currentMatch = -1
+        val dialogState = MessageDetailsDialogState()
+        var lastSelectedEditorText = ""
+        lateinit var dialog: AlertDialog
+        fun updateLastSelectedEditorText() {
+            val allText = editor.text?.toString().orEmpty()
+            val start = minOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)
+            val end = maxOf(editor.selectionStart, editor.selectionEnd).coerceAtMost(allText.length)
+            if (end > start) {
+                lastSelectedEditorText = allText.substring(start, end)
+            }
+        }
+        fun editedPayload(): String {
+            val displayText = editor.text?.toString().orEmpty()
+            return if (displayText == initialText) raw else unformatXmlLikeContent(displayText)
+        }
+        fun updateButtons() {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.text = if (dialogState.editing) "搜索" else "编辑"
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.text = if (dialogState.editing) "发送" else "关闭"
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.text = "复制"
+        }
+        fun enterEditMode() {
+            if (dialogState.editing) return
+            dialogState.beginEdit()
+            val previousScrollY = viewScroll.scrollY
+            val visibleOffset = visibleTextOffset(viewText, previousScrollY)
+            root.removeView(viewScroll)
+            root.addView(
+                editor,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    contentHeight
+                )
+            )
+            editor.requestFocus()
+            editor.setSelection(visibleOffset.coerceIn(0, editor.text?.length ?: 0))
+            editor.post {
+                editor.scrollTo(0, previousScrollY)
+            }
+            status.text = "编辑"
+            updateButtons()
+        }
+        fun matchPositions(): List<Int> {
+            val query = searchInput.text?.toString().orEmpty()
+            if (query.isEmpty()) return emptyList()
+            val text = editor.text?.toString().orEmpty()
+            val result = ArrayList<Int>()
+            var from = 0
+            while (from <= text.length) {
+                val index = text.indexOf(query, from)
+                if (index < 0) break
+                result += index
+                from = index + query.length
+            }
+            return result
+        }
+        fun showSearchPanel(show: Boolean) {
+            if (show && !dialogState.editing) enterEditMode()
+            searchPanel.visibility = if (show) View.VISIBLE else View.GONE
+            closeSearchButton.visibility = if (show) View.VISIBLE else View.GONE
+            if (contentHeight > 0 && dialogState.editing) {
+                editor.layoutParams = (editor.layoutParams as LinearLayout.LayoutParams).apply {
+                    height = if (show) {
+                        MessageDetailsGeometry.searchContentHeight(contentHeight, dp(context, 96f))
+                    } else {
+                        contentHeight
+                    }
+                }
+            }
+            if (show) {
+                updateLastSelectedEditorText()
+                val allText = editor.text?.toString().orEmpty()
+                val selectedText = lastSelectedEditorText.takeIf { it.isNotEmpty() && allText.contains(it) }.orEmpty()
+                if (selectedText.isNotEmpty()) {
+                    searchInput.setText(selectedText)
+                    searchInput.setSelection(searchInput.text?.length ?: 0)
+                    currentMatch = -1
+                }
+                searchInput.requestFocus()
+                status.text = "搜索结果: ${matchPositions().size}"
+            } else {
+                status.text = "搜索"
+            }
+        }
+        searchInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                currentMatch = -1
+                status.text = "搜索结果: ${matchPositions().size}"
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        fun selectMatch(next: Boolean) {
+            val query = searchInput.text?.toString().orEmpty()
+            if (query.isEmpty()) {
+                status.text = "请输入搜索内容"
+                return
+            }
+            val matches = matchPositions()
+            status.text = "搜索结果: ${matches.size}"
+            if (matches.isEmpty()) {
+                currentMatch = -1
+                status.text = "未找到: $query"
+                return
+            }
+            currentMatch = if (currentMatch < 0) {
+                if (next) 0 else matches.lastIndex
+            } else if (next) {
+                (currentMatch + 1) % matches.size
+            } else {
+                (currentMatch - 1 + matches.size) % matches.size
+            }
+            val start = matches[currentMatch]
+            editor.setSelection(start, start + query.length)
+            status.text = "${currentMatch + 1}/${matches.size}"
+        }
+        prevButton.setOnClickListener { selectMatch(false) }
+        nextButton.setOnClickListener { selectMatch(true) }
+        replaceButton.setOnClickListener {
+            val query = searchInput.text?.toString().orEmpty()
+            if (query.isEmpty()) {
+                status.text = "请输入搜索内容"
+                return@setOnClickListener
+            }
+            val start = minOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)
+            val end = maxOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(start)
+            val selected = editor.text?.subSequence(start, end)?.toString().orEmpty()
+            if (selected != query) {
+                selectMatch(true)
+                return@setOnClickListener
+            }
+            val replacement = replaceInput.text?.toString().orEmpty()
+            editor.text?.replace(start, end, replacement)
+            currentMatch = -1
+            status.text = "已替换 1 处"
+            selectMatch(true)
+        }
+        replaceAllButton.setOnClickListener {
+            val query = searchInput.text?.toString().orEmpty()
+            if (query.isEmpty()) {
+                status.text = "请输入搜索内容"
+                return@setOnClickListener
+            }
+            val replacement = replaceInput.text?.toString().orEmpty()
+            val oldText = editor.text?.toString().orEmpty()
+            val count = matchPositions().size
+            status.text = "搜索结果: $count"
+            if (count <= 0) {
+                status.text = "未找到: $query"
+                return@setOnClickListener
+            }
+            editor.setText(oldText.replace(query, replacement))
+            editor.setSelection(0)
+            currentMatch = -1
+            status.text = "已替换 $count 处"
+        }
+
+        dialog = AlertDialog.Builder(context)
+            .setTitle(details.nativeClassName.ifBlank { "消息详情" })
+            .setView(root)
+            .setNeutralButton("编辑", null)
+            .setNegativeButton("复制", null)
+            .setPositiveButton("关闭", null)
+            .show()
+        dialog.window?.apply {
+            val insets = Rect().also { decorView.background?.getPadding(it) }
+            val colors = dialog.context.obtainStyledAttributes(
+                intArrayOf(android.R.attr.colorBackgroundFloating, android.R.attr.colorBackground)
+            )
+            val backgroundColor = try {
+                colors.getColor(0, colors.getColor(1, Color.WHITE))
+            } finally {
+                colors.recycle()
+            }
+            val roundedBackground = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(dialog.context, 24f).toFloat()
+                setColor(backgroundColor)
+            }
+            setBackgroundDrawable(
+                InsetDrawable(roundedBackground, insets.left, insets.top, insets.right, insets.bottom)
+            )
+            decorView.clipToOutline = true
+        }
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnLongClickListener {
+            if (dialogState.editing) showSearchPanel(searchPanel.visibility != View.VISIBLE) else enterEditMode()
+            true
+        }
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener {
+            if (dialogState.editing) showSearchPanel(searchPanel.visibility != View.VISIBLE) else enterEditMode()
+        }
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setOnClickListener {
+            if (dialogState.editing) {
+                val allText = editor.text?.toString().orEmpty()
+                val start = minOf(editor.selectionStart, editor.selectionEnd).coerceAtLeast(0)
+                val end = maxOf(editor.selectionStart, editor.selectionEnd).coerceAtMost(allText.length)
+                val hasSelection = end > start
+                val selected = if (hasSelection) allText.substring(start, end) else editedPayload()
+                copyMessageDetails(context, selected)
+                if (hasSelection) {
+                    status.text = "已复制选中内容"
+                } else {
+                    dialog.dismiss()
+                }
+            } else {
+                val allText = viewText.text?.toString().orEmpty()
+                val start = minOf(viewText.selectionStart, viewText.selectionEnd).coerceAtLeast(0)
+                val end = maxOf(viewText.selectionEnd, viewText.selectionStart).coerceAtMost(allText.length)
+                if (end > start) {
+                    copyMessageDetails(context, allText.substring(start, end))
+                    Toast.makeText(context, "已复制选中内容", Toast.LENGTH_SHORT).show()
+                } else {
+                    copyMessageDetails(context, raw)
+                    dialog.dismiss()
+                }
+            }
+        }
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
+            dialogState.positive(
+                close = { dialog.dismiss() },
+                send = {
+                    val sent = sendEditedMessageDetails(context, details, editedPayload())
+                    if (sent) dialog.dismiss()
+                }
+            )
+        }
+        status.setOnClickListener {
+            showSearchPanel(searchPanel.visibility != View.VISIBLE)
+        }
+        status.setOnLongClickListener {
+            showSearchPanel(searchPanel.visibility != View.VISIBLE)
+            true
+        }
+        closeSearchButton.setOnClickListener {
+            showSearchPanel(false)
+        }
+        closeSearchButton.setOnLongClickListener {
+            showSearchPanel(false)
+            true
+        }
+    }
+
+    private fun copyMessageDetails(context: Context, text: String) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+        clipboard.setPrimaryClip(ClipData.newPlainText("消息详情", text))
+    }
+
+    private fun visibleTextOffset(textView: TextView, scrollY: Int): Int {
+        val textLength = textView.text?.length ?: 0
+        val layout = textView.layout ?: return 0
+        if (layout.lineCount <= 0) return 0
+        val line = layout.getLineForVertical(scrollY.coerceAtLeast(0))
+            .coerceIn(0, layout.lineCount - 1)
+        return layout.getLineStart(line).coerceIn(0, textLength)
+    }
+
+    private fun sendEditedMessageDetails(context: Context, details: MessageDetails, text: String): Boolean {
+        val payload = text.trim()
+        val talker = details.talker.ifBlank { WeChatApis.chatPage()?.currentTalker().orEmpty() }
+        if (talker.isBlank() || payload.isBlank()) {
+            Toast.makeText(context, "发送失败：会话或内容为空", Toast.LENGTH_SHORT).show()
+            return false
+        }
+        val lower = payload.lowercase()
+        if (isImageXml(lower)) {
+            Toast.makeText(context, "图片 XML 不能直接发送，请下载后走图片发送", Toast.LENGTH_SHORT).show()
+            return false
+        }
+        val sender = WeChatApis.message().sender()
+        val ok = when {
+            isAppMsgXml(lower) -> sender?.sendXml(talker, payload) == true
+            looksLikeXml(payload) -> {
+                Toast.makeText(context, "当前只支持 AppMsg 卡片 XML 发送", Toast.LENGTH_SHORT).show()
+                return false
+            }
+            else -> sender?.sendText(talker, payload) == true
+        }
+        Toast.makeText(context, if (ok) "已发送" else "发送失败", Toast.LENGTH_SHORT).show()
+        return ok
+    }
+
+    private fun isAppMsgXml(lower: String): Boolean {
+        return lower.contains("<appmsg") && lower.contains("</appmsg>")
+    }
+
+    private fun isImageXml(lower: String): Boolean {
+        return lower.contains("<img") && !isAppMsgXml(lower)
+    }
+
+    private fun looksLikeXml(text: String): Boolean {
+        val value = text.trim()
+        return value.startsWith("<") && value.endsWith(">") && value.indexOf('>') > 1
+    }
+
+    private fun formatMessageDetailsLabel(details: MessageDetails): String {
+        val config = messageDetailsConfig
+        val createTime = details.createTime
+        var formattedTime: String? = null
+        fun formatTime(): String = formattedTime
+            ?: MessageDetailsTemplate.time(createTime, config.timeFormatter).also { formattedTime = it }
+        if (config.format == YooExtraSettings.DEFAULT_MESSAGE_DETAILS_FORMAT) return formatTime()
+        return replaceMessageDetailsTokens(config.format) { name ->
+            when (name) {
+                "time" -> formatTime()
+                "relativeTime" -> relativeMessageTime(createTime)
+                "type" -> MessageTypeLabels.label(details.type, details.content, details.body)
+                "appType" -> MessageTypeLabels.subtype(details.type, details.content, details.body)?.toString().orEmpty()
+                "baseType" -> WeChatMessageTypes.normalize(details.type).toString()
+                "direction" -> if (details.isSelf) "发出" else "收到"
+                "talker" -> details.talker
+                "createTime" -> details.createTime.takeIf { it > 0L }?.toString().orEmpty()
+                "typeDec" -> details.type.toString()
+                "typeHex" -> "0x" + Integer.toUnsignedString(details.type, 16)
+                "msgId" -> details.id.toString()
+                "msgSvrId" -> details.serverId.toString()
+                "atUserList" -> semanticAtUserList(details)
+                "rawAtUserList" -> details.atUserList
+                "mentionedUsers" -> mentionedUsersLabel(details)
+                else -> null
+            }
+        }
+    }
+
+    private fun relativeMessageTime(createTime: Long): String = MessageDetailsTemplate.relative(createTime)
+
+    private fun mentionedUsersLabel(details: MessageDetails): String {
+        return when (atMentionType(details)) {
+            WeChatMessage.AtMentionType.AT_ALL -> "@所有人"
+            WeChatMessage.AtMentionType.ANNOUNCEMENT_ALL -> "群公告"
+            WeChatMessage.AtMentionType.AT_ME -> "@我"
+            WeChatMessage.AtMentionType.OTHERS -> "@${parseAtUserIds(details.atUserList).size}人"
+            WeChatMessage.AtMentionType.NONE -> ""
+        }
+    }
+
+    private fun semanticAtUserList(details: MessageDetails): String {
+        return when (atMentionType(details)) {
+            WeChatMessage.AtMentionType.AT_ALL -> "@所有人"
+            WeChatMessage.AtMentionType.ANNOUNCEMENT_ALL -> "群公告全体"
+            else -> details.atUserList
+        }
+    }
+
+    private fun mentionTargets(details: MessageDetails): List<String> {
+        return when (atMentionType(details)) {
+            WeChatMessage.AtMentionType.AT_ALL -> listOf("@所有人（全体群成员）")
+            WeChatMessage.AtMentionType.ANNOUNCEMENT_ALL -> listOf("群公告全体")
+            else -> parseAtUserIds(details.atUserList)
+                .filterNot { it == "announcement@all" || it == "notify@all" }
+        }
+    }
+
+    private fun atMentionType(details: MessageDetails): WeChatMessage.AtMentionType {
+        return WeChatMessage.classifyAtMention(
+            details.msgSource,
+            details.body,
+            WeChatApis.account()?.selfWxId().orEmpty()
+        )
+    }
+
+    private fun parseAtUserIds(atUserList: String): List<String> {
+        return atUserList.split(',', ';', '|', ' ')
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+    }
+
+    private fun atUserList(msgSource: String, content: String): String {
+        val source = msgSource.ifBlank { content }
+        val fromXml = AT_USER_LIST_PATTERN
+            .find(source)
+            ?.let { match -> match.groupValues.getOrNull(1).orEmpty().ifBlank { match.groupValues.getOrNull(2).orEmpty() } }
+            ?.trim()
+            .orEmpty()
+        if (fromXml.isNotBlank()) return fromXml
+        WeChatMessage.msgSourceValue(source, ".msgsource.atuserlist").takeIf { it.isNotBlank() }?.let { return it }
+        WeChatMessage.msgSourceValue(source, "atuserlist").takeIf { it.isNotBlank() }?.let { return it }
+        return when {
+            source.contains("announcement@all") -> "announcement@all"
+            source.contains("notify@all") -> "notify@all"
+            else -> ""
+        }
+    }
+
+    private fun replaceMessageDetailsTokens(source: String, valueFor: (String) -> String?): String =
+        MessageDetailsTemplate.replace(source, valueFor)
+
+    private fun readMessageSourceFromLvBuffer(message: Any): String {
+        val buffer = readMessageValue(message, "getLvBuffer", "field_lvbuffer", "lvbuffer") as? ByteArray
+            ?: return ""
+        return MessageSourceReader.fromLvBuffer(buffer)
+    }
+
+    private fun messageRowRoot(view: View): View {
+        var current = view
+        repeat(10) {
+            val parent = current.parent as? ViewGroup ?: return view
+            if (isScrollingContainer(parent)) return current
+            current = parent
+        }
+        return view
+    }
+
+    private fun holderMainContentView(holder: Any, parent: ViewGroup): View? {
+        val holderClass = holder.javaClass
+        val method = holderMainContainerMethodCache[holderClass] ?: run {
+            if (holderWithoutMainContainerMethod.contains(holderClass)) return null
+            val resolved = methodsRecursive(holderClass).firstOrNull { candidate ->
+                candidate.name == "getMainContainerView" &&
+                    candidate.parameterTypes.isEmpty() &&
+                    View::class.java.isAssignableFrom(candidate.returnType)
+            }
+            if (resolved == null) {
+                holderWithoutMainContainerMethod += holderClass
+                return null
+            }
+            holderMainContainerMethodCache[holderClass] = resolved
+            resolved
+        }
+        val view = KavaReflector.invoke(method, holder) as? View ?: return null
+        if (view.visibility == View.GONE || !isViewWithinRoot(view, parent)) return null
+        val clickArea = findHolderView(holder, "clickArea", holderClickAreaFieldCache)
+        if (view === clickArea && !hasMessageSizedBounds(view, parent)) return null
+        return view
+    }
+
+    private fun hasMessageSizedBounds(view: View, parent: ViewGroup): Boolean {
+        if (view.width <= 0 || parent.width <= 0 || !isViewWithinRoot(view, parent)) return false
+        val bounds = Rect(0, 0, view.width, view.height)
+        parent.offsetDescendantRectToMyCoords(view, bounds)
+        val inset = dp(view.context, 8f)
+        return bounds.width() < parent.width - parent.paddingLeft - parent.paddingRight - inset ||
+            bounds.left > parent.paddingLeft + inset ||
+            bounds.right < parent.width - parent.paddingRight - inset
+    }
+
+    private fun messageContentViews(holder: Any, parent: ViewGroup, nativeTime: View?): List<View> {
+        val rootView = findRootView(holder)
+        val clickArea = findHolderView(holder, "clickArea", holderClickAreaFieldCache)
+        val fields = holderContentFieldCache.getOrPut(holder.javaClass) {
+            fieldsRecursive(holder.javaClass).filter {
+                !Modifier.isStatic(it.modifiers) && View::class.java.isAssignableFrom(it.type) &&
+                    !isAuxiliaryMessageViewField(it.name)
+            }
+        }
+        return fields.asSequence().mapNotNull { KavaReflector.readField(it, holder) as? View }
+            .distinct().filter {
+                it !== nativeTime && it !== rootView && it !== clickArea && it !== parent &&
+                    it.tag != TAG_MESSAGE_DETAILS_VIEW && it.visibility != View.GONE && isViewWithinRoot(it, parent)
+            }.toList()
+    }
+
+    private fun isAuxiliaryMessageViewField(name: String): Boolean {
+        val lower = name.lowercase()
+        return lower == "timetv" ||
+            lower == "avatariv" ||
+            lower == "usertv" ||
+            lower == "clickarea" ||
+            lower.contains("time") ||
+            lower.contains("avatar") ||
+            lower.contains("click") ||
+            lower.contains("history") ||
+            lower.contains("nomore") ||
+            lower.contains("mask") ||
+            lower.contains("checkbox") || lower.contains("check") ||
+            lower.contains("sendstate") || lower.contains("progress") ||
+            lower.contains("loading") || lower.contains("status")
+    }
+
+    private fun messageDetailsResolvedTextColor(context: Context): Int {
+        val config = messageDetailsConfig
+        return if (isNightMode(context)) config.darkTextColor else config.lightTextColor
+    }
+
+    private fun messageDetailsResolvedBgColor(context: Context): Int {
+        val config = messageDetailsConfig
+        return if (isNightMode(context)) config.darkBgColor else config.lightBgColor
+    }
+
+    private fun resolveMessageDetailsColor(
+        currentValue: String,
+        currentDefault: String,
+        alternateValue: String,
+        alternateDefault: String,
+        fallback: Int
+    ): Int {
+        val currentColor = parseColorSettingOrNull(currentValue)
+        val alternateColor = parseColorSettingOrNull(alternateValue)
+        val currentIsDefault = isSameColor(currentValue, currentDefault)
+        val alternateIsDefault = isSameColor(alternateValue, alternateDefault)
+        return when {
+            currentColor != null && !currentIsDefault -> currentColor
+            alternateColor != null && !alternateIsDefault -> alternateColor
+            currentColor != null -> currentColor
+            alternateColor != null -> alternateColor
+            else -> fallback
+        }
+    }
+
+    private fun isSameColor(value: String, other: String): Boolean {
+        val color = parseColorSettingOrNull(value)
+        val otherColor = parseColorSettingOrNull(other)
+        return color != null && otherColor != null && color == otherColor
+    }
+
+    private fun messageDetailsTextColor(night: Boolean): String {
+        return if (night) {
+            prefs.getString(
+                YooExtraSettings.KEY_MESSAGE_DETAILS_DARK_TEXT,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_DARK_TEXT
+            ).orEmpty()
+        } else {
+            prefs.getString(
+                YooExtraSettings.KEY_MESSAGE_DETAILS_LIGHT_TEXT,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_LIGHT_TEXT
+            ).orEmpty()
+        }
+    }
+
+    private fun messageDetailsBgColor(night: Boolean): String {
+        return if (night) {
+            prefs.getString(
+                YooExtraSettings.KEY_MESSAGE_DETAILS_DARK_BG,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_DARK_BG
+            ).orEmpty()
+        } else {
+            prefs.getString(
+                YooExtraSettings.KEY_MESSAGE_DETAILS_LIGHT_BG,
+                YooExtraSettings.DEFAULT_MESSAGE_DETAILS_LIGHT_BG
+            ).orEmpty()
+        }
+    }
+
+    private fun isNightMode(context: Context): Boolean {
+        return (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    private fun parseColorSettingOrNull(value: String): Int? {
+        return runCatching { Color.parseColor(value.trim()) }.getOrNull()
+    }
+
+    private fun formatXmlLikeContent(raw: String): String {
+        return raw.replace("><", ">\n<")
+    }
+
+    private fun unformatXmlLikeContent(text: String): String {
+        return text.replace(Regex(">\\s+<"), "><")
+    }
+
+    private fun senderOf(talker: String, content: String): String {
+        if (talker.endsWith("@chatroom")) {
+            val idx = content.indexOf(":\n")
+            if (idx > 0) return content.substring(0, idx)
+        }
+        return talker
+    }
+
+    private fun stripGroupSenderPrefix(content: String): String {
+        val idx = content.indexOf(":\n")
+        val prefix = if (idx > 0) content.substring(0, idx) else ""
+        return if (prefix.isNotBlank() && !prefix.contains("<") && !prefix.contains("\n")) {
+            content.substring(idx + 2)
+        } else {
+            content
+        }
+    }
+
+    private fun readMessageString(source: Any, getter: String, fieldName: String, fallbackField: String): String {
+        return readMessageValue(source, getter, fieldName, fallbackField) as? String ?: ""
+    }
+
+    private fun readMessageValue(source: Any, getter: String, fieldName: String, fallbackField: String): Any? {
+        val key = MessageAccessorKey(source.javaClass, getter, fieldName, fallbackField)
+        val accessor = messageAccessorCache[key] ?: MessageAccessor(
+            getter = KavaReflector.findMethod(source.javaClass, getter),
+            primaryField = KavaReflector.findFieldRecursive(source.javaClass, fieldName),
+            fallbackField = KavaReflector.findFieldRecursive(source.javaClass, fallbackField)
+        ).also { messageAccessorCache.putIfAbsent(key, it) }
+        KavaReflector.invoke(accessor.getter, source)?.let { return it }
+        KavaReflector.readField(accessor.primaryField, source)?.let { return it }
+        return KavaReflector.readField(accessor.fallbackField, source)
+    }
+
+    private fun readLong(receiver: Any?, vararg names: String): Long {
+        if (receiver == null) return 0L
+        names.forEach { name ->
+            val value = KavaReflector.readField(receiver, name)
+            if (value is Number) return value.toLong()
+        }
+        return 0L
+    }
+
+    private fun readInt(receiver: Any?, vararg names: String): Int {
+        if (receiver == null) return 0
+        names.forEach { name ->
+            val value = KavaReflector.readField(receiver, name)
+            if (value is Number) return value.toInt()
+        }
+        return 0
+    }
+
+    private fun parseLong(value: Any?): Long? {
+        return when (value) {
+            is Number -> value.toLong()
+            is String -> value.trim().toLongOrNull()
+            else -> null
+        }
+    }
+
+    private fun parseInt(value: Any?): Int? {
+        return when (value) {
+            is Number -> value.toInt()
+            is String -> value.trim().toIntOrNull()
+            else -> null
+        }
+    }
+
+    private fun dp(context: Context, value: Float): Int {
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, context.resources.displayMetrics).toInt()
+    }
+
+    private fun methodsRecursive(clazz: Class<*>?): List<Method> {
+        val methods = ArrayList<Method>()
+        var current = clazz
+        while (current != null && current != Any::class.java) {
+            methods += KavaReflector.declaredMethods(current)
+            current = current.superclass
+        }
+        return methods
+    }
+
+    private fun fieldsRecursive(clazz: Class<*>?): List<java.lang.reflect.Field> {
+        val fields = ArrayList<java.lang.reflect.Field>()
+        var current = clazz
+        while (current != null && current != Any::class.java) {
+            fields += KavaReflector.declaredFields(current)
+            current = current.superclass
+        }
+        return fields
+    }
+
+    companion object {
+        // Keep the historical preference contract after the standalone avatar feature is removed.
+        private const val LEGACY_HIDE_AVATAR_PREFS_NAME = "Yoo_hide_chat_avatar_config"
+        private const val LEGACY_KEY_HIDE_SELF = "hide_chat_avatar_self"
+        private const val LEGACY_KEY_HIDE_OTHER = "hide_chat_avatar_other"
+        private const val LEGACY_DEFAULT_HIDE_SELF = false
+        private const val LEGACY_DEFAULT_HIDE_OTHER = false
+        private const val TAG_MESSAGE_DETAILS_VIEW = "yoo_message_details_view"
+
+        private val AT_USER_LIST_PATTERN = Regex(
+            "<atuserlist><!\\[CDATA\\[(.*?)]]></atuserlist>|<atuserlist>(.*?)</atuserlist>",
+            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+        )
+        private const val MASK_LAYOUT_CLASS = "com.tencent.mm.ui.base.MaskLayout"
+        private const val CHATTING_AVATAR_VIEW_CLASS = "com.tencent.mm.ui.chatting.view.ChattingAvatarImageView"
+        private const val MESSAGE_DETAILS_MAX_RETRY = 2
+
+        private val MESSAGE_DETAILS_COLOR_KEYS = setOf(
+            YooExtraSettings.KEY_MESSAGE_DETAILS_LIGHT_BG,
+            YooExtraSettings.KEY_MESSAGE_DETAILS_LIGHT_TEXT,
+            YooExtraSettings.KEY_MESSAGE_DETAILS_DARK_BG,
+            YooExtraSettings.KEY_MESSAGE_DETAILS_DARK_TEXT
+        )
+        private val MESSAGE_DETAILS_LAYOUT_KEYS = setOf(
+            YooExtraSettings.KEY_MESSAGE_DETAILS_TEXT_SIZE,
+            YooExtraSettings.KEY_MESSAGE_DETAILS_MARGIN_LEFT,
+            YooExtraSettings.KEY_MESSAGE_DETAILS_MARGIN_TOP,
+            YooExtraSettings.KEY_MESSAGE_DETAILS_MARGIN_RIGHT,
+            YooExtraSettings.KEY_MESSAGE_DETAILS_MARGIN_BOTTOM
+        )
+        private val MESSAGE_DETAILS_REBIND_KEYS = MESSAGE_DETAILS_LAYOUT_KEYS + setOf(
+            YooExtraSettings.KEY_MESSAGE_DETAILS,
+            YooExtraSettings.KEY_MESSAGE_DETAILS_CLICK,
+            YooExtraSettings.KEY_MESSAGE_DETAILS_FORMAT,
+            YooExtraSettings.KEY_MESSAGE_DETAILS_TIME_FORMAT
+        )
+        private val MESSAGE_DETAILS_CONFIG_KEYS = MESSAGE_DETAILS_COLOR_KEYS + MESSAGE_DETAILS_REBIND_KEYS + setOf(
+            YooExtraSettings.KEY_MESSAGE_DETAILS
+        )
+    }
+}
+
+private data class MessageDetails(
+    val type: Int,
+    val id: Long,
+    val serverId: Long,
+    val talker: String,
+    val sender: String,
+    val content: String,
+    val body: String,
+    val msgSource: String,
+    val atUserList: String,
+    val nativeClassName: String,
+    val createTime: Long,
+    val isSelf: Boolean
+)

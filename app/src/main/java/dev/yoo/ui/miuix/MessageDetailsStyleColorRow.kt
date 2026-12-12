@@ -21,7 +21,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.yoo.hooks.items.membertitle.MemberTitleStore
 import dev.yoo.ui.FeatureSummaryText
 import dev.yoo.ui.InteractionHint
 import dev.yoo.ui.SettingsRowTitle
@@ -50,7 +49,7 @@ internal fun MessageDetailsStyleColorRow(
                 }
                 FeatureSummaryText("$summary，支持 #RRGGBB / #AARRGGBB")
             }
-            ColorPreviewDot(MemberTitleStore.cleanColor(value))
+            ColorPreviewDot(cleanUiColor(value))
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -83,7 +82,7 @@ internal fun MessageDetailsStyleColorRow(
         }
         if (expanded) {
             PsColorPicker(
-                value = MemberTitleStore.cleanColor(value),
+                value = cleanUiColor(value),
                 onValueChange = onValueChange,
                 modifier = Modifier.padding(top = 8.dp)
             )

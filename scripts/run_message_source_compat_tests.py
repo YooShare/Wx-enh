@@ -28,7 +28,7 @@ KOTLIN_PRODUCTION = [
     SOURCE / 'hooks/api/model/WeChatMessageTypes.kt',
     SOURCE / 'hooks/api/model/DatabaseChange.kt',
 ]
-UI_SOURCE = SOURCE / 'hooks/items/yooextra/YooExtraFeature.kt'
+UI_SOURCE = SOURCE / 'hooks/items/yooextra/MessageDetailsHooker.kt'
 
 BOUNDARIES = {
     'android/text/TextUtils.java': '''package android.text;

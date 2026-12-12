@@ -1,7 +1,6 @@
 package dev.yoo.hooks.core
 
 import dev.yoo.event.Events
-import dev.yoo.hooks.items.conversationgroup.ConversationGroupHomeProjection
 import dev.yoo.utils.HLog
 import java.util.Collections
 import java.util.concurrent.CancellationException
@@ -97,8 +96,6 @@ class FeatureManager {
             }
         }
         installedFeatures.clear()
-        // 首页投影由聊天分组与标签栏共享，只在全量卸载后复位。
-        ConversationGroupHomeProjection.resetAfterUnhookAll()
     }
 
     private fun safeName(feature: Feature): String {

@@ -13,8 +13,7 @@ object ConversationGroupPickerSupport {
     fun filters(context: Context, availableIds: Collection<String>): List<ConversationGroupPickerFilter> {
         if (!ConversationGroupStore.isEnabled(context)) return emptyList()
         val groups = ConversationGroupStore.load(context)
-        val effective = ConversationGroupRuntime.effectiveConversationIdsForPicker(groups)
-        return filters(groups, availableIds, effective)
+        return filters(groups, availableIds)
     }
 
     @JvmStatic
@@ -22,30 +21,17 @@ object ConversationGroupPickerSupport {
         groups: List<ConversationGroup>,
         availableIds: Collection<String>
     ): List<ConversationGroupPickerFilter> {
-        return filters(groups, availableIds, emptyMap())
-    }
-
-    private fun filters(
-        groups: List<ConversationGroup>,
-        availableIds: Collection<String>,
-        effectiveConversationIds: Map<String, List<String>>
-    ): List<ConversationGroupPickerFilter> {
         val candidates = availableIds.asSequence()
             .map(String::trim)
             .filter(String::isNotBlank)
-            .filterNot(ConversationGroupRuntime::isVirtualTalker)
+            .filterNot { it.startsWith("wxid_yoo_group_") }
             .toSet()
         if (candidates.isEmpty()) return emptyList()
 
         if (groups.isEmpty()) return emptyList()
         val byId = groups.associateBy { it.id }
         return groups.mapNotNull { group ->
-            val ids = ConversationGroupRuntime.descendantConversationIds(
-                groups,
-                group.id,
-                effectiveConversationIds
-            )
-                .intersect(candidates)
+            val ids = descendantConversationIds(groups, group.id).intersect(candidates)
             if (ids.isEmpty()) return@mapNotNull null
             ConversationGroupPickerFilter(
                 id = group.id,
@@ -53,6 +39,24 @@ object ConversationGroupPickerSupport {
                 conversationIds = ids
             )
         }
+    }
+
+    private fun descendantConversationIds(
+        groups: List<ConversationGroup>,
+        rootId: String
+    ): Set<String> {
+        val byParent = groups.groupBy { it.parentId }
+        val byId = groups.associateBy { it.id }
+        val result = linkedSetOf<String>()
+        val visited = hashSetOf<String>()
+        fun collect(id: String) {
+            if (!visited.add(id)) return
+            byId[id]?.conversationIds.orEmpty()
+                .forEach { if (it.isNotBlank()) result.add(it) }
+            byParent[id].orEmpty().forEach { collect(it.id) }
+        }
+        collect(rootId)
+        return result
     }
 
     private fun groupPath(groupId: String, byId: Map<String, ConversationGroup>): String {

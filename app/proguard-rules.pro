@@ -65,19 +65,8 @@
 -keep class dev.yoo.crash.NativeCrashBridge { *; }
 -keep class dev.yoo.crash.CrashExitInfoApi30 { *; }
 
-# Termux 终端：JNI 类的 native 方法按 Java_com_termux_terminal_JNI_* 符号绑定 libtermux.so，
-# 类名/方法名一旦被 R8 改名，动态绑定就找不到符号。整包 keep 最稳。
-# These excluded terminal classes are not roots. Preserve names only if another
-# genuinely retained integration reaches them; public plugin/WA/JNI rules above stay intact.
--keep,allowshrinking class com.termux.terminal.** { *; }
--keep,allowshrinking class com.termux.view.** { *; }
--keepclasseswithmembernames class com.termux.terminal.JNI {
-    native <methods>;
-}
 # 反射注入 native 库搜索路径用到的加载器
 -keep class dev.yoo.loader.utils.NativeLibraryLoader { *; }
--keep,allowshrinking class dev.yoo.hooks.items.script.agent.ProotTerminalView { *; }
--keep,allowshrinking class dev.yoo.hooks.items.script.agent.ProotEnvironment { *; }
 
 # 保留反射访问的微信内部类字段名
 -keepclassmembers class * {

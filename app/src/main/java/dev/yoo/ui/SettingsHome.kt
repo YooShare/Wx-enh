@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.sp
 import dev.yoo.hooks.items.script.ScriptPluginManager
 import dev.yoo.hooks.items.script.ScriptPluginRuntime
 import dev.yoo.ui.FeatureSettingsProvider
-import dev.yoo.ui.miuix.FeatureGroupEntry
 import dev.yoo.ui.miuix.InsetDivider
 import dev.yoo.ui.miuix.PageScaffold
 import dev.yoo.ui.miuix.SettingsCard
@@ -41,10 +40,6 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-/** Retained for legacy search callers; the actual home lists each feature directly. */
-internal fun yooFeatureGroups(providers: List<FeatureSettingsProvider>): List<FeatureGroupEntry> =
-    HomeFeatureIndex.sections(providers).map { FeatureGroupEntry(it.title, it.providers) }
 
 @Composable
 internal fun YooSettingsHome(

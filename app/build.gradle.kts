@@ -10,8 +10,8 @@ android {
     namespace = "dev.yoo"
     compileSdk = 37
 
-    val autoVersionCode = System.getenv("HCAT_VERSION_CODE")?.toIntOrNull() ?: 62
-    val autoVersionName = System.getenv("HCAT_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "4.0.0"
+    val autoVersionCode = System.getenv("HCAT_VERSION_CODE")?.toIntOrNull() ?: 63
+    val autoVersionName = System.getenv("HCAT_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "4.0.1"
 
     defaultConfig {
         applicationId = "dev.yoo.wxenh"
@@ -61,17 +61,14 @@ android {
     }
 
     androidResources {
-        // Only the excluded Agent/terminal consumes these assets. Keep the source documentation.
-        ignoreAssetsPatterns.addAll(listOf("script_plugin_agent_guide.md", "SCRIPT_PLUGIN_API.md", "terminal"))
+        // Public script documentation stays in source; it is not a runtime asset.
+        ignoreAssetsPatterns.add("SCRIPT_PLUGIN_API.md")
     }
 
     packaging {
         jniLibs {
             // Preserve established native extraction semantics for DexKit/script/Silk libraries.
             useLegacyPackaging = true
-            // Agent/Ubuntu terminal is excluded from this product. Public local-plugin,
-            // DexKit, Rust interpreter, crash and audio libraries remain packaged.
-            excludes += setOf("**/libproot.so", "**/libloader.so", "**/liblink2symlink.so", "**/libtermux.so")
         }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -85,13 +82,6 @@ android {
             excludes += "META-INF/**/NOTICE.txt"
             excludes += "kotlin/**"
             excludes += "kotlin-tooling-metadata.json"
-            excludes += "frameworks/android/*.apk"
-            excludes += "android/attrs.xml"
-            excludes += "android/attrs_manifest.xml"
-            excludes += "android/res-map.txt"
-            excludes += "clst/core.jcst"
-            excludes += "export/**"
-            excludes += "jadx/core/deobf/conditions/tlds.txt"
         }
     }
 }
@@ -113,12 +103,9 @@ dependencies {
     implementation(files("libs/dexkit-2.2.0-76551eb-idle.aar"))
     implementation("com.google.flatbuffers:flatbuffers-java:23.5.26")
     implementation("dev.rikka.ndk.thirdparty:cxx:1.2.0")
-    implementation("com.github.REAndroid:ARSCLib:V1.3.8")
-    implementation("io.github.skylot:jadx-dex-input:1.5.5") {
-        exclude(group = "com.google.guava", module = "guava")
-    }
+    // dexlib2 is still required by local plugins' legacy DEX namespace compatibility.
     implementation("com.google.guava:guava:33.5.0-android")
-    implementation("com.android.tools.smali:smali-baksmali:3.0.9")
+    implementation("com.android.tools.smali:smali-dexlib2:3.0.9")
     implementation("com.highcapable.kavaref:kavaref-core:1.1.0")
     implementation("com.jakewharton.android.repackaged:dalvik-dx:16.0.1")
     implementation("com.linkedin.dexmaker:dexmaker:2.28.3")
@@ -144,9 +131,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
     implementation(files("libs/miuix-blur-android-0.9.4.aar"))
     implementation(files("libs/miuix-shader-android-0.9.4.aar"))
-    // Termux 终端（GPLv3，LSPilot 同款）：terminal-view 依赖 terminal-emulator
-    implementation(files("libs/terminal-emulator-0.118.0.aar"))
-    implementation(files("libs/terminal-view-0.118.0.aar"))
 }
 
 // 构建完成后自动复制 APK 到 dist/

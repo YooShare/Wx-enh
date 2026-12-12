@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Offline JVM boundary tests for real module-resource production sources.
 
-Compiles ModuleResources.kt, ModuleResourceContext.kt and ModuleFallbackResources.kt
+Compiles ModuleResources.kt and ModuleResourceContext.kt
 from the working tree. Android, framework-path registration, HLog and KavaReflector
 are boundary fixtures; this does not establish Android 16 hidden-API/AssetManager,
 LSPosed, actual APK resource tables, native loading or device behavior. No Gradle,
@@ -223,8 +223,8 @@ import android.content.pm.PackageManager;
 import android.util.DisplayMetrics;
 import dev.yoo.BuildConfig;
 import dev.yoo.R;
-import dev.yoo.hooks.items.script.agent.ModuleResources;
-import dev.yoo.hooks.items.script.agent.ModuleResourceContext;
+import dev.yoo.runtime.resources.ModuleResources;
+import dev.yoo.runtime.resources.ModuleResourceContext;
 import dev.yoo.loader.utils.NativeLibraryLoader;
 import dev.yoo.utils.HLog;
 import java.io.File;
@@ -279,10 +279,8 @@ public final class Suite {
         return (Map<String,Long>) field("failureLogAt").get(null);
     }
     static void reset() throws Exception {
-        set("loaded", false); set("primary", null); set("tables", Collections.emptyList());
+        set("loaded", false); set("primary", null);
         failureTimes().clear();
-        Field cached=ModuleResourceContext.class.getDeclaredField("cached");
-        cached.setAccessible(true); cached.set(null, null);
         NativeLibraryLoader.registered=null;
         AssetManager.registry.clear(); AssetManager.instances.clear();
         HLog.messages.clear(); HLog.errors.clear();
@@ -305,12 +303,8 @@ public final class Suite {
         check(pure.getClassLoader()==host.loader, "host classloader retained");
         check(pure.getSharedPreferences("account", 0)==host.preferences, "host preference identity retained");
         check(pure.getFilesDir()==host.files && pure.getTheme()==host.theme, "host file and theme identity retained");
-        Context mixed=ModuleResourceContext.Companion.of(host);
-        check(mixed.getResources()!=module, "UI factory still creates mixed resources");
-        check(mixed.getResources().getClass().getSimpleName().equals("ModuleFallbackResources"), "real UI fallback wrapper retained");
-        check(mixed.getResources().getText(ID).toString().equals("HOST"), "UI collision remains existing host-first semantics");
         check(pure.getResources().getText(ID).toString().equals("MODULE"), "pure context cannot resolve colliding host ID");
-        check(mixed.getAssets()==host.getAssets(), "existing UI asset delegation unchanged");
+        check(host.getResources().getText(ID).toString().equals("HOST"), "host resources remain unchanged");
         passed++;
     }
     static void packageOnlyFallback() throws Exception {
@@ -371,14 +365,13 @@ public final class Suite {
         check(AssetManager.instances.get(AssetManager.instances.size()-1).closed, "failed cookie manager closed");
         passed++;
     }
-    static void uiFailureNotCached() throws Exception {
+    static void contextFailureNotCached() throws Exception {
         reset(); Host host=host();
-        Context failed=ModuleResourceContext.Companion.of(host);
-        check(failed.getResources()==host.resources, "failed UI resource fallback remains host-only");
+        check(ModuleResourceContext.createModuleContext(host)==null, "failed factory returns no fabricated context");
         host.pmResources=table("pm", OWNER, "PM_MODULE");
-        Context recovered=ModuleResourceContext.Companion.of(host);
-        check(recovered!=failed && recovered.getResources()!=host.resources, "failed UI wrapper must not freeze retry");
-        check(ModuleResourceContext.createModuleContext(host).getResources()==host.pmResources, "pure factory remains separate after UI recovery");
+        Context recovered=ModuleResourceContext.createModuleContext(host);
+        check(recovered!=null && recovered.getResources()==host.pmResources, "failed load must not freeze retry");
+        check(recovered.getPackageName().equals(host.getPackageName()), "recovered context keeps host identity");
         passed++;
     }
     public static void main(String[] args) throws Exception {
@@ -391,7 +384,7 @@ public final class Suite {
         pmCollisionRejected();
         missingProbeKeepsCause();
         zeroCookieFallsBack();
-        uiFailureNotCached();
+        contextFailureNotCached();
         System.out.println("PASS: "+passed+" module-resource JVM boundary scenarios");
         System.out.println("Boundary only: no real APK, Android/LSPosed, native or device validation.");
     }
@@ -417,8 +410,8 @@ def main():
     annotations = cached('org.jetbrains', 'annotations', required=False)
     if annotations:
         runtime.append(annotations)
-    directory = ROOT / 'app/src/main/java/dev/yoo/hooks/items/script/agent'
-    sources = [directory / name for name in ('ModuleResources.kt', 'ModuleResourceContext.kt', 'ModuleFallbackResources.kt')]
+    directory = ROOT / 'app/src/main/java/dev/yoo/runtime/resources'
+    sources = [directory / name for name in ('ModuleResources.kt', 'ModuleResourceContext.kt')]
     if not all(source.is_file() for source in sources):
         raise SystemExit('Missing production resource source; no files changed')
     resources_text = sources[0].read_text(encoding='utf-8')
@@ -430,7 +423,7 @@ def main():
         raise SystemExit('HostRuntime factory must delegate to the pure resource context')
     java = shlex.split(os.environ.get('JAVA', 'java'))
     javac = shlex.split(os.environ.get('JAVAC', 'javac'))
-    print('Compiling 3 real resource sources against disposable Android/framework/log/reflection boundaries.', flush=True)
+    print('Compiling 2 real resource sources against disposable Android/framework/log/reflection boundaries.', flush=True)
     with tempfile.TemporaryDirectory(prefix='module-resource-context-tests-') as temporary:
         temporary = Path(temporary)
         classes = temporary / 'classes'

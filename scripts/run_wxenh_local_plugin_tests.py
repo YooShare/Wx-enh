@@ -96,26 +96,13 @@ def static_boundary_checks():
     policy = (SCRIPT / 'YooLocalPluginPolicy.kt').read_text()
     for value in ('AGENT_ENABLED = false', 'ONLINE_PLUGINS_ENABLED = false', 'MODULE_UPDATES_ENABLED = false'):
         assert value in policy
-    checks = {
-        'market/PluginMarketClient.kt': ['YooLocalPluginPolicy.requireOnlinePlugins()', 'YooLocalPluginPolicy.requireModuleUpdates()'],
-        'agent/ScriptPluginAgentClient.kt': ['YooLocalPluginPolicy.requireAgent()'],
-        'agent/ScriptPluginAgentMcpClient.kt': ['YooLocalPluginPolicy.requireAgent()'],
-        'agent/ScriptPluginAgentWebSearch.kt': ['YooLocalPluginPolicy.requireAgent()'],
-        'agent/CodexWebGuard.kt': ['YooLocalPluginPolicy.AGENT_ENABLED'],
-        'agent/ProotEnvironment.kt': ['YooLocalPluginPolicy.requireAgent()', 'YooLocalPluginPolicy.AGENT_ENABLED'],
-        'agent/CodexUpdater.kt': ['YooLocalPluginPolicy.requireAgent()', 'YooLocalPluginPolicy.AGENT_ENABLED'],
-        'agent/CodexWebUpdater.kt': ['YooLocalPluginPolicy.requireAgent()', 'YooLocalPluginPolicy.AGENT_ENABLED'],
-        'agent/CodexWebServer.kt': ['YooLocalPluginPolicy.requireAgent()'],
-        'agent/CodexSettings.kt': ['YooLocalPluginPolicy.requireAgent()'],
-        'agent/TerminalFonts.kt': ['YooLocalPluginPolicy.AGENT_ENABLED'],
-    }
-    for name, values in checks.items():
-        source = (SCRIPT / name).read_text()
-        for value in values:
-            assert value in source, (name, value)
+    # Closed services are physically absent from production, rather than merely guarded.
+    for name in ('agent', 'market'):
+        assert not list((SCRIPT / name).glob('**/*.kt')), name
+        assert not list((SCRIPT / name).glob('**/*.java')), name
     pages = ROOT / 'app/src/main/java/dev/yoo/ui/miuix/MiuixSettingsPagePages.kt'
     content = pages.read_text().split('fun ScriptPluginSettingsContent(',1)[1].split('fun ScriptPluginManagerPage(',1)[0]
-    assert 'onOpenAgent()' not in content and 'onOpenMarket()' not in content
+    assert 'onOpenAgent' not in content and 'onOpenMarket' not in content
     assert 'ActionRow("插件 Agent"' not in content and 'ActionRow("在线插件"' not in content
     assert 'onEditSource' in content and 'reloadEnabledPlugin' in content
     # Keep user plugins' own public HTTP capabilities rather than switching off all networking.

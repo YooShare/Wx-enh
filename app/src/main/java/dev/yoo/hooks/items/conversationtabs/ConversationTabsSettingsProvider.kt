@@ -1,9 +1,0 @@
-package dev.yoo.hooks.items.conversationtabs
-
-import dev.yoo.ui.SimpleFeatureSettingsProvider
-
-class ConversationTabsSettingsProvider : SimpleFeatureSettingsProvider(
-    ConversationTabsFeature.ID,
-    "标签分组",
-    "首页顶栏分类会话，支持自定义标签与图标"
-)

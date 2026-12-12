@@ -116,15 +116,18 @@ class CustomerServicePickerSourceContracts(unittest.TestCase):
                          'avatarBackupUrl = avatarBackupUrl', 'listOf(remarkName, nickname, customWxId)'):
             self.assertIn(required, mapping)
 
-    def test_reused_conversation_group_enum_is_exhaustive_without_expanding_its_source(self):
-        picker = block(SECTIONS, 'internal fun ConversationGroupConversationPickerPage(')
+    def test_preserved_task_picker_reuses_customer_filter_without_removed_group_page(self):
+        self.assertNotIn('internal fun ConversationGroupConversationPickerPage(', SECTIONS)
+        self.assertNotIn('internal fun loadConversationGroupOptions(', SECTIONS)
+        picker = block(PAGES, 'internal fun ContactPickerPage(')
         self.assertIn('CustomerServiceContactContract.isCustomerService(it.id)',
                       branch(picker, 'ContactPickerFilter', 'CUSTOMER_SERVICE'))
-        self.assertNotIn('enableCustomerService = true', picker)
-        load = block(SECTIONS, 'internal fun loadConversationGroupOptions(')
-        self.assertNotIn('getPickerCustomerServiceContacts', load)
-        self.assertIn('contactApi?.getPickerContacts()', load)
-        self.assertIn('contactApi?.getPickerOfficialAccounts()', load)
+        task_route = block(SECTIONS, 'internal fun ScheduledTaskMiuixPage(')
+        self.assertIn('ContactPickerPage(', task_route)
+        self.assertIn('mode = if (official) ContactPickerMode.FRIENDS else ContactPickerMode.ALL_CHATS', task_route)
+        self.assertIn('multiSelect = true', task_route)
+        self.assertIn('existingValue = formatIds(draft.targetIds)', task_route)
+        self.assertIn('draft = draft.copy(targetIds = selected.map { it.id })', task_route)
 
     def test_voice_dialog_classification_search_and_full_selection_stay_connected(self):
         picker = block(VOICE, 'fun showContacts(')

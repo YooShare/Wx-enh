@@ -3,7 +3,6 @@ package dev.yoo.hooks.items.script
 import android.content.Context
 import android.content.SharedPreferences
 import android.system.Os
-import dev.yoo.hooks.items.script.agent.ScriptPluginAgentWorkspaceTools
 import dev.yoo.preferences.YooStorage
 import dev.yoo.utils.HLog
 import org.json.JSONArray
@@ -339,7 +338,7 @@ object ScriptPluginManager {
             }
             val root = securePluginRoot(context)
             val target = requirePluginDirectory(root, pluginId)
-            ScriptPluginAgentWorkspaceTools.ensureLegacyWriteAccess(root, target)
+            ScriptPluginLocalAccess.ensureLegacyWriteAccess(root, target)
             val info = File(target, "info.prop")
             require(!isSymbolicLink(info)) { "info.prop 不能是符号链接" }
             if (info.exists()) {
@@ -375,7 +374,7 @@ object ScriptPluginManager {
                 val root = securePluginRoot(context)
                 val targets = ids.associateWith { id -> requirePluginDirectory(root, id) }
                 targets.values.forEach { target ->
-                    ScriptPluginAgentWorkspaceTools.ensureLegacyWriteAccess(root, target)
+                    ScriptPluginLocalAccess.ensureLegacyWriteAccess(root, target)
                 }
                 val enabledBefore = capturePluginEnableStates(context, ids, ids.toSet())
                 val displayStateBefore = readDisplayStateRaw(context)
@@ -1613,4 +1612,66 @@ object ScriptPluginManager {
             flush()
         }
     }
+}
+
+/** Repairs legacy plugin permissions after the manager has checked paths and acquired its locks. */
+private object ScriptPluginLocalAccess {
+    fun ensureLegacyWriteAccess(root: File, target: File) {
+        repairAccessEntry(root)
+        if (target.exists()) repairAccessTree(target)
+        ensureWritableDirectory(root, "脚本插件根目录")
+        if (target.isDirectory) ensureWritableDirectory(target, "插件目录 ${target.name}")
+    }
+
+    private fun ensureWritableDirectory(directory: File, label: String) {
+        repairAccessEntry(directory)
+        val probe = probeDirectoryWrite(directory)
+        check(probe.success) {
+            val stat = runCatching { Os.stat(directory.absolutePath) }.getOrNull()
+            val owner = stat?.let { "uid=${it.st_uid}, gid=${it.st_gid}" } ?: "无法读取所有者"
+            "$label 不可写，当前微信进程 uid=${android.os.Process.myUid()}，$owner，${probe.detail}"
+        }
+    }
+
+    private fun repairAccessTree(file: File) {
+        if (!file.exists() || file.absoluteFile != file.canonicalFile) return
+        repairAccessEntry(file)
+        if (file.isDirectory) file.listFiles()?.forEach(::repairAccessTree)
+    }
+
+    private fun repairAccessEntry(file: File) {
+        if (!file.exists()) return
+        runCatching { file.setReadable(true, true) }
+        runCatching { file.setWritable(true, true) }
+        if (file.isDirectory) runCatching { file.setExecutable(true, true) }
+        runCatching {
+            val stat = Os.stat(file.absolutePath)
+            val required = if (file.isDirectory) 0x1c0 else 0x180
+            Os.chmod(file.absolutePath, (stat.st_mode and 0x0fff) or required)
+        }
+    }
+
+    private fun probeDirectoryWrite(directory: File): DirectoryWriteProbe {
+        if (!directory.isDirectory) return DirectoryWriteProbe(false, "目录不存在")
+        if (!directory.canWrite() || !directory.canExecute()) {
+            return DirectoryWriteProbe(false, "File.canWrite/canExecute=false")
+        }
+        val probe = File(directory, ".yoo-plugin-access-${UUID.randomUUID().toString().take(8)}")
+        return runCatching {
+            FileOutputStream(probe).use { it.write(0) }
+            check(probe.delete()) { "无法清理权限探针" }
+            DirectoryWriteProbe(true, "写入探针成功")
+        }.getOrElse { error ->
+            runCatching { probe.delete() }
+            DirectoryWriteProbe(
+                false,
+                "${error.javaClass.simpleName}: ${error.message.orEmpty().ifBlank { "未知写入错误" }}"
+            )
+        }
+    }
+
+    private data class DirectoryWriteProbe(
+        val success: Boolean,
+        val detail: String
+    )
 }

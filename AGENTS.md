@@ -15,7 +15,7 @@
 - `docs/FEATURE_FRAMEWORK.md`：模块功能架构、生命周期和构建约定
 - `docs/WECHAT_APIS.md`：模块公共微信 API
 - `docs/SCRIPT_PLUGIN_API.md`：脚本插件完整接口
-- `app/src/main/assets/script_plugin_agent_guide.md`：脚本插件 Agent 的运行时能力清单
+- `docs/YOO_401_RELEASE.md`：当前产品源码精简与公开脚本接口保留边界（Agent 专用指南已移除）
 - `skills/hchat-project/SKILL.md`：长期协作规则
 
 ## 开发底线

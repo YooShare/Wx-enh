@@ -199,7 +199,7 @@ def full_compile(output, android, runtime, command, javac):
     cp = os.pathsep.join(map(str, [full, android, full / 'dexkit.jar', kotlin_classes, java_classes] + runtime))
     run([javac, '-encoding', 'UTF-8', '-cp', cp, '-d', full, PROD / 'compat/DynamicFeatureContracts.java'])
     source = [PROD / 'hooks/items/yooextra' / name for name in (
-        'YooExtraFeature.kt', 'YooExtraCacheKey.kt', 'YooExtraSettings.kt', 'MessageDetailsFeature.kt',
+        'MessageDetailsHooker.kt', 'YooExtraSettings.kt', 'MessageDetailsFeature.kt',
         'MessageDetailsState.kt', 'MessageDetailsTemplate.kt', 'MessageDetailsSettingsProvider.kt',
         'MessageDetailsLayout.kt', 'MessageDetailsClickBinding.kt', 'MessageDetailsGeometry.kt', 'MessageDetailsPreDrawQueue.kt', 'MessageDetailsVisibility.kt', 'MessageTypeLabels.kt', 'ForwardedRecordTypeLabels.kt')]
     source += [PROD / 'dexkit/MessageDetailsLocator.kt', PROD / 'dexkit/WxEnhFeatureLocator.kt',
