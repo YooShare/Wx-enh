@@ -2,7 +2,9 @@
 
 ## Wx-enh 当前维护口径（优先于下方上游历史规则）
 
-- 当前源码为 **4.0.1 / Code63**，接续正式 v4.0.0。当前仍为 18 项可见功能、20 个装配组件；移除未装配的上游功能与不可达 UI，以及 Agent、在线市场、终端专用后端、资源和依赖。公共脚本/微信 API 与配置名单保留；共享模块资源移入 `runtime/resources`，脚本已读操作移入 `ScriptReadState`，安装期仅绑定上下文，显式调用时经统一 DexKit 串行门恢复或定位缓存，不安排启动重试。完整保留边界及验证见[4.0.1说明](YOO_401_RELEASE.md)。下方 4.0.0 及更早段落为历史记录。
+- **4.0.2 / Code64** 在正式 4.0.1 基线上统一使用固定 Hchat `feat/libxposed-102` 分支同源的经典 BeanShell，不提供每插件引擎切换。宿主全局函数、目录、配置和 Hook 门面继续共用原实现，真实 Java 线程与 monitor 由经典解释器处理。本地插件页由 `ScriptPluginToggleController` 在进程共享串行工作线程上订阅目录、读取列表/配置/设置入口并执行启停；Compose 只接收快照和即时待处理状态，失败回读真实配置，页面退出解除 UI 回调但已接受的动作继续执行。同步 Runtime 管理接口和主线程插件设置入口保持原合同。用户完成测试2/3主要场景后授权正式发布；见[4.0.2说明](YOO_402_RELEASE.md)、[历史测试记录](CLASSIC_BSH_TEST.md)及[源码来源](CLASSIC_BSH_SOURCE.md)。下文 Rust、Agent 等段落保留历史背景。
+
+- 4.0.1 / Code63 接续正式 v4.0.0 的精简结果在 4.0.2 保留：18 项可见功能、20 个装配组件；移除未装配的上游功能与不可达 UI，以及 Agent、在线市场、终端专用后端、资源和依赖。公共脚本/微信 API 与配置名单保留；共享模块资源移入 `runtime/resources`，脚本已读操作移入 `ScriptReadState`，安装期仅绑定上下文，显式调用时经统一 DexKit 串行门恢复或定位缓存，不安排启动重试。完整保留边界及验证见[4.0.1说明](YOO_401_RELEASE.md)。下方 4.0.0 及更早段落为历史记录。
 
 - 当前源码为 **4.0.0 / Code62**，接续正式 v3.2.1。新增微信 8.0.81 / 3240 精确绑定，消息 flag setter 由 profile 单独声明，旧 78/80 合同保持；未知版本仍按能力定位，不把精确表作为加载白名单。18 项可见功能、20 组件、公开脚本接口、原配置和 native 库保持。目标 APK 静态合同、新版实际生产源码离线回归和设备边界见[4.0.0说明](YOO_400_RELEASE.md)、[8.0.81证据](WECHAT_8081_EVIDENCE.md)。下方各历史版本段落保留当时背景。
 
@@ -300,7 +302,7 @@ Protobuf 抓包复用 `ProtobufPacketHook` 的唯一网络入口，通过 `onPro
 
 脚本运行时默认导入 `XposedBridge`、`XposedHelpers`、`XC_MethodHook`，同时注入 `XposedBridgeClass`、`XposedHelpersClass`、`XC_MethodHookClass`，脚本可以直接使用 LSPosed/Xposed 原生写法。为了贴近 WA 的脚本体验，还提供轻量封装：`findClass(className)`、`hookBefore(member, callback)`、`hookAfter(member, callback)`、`hookReplace(member, callback)`、`unhook(handle)`。通过这些封装注册的 hook 会按插件 ID 记录，插件关闭或加载失败时会自动清理。
 
-脚本支持调用模块共享 DexKit，不要在脚本里自行初始化 DexKit。运行时会注入 `dexKit`、`dexKitBridge`、`dexFinder`、`dexBridgeHolder`，以及 `DexKitBridgeClass`、`DexFinderClass`、`DexBridgeHolderClass`。WA 风格简化函数包括 `findClassList(usingStrings)` 和 `findMemberList(usingStrings)`，参数兼容 WA 常见的 `{"keyword"}` 大括号数组、字符串、数组、`Object[]` 或 `List`；返回值分别是可直接使用的 `Class<?>` 列表和可直接配合 `hookBefore/hookAfter` 的 `Member` 列表。`findMemberList` 会同时收集方法命中和类命中的构造函数/方法，尽量保持旧 WA 插件不改写即可迁移。
+脚本支持调用模块共享 DexKit，不要在脚本里自行初始化 DexKit。运行时会注入 `dexKit`、`dexKitBridge`、`dexFinder`、`dexBridgeHolder`，以及 `DexKitBridgeClass`、`DexFinderClass`、`DexBridgeHolderClass`。WA 风格简化函数包括 `findClassList(usingStrings)` 和 `findMemberList(usingStrings)`，参数兼容 WA 常见的 `{"keyword"}` 大括号数组、字符串、数组、`Object[]` 或 `List`；返回值分别是可直接使用的 `Class<?>` 列表和可配合 `hookBefore/hookAfter` 的 `Member` 列表。当前经典测试版的成员查询只返回直接命中方法或构造器，类查询仍收集类命中及成员声明类；不再把整类无关成员自动加入 Hook 候选。实例内 64 条 LRU 缓存完整子查询和空结果，每次实时校验项目 runtimeKey，定位中身份变化时拒绝交付旧结果。原生查询统一经过 DexInstallScheduler 串行门。
 
 脚本配置使用 WA 同款 `config.prop`，文件自动生成在当前插件目录下。可用读取方法：`getString(key, defValue)`、`getStringSet(key, defValue)`、`getBoolean(key, defValue)`、`getInt(key, defValue)`、`getFloat(key, defValue)`、`getLong(key, defValue)`；可用写入方法：`putString(key, value)`、`putStringSet(key, value)`、`putBoolean(key, value)`、`putInt(key, value)`、`putFloat(key, value)`、`putLong(key, value)`。配置只属于当前插件，不写入模块全局 SharedPreferences。
 

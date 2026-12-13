@@ -121,7 +121,7 @@ import dev.yoo.hooks.items.grouplabel.GroupChatLabelStore
 import dev.yoo.hooks.items.roundavatar.RoundAvatarSettings
 import dev.yoo.hooks.items.script.ScriptPluginManager
 import dev.yoo.hooks.items.script.ScriptPluginRuntime
-import dev.yoo.hooks.items.script.ScriptPluginSettings
+import dev.yoo.hooks.items.script.ScriptPluginToggleController
 import dev.yoo.ui.FeatureSummaryText
 import dev.yoo.ui.HomeSearchField
 import dev.yoo.ui.SettingsRowTitle
@@ -165,71 +165,53 @@ fun ScriptPluginSettingsContent(
     onEditSource: ((ScriptPluginRuntime.ScriptPlugin) -> Unit)? = null
 ) {
     val scope = rememberCoroutineScope()
-    val sp = remember { YooStorage.preferences(context, ScriptPluginSettings.PREFS_NAME) }
-    val pluginRootPath = remember(context) { ScriptPluginRuntime.scriptDir(context).absolutePath }
-    var pluginListVersion by remember { mutableStateOf(0) }
-    val managedPlugins = remember(pluginListVersion) { ScriptPluginManager.listForDisplay(context) }
+    val toggleController = remember(context) { ScriptPluginToggleController.create(context) }
+    var toggleState by remember(toggleController) {
+        mutableStateOf(
+            ScriptPluginToggleController.State(
+                ScriptPluginToggleController.Snapshot(), false, true, false, emptySet()
+            )
+        )
+    }
+    val managedPlugins = toggleState.snapshot.managedPlugins
     val plugins = remember(managedPlugins) { managedPlugins.map { it.plugin } }
     val pinnedIds = remember(managedPlugins) {
         managedPlugins.filter { it.pinned }.mapTo(LinkedHashSet()) { it.plugin.id }
-    }
-    var globalEnabled by remember {
-        mutableStateOf(sp.getBoolean(ScriptPluginSettings.KEY_ENABLE, ScriptPluginSettings.DEFAULT_ENABLE))
-    }
-    var pluginEnabledStates by remember(plugins) {
-        mutableStateOf(plugins.associate { it.id to ScriptPluginRuntime.isPluginEnabled(context, it.id) })
     }
     var showPluginRootDialog by remember { mutableStateOf(false) }
     var actionPlugin by remember { mutableStateOf<ScriptPluginRuntime.ScriptPlugin?>(null) }
     var renamePlugin by remember { mutableStateOf<ScriptPluginRuntime.ScriptPlugin?>(null) }
     var deletePlugin by remember { mutableStateOf<ScriptPluginRuntime.ScriptPlugin?>(null) }
-    DisposableEffect(context) {
-        val subscription = ScriptPluginRuntime.subscribePluginCatalog(context) {
-            Handler(Looper.getMainLooper()).post {
-                pluginEnabledStates = ScriptPluginRuntime.listPlugins(context)
-                    .associate { it.id to ScriptPluginRuntime.isPluginEnabled(context, it.id) }
-                globalEnabled = sp.getBoolean(
-                    ScriptPluginSettings.KEY_ENABLE,
-                    ScriptPluginSettings.DEFAULT_ENABLE
-                )
-                pluginListVersion++
+    DisposableEffect(toggleController) {
+        toggleController.start(object : ScriptPluginToggleController.Listener {
+            override fun onState(state: ScriptPluginToggleController.State) {
+                toggleState = state
             }
-        }
-        onDispose { subscription.unsubscribe() }
+
+            override fun onFailure(message: String, error: Throwable) {
+                Toast.makeText(context, "$message: ${error.message ?: "未知错误"}", Toast.LENGTH_SHORT).show()
+            }
+        })
+        onDispose { toggleController.close() }
     }
 
     Column {
         SettingsCard {
             PathSwitchRow(
-                globalEnabled,
+                toggleState.snapshot.globalEnabled,
                 "插件总开关",
-                "启动时加载已启用的本地插件",
-                onInfoClick = { showPluginRootDialog = true },
+                if (toggleState.globalPending) "正在切换…" else "启动时加载已启用的本地插件",
+                onInfoClick = { if (toggleState.ready) showPluginRootDialog = true },
+                enabled = toggleState.ready && !toggleState.globalPending,
             ) { next ->
-                val old = globalEnabled
-                globalEnabled = next
-                Thread({
-                    val result = ScriptPluginRuntime.setGlobalEnabled(context, next)
-                    Handler(Looper.getMainLooper()).post {
-                        if (result.isFailure) {
-                            globalEnabled = old
-                            Toast.makeText(
-                                context,
-                                "切换失败: ${result.exceptionOrNull()?.message}",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        } else {
-                            pluginListVersion++
-                        }
-                    }
-                }, "Yoo-Script-Global").start()
+                toggleController.setGlobalEnabled(next)
             }
         }
         if (showPluginRootDialog) {
             ScriptPluginPathDialog(
                 context = context,
                 title = "插件目录",
-                path = pluginRootPath,
+                path = toggleState.snapshot.pluginRootPath,
                 onClose = { showPluginRootDialog = false }
             )
         }
@@ -242,15 +224,19 @@ fun ScriptPluginSettingsContent(
         SettingsCard {
             if (plugins.isEmpty()) {
                 Text(
-                    text = "暂无插件",
+                    text = when {
+                        toggleState.loading -> "正在读取插件列表…"
+                        !toggleState.ready -> "插件列表读取失败，请重新进入页面"
+                        else -> "暂无插件"
+                    },
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                 )
             } else {
                 plugins.forEachIndexed { index, plugin ->
-                    val checked = pluginEnabledStates[plugin.id]
-                        ?: ScriptPluginRuntime.isPluginEnabled(context, plugin.id)
+                    val checked = toggleState.snapshot.pluginEnabled[plugin.id] == true
+                    val pending = plugin.id in toggleState.pendingPluginIds
                     val summary = buildString {
                         append(plugin.dir.name)
                         append("\n")
@@ -268,8 +254,10 @@ fun ScriptPluginSettingsContent(
                     ScriptPluginRow(
                         checked = checked,
                         title = title,
-                        summary = summary,
-                        showSettings = ScriptPluginRuntime.canOpenSettings(plugin),
+                        summary = if (pending) "正在切换…\n$summary" else summary,
+                        showSettings = plugin.id in toggleState.snapshot.settingsPluginIds,
+                        enabled = !pending,
+                        settingsEnabled = !pending && !toggleState.globalPending,
                         onOpenSettings = {
                             val result = ScriptPluginRuntime.callOpenSettings(plugin.id)
                             if (result.isFailure) {
@@ -282,21 +270,7 @@ fun ScriptPluginSettingsContent(
                         },
                         onOpenManager = { actionPlugin = plugin },
                         onCheckedChange = { next ->
-                            val oldMap = pluginEnabledStates
-                            pluginEnabledStates = pluginEnabledStates + (plugin.id to next)
-                            Thread({
-                                val result = ScriptPluginRuntime.setPluginEnabled(context, plugin.id, next)
-                                Handler(Looper.getMainLooper()).post {
-                                    if (result.isFailure) {
-                                        pluginEnabledStates = oldMap
-                                        Toast.makeText(
-                                            context,
-                                            "加载[${plugin.displayName ?: "未知"}]失败，已自动关闭",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                }
-                            }, "Yoo-Script-${plugin.id}").start()
+                            toggleController.setPluginEnabled(plugin.id, next)
                         }
                     )
                     if (index != plugins.lastIndex) InsetDivider()
@@ -316,7 +290,7 @@ fun ScriptPluginSettingsContent(
                         }
                         result.fold(
                             onSuccess = {
-                                pluginListVersion++
+                                toggleController.refresh()
                                 Toast.makeText(
                                     context,
                                     if (pinned) "已置顶" else "已取消置顶",
@@ -356,7 +330,7 @@ fun ScriptPluginSettingsContent(
                         val result = withContext(Dispatchers.IO) {
                             dev.yoo.hooks.items.script.YooLocalPluginFiles.reloadEnabledPlugin(context, plugin.id)
                         }
-                        pluginListVersion++
+                        toggleController.refresh()
                         result.fold(
                             onSuccess = { Toast.makeText(context, "插件已重新加载", Toast.LENGTH_SHORT).show() },
                             onFailure = { showScriptPluginManagerError(context, it) }
@@ -377,7 +351,7 @@ fun ScriptPluginSettingsContent(
                         }
                         result.fold(
                             onSuccess = {
-                                pluginListVersion++
+                                toggleController.refresh()
                                 Toast.makeText(context, "已重命名", Toast.LENGTH_SHORT).show()
                             },
                             onFailure = { showScriptPluginManagerError(context, it) }
@@ -398,7 +372,7 @@ fun ScriptPluginSettingsContent(
                         }
                         result.fold(
                             onSuccess = {
-                                pluginListVersion++
+                                toggleController.refresh()
                                 Toast.makeText(context, "插件已删除", Toast.LENGTH_SHORT).show()
                             },
                             onFailure = { showScriptPluginManagerError(context, it) }
@@ -1434,6 +1408,7 @@ internal fun PathSwitchRow(
     title: String,
     summary: String,
     onInfoClick: () -> Unit,
+    enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1446,7 +1421,7 @@ internal fun PathSwitchRow(
             }
             if (summary.isNotBlank()) Text(summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
         }
-        dev.yoo.ui.SettingsSwitch(checked, title, onCheckedChange = onCheckedChange)
+        dev.yoo.ui.SettingsSwitch(checked, title, enabled = enabled, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -1456,6 +1431,8 @@ internal fun ScriptPluginRow(
     title: String,
     summary: String,
     showSettings: Boolean,
+    enabled: Boolean = true,
+    settingsEnabled: Boolean = true,
     onOpenSettings: () -> Unit,
     onOpenManager: () -> Unit,
     onCheckedChange: (Boolean) -> Unit
@@ -1472,11 +1449,12 @@ internal fun ScriptPluginRow(
         }
         if (showSettings) {
             Text("设置", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp,
-                modifier = Modifier.settingsClick(onClick = onOpenSettings).padding(horizontal = 6.dp, vertical = 10.dp))
+                modifier = Modifier.settingsClick(enabled = settingsEnabled, onClick = onOpenSettings)
+                    .padding(horizontal = 6.dp, vertical = 10.dp))
         }
         Text("管理", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp,
             modifier = Modifier.settingsClick(onClick = onOpenManager).padding(horizontal = 6.dp, vertical = 10.dp))
-        dev.yoo.ui.SettingsSwitch(checked, title, onCheckedChange = onCheckedChange)
+        dev.yoo.ui.SettingsSwitch(checked, title, enabled = enabled, onCheckedChange = onCheckedChange)
     }
 }
 

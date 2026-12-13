@@ -149,8 +149,20 @@ def main():
     assert 'floatingActions =' in function_body(sections,'ScheduledTaskEditorPage')
     assert 'floatingActions =' in function_body(pages,'ScriptPluginManagerPage')
     assert 'ScriptPluginReadmeDialog(' not in pages and 'readme' not in local.lower()
-    for token in ('ScriptPluginRuntime.callOpenSettings(plugin.id)', 'ScriptPluginRuntime.setPluginEnabled(context, plugin.id, next)'):
+    for token in ('ScriptPluginRuntime.callOpenSettings(plugin.id)', 'toggleController.setPluginEnabled(plugin.id, next)'):
         assert token in pages,token
+    plugin_page=function_body(pages,'ScriptPluginSettingsContent')
+    toggle_controller=read('hooks/items/script/ScriptPluginToggleController.kt')
+    assert 'ScriptPluginToggleController.create(context)' in plugin_page
+    assert 'toggleController.setGlobalEnabled(next)' in plugin_page
+    assert 'onDispose { toggleController.close() }' in plugin_page
+    for token in ('ScriptPluginManager.listForDisplay', 'ScriptPluginRuntime.listPlugins',
+                  'ScriptPluginRuntime.canOpenSettings', 'ScriptPluginRuntime.isPluginEnabled',
+                  'ScriptPluginRuntime.subscribePluginCatalog', 'YooStorage.preferences', 'Thread('):
+        assert token not in plugin_page,token
+    assert 'ScriptPluginRuntime.setPluginEnabled(context, pluginId, enabled)' in toggle_controller
+    assert 'ScriptPluginRuntime.setGlobalEnabled(context, enabled)' in toggle_controller
+    assert 'worker.execute { applyOnWorker(pluginId, pending) }' in toggle_controller
     for name,end in (('PathSwitchRow','ScriptPluginRow'),('ScriptPluginRow','ScriptPluginPathDialog')):
         row=pages.split('internal fun '+name+'(',1)[1].split('internal fun '+end+'(',1)[0]
         assert 'dev.yoo.ui.SettingsSwitch(checked, title' in row
@@ -289,8 +301,8 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text(encoding='utf-8')
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*63\b', build)
-    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"4\.0\.1"', build)
+    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*64\b', build)
+    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"4\.0\.2"', build)
     music_settings=(product/'hooks/items/musicorder/QQMusicOrderSettings.kt').read_text(encoding='utf-8')
     assert 'KEY_USE_MUSIC_VIDEO_CARD' in music_settings and 'DEFAULT_USE_MUSIC_VIDEO_CARD = false' in music_settings
     music_runtime=(product/'feature/music/QQMusicOrderRuntime.kt').read_text(encoding='utf-8')
@@ -514,7 +526,7 @@ def main():
         assert f'const val {capability} = false' in policy
     license_path=ROOT/'app/src/main/assets/third_party/AndroidLiquidGlass/LICENSE'
     assert license_path.is_file() and 'Apache License' in license_path.read_text(encoding='utf-8')
-    print('Wx-enh 4.0.1/Code63 source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, QQ point-song type-3 default/type-76 opt-in modes, independent product/bootstrap/navigation layers, classified neutral design, inline search, host information, scheduled chat/Moments paths, removed aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
+    print('Wx-enh 4.0.2/Code64 source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, QQ point-song type-3 default/type-76 opt-in modes, independent product/bootstrap/navigation layers, classified neutral design, inline search, host information, scheduled chat/Moments paths, removed aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
 
 if __name__=='__main__':
     main()

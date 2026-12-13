@@ -9,8 +9,8 @@ import android.os.Process
 import android.os.SystemClock
 import android.system.Os
 import android.widget.Toast
-import dev.yoo.hooks.items.script.engine.RustScriptInterpreter as Interpreter
-import dev.yoo.hooks.items.script.engine.RustScriptLibrary
+import dev.yoo.hooks.items.script.engine.ScriptInterpreter as Interpreter
+import dev.yoo.hooks.items.script.engine.ClassicScriptInterpreter
 import dev.yoo.compat.xposed.XC_MethodHook
 import dev.yoo.compat.xposed.XposedBridge
 import dev.yoo.compat.xposed.XposedHelpers
@@ -255,7 +255,6 @@ object ScriptPluginRuntime {
     fun install(context: FeatureContext) {
         val hostAppContext = context.hostContext().applicationContext ?: context.hostContext()
         appContext = hostAppContext
-        RustScriptLibrary.prepare(hostAppContext)
         runtimeProcess = PROCESS_MAIN
         runtimeProcessName = hostAppContext.packageName
         val currentBridge = ScriptPluginBridge.from(context)
@@ -279,7 +278,6 @@ object ScriptPluginRuntime {
         if (!hasEnabledAppBrandPlugin(hostAppContext)) return
         if (!initialLoadStarted.compareAndSet(false, true)) return
         appContext = hostAppContext
-        RustScriptLibrary.prepare(hostAppContext)
         runtimeProcess = PROCESS_APPBRAND
         runtimeProcessName = processName.orEmpty()
         val currentBridge = ScriptPluginBridge(
@@ -395,6 +393,7 @@ object ScriptPluginRuntime {
             unloadAllPlugins()
             prefs.edit().putBoolean(ScriptPluginSettings.KEY_ENABLE, false).apply()
         }
+        notifyPluginCatalogChanged()
         return result
     }
 
@@ -553,6 +552,7 @@ object ScriptPluginRuntime {
 
     fun refreshCallbacks(pluginId: String, interpreter: Interpreter) {
         val loaded = loadedPlugins[pluginId] ?: return
+        if (loaded.interpreter !== interpreter) return
         val callbackFlags = withInterpreterLock(interpreter) { detectCallbacks(interpreter) }
         loaded.hasSendButtonCallback = loaded.hasSendButtonCallback || callbackFlags.hasSendButton
         loaded.hasLongSendButtonCallback =
@@ -1671,8 +1671,7 @@ object ScriptPluginRuntime {
         val hostVerName = version?.versionName.orEmpty()
         val hostVerCode = version?.versionCode ?: 0L
         val hostVerClient = version?.clientVersion.orEmpty()
-        RustScriptLibrary.prepare(currentBridge.hostContext)
-        val interpreter = Interpreter()
+        val interpreter: Interpreter = ClassicScriptInterpreter()
         return try { interpreter.apply {
             setCallbackErrorHandler { method, error ->
                 dev.yoo.utils.HLog.e("$TAG [${plugin.name}] 脚本回调失败: $method", error)
@@ -1688,7 +1687,7 @@ object ScriptPluginRuntime {
             set("context", currentBridge.hostContext)
             set("hostContext", currentBridge.hostContext)
             set("classLoader", currentBridge.classLoader)
-            dev.yoo.hooks.items.script.engine.ScriptPluginEnvironment.bindDirectories(
+            dev.yoo.hooks.items.script.engine.ClassicPluginEnvironment.bindDirectories(
                 this, currentBridge.scriptDir, pluginDir, cacheDir
             )
             when (val dataStatus = pluginDataPathStatus()) {
@@ -1717,7 +1716,12 @@ object ScriptPluginRuntime {
             set("http", waBridge)
             set("httpClient", waBridge)
             set("__yoo_runtime", ScriptPluginRuntime)
-            set("__yoo_interpreter", this)
+            // Keep the raw classic interpreter available to branch plugins. Internal helpers
+            // use the adapter so encrypted snapshots and callback registration stay consistent.
+            set("__yoo_interpreter", scriptObject())
+            set("__yoo_engine", this)
+            set("scriptEngine", engineId())
+            set("scriptEngineVersion", engineVersion())
             set("apis", currentBridge.apis)
             set("dexKit", currentBridge.dexKit)
             set("dexKitBridge", currentBridge.dexKit?.bridge())
@@ -1836,26 +1840,26 @@ object ScriptPluginRuntime {
                 Object hookReplace(Member member, Function callback) { return bridge.hookReplace(pluginId, member, callback); }
                 void unhook(Object handle) { bridge.unhook(pluginId, handle); }
                 void reloadPlugin() { __yoo_runtime.reloadPluginAsync(hostContext, pluginId); }
-                String compileSnapshot(String path) { return __yoo_runtime.compileSnapshot(pluginId, pluginDirFile, __yoo_interpreter, path); }
-                Object evalSnapshot(String path) { return __yoo_runtime.evalSnapshot(pluginId, pluginDirFile, __yoo_interpreter, path); }
-                Object evalSnapshot(InputStream inputStream) { return __yoo_runtime.evalSnapshot(pluginId, __yoo_interpreter, inputStream); }
-                Object evalSnapshot(byte[] data) { return __yoo_runtime.evalSnapshot(pluginId, __yoo_interpreter, data); }
-                void eval(String code) { __yoo_runtime.evalCode(pluginId, __yoo_interpreter, code); }
-                void loadJava(String path) { __yoo_runtime.loadJava(pluginId, pluginDirFile, __yoo_interpreter, path); }
-                void useCallback(String callbackName, String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_interpreter, callbackName, methodName); }
-                void useOnLoad(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_interpreter, "onLoad", methodName); }
-                void useOnUnload(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_interpreter, "onUnload", methodName); }
-                void useOpenSettings(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_interpreter, "openSettings", methodName); }
-                void useOnClickSendBtn(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_interpreter, "onClickSendBtn", methodName); }
-                void useOnLongClickSendBtn(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_interpreter, "onLongClickSendBtn", methodName); }
-                void useOnHandleMsg(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_interpreter, "onHandleMsg", methodName); }
-                void useOnImageDownload(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_interpreter, "onImageDownload", methodName); }
-                void useOnVideoDownload(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_interpreter, "onVideoDownload", methodName); }
-                void useOnFinderMediaDownload(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_interpreter, "onFinderMediaDownload", methodName); }
-                void useOnMemberChange(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_interpreter, "onMemberChange", methodName); }
-                void useOnNewFriend(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_interpreter, "onNewFriend", methodName); }
-                void useOnProtobufPacket(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_interpreter, "onProtobufPacket", methodName); }
-                ClassLoader loadDex(String path) { return __yoo_runtime.loadDex(pluginId, pluginDirFile, __yoo_interpreter, classLoader, path); }
+                String compileSnapshot(String path) { return __yoo_runtime.compileSnapshot(pluginId, pluginDirFile, __yoo_engine, path); }
+                Object evalSnapshot(String path) { return __yoo_runtime.evalSnapshot(pluginId, pluginDirFile, __yoo_engine, path); }
+                Object evalSnapshot(InputStream inputStream) { return __yoo_runtime.evalSnapshot(pluginId, __yoo_engine, inputStream); }
+                Object evalSnapshot(byte[] data) { return __yoo_runtime.evalSnapshot(pluginId, __yoo_engine, data); }
+                void eval(String code) { __yoo_runtime.evalCode(pluginId, __yoo_engine, code); }
+                void loadJava(String path) { __yoo_runtime.loadJava(pluginId, pluginDirFile, __yoo_engine, path); }
+                void useCallback(String callbackName, String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_engine, callbackName, methodName); }
+                void useOnLoad(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_engine, "onLoad", methodName); }
+                void useOnUnload(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_engine, "onUnload", methodName); }
+                void useOpenSettings(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_engine, "openSettings", methodName); }
+                void useOnClickSendBtn(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_engine, "onClickSendBtn", methodName); }
+                void useOnLongClickSendBtn(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_engine, "onLongClickSendBtn", methodName); }
+                void useOnHandleMsg(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_engine, "onHandleMsg", methodName); }
+                void useOnImageDownload(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_engine, "onImageDownload", methodName); }
+                void useOnVideoDownload(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_engine, "onVideoDownload", methodName); }
+                void useOnFinderMediaDownload(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_engine, "onFinderMediaDownload", methodName); }
+                void useOnMemberChange(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_engine, "onMemberChange", methodName); }
+                void useOnNewFriend(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_engine, "onNewFriend", methodName); }
+                void useOnProtobufPacket(String methodName) { __yoo_runtime.useCallback(pluginId, __yoo_engine, "onProtobufPacket", methodName); }
+                ClassLoader loadDex(String path) { return __yoo_runtime.loadDex(pluginId, pluginDirFile, __yoo_engine, classLoader, path); }
                 void loadSo(String path) { __yoo_runtime.loadSo(pluginId, pluginDirFile, classLoader, path); }
                 void loadSo(String path, ClassLoader loader) { __yoo_runtime.loadSo(pluginId, pluginDirFile, loader, path); }
                 String getLoginWxid() { return wa.getLoginWxid(); }
@@ -1924,7 +1928,7 @@ object ScriptPluginRuntime {
                 Object getSnsPostList(int limit) { return wa.getSnsPostList(limit); }
                 Object getSnsPostList(String userName, int limit) { return wa.getSnsPostList(userName, limit); }
                 Object getSnsPost(String snsId) { return wa.getSnsPost(snsId); }
-                boolean prepareSnsPostMedia(String snsId, Consumer callback) { return __yoo_runtime.prepareSnsPostMedia(pluginId, __yoo_interpreter, snsId, callback); }
+                boolean prepareSnsPostMedia(String snsId, Consumer callback) { return __yoo_runtime.prepareSnsPostMedia(pluginId, __yoo_engine, snsId, callback); }
                 boolean publishSnsPost(Object prepared) { return wa.publishSnsPost(prepared); }
                 boolean refreshSnsTimeline() { return wa.refreshSnsTimeline(); }
                 void uploadText(String content) { wa.uploadText(content); }
@@ -2170,7 +2174,7 @@ object ScriptPluginRuntime {
         runCatching {
             interpreter.close()
         }.onFailure {
-            dev.yoo.utils.HLog.e("$TAG 释放 Rust 脚本引擎失败: $pluginId", it)
+            dev.yoo.utils.HLog.e("$TAG 释放经典脚本引擎失败: $pluginId", it)
         }
     }
 

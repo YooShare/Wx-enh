@@ -1,7 +1,9 @@
 package dev.yoo.hooks.items.script
 
-import dev.yoo.compat.xposed.XposedBridge
+import android.content.Context
 import dev.yoo.dexkit.DexBridgeHolder
+import dev.yoo.dexkit.DexMethodCache
+import dev.yoo.hooks.core.DexInstallScheduler
 import dev.yoo.utils.KavaReflector
 import org.luckypray.dexkit.DexKitBridge
 import org.luckypray.dexkit.query.FindClass
@@ -12,32 +14,40 @@ import java.lang.reflect.Array
 import java.lang.reflect.Member
 import java.util.ArrayList
 
-class ScriptDexKitBridge internal constructor(
+class ScriptDexKitBridge @JvmOverloads internal constructor(
     private val dexKitBridge: DexKitBridge?,
     private val dexBridgeHolder: DexBridgeHolder?,
-    private val classLoader: ClassLoader
+    private val classLoader: ClassLoader,
+    context: Context? = null,
+    runtimeIdentity: () -> String? = { context?.let { DexMethodCache.runtimeKey(it, classLoader) } }
 ) {
+    private val queryCache = ScriptDexKitQueryCache(runtimeIdentity)
+
     fun bridge(): DexKitBridge? = dexKitBridge
 
     fun holder(): DexBridgeHolder? = dexBridgeHolder
 
     fun findClassList(usingStrings: List<String>?): List<Class<*>> {
         val strings = usingStrings?.filter { it.isNotBlank() }.orEmpty()
-        if (strings.isEmpty()) return emptyList()
+        if (strings.isEmpty()) return ArrayList()
         return runCatching {
-            val bridge = dexKitBridge ?: return emptyList()
+            val bridge = dexKitBridge ?: return ArrayList()
             val out = linkedSetOf<Class<*>>()
-            collectClassMatches(bridge, strings, out)
-            if (out.isEmpty() && strings.size > 1) {
-                strings.forEach {
-                    val single = listOf(it)
-                    collectClassMatches(bridge, single, out)
+            DexInstallScheduler.runDexKitTask {
+                queryCache.withStableIdentity {
+                    collectClassMatches(bridge, strings, out)
+                    if (out.isEmpty() && strings.size > 1) {
+                        strings.forEach {
+                            val single = listOf(it)
+                            collectClassMatches(bridge, single, out)
+                        }
+                    }
                 }
             }
             ArrayList(out)
         }.onFailure {
             dev.yoo.utils.HLog.e("[Yoo:Script] DexKit查找类失败: ${it.message}", it)
-        }.getOrDefault(emptyList())
+        }.getOrElse { ArrayList() }
     }
 
     fun findClassList(vararg usingStrings: String): List<Class<*>> {
@@ -50,21 +60,24 @@ class ScriptDexKitBridge internal constructor(
 
     fun findMemberList(usingStrings: List<String>?): List<Member> {
         val strings = usingStrings?.filter { it.isNotBlank() }.orEmpty()
-        if (strings.isEmpty()) return emptyList()
+        if (strings.isEmpty()) return ArrayList()
         return runCatching {
-            val bridge = dexKitBridge ?: return emptyList()
+            val bridge = dexKitBridge ?: return ArrayList()
             val out = linkedSetOf<Member>()
-            collectMemberMatches(bridge, strings, out)
-            if (out.isEmpty() && strings.size > 1) {
-                strings.forEach {
-                    val single = listOf(it)
-                    collectMemberMatches(bridge, single, out)
+            DexInstallScheduler.runDexKitTask {
+                queryCache.withStableIdentity {
+                    out.addAll(methodMatches(bridge, strings))
+                    if (out.isEmpty() && strings.size > 1) {
+                        strings.forEach {
+                            out.addAll(methodMatches(bridge, listOf(it)))
+                        }
+                    }
                 }
             }
             ArrayList(out)
         }.onFailure {
             dev.yoo.utils.HLog.e("[Yoo:Script] DexKit查找成员失败: ${it.message}", it)
-        }.getOrDefault(emptyList())
+        }.getOrElse { ArrayList() }
     }
 
     fun findMemberList(vararg usingStrings: String): List<Member> {
@@ -119,29 +132,29 @@ class ScriptDexKitBridge internal constructor(
         out: MutableSet<Class<*>>
     ) {
         appendClassMatches(bridge, strings, out)
-        appendMethodOwnerMatches(bridge, strings, out)
+        methodMatches(bridge, strings).forEach { out.add(it.declaringClass) }
     }
 
-    private fun collectMemberMatches(
+    private fun methodMatches(
         bridge: DexKitBridge,
-        strings: List<String>,
-        out: MutableSet<Member>
-    ) {
-        appendMethodMatches(bridge, strings, out)
-        appendClassMemberMatches(bridge, strings, out)
-    }
-
-    private fun appendMethodMatches(
-        bridge: DexKitBridge,
-        strings: List<String>,
-        out: MutableSet<Member>
-    ) {
-        if (strings.isEmpty()) return
+        strings: List<String>
+    ): List<Member> = queryCache.getOrQuery(ScriptDexKitQueryCache.Kind.MEMBER, strings) {
         val matcher = MethodMatcher().apply { usingStrings(strings) }
         val query = FindMethod().apply { matcher(matcher) }
-        bridge.findMethod(query)
-            .mapNotNull { runCatching { it.getMethodInstance(classLoader) }.getOrNull() }
-            .forEach { out.add(it) }
+        var complete = true
+        val matches = bridge.findMethod(query).mapNotNull { data ->
+            runCatching<Member?> {
+                when {
+                    data.isConstructor -> data.getConstructorInstance(classLoader)
+                    data.isMethod -> data.getMethodInstance(classLoader)
+                    else -> null // A static initializer has no reflection Member.
+                }
+            }.onFailure {
+                complete = false
+                dev.yoo.utils.HLog.e("[Yoo:Script] DexKit解析成员失败: ${it.message}", it)
+            }.getOrNull()
+        }.distinct()
+        ScriptDexKitQueryCache.Result(matches, complete)
     }
 
     private fun appendClassMatches(
@@ -149,40 +162,16 @@ class ScriptDexKitBridge internal constructor(
         strings: List<String>,
         out: MutableSet<Class<*>>
     ) {
-        if (strings.isEmpty()) return
-        val matcher = ClassMatcher().apply { usingStrings(strings) }
-        val query = FindClass().apply { matcher(matcher) }
-        bridge.findClass(query)
-            .mapNotNull { KavaReflector.loadClass(it.name, classLoader) }
-            .forEach { out.add(it) }
-    }
-
-    private fun appendMethodOwnerMatches(
-        bridge: DexKitBridge,
-        strings: List<String>,
-        out: MutableSet<Class<*>>
-    ) {
-        if (strings.isEmpty()) return
-        val matcher = MethodMatcher().apply { usingStrings(strings) }
-        val query = FindMethod().apply { matcher(matcher) }
-        bridge.findMethod(query)
-            .mapNotNull { runCatching { it.getMethodInstance(classLoader).declaringClass }.getOrNull() }
-            .forEach { out.add(it) }
-    }
-
-    private fun appendClassMemberMatches(
-        bridge: DexKitBridge,
-        strings: List<String>,
-        out: MutableSet<Member>
-    ) {
-        if (strings.isEmpty()) return
-        val matcher = ClassMatcher().apply { usingStrings(strings) }
-        val query = FindClass().apply { matcher(matcher) }
-        bridge.findClass(query)
-            .mapNotNull { KavaReflector.loadClass(it.name, classLoader) }
-            .forEach { clazz ->
-                KavaReflector.declaredConstructors(clazz).forEach { out.add(it) }
-                KavaReflector.declaredMethods(clazz).forEach { out.add(it) }
+        out.addAll(queryCache.getOrQuery(ScriptDexKitQueryCache.Kind.CLASS, strings) {
+            val matcher = ClassMatcher().apply { usingStrings(strings) }
+            val query = FindClass().apply { matcher(matcher) }
+            var complete = true
+            val matches = bridge.findClass(query).mapNotNull { data ->
+                KavaReflector.loadClass(data.name, classLoader).also {
+                    if (it == null) complete = false
+                }
             }
+            ScriptDexKitQueryCache.Result(matches, complete)
+        })
     }
 }

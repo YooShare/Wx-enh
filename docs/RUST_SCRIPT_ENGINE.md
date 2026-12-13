@@ -1,5 +1,7 @@
 # Hchat 的 Rust 脚本引擎
 
+本页记录 4.0.1 及更早版本的 Rust 引擎实现。4.0.2 起本地插件统一使用经典 Java BeanShell，本页中的“仅使用 Rust”等描述不适用于当前版本；原始 Rust 源码、原 JNI/适配接口和 native 产物为既有兼容边界保留，但插件加载链不调用它们，也不自动回退。当前路径见[4.0.2说明](YOO_402_RELEASE.md)与[历史测试记录](CLASSIC_BSH_TEST.md)。
+
 脚本执行仅使用 LSPilot/BeanShell-Rust v0.1.0（上游提交 3dc027d），不包含 Java BeanShell 解释器，不设置自动回退。Java/Kotlin 代码只负责 Android/JNI 桥接、现有插件 API、纯文本语法糖预处理与快照加密。
 
 ## 源码与构建

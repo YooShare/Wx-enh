@@ -14,6 +14,13 @@
 -keep class dev.yoo.hooks.items.script.engine.RustScriptInterpreter { *; }
 -keep class dev.yoo.hooks.items.script.engine.RustScriptInterpreter$* { *; }
 
+# Classic BeanShell resolves interpreter internals and scripted subclasses by binary name.
+-keep class bsh.** { *; }
+-keep class dev.yoo.hooks.items.script.engine.ScriptInterpreter { *; }
+-keep class dev.yoo.hooks.items.script.engine.ClassicScriptInterpreter { *; }
+-keep class dev.yoo.hooks.items.script.engine.ClassicScriptInterpreter$* { *; }
+-keepattributes InnerClasses,EnclosingMethod
+
 # Android Xml API 返回系统 XmlPullParser 实现，接口 ABI 不能重命名或收窄
 -keep class org.xmlpull.v1.** { *; }
 

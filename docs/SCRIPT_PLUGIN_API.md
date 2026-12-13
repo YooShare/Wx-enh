@@ -2,7 +2,13 @@
 
 ## 当前产品与迁名说明
 
-当前为 **Wx-enh 4.0.1 / Code63**，保留当前 18 项功能与本地脚本公开接口。Agent、在线市场和终端专用实现已物理移除；下方相关上游章节仅为历史资料，不能作为本产品现有能力的依据。`clearUnread` / `clearAllUnread` 保留原签名和返回语义，仅在脚本显式调用时定位原生入口，模块启动不再为其安排定位和重试。版本范围与验证见[4.0.1说明](YOO_401_RELEASE.md)。
+当前为 **Wx-enh 4.0.2 / Code64**，保留当前 18 项功能与本地脚本公开接口。Agent、在线市场和终端专用实现已物理移除；下方相关上游章节仅为历史资料，不能作为本产品现有能力的依据。`clearUnread` / `clearAllUnread` 保留原签名和返回语义，仅在脚本显式调用时定位原生入口，模块启动不再为其安排定位和重试。版本范围与验证见[4.0.2说明](YOO_402_RELEASE.md)。
+
+本地插件统一交给经典 BeanShell，来源固定为 Hchat `feat/libxposed-102` 的 `0913cb7ca48f506d395c8b525cfa1aa7579c0cd3`。无需设置 `engine` 或切换模式；本地插件的公开函数、目录和原配置继续使用原宿主桥。`__yoo_interpreter` / `__hchat_interpreter` 是真实的 `bsh.Interpreter`，内部 `__yoo_engine` / `__hchat_engine` 才是宿主适配器。真实 Java 线程、`synchronized`、`wait/notify` 沿用经典语义；新快照为经典引擎专用格式，旧 Rust 与测试1经典快照必须由原脚本重编译。见[历史测试范围](CLASSIC_BSH_TEST.md)及[源码来源](CLASSIC_BSH_SOURCE.md)。以下带旧版本号的描述属于历史实现。
+
+4.0.2 正式纳入测试3的本地插件页调度：目录、配置和设置入口检测在后台读取，总开关与单项启停在共享工作线程按提交顺序执行；界面先显示待处理状态，完成或失败后回读真实配置。脚本公开函数、原目录及配置键不变；`openSettings()` 仍从主线程调用。页面退出不会取消已接受的启停请求，插件仍须通过自己的 `onUnload` 停止线程和资源。
+
+Java 接口代理、lambda 及生成的 Java 父类回调共用关闭边界：关闭后的 void 回调不再执行；外部 void 回调的运行时/求值异常记录后结束本次调用。非 void、受检异常、同步脚本调用和 `Error` 保持传播，在途调用自然完成。生成类的全局缓存改用弱持有；这不替代插件主动释放线程、Hook 和其它外部引用，也不保证 ART 的具体回收时机。
 
 当前版本2.0.6（Code 24）沿用2.0.5同步Java调用后脚本数组元素写回修复，覆盖InputStream.read产生有效头像字节的链路；本版不改原插件、公开脚本接口或配置路径。[2.0.4数组类型与import修复](YOO_204_RELEASE.md)保留。写回是同步调用边界，不保证Java长期保留数组、异步写入或回调捕获旧数组的完整引用语义，详见[2.0.5说明](YOO_205_RELEASE.md)。
 
@@ -30,11 +36,11 @@
 
 历史命名空间、经典Hook导入、Rust解释器、DEX引用与私有缓存的验证范围见 `YOO_PLUGIN_COMPATIBILITY.md`，均须区分离线夹具与真实设备行为；旧结果不作为2.0.0本轮测试通过证明。ART/Xposed真实分发、JNI符号、自校验、私有类加载协议、未列出的经典Xposed API和依赖外部服务器的行为仍需按具体插件单独验收。
 
-下文保留上游历史接口资料。Agent、在线市场、终端等实现已在 4.0.1 从主代码删除，也不恢复未注册的旧版聊天输入栏或扩展表情收藏功能。当前范围以 README 与 4.0.1 源码说明为准，历史 1.4.x 和 2.0.x 交付说明只证明当时范围。
+下文保留上游历史接口资料。Agent、在线市场、终端等实现已在 4.0.1 从主代码删除，也不恢复未注册的旧版聊天输入栏或扩展表情收藏功能。当前范围以 README 与 4.0.2 源码说明为准，历史 1.4.x 和 2.0.x 交付说明只证明当时范围。
 
 插件 Agent 的配置页及聊天快捷设置提供 `Skill 管理`：可新建、编辑、启停、删除，或从系统文件选择器导入带 `SKILL.md` 的技能 ZIP / 单 Markdown。技能位于脚本根目录同级 `Agent/skills`，所有模型配置共用；聊天输入 `$技能名` 指定使用，或由 Agent 按描述选用。`yoo.skills.list` 和 `yoo.skills.read` 是 Agent 专用只读工具，不是 BeanShell 全局 API；按需读取指南及附属文本，不自动执行技能脚本。格式、大小限制和 MCP 支持范围见 `docs/FEATURE_FRAMEWORK.md` 的 Agent 交互架构。
 
-本文档给插件作者使用。Yoo 脚本插件采用 WA 风格，脚本文件是 BeanShell 写法，文件名固定为 `main.java`。解释器仅使用 BeanShell-Rust，模块不附带 Java BeanShell 引擎，也不在 Rust 加载失败时回退；失败会报告原始错误。插件 API 的 Java/Kotlin 桥接对象仍由模块提供，这些对象不是另一套解释器。少量接口会比 WA 多返回 `boolean`；脚本不接收返回值时仍可直接调用。
+本文档给插件作者使用。Yoo 脚本插件采用 WA 风格，脚本文件是 BeanShell 写法，文件名固定为 `main.java`。当前正式版统一使用经典 Java BeanShell，加载失败时报告原始错误，不自动重放插件或尝试另一引擎。插件 API 的 Java/Kotlin 桥接对象仍由模块提供。少量接口会比 WA 多返回 `boolean`；脚本不接收返回值时仍可直接调用。
 
 插件 Agent 只能把本文档、内置开发指南及当前运行时/工具结果明确确认的内容当作事实。能力、可用性或限制没有明确依据时，必须说明未知或需要运行时验证，不得猜测。
 
@@ -1766,8 +1772,8 @@ void downloadFinderMedia(Object finderFeedOrMessage, int mediaIndex, String save
 - `compileSnapshot(String path)` 当前会在源脚本旁边生成同名 `.bshs` 快照文件，例如 `main.java.bshs`。
 - `evalSnapshot(String path)` / `evalSnapshot(InputStream inputStream)` / `evalSnapshot(byte[] data)` 只执行 `.bshs` 加密快照；快照使用模块内置兼容 AES 密钥，可在不同插件目录间加载。
 - `compileSnapshot` / `evalSnapshot` 可以在脚本顶层代码和 `onLoad()` 中调用，不要求插件先完成加载登记。
-- 新快照保存 Rust 解析后的 AST 并使用 AES-GCM 加密认证，不以明文源码副本代替快照；错误密钥或篡改数据会在执行前拒绝。旧 Java BeanShell 生成的 `.bshs` 不兼容，需要使用原始脚本重新调用 `compileSnapshot`，模块不会转入 Java 执行。输入流重载不会关闭调用方传入的流。
-- `__yoo_interpreter` 暴露 Rust 适配对象的 `eval/set/get/unset/source/addClassLoader/compileSnapshot/evalSnapshot` 方法，不再是 `bsh.Interpreter`；直接依赖 `bsh.*` 内部类型或旧 `nameSpace` 的插件需要修改。
+- 当前测试分支的新快照使用 `BSHC v2` 格式，记录经典引擎及版本，并以 AES-GCM 认证加密已通过语法检查的源文本；编译不执行代码，执行时先认证再解析。它不使用 Java 对象反序列化。旧 Rust `BSHS v2` 与更早的 Java `BSHS v1` 需要从原始脚本重新调用 `compileSnapshot`。输入流重载不会关闭调用方传入的流。
+- `__yoo_interpreter` / `__hchat_interpreter` 暴露真实经典 `bsh.Interpreter`，包含 `getNameSpace()` 等经典 API；宿主适配器放在 `__yoo_engine` / `__hchat_engine`。这些内部变量保持按实例绑定，插件优先使用表中的全局函数。
 - 如果 `main.java` 只是入口包装，真正的回调定义在 `eval(String code)`、`evalSnapshot()` 或 `loadJava()` 加载的文件里，模块会在执行后刷新并识别这些回调；入口顶层异步加载时也会在插件登记后补充扫描，避免回调因加载时序丢失。
 - 如果加载进来的方法不是标准回调名，可以在顶层用 `useCallback(...)` 或 `useOnHandleMsg(...)` 这类别名接口绑定。
 - `loadJava` 支持绝对路径；相对路径从当前插件目录开始找。
@@ -2067,7 +2073,7 @@ unhook(handle);
 | 代码 | 说明 |
 | --- | --- |
 | `findClassList(Object usingStrings)` | 用字符串特征查找类，返回 `Class` 列表。按 WA 写法兼容单个字符串、`List`、`String[]`、`Object[]` 和 BeanShell 大括号数组；会同时收集类命中和方法所在类，没结果时再按单个字符串扩展查找。 |
-| `findMemberList(Object usingStrings)` | 用字符串特征查找成员，返回 `Member` 列表，可直接用于 Hook。按 WA 写法兼容单个字符串、`List`、`String[]`、`Object[]` 和 BeanShell 大括号数组；先收集字符串直接命中的方法/构造器，再追加类命中后展开的全部声明方法和构造器；联合查询完全没结果时才按单个字符串扩展查找。 |
+| `findMemberList(Object usingStrings)` | 用字符串特征查找直接命中的方法/构造器，返回 `Member` 列表，可用于 Hook。兼容单个字符串、`List`、`String[]`、`Object[]` 和 BeanShell 大括号数组；联合查询完全没结果时才按单个字符串补查，不再自动展开命中类的其它成员。 |
 
 参数说明：
 
@@ -2077,7 +2083,9 @@ unhook(handle);
 
 `findClass(String)` 只用于已知且跨版本稳定的完整类名。类名已混淆或会随微信版本变化时，应使用稳定字符串通过 `findClassList` / `findMemberList` 定位，不要把某个版本的混淆类名写进 `findClass`。
 
-`findMemberList` 的返回顺序是“直接方法命中在前，类命中展开成员在后”。类展开可能带来多个同类、同形状的成员，这不代表 DexKit 直接查询命中了多个目标。开发时应先通过逆向结果确认字符串查询直接命中唯一 descriptor，然后按声明类、参数、返回类型和修饰符从前往后取第一个合格成员；不要对包含类展开成员的整个列表强求全局唯一。如果直接查询本身命中多个 descriptor，应增强字符串锚点或结构签名，不能猜测第一项。
+当前经典测试版的 `findMemberList` 只返回方法查询直接命中的成员，不追加同类中未命中字符串的方法。若结果仍有多项，应通过逆向确认声明类、参数、返回类型和修饰符；无法消除歧义时不要猜第一项。确实需要遍历某个类时，先用 `findClassList` 定位并校验类，再显式筛选它的成员。
+
+类和成员子查询共用每个桥实例最多 64 条 LRU 缓存，缓存完整结果及空结果，返回独立列表；异常或解析不完整的结果不缓存。每次查询实时检查微信版本、APK/热更新及 ClassLoader 对应的项目运行身份，身份变化立即清空旧缓存，定位中变化则返回空结果并记错误，避免交付旧成员。缓存不跨进程、进程重启或桥实例保存；原生查询经过模块共享 DexKit 串行门。
 
 示例：
 
