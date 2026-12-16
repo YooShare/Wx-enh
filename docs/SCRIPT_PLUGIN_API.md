@@ -2,7 +2,7 @@
 
 ## 当前产品与迁名说明
 
-当前为 **Wx-enh 4.0.2 / Code64**，保留当前 18 项功能与本地脚本公开接口。Agent、在线市场和终端专用实现已物理移除；下方相关上游章节仅为历史资料，不能作为本产品现有能力的依据。`clearUnread` / `clearAllUnread` 保留原签名和返回语义，仅在脚本显式调用时定位原生入口，模块启动不再为其安排定位和重试。版本范围与验证见[4.0.2说明](YOO_402_RELEASE.md)。
+当前为 **Wx-enh 4.0.3 / Code65**，保留本地脚本公开接口。QQ 音乐点歌调整属于模块内部功能，不改变 WA 风格脚本 API。Agent、在线市场和终端专用实现已物理移除；下方相关上游章节仅为历史资料，不能作为本产品现有能力的依据。`clearUnread` / `clearAllUnread` 保留原签名和返回语义，仅在脚本显式调用时定位原生入口，模块启动不再为其安排定位和重试。版本范围与验证见[4.0.3说明](YOO_403_RELEASE.md)。
 
 本地插件统一交给经典 BeanShell，来源固定为 Hchat `feat/libxposed-102` 的 `0913cb7ca48f506d395c8b525cfa1aa7579c0cd3`。无需设置 `engine` 或切换模式；本地插件的公开函数、目录和原配置继续使用原宿主桥。`__yoo_interpreter` / `__hchat_interpreter` 是真实的 `bsh.Interpreter`，内部 `__yoo_engine` / `__hchat_engine` 才是宿主适配器。真实 Java 线程、`synchronized`、`wait/notify` 沿用经典语义；新快照为经典引擎专用格式，旧 Rust 与测试1经典快照必须由原脚本重编译。见[历史测试范围](CLASSIC_BSH_TEST.md)及[源码来源](CLASSIC_BSH_SOURCE.md)。以下带旧版本号的描述属于历史实现。
 

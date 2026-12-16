@@ -27,6 +27,20 @@ fun main() {
         TestStorage.reset()
         val settings = QQMusicOrderSettings(Context())
         check(settings.appId() == QQMusicOrderSettings.DEFAULT_APP_ID)
+        check(QQMusicOrderSettings.DEFAULT_LIST_SELECTION_MODE)
+        check(QQMusicOrderSettings.DEFAULT_XML_LIST_MODE.not())
+        check(QQMusicOrderSettings.DEFAULT_SEARCH_LIST_LENGTH == 10)
+        check(settings.searchListLength() == 10)
+        check(settings.accountConfig() == QQMusicAccountConfig.DEFAULT)
+        TestStorage.integers[QQMusicOrderSettings.KEY_SEARCH_LIST_LENGTH] = 99
+        check(settings.searchListLength() == QQMusicOrderSettings.MAX_SEARCH_LIST_LENGTH)
+        TestStorage.integers[QQMusicOrderSettings.KEY_SEARCH_LIST_LENGTH] = 0
+        check(settings.searchListLength() == QQMusicOrderSettings.MIN_SEARCH_LIST_LENGTH)
+        TestStorage.strings[QQMusicOrderSettings.KEY_ACCOUNT_UIN] = " 123456789 "
+        TestStorage.strings[QQMusicOrderSettings.KEY_ACCOUNT_UID] = "987654321"
+        TestStorage.strings[QQMusicOrderSettings.KEY_ACCOUNT_GUID] = "custom-guid"
+        TestStorage.strings[QQMusicOrderSettings.KEY_ACCOUNT_OPEN_UDID] = "device-id"
+        check(settings.accountConfig() == QQMusicAccountConfig("123456789", "987654321", "custom-guid", "device-id"))
         check(!settings.useMusicVideoCard())
         TestStorage.booleans[QQMusicOrderSettings.KEY_USE_MUSIC_VIDEO_CARD] = true
         check(settings.useMusicVideoCard())
@@ -208,6 +222,67 @@ fun main() {
         } finally { h.close() }
     }
 
+    test("text list mode isolates candidates by chat and sender then resolves selected item") {
+        TestStorage.reset(allowedTalkers = setOf(GROUP))
+        TestStorage.booleans[QQMusicOrderSettings.KEY_LIST_SELECTION_MODE] = true
+        val state = WeChatTestState()
+        val first = musicCandidate("song-one", "第一首", 101L)
+        val second = musicCandidate("song-two", "第二首", 202L)
+        val runtime = QQMusicOrderRuntime(
+            Context(),
+            { _, _ -> },
+            searchCandidates = { _, _, length ->
+                check(length == 10)
+                QQMusicSearchResult.Success(first, listOf(first, second))
+            },
+            resolveMusic = { candidate, _ ->
+                QQMusicSearchResult.Success(candidate.copy(playUrl = "https://fixture.qq/${candidate.mid}.mp3"))
+            },
+            thumbnailLoader = { byteArrayOf(1) }
+        )
+        try {
+            WeChatApis.bind(state)
+            runtime.install {}
+            state.changes.emit(WeChatMessageChangeApi.MessageChange(true, message(71, 701, "member-a:\n点歌测试")))
+            drainRuntime(runtime)
+            check(state.sender.textMessages.single().second.contains("1. 第一首"))
+            check(state.sender.textMessages.single().second.contains("2. 第二首"))
+            check(state.cards.get() == 0)
+            state.changes.emit(WeChatMessageChangeApi.MessageChange(true, message(72, 702, "member-b:\n2")))
+            drainRuntime(runtime)
+            check(state.sender.quoteReplies.get() == 0 && state.cards.get() == 0)
+            state.changes.emit(WeChatMessageChangeApi.MessageChange(true, message(73, 703, "member-a:\n2")))
+            drainRuntime(runtime)
+            check(state.cards.get() == 1)
+            check(state.type3Cards.single().musicUrl.endsWith("song-two"))
+        } finally { runtime.destroy() }
+    }
+
+    test("XML list escapes candidate markup and uses AppMsg sender") {
+        TestStorage.reset(allowedTalkers = setOf(GROUP))
+        TestStorage.booleans[QQMusicOrderSettings.KEY_LIST_SELECTION_MODE] = true
+        TestStorage.booleans[QQMusicOrderSettings.KEY_XML_LIST_MODE] = true
+        val state = WeChatTestState()
+        val candidate = musicCandidate("xml-mid", "<Song & ]]>\uFFFE\uD800", 303L).copy(singer = "Singer & <")
+        val runtime = QQMusicOrderRuntime(
+            Context(),
+            { _, _ -> },
+            searchCandidates = { _, _, _ -> QQMusicSearchResult.Success(candidate, listOf(candidate)) },
+            resolveMusic = { track, _ -> QQMusicSearchResult.Success(track.copy(playUrl = "https://fixture.qq/xml.mp3")) }
+        )
+        try {
+            WeChatApis.bind(state)
+            runtime.install {}
+            state.changes.emit(WeChatMessageChangeApi.MessageChange(true, message(74, 704, "member-a:\n点歌XML")))
+            drainRuntime(runtime)
+            val xml = state.sender.xmlMessages.single().second
+            check(xml.contains("<recorditem><![CDATA[<recordinfo>"))
+            check(xml.contains("&lt;Song &amp; ]]&gt; - Singer &amp; &lt;"))
+            check(!xml.contains("<Song &"))
+            check(xml.contains("输入序号(1-10)"))
+        } finally { runtime.destroy() }
+    }
+
     test("send-button interception remains; unknown account fails closed") {
         val h = harness(intercept = true)
         try {
@@ -293,11 +368,56 @@ fun main() {
         } finally { runtime.destroy() }
     }
 
+    test("destroy after a late successful list search never stores or sends candidates") {
+        TestStorage.reset(allowedTalkers = setOf(GROUP))
+        TestStorage.booleans[QQMusicOrderSettings.KEY_LIST_SELECTION_MODE] = true
+        val state = WeChatTestState()
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val completed = CountDownLatch(1)
+        val candidate = musicCandidate("late-mid", "Late result", 808L)
+        val runtime = QQMusicOrderRuntime(
+            Context(),
+            { _, _ -> },
+            searchCandidates = { _, _, _ ->
+                started.countDown()
+                while (true) {
+                    try {
+                        release.await()
+                        break
+                    } catch (_: InterruptedException) {
+                        // Model an HTTP request which returns successfully after shutdown.
+                    }
+                }
+                completed.countDown()
+                QQMusicSearchResult.Success(candidate, listOf(candidate))
+            }
+        )
+        try {
+            WeChatApis.bind(state)
+            runtime.install {}
+            state.changes.emit(WeChatMessageChangeApi.MessageChange(true, message(81, 801, "member-a:\n点歌迟到")))
+            check(started.await(2, TimeUnit.SECONDS))
+            runtime.destroy()
+            release.countDown()
+            check(completed.await(2, TimeUnit.SECONDS))
+            check(executorOf(runtime).awaitTermination(2, TimeUnit.SECONDS))
+            check(state.sender.textMessages.isEmpty())
+            check(state.sender.xmlMessages.isEmpty())
+            val cacheField = QQMusicOrderRuntime::class.java.getDeclaredField("selectionCache")
+            cacheField.isAccessible = true
+            check((cacheField.get(runtime) as Map<*, *>).isEmpty())
+        } finally {
+            release.countDown()
+            runtime.destroy()
+        }
+    }
+
     check(cases == EXPECTED_CASES) { "fixture count changed: $cases != $EXPECTED_CASES" }
     println("QQMusicOrderRuntime fixture cases passed: $cases; skipped=0")
 }
 
-private const val EXPECTED_CASES = 15
+private const val EXPECTED_CASES = 18
 
 private data class Harness(
     val state: WeChatTestState,
@@ -389,6 +509,20 @@ private fun message(
     flag = 0,
     msgSource = "",
     selfWxId = SELF
+)
+
+private fun musicCandidate(mid: String, title: String, id: Long): QQMusicTrack = QQMusicTrack(
+    title = title,
+    singer = "测试歌手",
+    mid = mid,
+    playUrl = "",
+    lyric = "",
+    durationSeconds = 120,
+    coverUrl = "https://fixture.qq/$mid.jpg",
+    landingUrl = "https://y.qq.com/n/ryqq/songDetail/$mid",
+    musicVideoLandingUrl = "http://c.y.qq.com/v8/playsong.html?songmid=$mid",
+    songId = id,
+    mediaMid = "media-$mid"
 )
 
 private fun executorOf(runtime: QQMusicOrderRuntime): java.util.concurrent.ExecutorService {

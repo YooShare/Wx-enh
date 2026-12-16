@@ -98,16 +98,25 @@ def main():
           and '开启后使用 type=76切歌模式' in qq)
     qq_provider = (ROOT/'app/src/main/java/dev/yoo/feature/music/QQMusicOrderSettingsProvider.kt').read_text(encoding='utf-8')
     check('QQ point-song subtitle no longer describes switching between card formats',
-          '搜索 QQ 音乐并发送卡片或歌曲语音' in qq_provider
+          '列表选歌并发送 QQ 音乐卡片或歌曲语音' in qq_provider
           and '可同时发送并切换' not in qq_provider)
     check('QQ chat picker uses standardized ActionRow typography and original callback', '允许他人点歌的聊天' in qq and 'onPickTalkers' in qq and 'SettingsActionRow(' in qq)
     check('Plugin management entry uses standardized settings-row typography', 'SettingsActionRow("本地插件管理"' in plugin)
     check('QQ trigger/singer/AppID fields use unified settings typography and gray surface',
-          qq.count('useSettingsRowTypography = true') == 3 and qq.count('useSecondaryVariantSurface = true') == 3)
+          qq.count('useSettingsRowTypography = true') == 2 and qq.count('useSecondaryVariantSurface = true') == 2)
     check('QQ AppID field keeps empty-value behavior and displays the built-in default as hint',
           'mutableStateOf(sp.getString(QQMusicOrderSettings.KEY_APP_ID, "").orEmpty())' in qq
           and 'title = "AppID"' in qq and 'placeholder = QQMusicOrderSettings.DEFAULT_APP_ID' in qq
           and 'KEY_APP_ID, it).commit()' in qq)
+    qq_list_page=function(sections, 'QQMusicOrderListPage')
+    check('QQ list page exposes text/XML mode and default ten-result cap',
+          'KEY_LIST_SELECTION_MODE' in qq_list_page and 'KEY_XML_LIST_MODE' in qq_list_page
+          and 'DEFAULT_SEARCH_LIST_LENGTH.toString()' in qq_list_page)
+    qq_account_page=function(sections, 'QQMusicOrderAccountPage')
+    check('QQ account settings expose all four configurable identifiers and read-only status',
+          all(key in qq_account_page for key in ('KEY_ACCOUNT_UIN','KEY_ACCOUNT_UID','KEY_ACCOUNT_GUID','KEY_ACCOUNT_OPEN_UDID'))
+          and 'queryZteAccountStatus(snapshot)' in qq_account_page
+          and 'maskQQAccount(result.uin)' in qq_account_page)
     field = function(pages, 'InputRow')
     check('Focused inputs react to keyboard height', 'LaunchedEffect(focused, imeBottom)' in field and 'if (focused)' in field and 'WindowInsets.ime.getBottom' in field)
     check('Relocation follows layout without stealing focus', 'withFrameNanos' in field and 'bringIntoViewRequester.bringIntoView()' in field and 'requestFocus' not in field)

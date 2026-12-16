@@ -1,6 +1,6 @@
 # Wx-enh
 
-微信功能增强模块。当前源码版本：**4.0.2（Code64）**。本地插件统一使用经典 Java BeanShell，修复 Bot 比较/三元表达式解析，收紧成员定位并缓存结果，优化插件开关响应。保留当前 18 项功能、公开脚本与微信 API、原配置，以及微信 8.0.78 / 3180、8.0.80 / 3220、8.0.81 / 3240 绑定和未知版本按能力定位。QQ 点歌默认 type=3、可选 type=76。沿用原包名、原证书、ARM64、libxposed API102、R8和资源压缩，详见[4.0.2更新说明](docs/YOO_402_RELEASE.md)。
+微信功能增强模块。当前源码版本：**4.0.3（Code65）**。本地插件统一使用经典 Java BeanShell，优化插件开关响应。保留公开脚本与微信 API、原配置，以及微信 8.0.78 / 3180、8.0.80 / 3220、8.0.81 / 3240 绑定和未知版本按能力定位。QQ 点歌改用 Desktop 搜索、默认 10 首列表选歌、可配置账号参数和中兴版只读状态查询；不含自动刷取时长。沿用原包名、原证书、ARM64、libxposed API102、R8 和资源压缩，详见[4.0.3更新说明](docs/YOO_403_RELEASE.md)。
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 

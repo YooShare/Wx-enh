@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,9 @@ import androidx.compose.ui.unit.sp
 import dev.yoo.hooks.items.antirecall.AntiRecallSettings
 import dev.yoo.hooks.items.chattime.ChatTimeStyleSettings
 import dev.yoo.hooks.items.gameemoji.GameEmojiSettings
+import dev.yoo.feature.music.QQMusicAccountConfig
+import dev.yoo.feature.music.QQMusicAccountStatus
+import dev.yoo.feature.music.QQMusicClient
 import dev.yoo.hooks.items.musicorder.QQMusicOrderSettings
 import dev.yoo.hooks.items.scheduledtask.ScheduledTaskContentItem
 import dev.yoo.hooks.items.scheduledtask.ScheduledTaskItem
@@ -59,6 +63,8 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -68,6 +74,8 @@ import java.util.Locale
 internal sealed class QQMusicOrderRoute {
     object Main : QQMusicOrderRoute()
     data class ContactPicker(val request: ContactPickerRequest) : QQMusicOrderRoute()
+    object AccountSettings : QQMusicOrderRoute()
+    object ListSettings : QQMusicOrderRoute()
 }
 
 @Composable
@@ -92,6 +100,8 @@ internal fun QQMusicOrderMiuixPage(
                 sp = sp,
                 allowedTalkers = allowedTalkers,
                 onBack = onBack,
+                onOpenAccountSettings = { route = QQMusicOrderRoute.AccountSettings },
+                onOpenListSettings = { route = QQMusicOrderRoute.ListSettings },
                 onPickTalkers = {
                     route = QQMusicOrderRoute.ContactPicker(
                         ContactPickerRequest(
@@ -117,6 +127,16 @@ internal fun QQMusicOrderMiuixPage(
                     route = QQMusicOrderRoute.Main
                 }
             )
+            QQMusicOrderRoute.AccountSettings -> QQMusicOrderAccountPage(
+                context = context,
+                settings = settings,
+                onBack = { route = QQMusicOrderRoute.Main }
+            )
+            QQMusicOrderRoute.ListSettings -> QQMusicOrderListPage(
+                settings = settings,
+                sp = sp,
+                onBack = { route = QQMusicOrderRoute.Main }
+            )
         }
     }
 }
@@ -127,15 +147,14 @@ internal fun QQMusicOrderMainPage(
     sp: SharedPreferences,
     allowedTalkers: Set<String>,
     onBack: () -> Unit,
+    onOpenAccountSettings: () -> Unit,
+    onOpenListSettings: () -> Unit,
     onPickTalkers: () -> Unit
 ) {
     val listState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
     var customSingerEnabled by remember {
         mutableStateOf(sp.getBoolean(QQMusicOrderSettings.KEY_CUSTOM_SINGER, QQMusicOrderSettings.DEFAULT_CUSTOM_SINGER))
-    }
-    var triggers by remember {
-        mutableStateOf(sp.getString(QQMusicOrderSettings.KEY_TRIGGERS, QQMusicOrderSettings.DEFAULT_TRIGGERS).orEmpty())
     }
     var defaultSinger by remember {
         mutableStateOf(sp.getString(QQMusicOrderSettings.KEY_DEFAULT_SINGER, QQMusicOrderSettings.DEFAULT_SINGER).orEmpty())
@@ -200,19 +219,20 @@ internal fun QQMusicOrderMainPage(
                     )
                 }
             }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "指令") }
+            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "选歌与请求") }
             item {
                 SettingsCard {
-                    InputRow(
-                        title = "触发词",
-                        summary = "多个触发词用逗号分隔",
-                        value = triggers,
-                        useSecondaryVariantSurface = true,
-                        useSettingsRowTypography = true
-                    ) {
-                        triggers = it
-                        sp.edit().putString(QQMusicOrderSettings.KEY_TRIGGERS, it).commit()
-                    }
+                    SettingsActionRow(
+                        "选歌列表与触发词",
+                        "列表选择、普通/XML 格式、列表长度和触发词",
+                        onOpenListSettings
+                    )
+                    InsetDivider()
+                    SettingsActionRow(
+                        "QQ 音乐账号参数",
+                        "配置 UIN、UID、GUID、OpenUDID，并查询本人只读状态",
+                        onOpenAccountSettings
+                    )
                 }
             }
             item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "音乐卡片") }
@@ -280,6 +300,316 @@ internal fun QQMusicOrderMainPage(
             }
         }
     }
+}
+
+@Composable
+internal fun QQMusicOrderListPage(
+    settings: QQMusicOrderSettings,
+    sp: SharedPreferences,
+    onBack: () -> Unit
+) {
+    val scrollBehavior = MiuixScrollBehavior()
+    var listSelection by remember {
+        mutableStateOf(settings.listSelectionMode())
+    }
+    var xmlList by remember {
+        mutableStateOf(settings.xmlListMode())
+    }
+    var listLength by remember {
+        mutableStateOf(settings.searchListLength().toString())
+    }
+    var triggers by remember {
+        mutableStateOf(sp.getString(QQMusicOrderSettings.KEY_TRIGGERS, QQMusicOrderSettings.DEFAULT_TRIGGERS).orEmpty())
+    }
+
+    PageScaffold(
+        title = "选歌列表",
+        largeTitle = "选歌列表",
+        scrollBehavior = scrollBehavior,
+        onBack = onBack
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+            contentPadding = PaddingValues(
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = padding.calculateBottomPadding() + 24.dp
+            )
+        ) {
+            item { SmallTitle(text = "列表选歌") }
+            item {
+                SettingsCard {
+                    SwitchRow(
+                        checked = listSelection,
+                        title = "列表选歌模式",
+                        summary = "开启后发送候选列表，3分钟内回复序号选择；关闭时直接处理第一首",
+                        onCheckedChange = { enabled ->
+                            listSelection = enabled
+                            sp.edit().putBoolean(QQMusicOrderSettings.KEY_LIST_SELECTION_MODE, enabled)
+                                .putBoolean(QQMusicOrderSettings.KEY_XML_LIST_MODE, enabled && xmlList).commit()
+                            if (!enabled) xmlList = false
+                        }
+                    )
+                    InsetDivider()
+                    SwitchRow(
+                        checked = xmlList,
+                        title = "XML 列表",
+                        summary = "关闭时发送普通文本列表",
+                        enabled = listSelection,
+                        onCheckedChange = { enabled ->
+                            xmlList = enabled
+                            sp.edit().putBoolean(QQMusicOrderSettings.KEY_XML_LIST_MODE, enabled).commit()
+                        }
+                    )
+                    InsetDivider()
+                    InputRow(
+                        title = "列表长度",
+                        summary = "搜索候选数量，1–50 首；默认 10 首",
+                        value = listLength,
+                        useSecondaryVariantSurface = true,
+                        useSettingsRowTypography = true,
+                        placeholder = QQMusicOrderSettings.DEFAULT_SEARCH_LIST_LENGTH.toString()
+                    ) { value ->
+                        val digits = value.filter(Char::isDigit).take(6)
+                        if (digits.isEmpty()) {
+                            listLength = ""
+                            sp.edit().remove(QQMusicOrderSettings.KEY_SEARCH_LIST_LENGTH).commit()
+                        } else {
+                            val bounded = digits.toIntOrNull()?.coerceIn(
+                                QQMusicOrderSettings.MIN_SEARCH_LIST_LENGTH,
+                                QQMusicOrderSettings.MAX_SEARCH_LIST_LENGTH
+                            ) ?: QQMusicOrderSettings.DEFAULT_SEARCH_LIST_LENGTH
+                            listLength = bounded.toString()
+                            sp.edit().putInt(QQMusicOrderSettings.KEY_SEARCH_LIST_LENGTH, bounded).commit()
+                        }
+                    }
+                }
+            }
+            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "指令") }
+            item {
+                SettingsCard {
+                    InputRow(
+                        title = "触发词",
+                        summary = "多个触发词用逗号分隔",
+                        value = triggers,
+                        useSecondaryVariantSurface = true,
+                        useSettingsRowTypography = true
+                    ) {
+                        triggers = it
+                        sp.edit().putString(QQMusicOrderSettings.KEY_TRIGGERS, it).commit()
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun QQMusicOrderAccountPage(
+    context: Context,
+    settings: QQMusicOrderSettings,
+    onBack: () -> Unit
+) {
+    val sp = remember { YooStorage.preferences(context, QQMusicOrderSettings.PREFS_NAME) }
+    val scrollBehavior = MiuixScrollBehavior()
+    val scope = rememberCoroutineScope()
+    var account by remember { mutableStateOf(settings.accountConfig()) }
+    var querying by remember { mutableStateOf(false) }
+    var statusRequestGeneration by remember { mutableStateOf(0L) }
+    var queryError by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf<QQMusicAccountStatus?>(null) }
+
+    fun saveAccount(next: QQMusicAccountConfig) {
+        statusRequestGeneration += 1L
+        querying = false
+        account = next
+        sp.edit()
+            .putString(QQMusicOrderSettings.KEY_ACCOUNT_UIN, next.uin)
+            .putString(QQMusicOrderSettings.KEY_ACCOUNT_UID, next.uid)
+            .putString(QQMusicOrderSettings.KEY_ACCOUNT_GUID, next.guid)
+            .putString(QQMusicOrderSettings.KEY_ACCOUNT_OPEN_UDID, next.openUdid)
+            .commit()
+        status = null
+        queryError = ""
+    }
+
+    PageScaffold(
+        title = "QQ音乐账号",
+        largeTitle = "QQ音乐账号",
+        scrollBehavior = scrollBehavior,
+        onBack = onBack
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+            contentPadding = PaddingValues(
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = padding.calculateBottomPadding() + 24.dp
+            )
+        ) {
+            item { SmallTitle(text = "中兴版请求参数") }
+            item {
+                SettingsCard {
+                    InputRow(
+                        title = "账号 UIN",
+                        summary = "真实 QQ 号；搜索请求会发送此值给 QQ 音乐",
+                        value = account.uin,
+                        useSecondaryVariantSurface = true,
+                        useSettingsRowTypography = true,
+                        placeholder = QQMusicOrderSettings.DEFAULT_ACCOUNT_CONFIG.uin
+                    ) { value -> saveAccount(account.copy(uin = value.filter(Char::isDigit).take(20))) }
+                    InsetDivider()
+                    InputRow(
+                        title = "账号 UID",
+                        summary = "播放请求中的 UID；留空时使用 UIN",
+                        value = account.uid,
+                        useSecondaryVariantSurface = true,
+                        useSettingsRowTypography = true,
+                        placeholder = QQMusicOrderSettings.DEFAULT_ACCOUNT_CONFIG.uid
+                    ) { value -> saveAccount(account.copy(uid = value.filter(Char::isDigit).take(20))) }
+                    InsetDivider()
+                    InputRow(
+                        title = "GUID",
+                        summary = "CgiGetTempVkey 与 UrlGetVkey 共用此值",
+                        value = account.guid,
+                        useSecondaryVariantSurface = true,
+                        useSettingsRowTypography = true,
+                        placeholder = QQMusicOrderSettings.DEFAULT_ACCOUNT_CONFIG.guid
+                    ) { value ->
+                        saveAccount(account.copy(guid = value.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(64)))
+                    }
+                    InsetDivider()
+                    InputRow(
+                        title = "OpenUDID",
+                        summary = "中兴版播放请求设备标识；可留空",
+                        value = account.openUdid,
+                        useSecondaryVariantSurface = true,
+                        useSettingsRowTypography = true,
+                        placeholder = QQMusicOrderSettings.DEFAULT_ACCOUNT_CONFIG.openUdid
+                    ) { value ->
+                        saveAccount(account.copy(openUdid = value.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(64)))
+                    }
+                    Text(
+                        text = "QQ 搜索按参考结构使用 HTTP；歌曲关键词和 UIN 会发送给腾讯，请只填写本人账号信息。",
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                    )
+                }
+            }
+            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "账号状态（只读）") }
+            item {
+                SettingsCard {
+                    SettingsActionRow(
+                        title = if (querying) "正在查询" else "查询本人账号状态",
+                        summary = "仅读取当前 UIN 的状态和剩余时长；不会提交领取/刷取请求",
+                        onClick = {
+                            if (!querying) {
+                                querying = true
+                                queryError = ""
+                                status = null
+                                val snapshot = settings.accountConfig()
+                                val requestGeneration = ++statusRequestGeneration
+                                scope.launch {
+                                    val outcome = runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            QQMusicClient().queryZteAccountStatus(snapshot)
+                                        }
+                                    }
+                                    if (requestGeneration == statusRequestGeneration && settings.accountConfig() == snapshot) {
+                                        outcome.onSuccess { status = it }
+                                            .onFailure { queryError = "查询失败，请检查网络或本人账号参数后重试" }
+                                        querying = false
+                                    }
+                                }
+                            }
+                        }
+                    )
+                }
+            }
+            if (queryError.isNotBlank()) {
+                item {
+                    SettingsCard {
+                        Text(
+                            text = "查询失败：$queryError",
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                        )
+                    }
+                }
+            }
+            status?.let { result ->
+                item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "查询结果") }
+                item {
+                    SettingsCard {
+                        Text(
+                            text = "UIN ${maskQQAccount(result.uin)} · UID ${maskQQAccount(result.uid)}",
+                            color = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                        InsetDivider()
+                        Text(
+                            text = "状态：${qqMusicStatusLabel(result.statusCode)}",
+                            color = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                        Text(
+                            text = "剩余时长：${result.remainSeconds?.let(::formatQQMusicDuration) ?: "--"}",
+                            color = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                        Text(
+                            text = "权益到期：${result.expireEpochSeconds?.let(::formatQQMusicExpiry) ?: "--"}",
+                            color = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                        Text(
+                            text = "设备次数：${result.alreadyClaimed?.toString() ?: "--"} / ${result.claimLimit?.toString() ?: "--"} · 可试听：${result.canAudition?.let { if (it) "是" else "否" } ?: "--"}",
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                        Text(
+                            text = "视频奖励：${result.videoRewardSeconds?.let(::formatQQMusicDuration) ?: "--"} · 签到奖励：${result.signRewardSeconds?.let(::formatQQMusicDuration) ?: "--"}",
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                        Text(
+                            text = "状态查询未成功时不代表账号无权益；结果以 QQ 音乐客户端为准。",
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun maskQQAccount(value: String): String = if (value.length <= 4) value else "••••${value.takeLast(4)}"
+
+private fun formatQQMusicDuration(value: Long): String {
+    val seconds = value.coerceAtLeast(0L)
+    val days = seconds / 86_400
+    val hours = seconds % 86_400 / 3_600
+    val minutes = seconds % 3_600 / 60
+    return when {
+        days > 0 -> "${days}天 ${hours}小时 ${minutes}分"
+        hours > 0 -> "${hours}小时 ${minutes}分"
+        else -> "${minutes}分 ${seconds % 60}秒"
+    }
+}
+
+private fun formatQQMusicExpiry(value: Long): String = runCatching {
+    SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(value * 1000L))
+}.getOrDefault("--")
+
+private fun qqMusicStatusLabel(code: Int?): String = when (code) {
+    1 -> "无畅听权益"
+    2 -> "账号正常"
+    4 -> "免费畅听不可用"
+    5 -> "账号未登录或不存在"
+    0 -> "无状态或未查询"
+    null -> "未知"
+    else -> "状态 $code"
 }
 
 @Composable

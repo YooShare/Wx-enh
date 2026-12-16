@@ -21,7 +21,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 class QQMusicClientConcurrencyTest {
-    @Test fun independentClientsKeepLocalInputsAndResponsesSeparateWithUpstreamFixedYunIdentity() {
+    @Test fun independentClientsKeepAccountAndResponseInputsSeparate() {
         val server = ConcurrentMusicServer(barrierParticipants = 2)
         val first = QQMusicClient(
             client = server.newClient(),
@@ -33,8 +33,10 @@ class QQMusicClientConcurrencyTest {
         )
         val executor = Executors.newFixedThreadPool(2)
         try {
-            val alphaFuture = executor.submit(Callable { first.search("alpha") })
-            val betaFuture = executor.submit(Callable { second.search("beta") })
+            val accountA = QQMusicAccountConfig("111111111", "111111112", "alpha-guid", "alpha-device")
+            val accountB = QQMusicAccountConfig("222222221", "222222222", "beta-guid", "beta-device")
+            val alphaFuture = executor.submit(Callable { first.search("alpha", accountA) })
+            val betaFuture = executor.submit(Callable { second.search("beta", accountB) })
             val alpha = success(alphaFuture.get(10, TimeUnit.SECONDS))
             val beta = success(betaFuture.get(10, TimeUnit.SECONDS))
 
@@ -42,20 +44,20 @@ class QQMusicClientConcurrencyTest {
             assertEquals("https://cdn.example/mid-beta.mp3", beta.playUrl)
             val bySongMid = server.vkeyRequests.associateBy { it.songMid }
             assertEquals(setOf("mid-alpha", "mid-beta"), bySongMid.keys)
-            assertEquals("Yun", bySongMid.getValue("mid-alpha").guid)
-            assertEquals("Yun", bySongMid.getValue("mid-beta").guid)
+            assertEquals("alpha-guid", bySongMid.getValue("mid-alpha").guid)
+            assertEquals("beta-guid", bySongMid.getValue("mid-beta").guid)
             assertEquals("ppurl-101", bySongMid.getValue("mid-alpha").ppurl)
             assertEquals("ppurl-202", bySongMid.getValue("mid-beta").ppurl)
-            assertEquals(setOf("Yun"), server.vkeyRequests.map { it.guid }.toSet())
-            assertTrue(server.vkeyRequests.all { it.mediaId == "Yun" })
-            assertEquals(setOf("nouid"), server.obtainRequests.map { it.openUdid }.toSet())
-            assertEquals(setOf("3449496653"), server.obtainRequests.map { it.uid }.toSet())
+            assertEquals(mapOf("mid-alpha" to "111111111", "mid-beta" to "222222221"), server.obtainRequests.associate { it.songMid to it.uin })
+            assertEquals(mapOf("mid-alpha" to "111111112", "mid-beta" to "222222222"), server.obtainRequests.associate { it.songMid to it.uid })
+            assertEquals(mapOf("mid-alpha" to "alpha-device", "mid-beta" to "beta-device"), server.obtainRequests.associate { it.songMid to it.openUdid })
+            assertEquals(mapOf("mid-alpha" to "alpha-guid", "mid-beta" to "beta-guid"), server.vkeyRequests.associate { it.songMid to it.mediaId })
         } finally {
             executor.shutdownNow()
         }
     }
 
-    @Test fun oneClientKeepsLocalInputsAndResponsesSeparateWithUpstreamFixedYunIdentity() {
+    @Test fun oneClientUsesPerRequestAccountConfigWithoutCrossRequestMixing() {
         val server = ConcurrentMusicServer(barrierParticipants = 2)
         val client = QQMusicClient(
             client = server.newClient(),
@@ -63,24 +65,28 @@ class QQMusicClientConcurrencyTest {
         )
         val executor = Executors.newFixedThreadPool(2)
         try {
-            val alphaFuture = executor.submit(Callable { client.search("alpha") })
-            val betaFuture = executor.submit(Callable { client.search("beta") })
+            val alphaConfig = QQMusicAccountConfig("111111111", "111111112", "alpha-guid", "alpha-device")
+            val betaConfig = QQMusicAccountConfig("222222221", "222222222", "beta-guid", "beta-device")
+            val alphaFuture = executor.submit(Callable { client.search("alpha", alphaConfig) })
+            val betaFuture = executor.submit(Callable { client.search("beta", betaConfig) })
             val alpha = success(alphaFuture.get(10, TimeUnit.SECONDS))
             val beta = success(betaFuture.get(10, TimeUnit.SECONDS))
-            val gamma = success(client.search("gamma"))
+            val gamma = success(client.search("gamma", QQMusicAccountConfig("333333331", "333333332", "gamma-guid", "gamma-device")))
 
             assertEquals("https://cdn.example/mid-alpha.mp3", alpha.playUrl)
             assertEquals("https://cdn.example/mid-beta.mp3", beta.playUrl)
             assertEquals("https://cdn.example/mid-gamma.mp3", gamma.playUrl)
             val guidsBySongMid = server.vkeyRequests.associate { it.songMid to it.guid }
             assertEquals(setOf("mid-alpha", "mid-beta", "mid-gamma"), guidsBySongMid.keys)
-            assertEquals(setOf("Yun"), guidsBySongMid.values.toSet())
+            assertEquals(mapOf("mid-alpha" to "alpha-guid", "mid-beta" to "beta-guid", "mid-gamma" to "gamma-guid"), guidsBySongMid)
             assertEquals("ppurl-101", server.vkeyRequests.single { it.songMid == "mid-alpha" }.ppurl)
             assertEquals("ppurl-202", server.vkeyRequests.single { it.songMid == "mid-beta" }.ppurl)
             assertEquals("ppurl-303", server.vkeyRequests.single { it.songMid == "mid-gamma" }.ppurl)
-            assertTrue(server.vkeyRequests.all { it.mediaId == "Yun" })
+            assertEquals(mapOf("mid-alpha" to "alpha-guid", "mid-beta" to "beta-guid", "mid-gamma" to "gamma-guid"), server.vkeyRequests.associate { it.songMid to it.mediaId })
             assertEquals(3, server.obtainRequests.size)
-            assertTrue(server.obtainRequests.all { it.openUdid == "nouid" && it.uid == "3449496653" })
+            assertEquals(setOf("111111112", "222222222", "333333332"), server.obtainRequests.map { it.uid }.toSet())
+            assertEquals(setOf("111111111", "222222221", "333333331"), server.obtainRequests.map { it.uin }.toSet())
+            assertEquals(setOf("alpha-device", "beta-device", "gamma-device"), server.obtainRequests.map { it.openUdid }.toSet())
         } finally {
             executor.shutdownNow()
         }
@@ -120,7 +126,10 @@ class QQMusicClientConcurrencyTest {
         private fun route(request: Request): JSONObject {
             if (request.method == "GET" && request.url.queryParameter("data") != null) {
                 val root = JSONObject(request.url.queryParameter("data")!!)
-                val keyword = root.getJSONObject("req").getJSONObject("param").getString("query")
+                val search = root.getJSONObject("searchMusic")
+                val keyword = search.getJSONObject("param").getString("query")
+                check(search.getJSONObject("param").getInt("num_per_page") == 10)
+                check(root.getJSONObject("comm").has("uin"))
                 val song = songFor(keyword)
                 songsById[song.id] = song
                 return searchResponse(song)
@@ -145,10 +154,13 @@ class QQMusicClientConcurrencyTest {
         private fun obtainResponse(payload: JSONObject, call: JSONObject): JSONObject {
             val songId = call.getJSONObject("param").getJSONArray("songid").getLong(0)
             val comm = payload.getJSONObject("comm")
+            val song = songsById[songId] ?: throw IOException("No fixture song for $songId")
             obtainRequests += ObtainCapture(
                 songId = songId,
                 openUdid = comm.getString("OpenUDID"),
-                uid = comm.getString("uid")
+                uid = comm.getString("uid"),
+                uin = comm.getString("uin"),
+                songMid = song.mid
             )
             val data = JSONObject().put(
                 "tracks",
@@ -183,9 +195,7 @@ class QQMusicClientConcurrencyTest {
                     throw IOException("Fixture concurrency barrier timed out")
                 }
             }
-            return rpcResponse(
-                JSONObject().put("data", JSONObject().put("Yun", JSONObject().put("purl", url)))
-            )
+            return rpcResponse(JSONObject().put("data", JSONObject().put(guid, JSONObject().put("purl", url))))
         }
 
         private fun searchResponse(song: Song): JSONObject {
@@ -197,12 +207,8 @@ class QQMusicClientConcurrencyTest {
                 .put("file", JSONObject().put("media_mid", "media-${song.title}"))
                 .put("album", JSONObject().put("pmid", "album-${song.title}"))
             return JSONObject().put(
-                "code", 0
-            ).put(
-                "req",
-                JSONObject().put(
-                    "code", 0
-                ).put(
+                "searchMusic",
+                JSONObject().put("code", 0).put(
                     "data",
                     JSONObject().put("body", JSONObject().put("song", JSONObject().put("list", JSONArray().put(item))))
                 )
@@ -224,7 +230,7 @@ class QQMusicClientConcurrencyTest {
     }
 
     private data class VkeyCapture(val guid: String, val mediaId: String, val songMid: String, val ppurl: String)
-    private data class ObtainCapture(val songId: Long, val openUdid: String, val uid: String)
+    private data class ObtainCapture(val songId: Long, val openUdid: String, val uid: String, val uin: String, val songMid: String)
 
     companion object {
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()

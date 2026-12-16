@@ -274,9 +274,17 @@ def main():
     variable_input=function_body(pages,'VariableInputRow')
     assert 'SettingsTextFieldSurface(' in variable_input
     qq_page=function_body(sections,'QQMusicOrderMainPage')
-    assert qq_page.count('useSettingsRowTypography = true') == 3
-    assert qq_page.count('useSecondaryVariantSurface = true') == 3
+    assert qq_page.count('useSettingsRowTypography = true') == 2
+    assert qq_page.count('useSecondaryVariantSurface = true') == 2
     assert 'placeholder = QQMusicOrderSettings.DEFAULT_APP_ID' in qq_page
+    qq_list_page=function_body(sections,'QQMusicOrderListPage')
+    qq_settings=read('hooks/items/musicorder/QQMusicOrderSettings.kt')
+    assert 'DEFAULT_SEARCH_LIST_LENGTH = 10' in qq_settings
+    assert 'KEY_LIST_SELECTION_MODE' in qq_list_page and 'KEY_XML_LIST_MODE' in qq_list_page
+    qq_account_page=function_body(sections,'QQMusicOrderAccountPage')
+    for account_field in ('KEY_ACCOUNT_UIN','KEY_ACCOUNT_UID','KEY_ACCOUNT_GUID','KEY_ACCOUNT_OPEN_UDID'):
+        assert account_field in qq_account_page
+    assert 'queryZteAccountStatus(snapshot)' in qq_account_page
     qq_route=function_body(sections,'QQMusicOrderMiuixPage')
     assert 'useHomeSearchStyle = true' in qq_route
     contact_picker=function_body(pages,'ContactPickerPage')
@@ -301,8 +309,8 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text(encoding='utf-8')
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*64\b', build)
-    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"4\.0\.2"', build)
+    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*65\b', build)
+    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"4\.0\.3"', build)
     music_settings=(product/'hooks/items/musicorder/QQMusicOrderSettings.kt').read_text(encoding='utf-8')
     assert 'KEY_USE_MUSIC_VIDEO_CARD' in music_settings and 'DEFAULT_USE_MUSIC_VIDEO_CARD = false' in music_settings
     music_runtime=(product/'feature/music/QQMusicOrderRuntime.kt').read_text(encoding='utf-8')
@@ -526,7 +534,20 @@ def main():
         assert f'const val {capability} = false' in policy
     license_path=ROOT/'app/src/main/assets/third_party/AndroidLiquidGlass/LICENSE'
     assert license_path.is_file() and 'Apache License' in license_path.read_text(encoding='utf-8')
-    print('Wx-enh 4.0.2/Code64 source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, QQ point-song type-3 default/type-76 opt-in modes, independent product/bootstrap/navigation layers, classified neutral design, inline search, host information, scheduled chat/Moments paths, removed aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
+    qq_client=read('feature/music/QQMusicClient.kt')
+    qq_runtime=read('feature/music/QQMusicOrderRuntime.kt')
+    qq_settings=read('hooks/items/musicorder/QQMusicOrderSettings.kt')
+    assert 'SMARTBOX_URL' not in qq_client and 'searchBySmartbox' not in qq_client
+    assert 'put("searchMusic"' in qq_client and 'put("uin", normalizedAccount.uin)' in qq_client
+    assert 'CgiGetTempVkey' in qq_client and 'UrlGetVkey' in qq_client and 'music.qqmusiclite.MtLimitFreeSvr' in qq_client
+    assert 'QueryHandselVipInfo' in qq_client and 'QueryHandselRemainTime' in qq_client
+    assert 'HandselVipListenTime' not in qq_client
+    assert 'https://y.gtimg.cn/music/photo_new/T002R500x500M000' in qq_client
+    assert 'DEFAULT_SEARCH_LIST_LENGTH = 10' in qq_settings
+    assert 'DEFAULT_ACCOUNT_CONFIG = QQMusicAccountConfig.DEFAULT' in qq_settings
+    assert 'selectionCache' in qq_runtime and 'buildSelectionXml' in qq_runtime
+    assert 'shareMusicVideoWithAlbumUrl(' in qq_runtime and 'albumUrl,\n                    thumbData,' in qq_runtime
+    print('Wx-enh 4.0.3/Code65 source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, QQ Desktop search/no-smartbox, temp/ordinary Vkey, list selection, configurable account defaults, read-only ZTE status; independent product/bootstrap/navigation layers, removed aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
 
 if __name__=='__main__':
     main()

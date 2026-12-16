@@ -1,6 +1,6 @@
 # Yoo 脚本插件接口
 
-当前版本为 **4.0.2 / Code64 / `dev.yoo.wxenh`**，所有本地插件统一使用经典 Java BeanShell，保留公开宿主函数、原目录、配置和 Hook 门面。插件列表、配置和设置入口读取在后台执行，启停按提交顺序执行；界面即时显示待处理状态，完成后回读真实配置。`openSettings()` 仍在主线程调用，离开页面不取消已接受的启停。插件自建线程和资源仍须在 `onUnload` 中停止。来源、完整合同与设备验证边界见源码 `docs/YOO_402_RELEASE.md`、`docs/CLASSIC_BSH_SOURCE.md` 和 `docs/SCRIPT_PLUGIN_API.md`。Agent、在线市场和终端已移除；下方带旧版本或相关入口的说明为历史资料。本文件仅保留于源码，构建按既有配置排除该资产。
+当前版本为 **4.0.3 / Code65 / `dev.yoo.wxenh`**，所有本地插件统一使用经典 Java BeanShell，保留公开宿主函数、原目录、配置和 Hook 门面。插件列表、配置和设置入口读取在后台执行，启停按提交顺序执行；界面即时显示待处理状态，完成后回读真实配置。`openSettings()` 仍在主线程调用，离开页面不取消已接受的启停。插件自建线程和资源仍须在 `onUnload` 中停止。QQ 音乐点歌内部功能更新不改变脚本插件 API。来源、完整合同与设备验证边界见源码 `docs/YOO_403_RELEASE.md`、`docs/YOO_402_RELEASE.md` 和 `docs/CLASSIC_BSH_SOURCE.md`。Agent、在线市场和终端已移除；下方带旧版本或相关入口的说明为历史资料。本文件仅保留于源码，构建按既有配置排除该资产。
 
 历史版本 **2.0.6（Code 24）/ `dev.yoo.wxenh`**；当时适配范围见对应源码README。公开 API、JNI `dev.yoo.*`、配置根 `Yoo8078/` 和宿主媒体根 `Yoo/脚本插件` 不变。保留脚本 `downloadFinderMedia` 与共享视频号详情解析调度，按host profile使用已证的NetScene或CGI构造/发送/回调契约，不通过删除解析或新增视频号设置项处理报错。模块资源优先使用框架登记的APK，数据库wrapper缺项可局部补绑定。新包名不是旧包覆盖安装，勿同时启用新旧模块或删除用户配置。构建及离线验证不替代真实微信/具体用户插件验收；最终状态以随APK的验证记录为准。
 

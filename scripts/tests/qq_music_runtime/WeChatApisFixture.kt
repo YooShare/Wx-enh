@@ -39,6 +39,8 @@ class WeChatTestState(
 class TestMessageSender {
     val quoteReplies = AtomicInteger()
     val textReplies = AtomicInteger()
+    val textMessages = java.util.Collections.synchronizedList(mutableListOf<Pair<String, String>>())
+    val xmlMessages = java.util.Collections.synchronizedList(mutableListOf<Pair<String, String>>())
     var quoteSucceeds: Boolean = true
 
     fun sendQuote(talker: String, msgId: Long, content: String): Boolean {
@@ -48,6 +50,12 @@ class TestMessageSender {
 
     fun sendText(talker: String, content: String): Boolean {
         textReplies.incrementAndGet()
+        textMessages += talker to content
+        return true
+    }
+
+    fun sendXml(talker: String, content: String): Boolean {
+        xmlMessages += talker to content
         return true
     }
 }

@@ -6,6 +6,6 @@ import dev.yoo.ui.SimpleFeatureSettingsProvider
 class QQMusicOrderSettingsProvider : SimpleFeatureSettingsProvider(
     QQMusicOrderFeature.ID,
     "QQ点歌",
-    "搜索 QQ 音乐并发送卡片或歌曲语音",
+    "列表选歌并发送 QQ 音乐卡片或歌曲语音",
     FeatureSettingsProvider.CATEGORY_ENTERTAINMENT
 )

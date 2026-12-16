@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Compile the real QQMusicClient and fixture tests in isolation (no Gradle).
 
-Offline fixtures cover the pinned upstream Desktop/smartbox/detail request flow,
-matcher selection, lyric/Obtain/Vkey fallbacks, bounded responses and cleanup.
+Offline fixtures cover the user-specified Desktop request shape, temporary and
+ordinary Vkey branches, read-only status JSONP, account parameters, bounded
+responses and resource cleanup. No live QQ request is sent by default.
 Pass --live to additionally execute one public-song API smoke request.
 Android logging is stubbed; no WeChat runtime, account or database is accessed.
 """
@@ -66,9 +67,9 @@ public final class MusicSuite {
   }
   Result r=JUnitCore.runClasses(types);
   for(org.junit.runner.notification.Failure f:r.getFailures()) System.err.println(f.getTrace());
-  if(expected!=25 || !r.wasSuccessful() || r.getRunCount()!=expected || r.getIgnoreCount()!=0 || r.getAssumptionFailureCount()!=0)
+  if(expected!=29 || !r.wasSuccessful() || r.getRunCount()!=expected || r.getIgnoreCount()!=0 || r.getAssumptionFailureCount()!=0)
    throw new AssertionError("Music suite incomplete: ran="+r.getRunCount()+", expected="+expected);
-  System.out.println("QQ music client/matcher fully executed: 25 tests; skipped=0");
+  System.out.println("QQ music client/matcher fully executed: 29 tests; skipped=0");
  }
 }
 ''', encoding='utf-8')

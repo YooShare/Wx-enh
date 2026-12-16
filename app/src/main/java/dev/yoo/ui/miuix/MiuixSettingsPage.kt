@@ -1293,7 +1293,7 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
         CallMediaLimitFeature.ID -> listOf("通话媒体限制", "语音通话", "视频通话", "播放语音", "查看视频", "打开拍摄")
         GameEmojiFeature.ID -> listOf("指定骰子猜拳", "自定义骰子", "骰子点数", "猜拳结果", "剪刀", "石头", "布", "发送时选择")
         ScheduledTaskFeature.ID -> listOf("定时任务", "定时发送", "聊天发送", "朋友圈定时发布", "朋友圈任务", "文字图片视频", "计划发送", "循环发送", "每日发送", "每周发送", "定时转发")
-        QQMusicOrderFeature.ID -> listOf("QQ点歌", "点歌", "音乐卡片", "type=3", "type=76", "切换卡片类型", "点歌发送卡片", "点歌发送语音", "触发词", "歌手", "封面", "AppID", "允许点歌聊天")
+            QQMusicOrderFeature.ID -> listOf("QQ点歌", "点歌", "音乐卡片", "type=3", "type=76", "切换卡片类型", "点歌发送卡片", "点歌发送语音", "列表选歌", "XML列表", "账号参数", "状态查询", "UIN", "UID", "GUID", "OpenUDID", "触发词", "歌手", "封面", "AppID", "允许点歌聊天")
         SnsAntiRecallFeature.ID -> listOf(
             "朋友圈防撤回", "朋友圈评论防撤回", "评论防撤回", "已删除标签", "自定义撤回提示", "评论撤回提示", "提示开关", "三天可见", "个人主页朋友圈", "发现页朋友圈", "强制旧版个人主页朋友圈"
         )
