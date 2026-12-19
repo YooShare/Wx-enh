@@ -8,9 +8,9 @@ permissions:
 
 env:
   # Wx-enh 当前发布基线为 4.0.3 / Code65；本仓库 Actions 计数从 1 重新开始。
-  # 以 Code63 + workflow run number 生成版本 Code，首次正式运行（run 3）为 Code66。
+  # 以 Code62 + workflow run number 生成版本 Code；本轮运行4对应 Code66。
   HCAT_SINGLE_VERSION_NAME_BASE: "4.0.3"
-  HCAT_SINGLE_VERSION_CODE_BASE: "63"
+  HCAT_SINGLE_VERSION_CODE_BASE: "62"
   HCAT_SINGLE_RUN_NUMBER_BASE: "0"
 
 jobs:
