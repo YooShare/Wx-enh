@@ -7,9 +7,11 @@ permissions:
   contents: write
 
 env:
-  HCAT_SINGLE_VERSION_NAME_BASE: "5.5.6"
-  HCAT_SINGLE_VERSION_CODE_BASE: "490"
-  HCAT_SINGLE_RUN_NUMBER_BASE: "294"
+  # Wx-enh 当前发布基线为 4.0.3 / Code65；本仓库 Actions 计数从 1 重新开始。
+  # 以 Code63 + workflow run number 生成版本 Code，首次正式运行（run 3）为 Code66。
+  HCAT_SINGLE_VERSION_NAME_BASE: "4.0.3"
+  HCAT_SINGLE_VERSION_CODE_BASE: "63"
+  HCAT_SINGLE_RUN_NUMBER_BASE: "0"
 
 jobs:
   build:
