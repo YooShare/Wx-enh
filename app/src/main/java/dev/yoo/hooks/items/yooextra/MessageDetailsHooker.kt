@@ -1720,18 +1720,7 @@ private class MessageDetailsHooker(
         val view = KavaReflector.invoke(method, holder) as? View ?: return null
         if (view.visibility == View.GONE || !isViewWithinRoot(view, parent)) return null
         val clickArea = findHolderView(holder, "clickArea", holderClickAreaFieldCache)
-        if (view === clickArea && !hasMessageSizedBounds(view, parent)) return null
-        return view
-    }
-
-    private fun hasMessageSizedBounds(view: View, parent: ViewGroup): Boolean {
-        if (view.width <= 0 || parent.width <= 0 || !isViewWithinRoot(view, parent)) return false
-        val bounds = Rect(0, 0, view.width, view.height)
-        parent.offsetDescendantRectToMyCoords(view, bounds)
-        val inset = dp(view.context, 8f)
-        return bounds.width() < parent.width - parent.paddingLeft - parent.paddingRight - inset ||
-            bounds.left > parent.paddingLeft + inset ||
-            bounds.right < parent.width - parent.paddingRight - inset
+        return MessageDetailsAnchorSelection.horizontalMain(view, clickArea, parent, dp(view.context, 8f))
     }
 
     private fun messageContentViews(holder: Any, parent: ViewGroup, nativeTime: View?): List<View> {

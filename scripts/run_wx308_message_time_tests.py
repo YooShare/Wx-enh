@@ -201,7 +201,8 @@ def full_compile(output, android, runtime, command, javac):
     source = [PROD / 'hooks/items/yooextra' / name for name in (
         'MessageDetailsHooker.kt', 'YooExtraSettings.kt', 'MessageDetailsFeature.kt',
         'MessageDetailsState.kt', 'MessageDetailsTemplate.kt', 'MessageDetailsSettingsProvider.kt',
-        'MessageDetailsLayout.kt', 'MessageDetailsClickBinding.kt', 'MessageDetailsGeometry.kt', 'MessageDetailsPreDrawQueue.kt', 'MessageDetailsVisibility.kt', 'MessageTypeLabels.kt', 'ForwardedRecordTypeLabels.kt')]
+        'MessageDetailsLayout.kt', 'MessageDetailsAnchorSelection.kt', 'MessageDetailsClickBinding.kt', 'MessageDetailsGeometry.kt',
+        'MessageDetailsPreDrawQueue.kt', 'MessageDetailsVisibility.kt', 'MessageTypeLabels.kt', 'ForwardedRecordTypeLabels.kt')]
     source += [PROD / 'dexkit/MessageDetailsLocator.kt', PROD / 'dexkit/WxEnhFeatureLocator.kt',
                PROD / 'hooks/core/DexInstallScheduler.kt', PROD / 'hooks/core/HookRegistry.kt']
     run(command + ['-classpath', cp, '-d', full] + source)

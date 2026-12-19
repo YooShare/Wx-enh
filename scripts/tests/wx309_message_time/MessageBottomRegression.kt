@@ -187,6 +187,31 @@ fun main() {
             layout.clear()
         }
     }
+    case("red packet uses its bounded card click area instead of the row-wide reported main view") {
+        val root = relative()
+        val rowWideMain = RelativeLayout(ctx).also { root.addView(it); it.layout(0, 20, 300, 220) }
+        val card = View(ctx).also { rowWideMain.addView(it); it.layout(30, 0, 230, 160) }
+        val selected = MessageDetailsAnchorSelection.horizontalMain(rowWideMain, card, root, 8)
+        check(selected === card) { "row-wide holder main must yield to the bounded red packet card" }
+
+        val label = TextView(ctx)
+        val layout = MessageDetailsLayout()
+        check(layout.attach(label, root, root, listOf(rowWideMain, card), true, spacing,
+            horizontal = selected) { true })
+        draw(root)
+        check(label.right == card.right - spacing.right) {
+            "red packet time must follow the card edge, not the row edge: ${label.right}"
+        }
+        check(label.right < rowWideMain.right)
+        layout.clear()
+    }
+    case("message-sized reported main remains preferred and broad click area is not substituted") {
+        val root = relative()
+        val main = view(root, 40, 30, 220, 170)
+        val broadClickArea = view(root, 0, 20, 300, 180)
+        check(MessageDetailsAnchorSelection.horizontalMain(main, broadClickArea, root, 8) === main)
+        check(MessageDetailsAnchorSelection.horizontalMain(broadClickArea, broadClickArea, root, 8) == null)
+    }
     case("shared column uses physical asymmetric margins under RTL and includes label padding") {
         for (rtl in listOf(false, true)) for (self in listOf(false, true)) {
             val root = relative(); root.setPadding(7, 3, 13, 5)
