@@ -1,6 +1,6 @@
 # Wx-enh
 
-微信功能增强模块。当前源码版本：**4.0.3（Code65）**。本地插件统一使用经典 Java BeanShell，优化插件开关响应。保留公开脚本与微信 API、原配置，以及微信 8.0.78 / 3180、8.0.80 / 3220、8.0.81 / 3240 绑定和未知版本按能力定位。QQ 点歌改用 Desktop 搜索、默认 10 首列表选歌、可配置账号参数和中兴版只读状态查询；不含自动刷取时长。沿用原包名、原证书、ARM64、libxposed API102、R8 和资源压缩，详见[4.0.3更新说明](docs/YOO_403_RELEASE.md)。
+微信功能增强模块。当前源码版本：**4.0.4（Code66）**。修复红包消息下方时间标签误跟整行宽度对齐；保留现有消息时间设置与布局行为。此前 4.0.3 更新 QQ 点歌请求结构、列表选歌、可配置账号参数和中兴版只读状态查询，不含自动刷取时长。模块保留原包名、原证书、ARM64、libxposed API102、R8 和资源压缩；详见[4.0.4更新说明](docs/YOO_404_RELEASE.md)。
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 
@@ -35,7 +35,9 @@
 ## 文档
 
 - [历史更新日志](CHANGELOG.md)
-- [2.0.0–4.0.2 发行记录](docs/RELEASES.md)
+- [2.0.0–4.0.4 发行记录](docs/RELEASES.md)
+- [4.0.4 红包消息时间对齐修复](docs/YOO_404_RELEASE.md)
+- [4.0.3 QQ 点歌请求与只读状态查询](docs/YOO_403_RELEASE.md)
 - [4.0.2 经典引擎与插件响应优化](docs/YOO_402_RELEASE.md)
 - [4.0.1 主代码精简与按需已读接口](docs/YOO_401_RELEASE.md)
 - [4.0.0 微信 8.0.81 / 3240 适配](docs/YOO_400_RELEASE.md)

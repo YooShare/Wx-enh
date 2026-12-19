@@ -16,4 +16,8 @@
 
 ## 验证边界
 
-本说明记录本轮运行的红包布局回归、既有相关回归与真实 Android/DexKit API 编译检查。静态 APK 结构、合成 View 回归和接口编译不等于 Android ART/Xposed 或微信界面验收。Release APK 构建、实际上传、tag、Release 和附件远端回读须以完成后的发布记录为准；未完成时不得描述为已发布。
+正式标签 `v4.0.4` 指向 `63e5c0d3d04c9681d2a9faf145b700c60b97e60c`。GitHub Actions run `50457288524` attempt 3 成功，构建 `4.0.4 / Code66`，保留签名、R8 和资源压缩。
+
+消息底部布局/点击 26 项、消息状态/模板/迁移 9 项、消息定位 5 项、预绘制/附着 14 项、消息类型 96 项断言及 Android/DexKit API 编译通过。发行资产按历史命名上传 APK、source ZIP、validation JSON/TXT 与 SHA256SUMS。远端 APK SHA-256 为 `0e72282d5a87d9fe46ec6ce2af93c258dc8616b005055ca6c48119f4400b1ef3`；其余完整校验值和资产摘要见随包验证附件。
+
+APK v2 签名、16KB ZIP 对齐、包名/版本和 ARM64 ABI 核验通过。静态 APK 结构、合成 View 回归和接口编译不等于 Android ART/Xposed 或微信真机 UI 验收；本版未在用户设备实测红包时间视觉效果。
