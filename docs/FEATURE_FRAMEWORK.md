@@ -2,8 +2,13 @@
 
 ## Wx-enh 当前维护口径（优先于下方上游历史规则）
 
+- 当前逆向证据默认使用工作区配置的 LSPosed DexSQL（MCP stdio/CLI）；DexClub 不再用于新的逆向任务。下文出现的 DexClub 均为历史证据来源或当时的工具状态，不能替代新目标 APK 的 DexSQL/离线 DEX 证据，也不代表该 APK 已复核。
+
+- **4.0.4 / Code66** 修复消息显示时间在红包卡片下方误跟整行宽度的问题：红包 holder 报告的过宽主视图经过尺寸校验后，优先改用同一行内有效的卡片点击区域作为水平锚点；纵向仍按完整内容分支定位。正式签名 APK、源码 ZIP、验证记录和 SHA-256 已按历史发行规范发布；真机红包视觉仍待复测，详见[4.0.4说明](YOO_404_RELEASE.md)。
+
 - **4.0.3 / Code65** 基于 4.0.2 更新 QQ 音乐点歌：请求结构采用用户提供的 Desktop `searchMusic` 与 `Obtain`/临时 Vkey/普通 Vkey 链路，移除 smartbox 和歌曲详情回退；账号 UIN/UID/GUID/OpenUDID 使用原配置存储并以用户文档参数为默认。支持默认 10 首的普通文本/XML 列表选歌；中兴 `ztelite` 仅增加用户主动触发的只读状态查询，不含 `HandselVipListenTime` 等自动领取/刷时长请求。小米线路未新增；HTTP 搜索、第三方接口实际可用性和真机卡片/语音效果待单独验证，详见[4.0.3说明](YOO_403_RELEASE.md)。
-- **4.0.2 / Code64** 在正式 4.0.1 基线上统一使用固定 Hchat `feat/libxposed-102` 分支同源的经典 BeanShell，不提供每插件引擎切换。宿主全局函数、目录、配置和 Hook 门面继续共用原实现，真实 Java 线程与 monitor 由经典解释器处理。本地插件页由 `ScriptPluginToggleController` 在进程共享串行工作线程上订阅目录、读取列表/配置/设置入口并执行启停；Compose 只接收快照和即时待处理状态，失败回读真实配置，页面退出解除 UI 回调但已接受的动作继续执行。同步 Runtime 管理接口和主线程插件设置入口保持原合同。用户完成测试2/3主要场景后授权正式发布；见[4.0.2说明](YOO_402_RELEASE.md)、[历史测试记录](CLASSIC_BSH_TEST.md)及[源码来源](CLASSIC_BSH_SOURCE.md)。下文 Rust、Agent 等段落保留历史背景。
+
+- **4.0.2 / Code64** 在正式 4.0.1 基线上统一使用固定 Hchat `feat/libxposed-102` 分支同源的经典 BeanShell，不提供每插件引擎切换。宿主全局函数、目录、配置和 Hook 门面继续共用原实现，真实 Java 线程与 monitor 由经典解释器处理。本地插件页由 `ScriptPluginToggleController` 在进程共享串行工作线程上订阅目录、读取列表/配置/设置入口并执行启停；Compose 只接收快照和即时待处理状态，失败回读真实配置，页面退出解除 UI 回调但已接受的动作继续执行。同步 Runtime 管理接口和主线程插件设置入口保持原合同。见[4.0.2说明](YOO_402_RELEASE.md)、[历史测试记录](CLASSIC_BSH_TEST.md)及[源码来源](CLASSIC_BSH_SOURCE.md)。下文 Rust、Agent 等段落保留历史背景。
 
 - 4.0.1 / Code63 接续正式 v4.0.0 的精简结果在 4.0.2 保留：18 项可见功能、20 个装配组件；移除未装配的上游功能与不可达 UI，以及 Agent、在线市场、终端专用后端、资源和依赖。公共脚本/微信 API 与配置名单保留；共享模块资源移入 `runtime/resources`，脚本已读操作移入 `ScriptReadState`，安装期仅绑定上下文，显式调用时经统一 DexKit 串行门恢复或定位缓存，不安排启动重试。完整保留边界及验证见[4.0.1说明](YOO_401_RELEASE.md)。下方 4.0.0 及更早段落为历史记录。
 
@@ -16,7 +21,7 @@
 - 生产源码不留测试阶段/测速/临时诊断输出；必要错误日志、公开插件 `log` 接口、明确由用户使用的日志功能和事务恢复记录保持。
 - 当前 UI 变更与设备待验项目见 [3.0.7 说明](YOO_307_RELEASE.md)；继承的焦点、反射候选复用、验收与边界见 [3.0.6 说明](YOO_306_RELEASE.md)。下方双频道和旧构建环境资料是上游历史约定，不用于覆盖上述当前产品范围。
 
-## 协作与发布规则
+## 历史上游协作与发布规则（当前操作以 `AGENTS.md` 和 Windows DSH 流程为准）
 
 - 提交信息、推送说明、Release notes 和工作流说明统一使用中文。
 - 本地默认只负责修改代码、文档和配置；除非明确允许，否则一律不在本地执行 Gradle。
@@ -24,7 +29,7 @@
 - 每次代码修改完成后都提交并推送到 GitHub，保持远程仓库同步。
 - 项目维护两个发布频道：`main` 主线和 `alt-entry` 分支。功能、接口、逆向适配、脚本插件、文档和发布流程改动默认必须同步到 `main` 与 `alt-entry`，但 `alt-entry` 保留频道差异：`消息显示时间`、`历史发言记录`、`红包显示详情`、`跳过网页风险` 与 `视频号媒体下载` 是分支专属入口，分别放在聊天、界面、红包转账和杂项分组，不需要同步到 `main`。
 - 普通双分支改动先落到 `main` 并推送，再用 rebase 或 cherry-pick 线性同步到 `alt-entry` 并推送；禁止用默认 merge 生成 `Merge remote-tracking branch ...` 这类提交，保持分支提交列表干净。只有用户明确要求单频道改动，或改动属于上述 `alt-entry` 频道差异时，才只改一个分支。
-- 只要改动会影响功能行为、对外接口、脚本插件调用方式、UI 入口、文件路径、构建/发布流程或逆向依据，就必须同步更新相关文档、项目内的 `skills/hchat-project/SKILL.md`，以及 Codex 已安装的 `/data/data/com.termux/files/home/.codex/skills/hchat-project/SKILL.md`。
+- 只要改动会影响功能行为、对外接口、脚本插件调用方式、UI 入口、文件路径、构建/发布流程或逆向依据，就必须同步更新相关文档和项目内的 `skills/hchat-project/SKILL.md`。旧版 Termux/Codex 部署路径不适用于当前 Windows DSH，不要求将项目 Skill 复制到 Codex 用户目录。
 - 新增脚本插件接口时必须优先对齐 WA 同款调用方式：方法名、参数顺序、参数类型和返回值都按 WA 文档或现有 WA 插件实现；不要额外要求脚本传 `pluginDir`、`context` 等宿主参数。底层暂时拿不到完整返回值时，也要保持 WA 签名，用 `null`、空列表或空字符串等兼容返回兜底。
 - 新增脚本插件接口时必须一个接口一个提交；不要把多个新增接口混在同一个 commit 里，方便逐个验证和回滚。
 - 只要脚本插件接口发生新增、删除、参数变化、返回值变化或行为变化，必须同步更新面向插件作者的 `docs/SCRIPT_PLUGIN_API.md`。
@@ -49,7 +54,9 @@
 - 依赖 DexKit 的普通功能统一通过 `h.Hchat.hooks.core.DexInstallScheduler` 安装：功能层安装函数返回 `Boolean`，`true` 代表核心 hook 已安装成功，`false` 代表缓存缺失、DexKit 暂未命中或 Hook 安装失败并交给调度器有限重试。微信设置页入口是时序例外：不等待普通调度队列或 DexReady，而是在 `Hchat-Init` 功能安装阶段通过同一 DexKit 串行门直接安装，既抢在设置页 UI 构建前生效，也不再创建独立线程并发查询共享 bridge。除这类明确例外外，功能安装期只登记任务，所有功能登记完成后由调度器按阶段和优先级单后台队列执行；不要在功能内再写 `installWithRetry`、`Thread.sleep` 重试或裸线程抢跑 DexKit。
 - 使用 `DexMethodCache` 的功能不能在 hooker 构造时保存固定 `runtimeKey`；每次读取或写入定位缓存前都要实时调用 `DexMethodCache.runtimeKey(context, classLoader)`，让微信升级、降级、热更新和 ClassLoader 指纹变化能立即清空旧 descriptor 并重建当前版本缓存。
 
-## 本机工具说明
+## 历史 Termux/proot 工具说明（仅供历史排查，不适用于当前 Windows DSH）
+
+以下路径和工具版本来自旧的手机 Termux/proot 维护环境，仅为历史记录。当前 Windows DSH 工具位置见仓库父目录 `.dev-tools/README-WINDOWS.md`；DexSQL DSH 使用方式见 `docs/DSH_DEVELOPMENT.md`。不要将下列 Termux 路径、Codex 登录或 DexClub 连接命令用于当前维护。
 
 当前项目常用工具位于 Termux 环境，默认工作区是：
 
@@ -498,7 +505,7 @@ String avatar = getAvatarUrl("wxid_xxx", true);
 - `消息显示时间` 的文本模板变量为 `${time}`（按时间格式生成的时间）、`${relativeTime}`（相对时间）、`${type}`（中文消息类型）、`${typeDec}`（原始消息类型十进制编号）、`${typeHex}`（原始消息类型十六进制编号）、`${msgId}`（本地消息编号）、`${msgSvrId}`（服务端消息编号）、`${atUserList}`（恢复语义后的艾特对象）和 `${mentionedUsers}`（`@我`、`@所有人`、`@N人` 等提及摘要）。艾特信息优先从消息 `msgSource` 读取；部分微信版本把它封装在 `field_lvbuffer` 中，模块按微信原生结构解析后再读取。服务端把 @ 全体展开为当前账号 wxid 时，`${atUserList}` 和点击详情显示“@所有人”，不会列成仅 @ 当前账号；`${rawAtUserList}` 继续保留原始服务器名单用于兼容旧模板，但不显示在变量选择面板。聊天列表绑定前保存 `itemView.tag` 中的微信 `BaseViewHolder`，绑定结束后继续使用该 holder 的 `timeTV`、`clickArea`、头像和主内容容器，不能重新读取已可能被消息点击监听器覆盖的普通 `tag`；消息包装对象的递归解析只按对象身份去重，不调用微信业务对象的 `hashCode()`，避免其内部可变 Map 在消息绑定期间触发并发修改异常；延迟到预绘制阶段的布局重试也沿用同一 holder。列表滚动时复用已注入视图和待执行布局回调，仅解析当前模板实际引用的字段，完整正文在点击详情时再读取，避免重复反射、XML 解析和布局重建。头像上方或下方的标签保持原字号单行显示，按整条消息行的宽度定位，不按头像父容器的内边距截断或显示省略号；头像下方仅在标签超出原消息行时补偿实际溢出高度，避免每条消息固定增加一整行间距；消息行复用时同步恢复临时调整的裁剪状态。
 - 消息详情的预绘制任务按当前登记身份执行一次；取消、替换或销毁后，即使旧任务已进入本帧分发快照，也不得继续执行。消息行每次绑定都会使上一条消息的布局重试失效，定位回调同时校验标签仍属于当前消息行及父容器。宿主回收或移除标签后，旧任务不能重试或清理整行；当前标签定位最终失败时只移除该标签。底部与头像位置切换时清除旧的相对布局规则。底部标签始终保持可见，隐藏头像时只异步调整边距，不再等待回调恢复文字；缓存行滑出再滑回但未重新绑定时，通过一次附着预绘制重新校验和补入标签。新绑定、再次脱离和关闭功能会取消旧附着任务，避免旧消息回写。
 - 商品和合并转发等 APP 卡片按完整消息行分支挂载纵向容器，将底部类型标签计入行高度；参考 com.qechat.wechat 的卡片容器和布局恢复方式，避免依赖内部 timeTV/clickArea。底部卡片以合并后的 GlobalLayout 回调比对有限子树与标签状态，变化时恢复标签，重新绑定、detach、关闭时取消旧任务。普通消息仍采用一次附着校验。参考包、设备安装版本及验证边界见 MESSAGE_CARD_LABEL_FIX_EVIDENCE.md。
-- 商品分享卡片（原始类型 `974127153`、AppMsg 子类型 `82`）本轮仅核验本机微信 `8.0.76 (3141)` APK：DexClub 确认 `gg5.o0 → gg5.n0` 使用 `EcsProductCardViewNewStyle`，`gg5.n8` holder 将该视图放入 `FrameLayout`，并继承 `g0.getMainContainerView()` 的 `clickArea` 返回逻辑。上述修复针对模块附加类型/时间文字的列表复用与延迟定位，不修改商品卡片数据或宿主可见性。其余默认版本未提供 APK，未做本轮横向或真机验证。
+- 商品分享卡片（原始类型 `974127153`、AppMsg 子类型 `82`）本轮仅核验本机微信 `8.0.76 (3141)` APK：历史 DexClub 证据确认 `gg5.o0 → gg5.n0` 使用 `EcsProductCardViewNewStyle`，`gg5.n8` holder 将该视图放入 `FrameLayout`，并继承 `g0.getMainContainerView()` 的 `clickArea` 返回逻辑。上述修复针对模块附加类型/时间文字的列表复用与延迟定位，不修改商品卡片数据或宿主可见性。其余默认版本未提供 APK，未做本轮横向或真机验证。
 - 设备 8.0.76 (3140) 的日志确认小店商品 gg5.n8 与合并转发外层卡片 gg5.t4 都因内容锚点定位失败而被模块清理标签。本轮优先按原生时间条和选择框的相对布局规则识别整行主体内容槽；不依赖 clickArea、卡片内部临时可见性或尺寸评分。标签仅在当前行内清理，避免递归父容器误删其它消息。实际 APK 与布局证据见 docs/MESSAGE_CARD_LABEL_FIX_EVIDENCE.md。
 - 预绘制回归使用 `node scripts/run_message_details_predraw_tests.cjs <Kotlin编译器JAR目录>`，直接编译生产队列并模拟 observer 迁移、取消快照、视图回收与重新附着；不执行 Gradle，不替代微信真机滚动验证。
 - 消息类型展示以本轮微信 8.0.76 (3141) 的聊天视图工厂及 AppMsg 映射为依据，独立区分 raw type、AppMsg 子类型和合并转发 datatype。补充负数礼物类型、拍一拍、系统通知、商品/订单、视频号等分类；未知编号保留在标签中，避免无依据命名。只解析外层 XML 的直接 type 节点，并限制长度与深度；不修改公共 WeChatMessageTypes.normalize 语义。具体映射依据见 docs/MESSAGE_TYPE_CLASSIFICATION_EVIDENCE.md。系统通知与拍一拍在原生居中内容下方显示详情，不依赖头像锚点。
@@ -561,7 +568,7 @@ String avatar = getAvatarUrl("wxid_xxx", true);
 - 虚拟分组原生二级页面右上角通过各版本稳定存在的 `MMFragment#addTextOptionMenu(int,String,OnMenuItemClickListener)` 增加 `菜单`。菜单提供 Hchat 模块入口、所有消息标为已读、批量删除消息、开启/解除消息免打扰、批量发送文字、图片、语音、视频、表情、文件、收藏、名片或 XML、发送群聊邀请、添加会话、移出、移至、搜索和分组显示设置；显示设置包含主页置顶、自定义头像、命名、分组内会话固定排序、同级分组位置、三态未读数模式、最新消息预览和空分组显示。操作范围默认使用页面当前生效的会话集合，包含手动加入和自动归拢的会话，并递归包含全部子分组；只有移出和移至处理当前分组直属手动会话。`添加会话` 打开的 `选择分组会话` 选择器使用通用分类，支持好友、群聊、公众号、标签和全部，也可按已有聊天分组及其子分组筛选真实会话；进入标签分类后可按具体好友标签筛选，搜索和全选/取消全选仅作用于当前分类、标签及聊天分组筛选的交集。会话数据在后台读取；读取成功、失败、取消或 Activity 销毁时都先关闭加载层，成功时再通过 decor 的下一帧回调打开选择器，避免透明全屏遮罩残留并吞掉触摸。批量删除消息先多选并二次确认，再提交微信 `MsgInfoStorageLogic` 的 Stage1/Stage2 原生批量清理入口，不直接 SQL 删除消息；该入口在 8.0.49 至 8.0.74 为 `(List,callback,long)`，8.0.76 为 `(List,callback)`，使用 `summerdel deleteMsgByTalker` 与 `AsyncDeleteMessageStage1` 锚点定位并写入运行时版本缓存。私聊免打扰使用微信 `setMute/unSetMute` 原生联系人入口，群聊使用 RoomSDK 的 `notifyMsg=0/1` 操作并调用原生 `factory.a#b()` 提交；运行时只缓存定位结果，不按混淆类名分支。批量发送和邀请在后台单线程按有界小批次执行，邀请目标群聊支持多选和全选，并按“好友数 × 群数”统计已提交请求；目标间保留间隔，不在主线程一次提交全部目标；收藏发送结果表示请求已提交，语音收藏仍可能继续等待微信下载。
 - 首页查询入口已横向确认：8.0.49 为 `com.tencent.mm.storage.v4#D`，8.0.58 为 `a5#D`，8.0.66/8.0.68 为 `n3#D`，8.0.72 为 `m4#D`，8.0.74 为 `m4#C`，8.0.76/8.0.77/8.0.78 为 `l4#C`，签名均为 `(int,List,String,boolean,String):Cursor`。该入口还服务联系人和转发选择链路，因此首页投影另行定位 `MicroMsg.ConversationWithCacheAdapter` 的初次/增量链路，以及 8.0.77/8.0.78 的 MVVM 分页、可见性和三参数刷新链路；不把 C 查询误当作唯一首页入口。高版本首页适配器会读取微信内部会话对象，因此虚拟 wxid 必须同时存在于 `rcontact` 与 `rconversation`。原生父级更新入口用于恢复旧公众号归属及普通会话归拢，公众号不再通过该入口写入模块父级。
 - 公众号分组的原生二级列表在原查询完成后，按本分组直属、当前账号生效的公众号 ID 从 `rconversation` 读取补充行；不展开其他组或子组的真实会话。补充查询继承用户名排除清单，按原列映射、按 `username` 去重，以较新的补充行覆盖旧行，再统一按 `flag DESC, conversationTime DESC` 排序并应用原条数上限，最后执行用户设置的组内置顶/置底/固定顺序。原列表为空时也能显示纯公众号分组。此路径只处理已核验的原生过滤参数 `0`，其他过滤模式不擅自放宽。成员关系变化后发布账号隔离快照，再通知虚拟分组行并刷新打开的分组适配器，避免计数/未读相同但成员替换时仍显示旧列表。
-- DexClub 核验 8.0.49/58/66/68/72/74/76/77/78 的原生二级查询分别为 `storage.v4.t/a5.s/n3.s/n3.s/m4.s/m4.s/l4.s/l4.s/l4.s`，共同签名 `(int,List,String,int):Cursor`，投影均为 `SELECT * FROM rconversation`，父级条件按第三参、排除项按第二参、上限按第四参；49/58/78 的附加过滤辅助方法已确认 `a(false,0)` 返回空条件。本次不更换 Hook 定位或新增混淆类名分支，复用已有缓存入口。
+- 历史 DexClub 核验 8.0.49/58/66/68/72/74/76/77/78 的原生二级查询分别为 `storage.v4.t/a5.s/n3.s/n3.s/m4.s/m4.s/l4.s/l4.s/l4.s`，共同签名 `(int,List,String,int):Cursor`，投影均为 `SELECT * FROM rconversation`，父级条件按第三参、排除项按第二参、上限按第四参；49/58/78 的附加过滤辅助方法已确认 `a(false,0)` 返回空条件。本次不更换 Hook 定位或新增混淆类名分支，复用已有缓存入口；后续核验默认使用 DexSQL。
 - 这项修复针对“公众号自动归拢会覆盖原生归属”这一已确认的代码问题；未在反馈设备上复现新文章接收。不会删除、补造或搬移消息记录，也不保证找回此前没有落库的推送。父级决策 160 项、Cursor 合并 43 项、从实际 Runtime 提取的保存/恢复接入逻辑 71 项回归均通过；分别运行 `node scripts/run_conversation_group_parent_tests.cjs`、`node scripts/run_conversation_group_official_tests.cjs`、`JSON_JAR=<org.json.jar> node scripts/run_conversation_group_parent_runtime_tests.cjs`。接入回归覆盖原始记录提交失败后的重试、恢复失败不删除备份、损坏 JSON、明确空父级、账号切换及分批恢复。未运行 Gradle、未打包，真机新推送验证仍需后续执行。
 
 - 原生二级列表仍复用 8.0.49 至 8.0.76 的 `ConvBoxServiceConversationUI` / `ConvBoxServiceConversationFmUI` 生命周期。模块仅对虚拟分组 Fragment 回灌 `Contact_User`，并在对应折叠适配器刷新期间，把四参数查询结果替换为运行时快照中的“直属真实会话 + 直属子分组”精确查询 Cursor；微信真实折叠群聊页面保持原样。标题、点击、长按、已读短路、状态上报和普通会话 `startChatting` 继续沿用原有兼容入口。
@@ -722,10 +729,10 @@ String avatar = getAvatarUrl("wxid_xxx", true);
 
 QQ 点歌：
 
-- `QQ点歌` 属于娱乐功能的独立 `点歌` 分组，总开关默认关闭。默认触发词是 `点歌`。4.0.3 使用 Desktop `searchMusic` 的 `searchMusic.data.body.song.list` 结构，按配置取 1–50 首（默认10）；列表选歌默认开启，文本列表默认，XML 列表可选，列表状态按账号、会话和发送者隔离并在3分钟过期。选择序号后才请求该歌曲的播放凭证。`Obtain` 非空 ppurl 走 `CgiGetTempVkey`，仅服务器成功响应并明确返回空 ppurl 时走普通 `UrlGetVkey`；Obtain 或临时 Vkey 请求错误不被伪装为空 ppurl。两种路径都使用用户配置的 UIN/UID/GUID/OpenUDID。smartbox 和歌曲详情备用搜索已移除。QQ 搜索依参考结构使用 HTTP GET，搜索词与 UIN 会随请求发送给腾讯；仅填写本人账号信息。中兴 `ztelite` 状态查询为用户点击触发的只读 JSONP，查询 `QueryHandselVipInfo` 和 `QueryHandselRemainTime`，不请求 `HandselVipListenTime`，不循环领取或轮换设备 ID。账号状态和列表设置位于 QQ 点歌的独立二级页面，沿用 Miuix `PageScaffold/LazyColumn/SettingsCard`。`点歌发送卡片` 默认开启，`点歌发送语音` 默认关闭；type=76 模式默认关闭并保留 type=3 发送路径。type=76 使用 3.2.1 修复过的 `shareMusicVideoWithAlbumUrl` 路由，将所选专辑 URL 写入 `<songalbumurl>` 元数据；启用头像封面时专辑 URL 与缩略图来源同步使用头像。普通指令只订阅 `message` 表数据库变化并只处理 `INSERT`，只处理30秒内文字消息；网络工作在线程队列执行。
+- `QQ点歌` 属于娱乐功能的独立 `点歌` 分组，总开关默认关闭。默认触发词是 `点歌`。4.0.3 使用 Desktop `searchMusic` 的 `searchMusic.data.body.song.list` 结构，按配置取 1–50 首（默认10）；默认列表选歌开启，文本列表默认，XML 列表可选，列表状态按账号、会话和发送者隔离并在3分钟过期。选择序号后才请求该歌曲的播放凭证。`Obtain` 非空 ppurl 走 `CgiGetTempVkey`，仅服务器成功响应并明确返回空 ppurl 时走普通 `UrlGetVkey`；Obtain 或临时 Vkey 请求错误不被伪装为空 ppurl。两种路径都使用用户配置的 UIN/UID/GUID/OpenUDID。smartbox 和歌曲详情备用搜索已移除。QQ 搜索依参考结构使用 HTTP GET，搜索词与 UIN 会随请求发送给腾讯；仅填写本人账号信息。中兴 `ztelite` 状态查询为用户点击触发的只读 JSONP，查询 `QueryHandselVipInfo` 和 `QueryHandselRemainTime`，不请求 `HandselVipListenTime`，不循环领取或轮换设备 ID。账号状态和列表设置位于 QQ 点歌的独立二级页面，沿用 Miuix `PageScaffold/LazyColumn/SettingsCard`。`点歌发送卡片` 默认开启，`点歌发送语音` 默认关闭；type=76 模式默认关闭并保留 type=3 发送路径。普通指令只订阅 `message` 表数据库变化并只处理 `INSERT`，只处理30秒内文字消息；网络工作在线程队列执行。
 - 自己发送的指令始终可以点歌；开启 `拦截自己的点歌指令` 后，点击发送按钮会清空输入框并直接执行点歌，不把指令发进聊天，关闭时则等待自己发出的文字消息入库后执行。发送按钮与脚本插件共用 `ScriptSendButtonHook`，模块点歌命中后不再向脚本派发同一点击，避免同时启用原 QQ 点歌脚本时重复发送。
 - `允许他人点歌的聊天` 使用好友/群聊多选器；未选择时只有当前账号的指令生效，选择后对应私聊好友或群成员也可触发。聊天内发送 `开启点歌`、`关闭点歌` 可快速增删当前会话并插入本地系统提示。设置还支持多个逗号分隔触发词、自定义 AppID、使用点歌人头像替换封面、使用点歌人群昵称/微信昵称替换歌手，以及开启自定义 singer 后用 `歌名&显示名` 临时指定或填写默认 singer。
-- 历史 1.4.6 QQ 请求实现以旧用户脚本为基线，使用 `req` 搜索和 smartbox 回退；该行为已在 4.0.3 被用户指定的 Desktop `searchMusic` 结构取代。此历史描述不代表当前行为；当前请求、播放地址、账号配置与只读中兴状态边界见[4.0.3说明](YOO_403_RELEASE.md)。
+- 历史 1.4.6 请求实现曾以旧用户脚本为基线，使用 `req` 搜索与 smartbox 回退、固定 `Yun` 标识等；该实现已由 4.0.3 用户指定的 Desktop `searchMusic` 请求结构取代。当前 QQ 请求字段、账号配置、临时/普通 Vkey 分支及只读中兴状态边界以本段 4.0.3 口径和[4.0.3说明](YOO_403_RELEASE.md)为准。
 - 普通聊天语音仍通过 `ChattingItemVoice`、`Retr_Msg_content`、`Retr_Msg_Type` 锚点定位菜单创建/点击；`8.0.49/58/66/68` 的菜单点击参数通常直接带 `com.tencent.mm.storage.*` 消息，`8.0.72/74` 会传 MVVM 包装对象（如 `rd5.d -> we5.a -> storage.f9`），解析消息时必须递归拆字段，不要只读固定参数位。收藏语音主收藏页通过 `OnCreateContextMMMenu` 定位微信列表菜单，搜索/筛选页通过 `onCreateContextMenu(ContextMenu, View, ContextMenuInfo)` 定位 Android 菜单；模块只处理收藏列表的外层条目长按，不注入 `FavoriteVoiceDetailUI`。新增定位必须写入 DexKit 缓存，缓存失效后再重新定位。
 - 普通聊天语音转发与右滑复读统一使用当前已持有原生消息对象读取时长，优先调用显式 `getVoiceLength/getVoiceLen/getDuration` 或读取 `field_voiceLength/voiceLength/VoiceLength/duration/field_duration`，失败后解析语音 content 的 `fileName:duration:flag` 结构；新版本两处均不携带时长时，再按 FileName 调用微信原生语音信息查询包装方法，并从返回对象的 `ContentValues["VoiceLength"]` 读取毫秒值，最后才使用默认时长。两条链路共用文件名和消息 ID 时长缓存，收藏语音仍按收藏数据项自身时长字段解析。已横向确认 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76 都存在唯一的静态 `(String FileName) -> VoiceInfo` 包装方法，其内部调用语音存储的 `SELECT ... VoiceLength ... FROM voiceinfo WHERE FileName=?` 查询；运行时通过该查询方法的调用关系定位并缓存包装方法，不硬编码各版本的 `cm0/ps0/ox0/py0/u11/w21/y21` 混淆包名、方法名或时长字段名。
 - 收藏语音已横向确认 `8.0.49`、`8.0.58`、`8.0.66`、`8.0.68`、`8.0.72`、`8.0.74` 均有 `FavoriteVoiceDetailUI`，收藏项类型为 `field_type=3`；本地文件路径要按微信详情页播放逻辑从收藏 data item 的动态 `(gp0)->String` helper 取得，不要写死 `o72.x1` / `om1.o1` 这类版本相关类名。该 helper 返回值可能是微信 VFS 路径，不一定是普通 `File`；选择 helper 时不能先要求 `pathExists` 成功，也不能只缓存和尝试一个同参 `String(data)` 方法，否则 72/74 可能选到非播放路径 helper。应优先按微信详情页同款 helper 排序并保留多个候选路径，逐个尝试普通文件或 VFS 输入流 materialize，失败再递归扫描字段。已确认 58/66 的播放路径 helper 名为 `x`，68 为 `w`，72/74 为 `x`；VFS 读取 58/72/74 为 `com.tencent.mm.vfs.w6.E(String)`，66/68 为 `com.tencent.mm.vfs.w6.F(String)`。存在判断要兼容 `com.tencent.mm.vfs.w6/p6` 的 `j/k(String)` 布尔或长度返回值，读取时优先用 `E/F(String)` 打开流并复制到模块缓存，递归扫描字段只能做最后兜底。
@@ -935,7 +942,7 @@ Agent 生成请求使用 OpenAI 兼容的 SSE 流式响应，聊天页会实时�
    - `getFriendList()` / `getOfficialList()` 返回对象兼容 `getWxid()`、`getNickname()`、`getRemarkName()`、`getName()`；`getGroupList()` 返回对象兼容 `getRoomId()`、`getName()`、`getRemarkName()`、`getDisplayName()`、`getMemberList()`、`getMemberCount()`；`getContactLabelList()` 返回对象兼容 `getLabelId()`、`getLabelName()`、`getName()`、`getUserNameList()`
    - 推荐高性能列表接口：`getFriendListInfo()`、`getGroupListInfo()`、`getContactLabelListInfo()`，直接返回已整理好的 `Map` 数据，脚本侧无需再逐项反射对象字段
    - `verifyUser(String wxid, String ticket, int scene)` / `verifyUser(String wxid, String ticket, int scene, int privacy)` 按 WA 同款签名通过好友申请；来自 `onNewFriend(...)` 的真实联系人 ID 会自动映射回微信验证用户名；底层定位微信 `NetSceneVerifyUser`，8.0.49 为 6 参构造，8.0.58/66/68/72/74 为 8 参构造，统一用 `/cgi-bin/micromsg-bin/verifyuser` 和 `MicroMsg.NetSceneVerifyUser.dkverify` 锚点解析，不写死混淆类名
-   - `addChatroomMember(String chatroomId, String addMember)` / `addChatroomMember(String chatroomId, List<String> addMemberList)` 按 WA 同款签名添加群成员；底层定位微信 `NetSceneAddChatRoomMember`，URI 为 `/cgi-bin/micromsg-bin/addchatroommember`，type 为 `120`，构造形态为 `String,List,String,Object`，已用 DexClub 确认 8.0.49 和 8.0.74，不写死混淆类名
+    - `addChatroomMember(String chatroomId, String addMember)` / `addChatroomMember(String chatroomId, List<String> addMemberList)` 按 WA 同款签名添加群成员；底层定位微信 `NetSceneAddChatRoomMember`，URI 为 `/cgi-bin/micromsg-bin/addchatroommember`，type 为 `120`，构造形态为 `String,List,String,Object`，已有历史 DexClub 证据确认 8.0.49 和 8.0.74，不写死混淆类名；新增核验默认使用 DexSQL
    - `inviteChatroomMember(String chatroomId, String inviteMember)` / `inviteChatroomMember(String chatroomId, List<String> inviteMemberList)` 按 WA 同款签名邀请群成员；底层定位微信 `NetSceneInviteChatRoomMember`，URI 为 `/cgi-bin/micromsg-bin/invitechatroommember`，type 为 `610`，构造形态为 `String,List,int,Object`，不要写死混淆类名
    - `delChatroomMember(String chatroomId, String delMember)` / `delChatroomMember(String chatroomId, List<String> delMemberList)` 按 WA 同款签名移除群成员；底层定位微信 `NetSceneDelChatRoomMember`，URI 为 `/cgi-bin/micromsg-bin/delchatroommember`，type 为 `179`，构造形态为 `String,List,int`，不要写死混淆类名
    - 好友申请回调：`onNewFriend(String wxid, String ticket, int scene)`，优先从 `fmessage_msginfo` 好友申请表解析参数，消息观察入口补充，优先给脚本真实联系人 ID，并和 `verifyUser(...)` 的验证用户名映射配套使用
@@ -978,7 +985,7 @@ Agent 生成请求使用 OpenAI 兼容的 SSE 流式响应，聊天页会实时�
 硬规则：
 
 - 不要编造类名、方法名、字段、构造签名、数据库表、Intent 参数或网络请求结构。
-- 修改触碰微信内部逻辑的代码前，必须先有 DexKit、DexClub 或 APK 逆向证据。
+- 修改触碰微信内部逻辑的代码前，默认必须先有 DexSQL 对目标 APK 的只读证据；也可结合 DexKit、项目离线 DEX 解析器或其他明确标注来源的 APK 逆向证据。证据记录必须写明工具、APK 版本/哈希和未验证范围。
 - 证据不完整时要说明未知点，并保留受保护的 `isAvailable()` / `supports...()` 路径，不要写假实现。
 - 不要把不确定的修复当成事实。
 - 代码必须放在正确分层：
@@ -1326,7 +1333,7 @@ PageScaffold(...) { padding ->
 
 运行时复用公共表情 API 已定位的 `NetSceneUploadEmoji: msgId` 发送方法，只处理 `EmojiInfo` 中名称、协议内容或 md5 明确属于 `dice` / `jsb` 的对象。骰子按 `gameext type=2` 使用内容值 `4~9` 表示 `1~6` 点，猜拳按 `gameext type=1` 使用内容值 `1~3` 表示剪刀、石头、布；发送对象直接沿用微信本次调用的 `talker` 和其它参数，不额外推断当前会话。
 
-发送方法已用 DexClub 横向确认：`8.0.49` 到 `8.0.76` 均为 `void(String, EmojiInfo, ...)`，后续参数数量和类型随版本变化但前两项稳定；`EmojiInfo` 的游戏目录 `50`、`field_md5`、`field_size`、`field_content`、`field_name` 等持久化字段，以及按 `jsb` / `dice` 名称读取内置资源的规则在 `8.0.49` 与 `8.0.76` 两端一致。功能不得写死 `hp.t`、`os1.h` 等单版本混淆类名。
+发送方法已有历史 DexClub 横向证据：`8.0.49` 到 `8.0.76` 均为 `void(String, EmojiInfo, ...)`，后续参数数量和类型随版本变化但前两项稳定；`EmojiInfo` 的游戏目录 `50`、`field_md5`、`field_size`、`field_content`、`field_name` 等持久化字段，以及按 `jsb` / `dice` 名称读取内置资源的规则在 `8.0.49` 与 `8.0.76` 两端一致。功能不得写死 `hp.t`、`os1.h` 等单版本混淆类名；后续证据默认通过 DexSQL 获取。
 
 ## Release 构建
 
@@ -1653,11 +1660,11 @@ Hchat 的一次生成按以下顺序运行：
 
 Operit 的主要优势不是某个动画，而是把回合、工具调用、工具结果、思考和摘要当作结构化事件，并在取消后继续保存事件。Hchat 已对齐回合 ID、工具父子关系、多工具队列、只读工具并行、阶段进度和结果续读；仍有差异的部分是工具级权限询问、子 Agent 编排和 Provider 专属 reasoning metadata。
 
-## 内置 Codex 终端环境与会话池
+## 历史：内置 Codex 终端环境与会话池（非当前 Windows DSH 工具配置）
 
-「插件 Agent」配置页提供 `Ubuntu 终端环境` 分区，让不懂命令行的用户装机后零下载、零配置就能让 AI 写插件。未安装时只有一行「安装 Ubuntu 终端（约 279MB 下载，已内置 codex 与 DexClub）」；装好后显示「打开终端」「内置 codex x.y.z」「重新安装」「删除终端环境」。环境是内置的 proot Ubuntu rootfs，解压后同时带好 codex（aarch64-unknown-linux-musl）、DexClub 逆向 MCP 和本分支的插件接口文档，用户只填中转站地址与 Key，不需要装 Termux、不需要配路径。rootfs 版本变化（例如换内置 codex）时打开终端会自动升级，加载态写明「正在更新终端环境」，用户零操作；「重新安装」和「删除终端环境」先结束全部会话，避免旧会话继续挂在已删除的挂载上。
+历史版本中的「插件 Agent」配置页提供过 `Ubuntu 终端环境`。Wx-enh 4.0.1 起 Agent/终端专用代码与资源已经移除；本段仅作为旧实现记录，不描述当前可用产品功能。旧 proot rootfs 曾包含 Codex 和 DexClub MCP；当前 Windows DSH 维护改用本机 DexSQL bundle，二者无关，也未把 DexSQL 打入旧 rootfs。
 
-终端页沿用 ZeroTermux 布局：没有自绘顶栏，终端铺满页面，底部保留 37.5dp 扩展键行，只把第二行没人使用的 `INS` 换成 `☰` 会话列表入口。会话是进程内的会话池：`☰` 菜单给出会话列表、`＋ 新建会话`、`✕ 关闭会话`（只剩一个会话时等价于退出终端）、`⏻ 关闭终端（结束全部会话）`。退出终端页只解绑视图、不杀 PTY，下次进入原会话仍在；「关闭终端」才真正结束 PTY 里的 shell、codex 与 apt，DexClub 等常驻后台服务刻意保留，以免与新会话自启的实例互杀；只有切换或升级 rootfs 时才连同常驻服务一起回收。会话活在微信进程内，强行停止微信会全部结束。
+以下细节仅记录已移除的旧功能实现，不是当前 Windows DSH 操作指南：终端页曾沿用 ZeroTermux 布局，并在微信进程内维护 PTY 会话池。当前 DexSQL MCP 由 DSH 以 stdio 方式启动，不依赖该旧终端或 Codex 客户端。
 
 终端环境占用的数字按接近 `du` 的口径统计：不跟随软链（rootfs 里存在 `lib -> usr/lib` 一类目录软链）、按 inode 去重、软链本身不计入，超过 1GB 时以 `x.xx GB` 显示。跟随软链遍历会把同一份文件重复计入，实测同一份 rootfs 会从 755MB 虚高到 3111MB。
 
@@ -1957,7 +1964,7 @@ HookRegistry.get().hook(method, object : XC_MethodHook() {
 需要微信内部类：
 
 ```text
-1. 先用 DexKit/DexClub 在目标版本确认类、方法、构造器。
+1. 先用 DexSQL/DexKit 在目标版本确认类、方法、构造器。
 2. 把解析结果放进 DexFinder，并加版本/热更新缓存。
 3. 业务功能只消费 DexFinder 或 WeChatApis，不散落 findClass。
 4. 反射查找、类加载、实例创建和方法调用必须走 h.Hchat.utils.KavaReflector。
@@ -2029,7 +2036,7 @@ fun onEvent() {
 - 冷启动时，在协议已通过的 Application 初始化阶段提前注册原生 Activity 生命周期回调，免于等待完整 DexKit 初始化；恢复页面时立即挂载并以 0/80/250 ms 有限补偿，暂停、关闭和销毁时取消过期补偿。
 - 消息详情的 `${type}` 使用 `MessageTypeLabels` 细分卡片类型，涵盖文件、音乐、聊天记录、小程序、引用回复、红包、转账、视频号、接龙等。只解析外层 `appmsg` 的直接子节点 `type`，不把引用/聊天记录内的类型作为外层类型；未知类型保留编号，损坏 XML 回退为通用标签。
 - 新增可插入变量：`${appType}` 卡片子类型编号（非卡片或未识别时为空）、`${baseType}` 归一化基础类型、`${direction}` 收到/发出、`${talker}` 会话 ID、`${createTime}` 原始毫秒时间戳（无有效值时为空）、`${rawAtUserList}` 原始艾特名单。既有变量和用户模板保持兼容，正文按所需变量读取。
-- 依据：`com.qechat.wechat` 1.0.0 debug APK（SHA-256 `7c22adb3d1aa444aa7088676ada05b63d476b64719a49556e15abc646b84afce`）中 `HchatExtraHooker.detailedMessageTypeLabel` 的 DexClub Java 导出与对应本地源码。分类扩展只消费已有消息模型，不新增微信 Hook、表字段或 DexKit 定位；未完成多版本真机验证。
+- 历史依据：`com.qechat.wechat` 1.0.0 debug APK（SHA-256 `7c22adb3d1aa444aa7088676ada05b63d476b64719a49556e15abc646b84afce`）中 `HchatExtraHooker.detailedMessageTypeLabel` 的 DexClub Java 导出与对应本地源码。此记录保留当时证据来源；分类扩展只消费已有消息模型，不新增微信 Hook、表字段或 DexKit 定位，未完成多版本真机验证。新核验使用 DexSQL。
 - 本轮分类检查覆盖文件、红包、转账、小程序、引用回复、嵌套类型、群聊正文前缀、未知编号、视频号、拍一拍、损坏 XML 和拒绝 DTD，共 17 个样例。界面触摸与边缘布局仍需设备验证。
 - 本地测试包通过临时 Gradle init script 使用 Release 编译模式、关闭 R8 和资源压缩、改用本机调试证书签名。该脚本不改仓库发布配置；测试包名 `Hchat-alt-entry-test-signed.apk`，不等同于官方签名发布包。此方式避开现有单文件设置页在 Debug Compose 编译中出现的 `ClassTooLargeException`。
 
@@ -2054,7 +2061,7 @@ NativeLibraryLoader 只记录同一模块 ClassLoader 下已经成功加载的�
 
 - “消息显示时间”仅为普通聊天消息添加 Hchat 标签；邀请入群等系统提示、拍一拍、撤回提示和通话记录不再添加该标签。微信原有的提示内容、时间分隔和消息数据保持不变；普通文字提及“撤回”“拍一拍”“通话”等词不会被过滤。
 - `MessageDetailsVisibility` 按完整消息类型判断，在读取详情、查找时间控件和布局锚点之前跳过排除项。统一插入入口也执行相同判断，覆盖设置刷新、布局恢复和挂载回调；排除时取消延迟任务、使旧绑定失效、移除 Hchat 标签并恢复头像预留间距，不进入布局失败重试。删除原来专门为系统/拍一拍行定位居中时间的分支及资源 ID 缓存。
-- DexClub 静态核验的系统类型并集为 `10000, 10002, 570425393, 64, 603979825, 889192497, 922746929, 268445456, 268445458, 285222674, -1879048191, 1077936177`。其中 `285222674` 自本次核验的 8.0.66 起出现在系统谓词；其余在全部八版一致。使用精确整数比较，不将低位相同的普通卡片一起排除。
+- 历史 DexClub 静态核验的系统类型并集为 `10000, 10002, 570425393, 64, 603979825, 889192497, 922746929, 268445456, 268445458, 285222674, -1879048191, 1077936177`。其中 `285222674` 自本次核验的 8.0.66 起出现在系统谓词；其余在全部八版一致。使用精确整数比较，不将低位相同的普通卡片一起排除。
 - 系统谓词：8.0.49 `storage.k9.K1()`、8.0.58 `storage.q9.b2()`、8.0.66 `storage.f8.h2()`、8.0.68 `storage.f8.i2()`、8.0.72/74 `storage.f9.j2()`、8.0.76/77 `storage.e9.j2()`，类名前缀均为 `com.tencent.mm`，返回 `boolean`。八版原生通话谓词均核验出 `50/53` 与 `52`；同时沿用公共消息模型及消息文本颜色功能已记录的 `1000052/1000053` 语音/视频通话类型。未经本次确认的 `51` 不额外扩入过滤范围。
 - `node scripts/run_message_type_labels_tests.cjs` 覆盖系统/拍一拍/通话排除，普通文字、语音、图片、卡片、高位消息、有符号礼物及未知类型保留，共 96 项断言通过。本次未运行 Gradle、未打包，真实聊天列表与滚动复用仍需设备验证。
 
@@ -2091,10 +2098,10 @@ DexClub 横向核验如下，表内混淆名称仅作 APK 证据，运行时代�
 - 只给当前 `ConversationListView` 或 `com.tencent.mm.ui.conversation.recycler.ConversationRecyclerView` 增加标签实测高度的 topMargin，不移动 status mask，不修改原生 `ALIGN_PARENT_TOP/BELOW` 规则，也不创建另一套标题。列表替换、标签实测高度变化或原生 margin 重算时重新计算预留值，不能累计；禁用、销毁和更换列表时恢复模块增加的空间，原生刚写入的新 margin 不被旧值覆盖。模块不写 TaskBar header 和 scrollOffset 字段；原生 header 仍会按调整后的列表可用高度重新测量，不保证下拉内部坐标完全不变。
 - 几何监听只在启用且首页根已 attach 时注册。全局布局回调仅标记 dirty，需要更新时只检查 `MainUIView` 的直接子节点；标题引用缓存失效时才重新定位。普通 pre-draw 使用缓存视图及两个复用坐标数组，按需改标签 translation/可见性，不遍历视图树、解码图片、查询数据库或反复写 LayoutParams。禁用、根 detach 和销毁时移除监听，重新 attach 后恢复；坐标监听异常走 `HLog.e` 并关闭该标签栏。
 - 图标导入在后台线程缩放到 128 像素以内，并使用 2 MB LRU 缓存；顶栏使用横向滚动容器，不给会话行增加绑定监听，保证滚动路径不执行图片解码或 SQL 编译。账号变化时清空当前标签选择，全部标签始终保留为返回原生首页的入口。
-- DexClub 横向逆向确认 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76、8.0.77、8.0.78 首页均存在 `SelectSql` 分页构造路径；8.0.78 对应构造器为 `uf5.l0.<init>(String, String[], long, boolean, boolean)`，运行时代码通过 DexKit 类字符串定位并按完整构造签名缓存，不写死混淆类名。独立回归使用 `node scripts/run_conversation_tabs_tests.cjs`，覆盖默认配置、账号会话清洗、分类匹配、SQL 转义和分页尾部保留；未进行 Gradle 构建和设备帧时间测量。
+- 历史 DexClub 横向逆向确认 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76、8.0.77、8.0.78 首页均存在 `SelectSql` 分页构造路径；8.0.78 对应构造器为 `uf5.l0.<init>(String, String[], long, boolean, boolean)`，运行时代码通过 DexKit 类字符串定位并按完整构造签名缓存，不写死混淆类名。独立回归使用 `node scripts/run_conversation_tabs_tests.cjs`，覆盖默认配置、账号会话清洗、分类匹配、SQL 转义和分页尾部保留；未进行 Gradle 构建和设备帧时间测量。
 - 挂载时序与坐标回归使用 `node scripts/run_conversation_tabs_lifecycle_tests.cjs`，提取并编译生产初始化、Hook、固定层挂载和几何更新方法，23 个场景、156 项检查通过，覆盖挂载、下拉坐标、空间恢复、列表替换、监听清理及视图持有 Host 的清理，以及连续 120 帧普通滚动不增加资源查找、视图扫描或布局请求。替身区分 measuredHeight 与布局 height，窗口坐标包含自身及祖先 translation 并扣除父层 scroll；首条会话空间检查使用明确标注的合成原生 header 基线。缺失恢复挂载、复用旧根、标签放在顶部、误移 status mask 四个故障变体均成功编译并被运行时检查检出。此回归不代替 Android 实际布局测量或安装后的显示/筛选验证。
 
-本次 DexClub 核验的标题与页面内容资源如下。资源名在九版一致，数值不同，运行时用微信资源按名称解析，不新增 DexKit 查询：
+本次历史 DexClub 核验的标题与页面内容资源如下。资源名在九版一致，数值不同，运行时用微信资源按名称解析，不新增 DexKit 查询：
 
 | 微信版本 | 原生标题 `id/ei` | 页面内容层 `id/jlt` | Controller 初始化方法 |
 | --- | --- | --- | --- |
