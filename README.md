@@ -1,6 +1,6 @@
 # Wx-enh
 
-微信功能增强模块。当前源码版本：**4.0.4（Code66）**。修复红包消息下方时间标签误跟整行宽度对齐；保留现有消息时间设置与布局行为。此前 4.0.3 更新 QQ 点歌请求结构、列表选歌、可配置账号参数和中兴版只读状态查询，不含自动刷取时长。模块保留原包名、原证书、ARM64、libxposed API102、R8 和资源压缩；详见[4.0.4更新说明](docs/YOO_404_RELEASE.md)。
+微信功能增强模块。当前源码版本：**4.0.5（Code67）**。QQ 点歌搜索已替换为光遇琴谱 APK 提取的 QQ Music Desktop HTTPS POST 请求结构；播放凭证、歌词、卡片和语音链路保持。模块保留原包名、原证书、ARM64、libxposed API102、R8 和资源压缩；详见[4.0.5更新说明](docs/YOO_405_RELEASE.md)。
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 
@@ -35,7 +35,8 @@
 ## 文档
 
 - [历史更新日志](CHANGELOG.md)
-- [2.0.0–4.0.4 发行记录](docs/RELEASES.md)
+- [2.0.0–4.0.5 发行记录](docs/RELEASES.md)
+- [4.0.5 QQ Music 搜索接口替换](docs/YOO_405_RELEASE.md)
 - [4.0.4 红包消息时间对齐修复](docs/YOO_404_RELEASE.md)
 - [4.0.3 QQ 点歌请求与只读状态查询](docs/YOO_403_RELEASE.md)
 - [4.0.2 经典引擎与插件响应优化](docs/YOO_402_RELEASE.md)

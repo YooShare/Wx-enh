@@ -101,7 +101,7 @@ class QQMusicOrderSettings(context: Context?) {
         const val DEFAULT_XML_LIST_MODE = false
         const val DEFAULT_SEARCH_LIST_LENGTH = 10
         const val MIN_SEARCH_LIST_LENGTH = 1
-        const val MAX_SEARCH_LIST_LENGTH = 50
+        const val MAX_SEARCH_LIST_LENGTH = 20
         const val DEFAULT_CUSTOM_SINGER = false
         const val DEFAULT_SINGER = ""
         const val DEFAULT_APP_ID = "wx485a97c844086dc9"

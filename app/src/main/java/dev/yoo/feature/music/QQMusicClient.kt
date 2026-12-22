@@ -11,10 +11,11 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.util.LinkedHashSet
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
-/** QQ Music request shapes follow the workspace's complete request-structure document. */
+/** Search follows the supplied 光遇琴谱 APK; playback retains the existing request contract. */
 internal class QQMusicClient(
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
@@ -23,6 +24,14 @@ internal class QQMusicClient(
         .build(),
     private val logError: (String, Throwable) -> Unit = { message, error -> HLog.e(message, error) }
 ) {
+    private val searchClient = client.newBuilder()
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
+        .callTimeout(8, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build()
+
     /** Fetches up to [listLength] Desktop search results and resolves the first result for legacy callers. */
     fun search(
         keyword: String,
@@ -40,52 +49,71 @@ internal class QQMusicClient(
         }
     }
 
-    /** Desktop endpoint only. There is deliberately no smartbox or song-detail fallback. */
+    /** The account argument is retained for caller compatibility; search sends no account fields. */
+    @Suppress("UNUSED_PARAMETER")
     fun searchCandidates(
         keyword: String,
         account: QQMusicAccountConfig,
         listLength: Int
     ): QQMusicSearchResult {
         if (keyword.isBlank()) return QQMusicSearchResult.NotFound
-        val normalizedAccount = account.normalized()
-        if (!normalizedAccount.isValidForSearch()) {
-            logError("QQ点歌账号参数无效", IOException("UIN 必须为数字；账号标识字符过长或格式无效"))
-            return QQMusicSearchResult.Unavailable
-        }
         val limit = listLength.coerceIn(MIN_LIST_LENGTH, MAX_LIST_LENGTH)
         return try {
+            val normalizedKeyword = keyword.trim()
+            if (normalizedKeyword.codePointCount(0, normalizedKeyword.length) > MAX_SEARCH_KEYWORD_LENGTH) {
+                throw IllegalArgumentException("搜索关键词最多 100 个字符")
+            }
             val payload = JSONObject().apply {
                 put("comm", JSONObject().apply {
+                    put("format", "json")
+                    put("inCharset", "utf-8")
+                    put("outCharset", "utf-8")
+                    put("notice", 0)
+                    put("platform", "h5")
+                    put("needNewCode", 1)
                     put("ct", SEARCH_CT)
                     put("cv", SEARCH_CV)
-                    put("uin", normalizedAccount.uin)
                 })
-                put("searchMusic", JSONObject().apply {
+                put("req_0", JSONObject().apply {
                     put("method", "DoSearchForQQMusicDesktop")
                     put("module", "music.search.SearchCgiService")
                     put("param", JSONObject().apply {
-                        put("grp", 1)
-                        put("num_per_page", limit)
-                        put("page_num", 1)
-                        put("query", keyword)
+                        put("remoteplace", "txt.mqq.all")
                         put("search_type", 0)
+                        put("query", normalizedKeyword)
+                        put("page_num", 1)
+                        // The reference client requests one page of 20; retain the module's
+                        // configured result count when presenting the returned list.
+                        put("num_per_page", SEARCH_PAGE_SIZE)
                     })
                 })
             }
-            val encoded = java.net.URLEncoder.encode(payload.toString(), Charsets.UTF_8.name())
-            val response = get("$MUSICU_SEARCH_URL?data=$encoded", qqHeaders(), "QQ 点歌搜索")
+            val response = execute(
+                Request.Builder()
+                    .url(MUSICU_SEARCH_URL)
+                    .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
+                    .header("Content-Type", "application/json; charset=UTF-8")
+                    .header("Referer", SEARCH_REFERER)
+                    .header("Accept", "application/json")
+                    .build(),
+                "QQ 点歌搜索", searchClient, MAX_SEARCH_RESPONSE_BYTES
+            )
             val root = JSONObject(response.removePrefix("\uFEFF"))
-            val search = root.optJSONObject("searchMusic")
-                ?: throw JSONException("搜索响应缺少 searchMusic")
-            checkApiCode(search, "QQ 点歌搜索")
+            checkSearchApiCode(root)
+            val search = root.optJSONObject("req_0")
+                ?: throw JSONException("搜索响应缺少 req_0")
+            checkSearchApiCode(search)
             val list = search.optJSONObject("data")
                 ?.optJSONObject("body")
                 ?.optJSONObject("song")
                 ?.optJSONArray("list")
-                ?: return QQMusicSearchResult.NotFound
-            val candidates = (0 until minOf(list.length(), limit))
+                ?: throw JSONException("搜索响应缺少 song.list 数组")
+            val seenMids = LinkedHashSet<String>()
+            val candidates = (0 until minOf(list.length(), SEARCH_PAGE_SIZE))
                 .mapNotNull { index -> list.optJSONObject(index)?.toCandidate() }
-                .filter { it.songId > 0L && it.mid.isNotBlank() && it.mediaMid.isNotBlank() }
+                .filter { it.songId > 0L && it.mid.isNotBlank() && it.mediaMid.isNotBlank() &&
+                    seenMids.add(it.mid) }
+                .take(limit)
             val first = candidates.firstOrNull() ?: return QQMusicSearchResult.NotFound
             QQMusicSearchResult.Success(first, candidates)
         } catch (error: IOException) {
@@ -207,15 +235,16 @@ internal class QQMusicClient(
 
     private fun JSONObject.toCandidate(): QQMusicTrack {
         val artists = optJSONArray("singer")
-        val singer = artists?.optJSONObject(0)?.optionalString("name")
-            ?.ifBlank { optionalString("singer") }
-            .orEmpty()
+        val singer = artists?.let { values ->
+            (0 until values.length()).mapNotNull { values.optJSONObject(it)?.optionalString("name")?.trim() }
+                .filter(String::isNotBlank).joinToString("、")
+        } ?: optionalString("singer")
         val album = optJSONObject("album")
         val pmid = album?.optionalString("pmid").orEmpty()
         val file = optJSONObject("file")
         val mid = optionalString("mid")
         return QQMusicTrack(
-            title = optionalString("name").ifBlank { optionalString("title") }.ifBlank { "未知歌曲" },
+            title = optionalString("title").ifBlank { optionalString("name") }.ifBlank { "未知歌曲" },
             singer = singer.ifBlank { "未知歌手" },
             mid = mid,
             playUrl = "",
@@ -360,6 +389,10 @@ internal class QQMusicClient(
         if (code != 0) throw IOException("$stage 接口返回错误码 $code")
     }
 
+    private fun checkSearchApiCode(root: JSONObject) {
+        if (root.optInt("code", -1) != 0) throw IOException("QQ 点歌搜索接口返回无效状态")
+    }
+
     /** Never write request URLs, UIN/UID, query text, temporary keys or audio URLs to logs. */
     private fun sanitizedError(error: Throwable): IOException =
         IOException(error.javaClass.simpleName.ifBlank { "RequestError" })
@@ -395,21 +428,24 @@ internal class QQMusicClient(
         .header("User-Agent", CHROME_92_UA)
         .build()
 
-    private fun execute(request: Request, stage: String): String {
-        return client.newCall(request).execute().use { response ->
+    private fun execute(
+        request: Request, stage: String,
+        transport: OkHttpClient = client, maxBytes: Int = MAX_RESPONSE_BYTES
+    ): String {
+        return transport.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("$stage HTTP 状态码 ${response.code}")
             val body = response.body ?: throw IOException("$stage 响应体缺失")
-            if (body.contentLength() > MAX_RESPONSE_BYTES) throw IOException("$stage 响应体超限")
+            if (body.contentLength() > maxBytes) throw IOException("$stage 响应体超限")
             val charset = body.contentType()?.charset(Charsets.UTF_8) ?: Charsets.UTF_8
             body.byteStream().use { input ->
                 val output = ByteArrayOutputStream()
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 var total = 0
                 while (true) {
-                    val count = input.read(buffer, 0, minOf(buffer.size, MAX_RESPONSE_BYTES - total + 1))
+                    val count = input.read(buffer, 0, minOf(buffer.size, maxBytes - total + 1))
                     if (count < 0) break
                     total += count
-                    if (total > MAX_RESPONSE_BYTES) throw IOException("$stage 响应体超限")
+                    if (total > maxBytes) throw IOException("$stage 响应体超限")
                     output.write(buffer, 0, count)
                 }
                 if (total == 0) throw IOException("$stage 响应体为空")
@@ -444,7 +480,7 @@ internal class QQMusicClient(
     companion object {
         private const val MUSICU_HOST = "u.y.qq.com"
         private const val MUSICU_PATH = "cgi-bin/musicu.fcg"
-        private const val MUSICU_SEARCH_URL = "http://u.y.qq.com/cgi-bin/musicu.fcg"
+        private const val MUSICU_SEARCH_URL = "https://u6.y.qq.com/cgi-bin/musicu.fcg?_webcgikey=DoSearchForQQMusicDesktop"
         private const val MUSICU_POST_URL = "https://u.y.qq.com/cgi-bin/musicu.fcg"
         private const val STATUS_MODULE = "music.qqmusiclite.MtHandselVipSvr"
         private const val NORMAL_STREAM_BASE_URL = "http://aqqmusic.tc.qq.com/"
@@ -453,14 +489,17 @@ internal class QQMusicClient(
         private const val MUSIC_VIDEO_LANDING_URL = "http://c.y.qq.com/v8/playsong.html?songmid="
         private const val LYRIC_HOST = "c.y.qq.com"
         private const val LYRIC_PATH = "lyric/fcgi-bin/fcg_query_lyric_new.fcg"
-        private const val SEARCH_CT = "19"
-        private const val SEARCH_CV = "1882"
+        private const val SEARCH_CT = 23
+        private const val SEARCH_CV = 0
+        private const val SEARCH_PAGE_SIZE = 20
+        private const val MAX_SEARCH_KEYWORD_LENGTH = 100
+        private const val MAX_SEARCH_RESPONSE_BYTES = 512 * 1024
         private const val LITE_CT = "11"
         private const val LITE_CV = "22060004"
         private const val ZTE_TME_APP_ID = "ztelite"
         private const val MAX_RESPONSE_BYTES = 1024 * 1024
         private const val MIN_LIST_LENGTH = 1
-        private const val MAX_LIST_LENGTH = 50
+        private const val MAX_LIST_LENGTH = SEARCH_PAGE_SIZE
         private const val DEFAULT_LIST_LENGTH = 10
         private const val MAX_ACCOUNT_FIELD_LENGTH = 64
         private const val SEARCH_ANDROID_UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Mobile Safari/537.36"

@@ -200,7 +200,7 @@ fun ScriptPluginSettingsContent(
             PathSwitchRow(
                 toggleState.snapshot.globalEnabled,
                 "插件总开关",
-                if (toggleState.globalPending) "正在切换…" else "启动时加载已启用的本地插件",
+                "启动时加载已启用的本地插件",
                 onInfoClick = { if (toggleState.ready) showPluginRootDialog = true },
                 enabled = toggleState.ready && !toggleState.globalPending,
             ) { next ->
@@ -254,7 +254,7 @@ fun ScriptPluginSettingsContent(
                     ScriptPluginRow(
                         checked = checked,
                         title = title,
-                        summary = if (pending) "正在切换…\n$summary" else summary,
+                        summary = summary,
                         showSettings = plugin.id in toggleState.snapshot.settingsPluginIds,
                         enabled = !pending,
                         settingsEnabled = !pending && !toggleState.globalPending,

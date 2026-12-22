@@ -363,7 +363,7 @@ internal fun QQMusicOrderListPage(
                     InsetDivider()
                     InputRow(
                         title = "列表长度",
-                        summary = "搜索候选数量，1–50 首；默认 10 首",
+                        summary = "搜索候选数量，1–20 首；默认 10 首",
                         value = listLength,
                         useSecondaryVariantSurface = true,
                         useSettingsRowTypography = true,

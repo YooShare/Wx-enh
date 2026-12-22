@@ -124,12 +124,15 @@ class QQMusicClientConcurrencyTest {
             .build()
 
         private fun route(request: Request): JSONObject {
-            if (request.method == "GET" && request.url.queryParameter("data") != null) {
-                val root = JSONObject(request.url.queryParameter("data")!!)
-                val search = root.getJSONObject("searchMusic")
+            if (request.method == "POST" && request.url.host == "u6.y.qq.com" &&
+                request.url.queryParameter("_webcgikey") == "DoSearchForQQMusicDesktop") {
+                val buffer = Buffer()
+                request.body!!.writeTo(buffer)
+                val root = JSONObject(buffer.readUtf8())
+                val search = root.getJSONObject("req_0")
                 val keyword = search.getJSONObject("param").getString("query")
-                check(search.getJSONObject("param").getInt("num_per_page") == 10)
-                check(root.getJSONObject("comm").has("uin"))
+                check(search.getJSONObject("param").getInt("num_per_page") == 20)
+                check(!root.getJSONObject("comm").has("uin"))
                 val song = songFor(keyword)
                 songsById[song.id] = song
                 return searchResponse(song)
@@ -206,8 +209,8 @@ class QQMusicClientConcurrencyTest {
                 .put("singer", JSONArray().put(JSONObject().put("name", "Fixture Singer")))
                 .put("file", JSONObject().put("media_mid", "media-${song.title}"))
                 .put("album", JSONObject().put("pmid", "album-${song.title}"))
-            return JSONObject().put(
-                "searchMusic",
+            return JSONObject().put("code", 0).put(
+                "req_0",
                 JSONObject().put("code", 0).put(
                     "data",
                     JSONObject().put("body", JSONObject().put("song", JSONObject().put("list", JSONArray().put(item))))

@@ -76,10 +76,14 @@ def main():
         if forbidden in settings_page:
             raise AssertionError("Settings page retains a main-thread I/O/lifecycle boundary: " + forbidden)
     for required in ("ScriptPluginToggleController.create(context)", "toggleController.start(",
-                     "onDispose { toggleController.close() }", "toggleController.setGlobalEnabled(next)",
-                     "toggleController.setPluginEnabled(plugin.id, next)", "ScriptPluginRuntime.callOpenSettings(plugin.id)"):
+                      "onDispose { toggleController.close() }", "toggleController.setGlobalEnabled(next)",
+                      "toggleController.setPluginEnabled(plugin.id, next)", "ScriptPluginRuntime.callOpenSettings(plugin.id)",
+                      "!toggleState.globalPending", "enabled = !pending", "summary = summary",
+                      "onFailure(message: String, error: Throwable)"):
         if required not in settings_page:
             raise AssertionError("Missing production settings wiring: " + required)
+    if "正在切换" in settings_page:
+        raise AssertionError("Plugin toggles must not insert a transient switching subtitle")
     global_body = RUNTIME.read_text(encoding="utf-8").split("fun setGlobalEnabled(", 1)[1].split("fun setPluginEnabled(", 1)[0]
     if "notifyPluginCatalogChanged()\n        return result" not in global_body:
         raise AssertionError("Global final preferences must be visible through the existing catalog observer")
