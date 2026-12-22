@@ -1,6 +1,6 @@
 # Wx-enh
 
-微信功能增强模块。当前源码版本：**4.0.5（Code67）**。QQ 点歌搜索已替换为光遇琴谱 APK 提取的 QQ Music Desktop HTTPS POST 请求结构；播放凭证、歌词、卡片和语音链路保持。模块保留原包名、原证书、ARM64、libxposed API102、R8 和资源压缩；详见[4.0.5更新说明](docs/YOO_405_RELEASE.md)。
+微信功能增强模块。当前源码版本：**4.0.5（Code67）**。QQ 点歌搜索已替换为光遇琴谱 APK 提取的 QQ Music Desktop HTTPS POST 请求结构；本地插件开关不再显示“正在切换……”过渡提示；播放凭证、歌词、卡片和语音链路保持。模块保留原包名、原证书、ARM64、libxposed API102、R8 和资源压缩；详见[4.0.5更新说明](docs/YOO_405_RELEASE.md)。
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 

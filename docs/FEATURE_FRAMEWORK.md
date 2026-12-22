@@ -4,7 +4,7 @@
 
 - 当前逆向证据默认使用工作区配置的 LSPosed DexSQL（MCP stdio/CLI）；DexClub 不再用于新的逆向任务。下文出现的 DexClub 均为历史证据来源或当时的工具状态，不能替代新目标 APK 的 DexSQL/离线 DEX 证据，也不代表该 APK 已复核。
 
-- **4.0.5 / Code67** QQ 点歌搜索替换为光遇琴谱 APK 提取的 QQ Music Desktop HTTPS POST 请求：请求体使用 `comm + req_0`，响应解析 `req_0.data.body.song.list`；搜索不携 UIN，播放 Obtain/Vkey、歌词、卡片和语音链路保持。静态 APK 证据、测试和真实服务边界见[4.0.5说明](YOO_405_RELEASE.md)。
+- **4.0.5 / Code67** QQ 点歌搜索替换为光遇琴谱 APK 提取的 QQ Music Desktop HTTPS POST 请求：请求体使用 `comm + req_0`，响应解析 `req_0.data.body.song.list`；搜索不携 UIN，播放 Obtain/Vkey、歌词、卡片和语音链路保持。本地插件开关移除“正在切换……”过渡呈现，后台串行启停和真实状态回读保持。静态 APK 证据、测试和真实服务边界见[4.0.5说明](YOO_405_RELEASE.md)。
 
 - **4.0.4 / Code66** 修复消息显示时间在红包卡片下方误跟整行宽度的问题：红包 holder 报告的过宽主视图经过尺寸校验后，优先改用同一行内有效的卡片点击区域作为水平锚点；纵向仍按完整内容分支定位。正式签名 APK、源码 ZIP、验证记录和 SHA-256 已按历史发行规范发布；真机红包视觉仍待复测，详见[4.0.4说明](YOO_404_RELEASE.md)。
 
