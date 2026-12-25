@@ -1,69 +1,32 @@
 #!/bin/sh
-set -e
-
-REPO="ljh520134/Hchat-alt-entry"
-OUT_DIR="dist"
-TAG="${1:-}"
-CHANNEL="${2:-${HCAT_RELEASE_CHANNEL:-}}"
-MAIN_APK_NAME="Hchat-release-signed.apk"
-ALT_APK_NAME="Hchat-alt-entry-release-signed.apk"
-
+# 下载 Wx-enh 正式 APK；校验通过才写入 dist，绝不覆盖不同内容的本地包。
+set -eu
 cd "$(dirname "$0")/.."
-mkdir -p "$OUT_DIR"
-
-if [ "$TAG" = "main" ] || [ "$TAG" = "alt-entry" ] || [ "$TAG" = "all" ]; then
-  CHANNEL="$TAG"
-  TAG=""
+repo=YooShare/Wx-enh
+if [ "$#" -gt 1 ]; then echo '用法: sh scripts/download_release_apk.sh [vX.Y.Z]' >&2; exit 2; fi
+tag=${1:-}
+if [ -z "$tag" ] || [ "$tag" = main ]; then
+  tag=$(gh release view --repo "$repo" --json tagName --jq .tagName)
 fi
-
-if [ -z "$CHANNEL" ]; then
-  CHANNEL="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || printf 'main')"
+case "$tag" in v*[!0-9.]*|[!v]*) echo '版本标签无效' >&2; exit 2;; esac
+if ! printf '%s\n' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+  echo '请提供正式版本标签，例如 v4.0.5' >&2; exit 2
 fi
-
-if [ "$CHANNEL" = "all" ]; then
-  APK_NAMES="$MAIN_APK_NAME $ALT_APK_NAME"
-elif [ -n "${HCAT_APK_NAME:-}" ]; then
-  APK_NAME="$HCAT_APK_NAME"
-elif [ "$CHANNEL" = "alt-entry" ]; then
-  APK_NAME="$ALT_APK_NAME"
+base="Wx-enh-${tag#v}"
+mkdir -p dist
+work=$(mktemp -d dist/.wxenh-download.XXXXXX)
+trap 'rm -f -- "$work/$base.apk" "$work/$base-SHA256SUMS.txt"; rmdir -- "$work"' EXIT
+gh release download "$tag" --repo "$repo" --dir "$work" \
+  --pattern "$base.apk" --pattern "$base-SHA256SUMS.txt"
+(
+  cd "$work"
+  expected=$(awk -v filename="$base.apk" '$2 == filename {print $1}' "$base-SHA256SUMS.txt")
+  actual=$(sha256sum "$base.apk")
+  [ "$expected" = "${actual%% *}" ] || { echo 'APK 摘要不匹配' >&2; exit 1; }
+)
+if [ -e "dist/$base.apk" ]; then
+  cmp -s "$work/$base.apk" "dist/$base.apk" || { echo '本地已有不同内容的同名 APK，未覆盖' >&2; exit 1; }
 else
-  APK_NAME="$MAIN_APK_NAME"
+  ln "$work/$base.apk" "dist/$base.apk"
 fi
-if [ -z "${APK_NAMES:-}" ]; then
-  APK_NAMES="$APK_NAME"
-fi
-
-if [ -z "$TAG" ]; then
-  for candidate in $(gh release list --repo "$REPO" --limit 100 --json tagName --jq '.[].tagName'); do
-    case "$candidate" in
-      v*) ;;
-      *) continue ;;
-    esac
-    assets="$(gh release view "$candidate" --repo "$REPO" --json assets --jq '.assets[].name')"
-    found=true
-    for name in $APK_NAMES; do
-      if ! printf '%s\n' "$assets" | grep -Fxq "$name"; then
-        found=false
-        break
-      fi
-    done
-    if [ "$found" = "true" ]; then
-      TAG="$candidate"
-      break
-    fi
-  done
-fi
-
-if [ -z "$TAG" ]; then
-  printf '未找到包含 %s 的发行版\n' "$APK_NAME" >&2
-  exit 1
-fi
-
-for name in $APK_NAMES; do
-  gh release download "$TAG" \
-    --repo "$REPO" \
-    --pattern "$name" \
-    --dir "$OUT_DIR" \
-    --clobber
-  printf '已下载: %s/%s\n来源: %s\n' "$OUT_DIR" "$name" "$TAG"
-done
+printf 'SHA-256 核对通过: dist/%s.apk (%s)\n' "$base" "$tag"

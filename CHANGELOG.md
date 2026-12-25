@@ -2,6 +2,11 @@
 
 Wx-enh 1.4.0～4.0.5。历史测试与设备验收范围见对应说明，Code51客服接入已纳入3.1.2；下方Code45/46记录保留当时状态，其源码更新已纳入3.0.8。
 
+### 维护记录（未发版）
+
+- [优化] 正式发布统一从主线的确定提交生成五项附件，草稿和公开后均逐件回读，拒绝复用版本与 Code。[发布流程](docs/WXENH_RELEASE_PIPELINE.md)
+- [新增] 补充消息时间收发双向首测、复用回归及多分支行高诊断；仅增加测试，未改动布局逻辑。[复核结果](docs/WX315_MESSAGE_BOTTOM_EVIDENCE.md#收发双向复核)
+
 ## 4.0.5 / Code67（2026-12-23）
 
 - [修复] QQ 点歌搜索替换为光遇琴谱 APK 提取的 QQ Music Desktop HTTPS POST 请求结构，使用 `comm + req_0` 请求体和 `req_0.data.body.song.list` 响应路径。

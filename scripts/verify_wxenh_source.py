@@ -3,6 +3,7 @@
 from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
+from wxenh_release import notes, version
 
 ROOT=Path(__file__).resolve().parents[1]
 JAVA=ROOT/'app/src/main/java/dev/yoo'
@@ -309,8 +310,8 @@ def main():
     assert next(s.text for s in strings if s.get('name')=='app_name')=='Wx-enh'
     build=(ROOT/'app/build.gradle.kts').read_text(encoding='utf-8')
     assert 'applicationId = "dev.yoo.wxenh"' in build
-    assert re.search(r'val autoVersionCode\s*=\s*System\.getenv\("HCAT_VERSION_CODE"\)\?\.toIntOrNull\(\)\s*\?:\s*67\b', build)
-    assert re.search(r'val autoVersionName\s*=\s*System\.getenv\("HCAT_VERSION_NAME"\)\?\.takeIf\s*\{\s*it\.isNotBlank\(\)\s*\}\s*\?:\s*"4\.0\.5"', build)
+    version_name, version_code = version(build)
+    notes((ROOT/'CHANGELOG.md').read_text(encoding='utf-8'), version_name, version_code)
     music_settings=(product/'hooks/items/musicorder/QQMusicOrderSettings.kt').read_text(encoding='utf-8')
     assert 'KEY_USE_MUSIC_VIDEO_CARD' in music_settings and 'DEFAULT_USE_MUSIC_VIDEO_CARD = false' in music_settings
     music_runtime=(product/'feature/music/QQMusicOrderRuntime.kt').read_text(encoding='utf-8')
@@ -550,7 +551,7 @@ def main():
     assert 'DEFAULT_ACCOUNT_CONFIG = QQMusicAccountConfig.DEFAULT' in qq_settings
     assert 'selectionCache' in qq_runtime and 'buildSelectionXml' in qq_runtime
     assert 'shareMusicVideoWithAlbumUrl(' in qq_runtime and 'albumUrl,\n                    thumbData,' in qq_runtime
-    print('Wx-enh 4.0.5/Code67 source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, QQ Music req_0 HTTPS POST search/no-smartbox, temp/ordinary Vkey, list selection, configurable account defaults, read-only ZTE status; independent product/bootstrap/navigation layers, removed aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
+    print(f'Wx-enh {version_name}/Code{version_code} source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, QQ Music req_0 HTTPS POST search/no-smartbox, temp/ordinary Vkey, list selection, configurable account defaults, read-only ZTE status; independent product/bootstrap/navigation layers, removed aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
 
 if __name__=='__main__':
     main()

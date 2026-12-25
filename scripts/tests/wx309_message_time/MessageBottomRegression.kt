@@ -1,6 +1,7 @@
 package dev.yoo.hooks.items.yooextra
 
 import android.content.Context
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -24,7 +25,30 @@ private fun measureRow(parent: ViewGroup) {
         View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
 }
 
-fun main() {
+private fun defaultMargins(): MessageDetailsLayout.Margins {
+    val base = MessageDetailsGeometry.margins(8, 0, 8, 0)
+    return MessageDetailsLayout.Margins(base.left, base.top, base.right, base.bottom, 2)
+}
+
+private fun checkPlaceholder(parent: ViewGroup, label: TextView, anchor: View, right: Boolean) {
+    check(label.visibility == View.INVISIBLE && label.parent === parent)
+    when (parent) {
+        is RelativeLayout -> {
+            val rules = params(label).rules
+            check(anchor.id != View.NO_ID && rules[RelativeLayout.BELOW] == anchor.id)
+            check((rules[RelativeLayout.ALIGN_PARENT_RIGHT] != 0) == right)
+            check((rules[RelativeLayout.ALIGN_PARENT_LEFT] != 0) != right)
+        }
+        is LinearLayout -> {
+            check(parent.indexOfChild(label) == parent.indexOfChild(anchor) + 1)
+            val gravity = (label.layoutParams as LinearLayout.LayoutParams).gravity
+            check(gravity == if (right) Gravity.RIGHT else Gravity.LEFT)
+        }
+        else -> error("Unexpected test parent")
+    }
+}
+
+fun main(args: Array<String>) {
     case("unchanged default values render the requested former custom layout in both directions and RTL") {
         val base = MessageDetailsGeometry.margins(8, 0, 8, 0)
         check(base == MessageDetailsGeometry.Margins(6, -18, 6, -4))
@@ -112,6 +136,62 @@ fun main() {
         check(label.visibility == View.INVISIBLE && body.id == View.NO_ID)
         layout.clear(); root.removeView(label); measureRow(root)
         check(root.measuredHeight == 120 && root.getChildAt(1) === footer)
+    }
+    case("unmeasured nested rows reserve the final height before pre-draw on both sides and RTL") {
+        for (linear in listOf(false, true)) for (rtl in listOf(false, true)) for (self in listOf(false, true)) {
+            val root: ViewGroup = if (linear) LinearLayout(ctx) else RelativeLayout(ctx)
+            root.layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            root.setPadding(7, 3, 13, 5)
+            val body = RelativeLayout(ctx)
+            root.addView(body, if (linear) LinearLayout.LayoutParams(200, 100) else RelativeLayout.LayoutParams(200, 100))
+            val main = View(ctx).also { body.addView(it, RelativeLayout.LayoutParams(180, 80)) }
+            val label = TextView(ctx).also { it.setPadding(4, 2, 4, 2) }
+            val layout = MessageDetailsLayout()
+            val right = self != rtl
+            check(root.width == 0 && body.height == 0 && main.height == 0)
+            check(layout.attach(label, root, root, listOf(main), self, spacing.copy(left = 4, right = 9)) { true })
+            checkPlaceholder(root, label, body, right)
+            measureRow(root)
+            val first = root.measuredHeight
+            check(first == 3 + 100 + 5 + 22 + 4 + 5) { "First height $first: linear=$linear rtl=$rtl self=$self" }
+            root.layout(0, 0, 300, first); body.layout(40, 3, 240, 103); main.layout(12, 0, 192, 80)
+            frame(root); check(label.visibility == View.INVISIBLE)
+            draw(root); measureRow(root)
+            check(label.visibility == View.VISIBLE && label.top == body.bottom + 5)
+            check(if (right) label.right == body.left + main.right - 9 else label.left == body.left + main.left + 4)
+            check(root.measuredHeight == first && label.bottom + 4 + root.paddingBottom == first)
+            layout.clear(); root.removeView(label); measureRow(root)
+            check(root.measuredHeight == 108 && body.id == View.NO_ID && main.id == View.NO_ID)
+        }
+    }
+    case("rebind before first draw replaces the anchor, direction and reserved margins without stale callbacks") {
+        for (linear in listOf(false, true)) for (rtl in listOf(false, true)) for (self in listOf(false, true)) {
+            val root: ViewGroup = if (linear) LinearLayout(ctx) else RelativeLayout(ctx)
+            root.layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            val old = View(ctx).also { root.addView(it, ViewGroup.LayoutParams(200, 100)) }
+            val next = View(ctx).also {
+                root.addView(it, ViewGroup.LayoutParams(200, 140)); it.id = 77; it.visibility = View.GONE
+            }
+            val label = TextView(ctx).also { it.setPadding(4, 2, 4, 2) }
+            val layout = MessageDetailsLayout()
+            val right = self != rtl
+            check(layout.attach(label, root, root, listOf(old), !self, spacing) { true })
+            checkPlaceholder(root, label, old, !right)
+            measureRow(root); check(root.measuredHeight == 131)
+            val stale = root.viewTreeObserver.snapshot()
+            old.visibility = View.GONE; next.visibility = View.VISIBLE
+            check(layout.attach(label, root, root, listOf(next), self, defaultMargins()) { true })
+            root.viewTreeObserver.dispatch(stale)
+            checkPlaceholder(root, label, next, right)
+            check(old.id == View.NO_ID && old.layoutListenerCount() == 0 && root.childCount == 3)
+            measureRow(root); check(root.measuredHeight == 140 + 22)
+            root.layout(0, 0, 300, root.measuredHeight); next.layout(40, 0, 240, 140)
+            draw(root); measureRow(root)
+            check(label.visibility == View.VISIBLE && label.top == 140 && label.bottom == root.measuredHeight)
+            check(if (right) label.right == 234 else label.left == 46)
+            layout.clear(); root.removeView(label); measureRow(root)
+            check(root.measuredHeight == 140 && next.id == 77 && root.viewTreeObserver.count() == 0)
+        }
     }
     case("unmeasured initial anchor follows actual child order and ignores hidden trailing content") {
         val root = RelativeLayout(ctx).also { it.layout(0, 0, 300, 0) }
@@ -441,4 +521,37 @@ fun main() {
         check(opened.size == 1 && !label.isClickable)
     }
     println("Message bottom/click production helper cases: $cases")
+    if ("--probe-bottom" in args) probeBottom()
+}
+
+/** Report first-pass differences, not a contract that they must persist after a fix. */
+private fun probeBottom() {
+    for (staleBody in listOf(true, false)) for (self in listOf(false, true)) {
+        val root = RelativeLayout(ctx)
+        val body = View(ctx).also { it.id = 10 }
+        val preview = View(ctx).also { it.id = 11 }
+        // The same fixed 100 + 40 px content in both cases. No asynchronous growth.
+        val belowBody = RelativeLayout.LayoutParams(200, 40).apply { addRule(RelativeLayout.BELOW, body.id) }
+        if (!staleBody) root.addView(preview, belowBody) // Child order is not dependency order.
+        root.addView(body, RelativeLayout.LayoutParams(200, 100))
+        if (staleBody) {
+            body.layout(40, 0, 240, 100) // Reused body has bounds; newly added preview has none.
+            root.addView(preview, belowBody)
+        }
+        val label = TextView(ctx).also { it.setPadding(4, 2, 4, 2) }
+        val layout = MessageDetailsLayout()
+        check(layout.attach(label, root, root, listOf(body, preview), self, defaultMargins()) { true })
+        measureRow(root)
+        val first = root.measuredHeight
+        root.layout(0, 0, 300, first)
+        body.layout(40, 0, 240, 100); preview.layout(40, 100, 240, 140)
+        draw(root); measureRow(root)
+        val finalHeight = root.measuredHeight
+        val scenario = if (staleBody) "stale_body" else "all_zero_reverse_dependency"
+        val direction = if (self) "sent" else "received"
+        println("BOTTOM_PROBE scenario=$scenario direction=$direction first=$first final=$finalHeight " +
+            "changed=${first != finalHeight} delta=${finalHeight - first}")
+        check(label.visibility == View.VISIBLE && label.top >= preview.bottom && label.bottom <= finalHeight)
+        layout.clear()
+    }
 }

@@ -159,11 +159,14 @@ def run(command):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--project-abi', action='store_true')
+    parser.add_argument('--probe-bottom', action='store_true',
+                        help='Also report first vs. final heights for two multi-branch RelativeLayout fixtures.')
     options = parser.parse_args()
     java_home = Path(os.environ.get('WXENH_JAVA_HOME', TOOLS / 'jdk-21.0.10'))
     suffix = '.exe' if os.name == 'nt' else ''
     java, javac = java_home / ('bin/java' + suffix), java_home / ('bin/javac' + suffix)
-    compiler_candidates = list((TOOLS / 'gradle-user-home/wrapper/dists').glob('**/lib/kotlin-compiler-embeddable-*.jar'))
+    dists = Path(os.environ.get('GRADLE_USER_HOME', TOOLS / 'gradle-user-home')) / 'wrapper/dists'
+    compiler_candidates = list(dists.glob('**/lib/kotlin-compiler-embeddable-*.jar'))
     if not compiler_candidates:
         raise SystemExit('Missing offline Kotlin compiler; no download attempted')
     lib = compiler_candidates[-1].parent
@@ -184,7 +187,8 @@ def main():
     run([java, '-Xmx512m', '-cp', os.pathsep.join(map(str, compiler)),
          'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-stdlib', '-no-reflect', '-jvm-target', '17',
          '-classpath', cp, '-d', classes] + source + [FIX / 'MessageBottomRegression.kt'])
-    run([java, '-cp', cp, 'dev.yoo.hooks.items.yooextra.MessageBottomRegressionKt'])
+    args = ['--probe-bottom'] if options.probe_bottom else []
+    run([java, '-cp', cp, 'dev.yoo.hooks.items.yooextra.MessageBottomRegressionKt'] + args)
     print('Artifacts: ' + str(output), flush=True)
     if options.project_abi:
         run([sys.executable, ROOT / 'scripts/run_wx308_message_time_tests.py', '--project-abi'])

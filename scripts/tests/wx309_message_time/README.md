@@ -1,10 +1,17 @@
 # 3.0.9 消息底部与点击详情回归
 
 ```powershell
+$env:WXENH_JAVA_HOME = $env:JAVA_HOME  # 本机 JDK 不在默认工具目录时指定
+python scripts/run_wx309_message_time_tests.py
+python scripts/run_wx309_message_time_tests.py --probe-bottom
 python scripts/run_wx309_message_time_tests.py --project-abi
 ```
 
-不使用 Gradle、微信进程、网络、真实聊天或 APK 类执行。依赖已存在的 JDK、Kotlin compiler/stdlib；`--project-abi` 还使用本地 Android API jar、DexKit AAR、kxml2 与已有项目 dependency classes，缺失时明确失败，不下载、不构建。
+不使用 Gradle、微信进程、网络、真实聊天或 APK 类执行。依赖已存在的 JDK、Kotlin compiler/stdlib。布局套件在 `GRADLE_USER_HOME` 下的 `wrapper/dists` 查找本地编译器，未设置该变量时使用仓库外层的 `.dev-tools/gradle-user-home`。`--project-abi` 还调用旧版 wx308 跑手，使用其原有的 `.dev-tools` 缓存、本地 Android API jar、DexKit AAR、kxml2 与已有项目 dependency classes，缺失时明确失败，不下载、不构建。
+
+当前默认执行 28 项。首测矩阵包含接收/发出、LTR/RTL、RelativeLayout/纵向 LinearLayout，分别验证零尺寸嵌套内容与预绘制前换方向、换锚点复用。检查首次测量的占位、稳定后的左右边缘与行高，以及解绑后的宿主高度。
+
+`--probe-bottom` 在默认测试之外增加诊断，不计入通过项。两种合成 RelativeLayout 均使用 100px 正文和以 `BELOW` 约束在其下的 40px 预览：`stale_body` 仅正文保留旧坐标；`all_zero_reverse_dependency` 两者均无坐标且预览在子项序列中排在正文之前。`BOTTOM_PROBE` 分收/发输出首次行高 `first`、稳定行高 `final`、是否变化 `changed` 和差值 `delta`。只检查最终布局完整，不要求差值非零；行高变化是首测风险信号，不代表实机输入栏实际遮挡的像素数。
 
 新用例从源码直接编译并执行真实 `MessageDetailsLayout.kt` / `MessageDetailsClickBinding.kt` / `MessageDetailsState.kt` / `MessageDetailsPreDrawQueue.kt`。`MessageDetailsDialogState` 的初始关闭/编辑后发送门控也是生产代码。测试中 Android View、Rect、父子关系、LayoutParams、附着/布局/预绘制观察器为显式模型，不宣称是真实 Android 测量或 ART。
 
@@ -22,7 +29,7 @@ python scripts/run_wx309_message_time_tests.py --project-abi
 10. full/payload 复用后的旧 click、离屏、移出原行与 destroy 均不能打开另一条消息。
 11. 首次安装或参数变化的预绘制阶段保持隐藏，后续布局稳定才显示，覆盖 RelativeLayout 与 Vertical LinearLayout；零尺寸耗尽重试后仍能随内容恢复完成布局。
 
-命令还执行原消息状态/模板/迁移 9 例、实际定位器 5 例、原观察器 14 例与类型分类 96 断言；完整 hooker/Feature/helper 再对真实 Android/DexKit API 做独立编译。
+仅 `--project-abi` 还执行原消息状态/模板/迁移 9 例、实际定位器 5 例、原观察器 14 例与类型分类 96 断言；完整 hooker/Feature/helper 再对真实 Android/DexKit API 做独立编译。
 
 只读参考 APK：
 
@@ -32,4 +39,4 @@ python scripts/tests/wx309_message_time/reference_layout_evidence.py --apk 'E:\d
 
 该脚本验证用户授权 APK 的固定 SHA-256，仅取 `x02.F/B/A0` 与 `b02.invoke` 的原始 DEX 指令及方法元数据，检查真实主内容方法、bottom 位置、RelativeLayout addRule、LinearLayout indexed addView 和预绘制 Rect/左右间距形状；不会执行 APK 或处理凭据。
 
-输出为外层 `.dev-tools/research/wx309/message-time-*`；复用的旧回归产物沿用 wx308 的 message-time 临时目录。
+布局套件输出为仓库内 `build/wx309-message-time-tests/message-time-tests-*`；只读参考 APK 取证和旧回归产物仍使用外层 `.dev-tools/research` 下各自的临时目录。

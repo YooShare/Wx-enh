@@ -26,6 +26,7 @@ PRODUCTION = [ROOT / ("app/src/main/java/dev/yoo/hooks/items/script/" + name)
 UI = ROOT / "app/src/main/java/dev/yoo/ui/miuix/MiuixSettingsPagePages.kt"
 RUNTIME = ROOT / "app/src/main/java/dev/yoo/hooks/items/script/ScriptPluginRuntime.kt"
 EXPECTED_CASES = 33
+MIN_ASSERTIONS = 497
 
 
 def sha256(path):
@@ -110,7 +111,7 @@ def main():
     reports = [json.loads(line.split("=", 1)[1]) for line in output.splitlines() if line.startswith("SCRIPT_TOGGLE_RESULT=")]
     if len(reports) != 1 or reports[0].get("status") != "PASS" or reports[0].get("cases") != EXPECTED_CASES:
         raise AssertionError("Incomplete suite result: " + repr(reports))
-    if len(cases) != EXPECTED_CASES or len(set(cases)) != EXPECTED_CASES or reports[0].get("assertions", 0) < 200:
+    if len(cases) != EXPECTED_CASES or len(set(cases)) != EXPECTED_CASES or reports[0].get("assertions", 0) < MIN_ASSERTIONS:
         raise AssertionError("Incomplete unique cases/assertions: " + repr(reports))
     for path, digest in digests.items():
         if sha256(path) != digest:

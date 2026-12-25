@@ -1,206 +1,125 @@
-name: 安卓单频道构建
+name: Wx-enh 正式发布（五项附件）
 
 on:
   workflow_dispatch:
+    inputs:
+      confirm_tag:
+        description: '确认本次正式标签（须与 main 中已提交的 Gradle 版本及更新日志一致，如 v4.0.6）'
+        required: true
+        type: string
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: wxenh-production-release
+  cancel-in-progress: false
 
 env:
-  # Wx-enh 当前发布基线为 4.0.3 / Code65；本仓库 Actions 计数从 1 重新开始。
-  # 以 Code62 + workflow run number 生成版本 Code；本轮运行4对应 Code66。
-  HCAT_SINGLE_VERSION_NAME_BASE: "4.0.3"
-  HCAT_SINGLE_VERSION_CODE_BASE: "62"
-  HCAT_SINGLE_RUN_NUMBER_BASE: "0"
+  WXENH_CONFIRM_TAG: ${{ inputs.confirm_tag }}
+  PYTHONDONTWRITEBYTECODE: '1'
 
 jobs:
   build:
+    if: github.repository == 'YooShare/Wx-enh' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-
+    timeout-minutes: 60
+    outputs:
+      artifact: ${{ steps.artifact.outputs.artifact-id }}
     steps:
-      - name: 拉取当前频道代码
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
-      - name: 配置 JDK
-        uses: actions/setup-java@v4
+      - name: 锁定提交、版本、更新说明和前一正式标签
+        run: python3 scripts/wxenh_release.py preflight
+
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
 
-      - name: 配置 Gradle 缓存
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           cache-cleanup: always
-          cache-read-only: false
           validate-wrappers: false
 
-      - name: 配置 Android SDK
-        uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools
+          packages: 'platform-tools build-tools;36.0.0'
 
-      - name: 准备单频道构建配置
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: 准备测试依赖并执行离线回归（不接触签名）
         run: |
-          set -e
+          set -euo pipefail
+          export GRADLE_USER_HOME="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          export WXENH_JAVA_HOME="$JAVA_HOME"
+          sh ./gradlew -p scripts/release-deps prepareOfflineTests --no-daemon --no-watch-fs
+          python3 scripts/wxenh_release.py test
 
-          current_branch="${GITHUB_REF_NAME}"
-          if [ "$current_branch" = "alt-entry" ]; then
-            apk_name="Hchat-alt-entry-release-signed.apk"
-          else
-            apk_name="Hchat-release-signed.apk"
-          fi
-
-          latest_semver="$(
-            {
-              printf 'v%s\n' "$HCAT_SINGLE_VERSION_NAME_BASE"
-              gh api --paginate "repos/${GITHUB_REPOSITORY}/releases" --jq '.[].tag_name' || true
-              git ls-remote --tags origin 'refs/tags/v*' | sed 's#.*refs/tags/##; s#\^{}##' || true
-            } \
-              | sed -n 's/^v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$/\1/p' \
-              | sort -V \
-              | tail -n 1
-          )"
-          if [ -z "$latest_semver" ]; then
-            latest_semver="1.0.0"
-          fi
-
-          bump_version() {
-            current="$1"
-            major="${current%%.*}"
-            rest="${current#*.}"
-            minor="${rest%%.*}"
-            patch="${rest##*.}"
-
-            patch=$((patch + 1))
-            if [ "$patch" -gt 9 ]; then
-              minor=$((minor + patch / 10))
-              patch=$((patch % 10))
-            fi
-            if [ "$minor" -gt 9 ]; then
-              major=$((major + minor / 10))
-              minor=$((minor % 10))
-            fi
-            printf '%s.%s.%s\n' "$major" "$minor" "$patch"
-          }
-
-          version_name="$(bump_version "$latest_semver")"
-          while gh release view "v${version_name}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
-            || git ls-remote --exit-code --tags origin "refs/tags/v${version_name}" >/dev/null 2>&1; do
-            version_name="$(bump_version "$version_name")"
-          done
-
-          version_code=$((
-            HCAT_SINGLE_VERSION_CODE_BASE +
-            GITHUB_RUN_NUMBER -
-            HCAT_SINGLE_RUN_NUMBER_BASE
-          ))
-          if [ "$version_code" -le "$HCAT_SINGLE_VERSION_CODE_BASE" ] \
-            || [ "$version_code" -gt 2147483647 ]; then
-            echo "单频道构建版本 Code 超出有效范围: ${version_code}"
-            exit 1
-          fi
-
-          echo "HCAT_VERSION_NAME=${version_name}" >> "$GITHUB_ENV"
-          echo "HCAT_VERSION_CODE=${version_code}" >> "$GITHUB_ENV"
-          echo "HCAT_RELEASE_TAG=v${version_name}" >> "$GITHUB_ENV"
-          echo "HCAT_RELEASE_TITLE=${version_name}" >> "$GITHUB_ENV"
-          echo "HCAT_APK_NAME=${apk_name}" >> "$GITHUB_ENV"
-
-          git fetch --force --tags origin 'refs/tags/v*:refs/tags/v*' >/dev/null 2>&1 || true
-          previous_change_tag="$(
-            git tag --merged HEAD --list 'v*' \
-              | sed -n 's/^v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$/v\1/p' \
-              | sort -V \
-              | tail -n 1
-          )"
-          if [ -n "$previous_change_tag" ]; then
-            change_log="$(git log "${previous_change_tag}..HEAD" --pretty=format:'- %s' || true)"
-          else
-            change_log="$(git log HEAD --pretty=format:'- %s' -n 50 || true)"
-          fi
-          if [ -z "$change_log" ]; then
-            change_log="- 本次构建没有新的提交变更"
-          fi
-          {
-            echo "HCAT_CHANGE_LOG<<HCAT_CHANGE_LOG_EOF"
-            printf '%s\n' "$change_log"
-            echo "HCAT_CHANGE_LOG_EOF"
-          } >> "$GITHUB_ENV"
-
-      - name: 准备源码构建配置
-        run: |
-          set -e
-          sed -i '/android.aapt2FromMavenOverride/d' gradle.properties
-
-      - name: 还原签名证书
+      - name: 使用正式签名构建 R8 与资源压缩版
         env:
           HCAT_KEYSTORE_BASE64: ${{ secrets.HCAT_KEYSTORE_BASE64 }}
-        run: |
-          set -e
-          if [ -z "$HCAT_KEYSTORE_BASE64" ]; then
-            echo "Missing secret: HCAT_KEYSTORE_BASE64"
-            exit 1
-          fi
-          mkdir -p app/keystore
-          echo "$HCAT_KEYSTORE_BASE64" | base64 -d > app/keystore/。。.jks
-
-      - name: 构建当前频道 APK
-        env:
-          HCAT_APK_NAME: ${{ env.HCAT_APK_NAME }}
           HCAT_STORE_PASSWORD: ${{ secrets.HCAT_STORE_PASSWORD }}
           HCAT_KEY_ALIAS: ${{ secrets.HCAT_KEY_ALIAS }}
           HCAT_KEY_PASSWORD: ${{ secrets.HCAT_KEY_PASSWORD }}
-        run: sh ./gradlew :app:assembleRelease --build-cache --parallel --no-watch-fs -x lintVitalAnalyzeRelease
+        run: |
+          set -euo pipefail
+          : "${HCAT_KEYSTORE_BASE64:?}" "${HCAT_STORE_PASSWORD:?}" "${HCAT_KEY_ALIAS:?}" "${HCAT_KEY_PASSWORD:?}"
+          umask 077
+          HCAT_KEYSTORE_FILE="$(mktemp "$RUNNER_TEMP/wxenh-XXXXXX.jks")"
+          export HCAT_KEYSTORE_FILE
+          trap 'rm -f -- "$HCAT_KEYSTORE_FILE"' EXIT
+          printf '%s' "$HCAT_KEYSTORE_BASE64" | base64 --decode > "$HCAT_KEYSTORE_FILE"
+          unset HCAT_KEYSTORE_BASE64 HCAT_VERSION_NAME HCAT_VERSION_CODE
+          sh ./gradlew :app:assembleRelease --build-cache --parallel --no-watch-fs --no-daemon -x lintVitalAnalyzeRelease
+          test -s app/build/outputs/mapping/release/mapping.txt
 
-      - name: 上传 APK 产物
+      - name: 校验证书、版本、对齐与模块结构，生成并核对五项附件
+        run: python3 scripts/wxenh_release.py package
+
+      - name: 将本次构建的五项附件交给发布任务
+        id: artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Hchat-single-release
-          path: dist/${{ env.HCAT_APK_NAME }}
+          name: wxenh-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/wxenh-release/*
+          if-no-files-found: error
+          compression-level: 0
 
-      - name: 发布单频道发行版
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+          path: build/wxenh-release
+
+      - name: 核对主线、草稿上传、逐件下载复核、创建标签、公开后再次回读
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -e
-          tag="${HCAT_RELEASE_TAG}"
-          title="${HCAT_RELEASE_TITLE}"
-          apk_path="dist/${HCAT_APK_NAME}"
+        run: python3 scripts/wxenh_release.py publish
 
-          notes_file="$(mktemp)"
-          printf '%s\n' "${HCAT_CHANGE_LOG}" > "$notes_file"
-
-          gh release create "$tag" \
-            "${apk_path}#${HCAT_APK_NAME}" \
-            --title "$title" \
-            --notes-file "$notes_file" \
-            --target "${GITHUB_REF_NAME}" \
-            --latest
-
-      - name: 推送 Telegram 私聊安装包
-        if: ${{ success() }}
+      - name: 已配置时推送复核通过的正式 APK
         env:
-          GH_TOKEN: ${{ github.token }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
         run: |
-          set -e
-          if [ -z "$TG_BOT_TOKEN" ] || [ -z "$TG_CHAT_ID" ]; then
-            echo "未配置 Telegram secrets，跳过推送"
-            exit 0
-          fi
-          caption="$(
-            printf 'Hchat %s\n\n更新说明:\n%s' \
-              "${HCAT_RELEASE_TITLE}" \
-              "${HCAT_CHANGE_LOG}"
-          )"
-          caption="$(printf '%s' "$caption" | awk 'BEGIN { limit = 1024 } { if (length(out) == 0) out = $0; else out = out "\n" $0 } END { if (length(out) > limit) out = substr(out, 1, limit - 3) "..."; print out }')"
-
+          set -euo pipefail
+          if [[ -z "$TG_BOT_TOKEN" || -z "$TG_CHAT_ID" ]]; then exit 0; fi
+          apk="build/wxenh-release/Wx-enh-${WXENH_CONFIRM_TAG#v}.apk"
+          caption="$(<build/wxenh-caption.txt)"
           curl -fsS "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendDocument" \
-            -F chat_id="${TG_CHAT_ID}" \
-            -F caption="${caption}" \
-            -F document=@"dist/${HCAT_APK_NAME}" >/dev/null
+            --form-string "chat_id=${TG_CHAT_ID}" --form-string "caption=$caption" -F "document=@$apk" >/dev/null

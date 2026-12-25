@@ -28,6 +28,8 @@
 
 ## 构建与验证
 
+正式维护和发版统一使用 `YooShare/Wx-enh` 的 `main`。推送不会自动发包；仅在明确授权后手动确认版本，按[五项附件发布流程](docs/WXENH_RELEASE_PIPELINE.md)执行。正式版本以源码默认值为准，不再按 Actions 运行次数递增。已发布版本请按对应标签查源码，不把后续维护提交视为已发布 APK。
+
 项目使用 Gradle、ARM64 native 依赖及 libxposed API 102。Release 签名材料从本地受限配置读取，不纳入源码。3.0.0 UI/总开关更新见 `docs/YOO_300_RELEASE.md`；2.0.8 QQ 点歌恢复和崩溃证据边界见 `docs/YOO_208_RELEASE.md`；2.0.7 输入框提示与主页改造记录见 `docs/YOO_207_RELEASE.md`；历史版本记录见 `docs/RELEASES.md`；目标版本静态证据见 [8.0.78](docs/WECHAT_8078_EVIDENCE.md)、[8.0.80](docs/WECHAT_8080_EVIDENCE.md) 和 [8.0.81 / 3240](docs/WECHAT_8081_EVIDENCE.md)。4.0.0 新增精确 APK 验证入口 `python scripts/verify_wx8081_target.py --apk <微信APK路径> --report <新报告路径>`，以及 `python scripts/run_wx8081_binding_tests.py`；测试依赖本机已有 JDK/Kotlin，验证边界见[4.0.0说明](docs/YOO_400_RELEASE.md)。
 
 离线测试和静态检查不等同于在真实微信设备上的验收。各版本的实际验证范围与限制见[发行记录](docs/RELEASES.md)及对应技术记录。
@@ -35,6 +37,7 @@
 ## 文档
 
 - [历史更新日志](CHANGELOG.md)
+- [3.1.5 消息时间遮挡复核：收发双向与首测反例](docs/WX315_MESSAGE_BOTTOM_EVIDENCE.md#收发双向复核)
 - [2.0.0–4.0.5 发行记录](docs/RELEASES.md)
 - [4.0.5 QQ Music 搜索接口替换](docs/YOO_405_RELEASE.md)
 - [4.0.4 红包消息时间对齐修复](docs/YOO_404_RELEASE.md)
