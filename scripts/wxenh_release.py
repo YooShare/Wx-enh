@@ -273,9 +273,13 @@ def publish(release, body, files):
     previous = check_version(release, remote)
     require(previous == check_version(release, git('tag', '--list').splitlines())
             and remote[previous] == git('rev-parse', f'refs/tags/{previous}^{{commit}}'), '远端基线变化')
+    require(tag not in remote, '版本标签已存在，需人工核对')
     require(not any(r['tag_name'] == tag for r in api('releases?per_page=100')), '已存在发行或草稿，需人工核对')
-    # Release creation creates a missing tag at target_commitish. Verify that ref;
-    # do not create a second Git ref with the same tag after making the draft.
+    # Empty draft Releases do not materialize a missing tag; create the immutable
+    # source ref first, before associating the five uploaded assets with the draft.
+    api('git/refs', 'POST', ref='refs/tags/' + tag, sha=commit)
+    check_tag()
+    check_main()
     rid = api('releases', 'POST', tag_name=tag, name='Wx-enh ' + release['version_name'],
               target_commitish=commit, body=body, draft=True, prerelease=False)['id']
     check_tag()
