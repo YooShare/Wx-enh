@@ -18,6 +18,10 @@
 
 **失败与重跑：**创建草稿前失败，可在基线没变时重跑；发现已有草稿、同名标签或已公开版本时拒绝覆盖。草稿阶段失败保留现场，按日志中的草稿 ID 核对附件及标签；公开后回读失败不表示尚未发布。先人工核查再决定恢复方式，不自动删除、不自动改号补发。
 
+## 本地版本归档
+
+将公开发行的五项附件下载到单独的暂存目录，核对提交、版本、签名和五项摘要后再归档旧版。`dist/` 顶层只保留最新正式五项和 `版本归档/`，旧版及其测试包按版本放入 `dist/版本归档/X.Y.Z/`。逐件核对移动前后的大小与 SHA-256，保留历史记录并更新归档清单；发现同名冲突时先停下，不覆盖或删除。下方单 APK 下载器不代替整套归档流程。
+
 ## 本地只读验证
 
 在包含正式标签的仓库中运行 `python -B scripts/test_wxenh_release.py`（临时目录、模拟 GitHub）、`python -B scripts/verify_wxenh_source.py`；有本地 JDK/Kotlin 缓存时可按[消息布局回归](../scripts/tests/wx309_message_time/README.md)复测。安装了 `gh` 和 `sha256sum` 的 shell 可用 `sh scripts/download_release_apk.sh [vX.Y.Z]` 下载并核对正式 APK。离线通过不等同于 Actions 已构建或真实设备验收。

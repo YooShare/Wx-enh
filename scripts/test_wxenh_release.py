@@ -111,9 +111,6 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(data['target_commitish'], self.commit)
                 self.remote = data
                 return {'id': 10}
-            if path == 'git/refs':
-                self.assertEqual(data, dict(ref='refs/tags/v4.0.6', sha=self.commit))
-                return {}
             if path == 'git/ref/tags/v4.0.6':
                 return {'object': {'type': 'commit', 'sha': old if fault == 'tag' else self.commit}}
             if path == 'releases/10':
@@ -149,15 +146,15 @@ class ReleaseTests(unittest.TestCase):
     def test_publish_order_with_ten_downloads(self):
         self.exercise()
         self.assertEqual(self.events, [('POST', 'releases'), 'upload'] + ['read'] * 5 +
-                         [('POST', 'git/refs'), ('PATCH', 'releases/10')] + ['read'] * 5)
+                         [('PATCH', 'releases/10')] + ['read'] * 5)
 
     def test_fail_closed_before_publishing(self):
         for fault in ['draft', 'extra', 'corrupt', 'branch', 'tag']:
             with self.subTest(fault=fault), self.assertRaises(ValueError):
                 self.exercise(fault)
             self.assertNotIn(('PATCH', 'releases/10'), self.events)
-            if fault != 'tag':
-                self.assertNotIn(('POST', 'git/refs'), self.events)
+            if fault == 'tag':
+                self.assertNotIn('upload', self.events)
 
     def test_bad_public_download_cannot_report_success(self):
         with self.assertRaisesRegex(ValueError, '回读'):

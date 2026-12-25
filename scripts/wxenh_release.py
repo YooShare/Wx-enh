@@ -274,15 +274,14 @@ def publish(release, body, files):
     require(previous == check_version(release, git('tag', '--list').splitlines())
             and remote[previous] == git('rev-parse', f'refs/tags/{previous}^{{commit}}'), '远端基线变化')
     require(not any(r['tag_name'] == tag for r in api('releases?per_page=100')), '已存在发行或草稿，需人工核对')
+    # Release creation creates a missing tag at target_commitish. Verify that ref;
+    # do not create a second Git ref with the same tag after making the draft.
     rid = api('releases', 'POST', tag_name=tag, name='Wx-enh ' + release['version_name'],
               target_commitish=commit, body=body, draft=True, prerelease=False)['id']
+    check_tag()
     print(f'草稿 ID：{rid}；失败时保留现场，不覆盖或删除标签和附件。', flush=True)
     run('gh', 'release', 'upload', tag, '--repo', REPO, *map(str, files))
     verify_remote(rid, release, body, files, True)
-    check_main()
-    # 创建是一次性的；同名标签若被并发抢占，GitHub 会拒绝而非改写。
-    api('git/refs', 'POST', ref='refs/tags/' + tag, sha=commit)
-    check_tag()
     check_main()
     api(f'releases/{rid}', 'PATCH', draft=False, make_latest='true')
     verify_remote(rid, release, body, files, False)

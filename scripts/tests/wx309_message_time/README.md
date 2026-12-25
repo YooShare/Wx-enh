@@ -9,9 +9,9 @@ python scripts/run_wx309_message_time_tests.py --project-abi
 
 不使用 Gradle、微信进程、网络、真实聊天或 APK 类执行。依赖已存在的 JDK、Kotlin compiler/stdlib。布局套件在 `GRADLE_USER_HOME` 下的 `wrapper/dists` 查找本地编译器，未设置该变量时使用仓库外层的 `.dev-tools/gradle-user-home`。`--project-abi` 还调用旧版 wx308 跑手，使用其原有的 `.dev-tools` 缓存、本地 Android API jar、DexKit AAR、kxml2 与已有项目 dependency classes，缺失时明确失败，不下载、不构建。
 
-当前默认执行 28 项。首测矩阵包含接收/发出、LTR/RTL、RelativeLayout/纵向 LinearLayout，分别验证零尺寸嵌套内容与预绘制前换方向、换锚点复用。检查首次测量的占位、稳定后的左右边缘与行高，以及解绑后的宿主高度。
+当前默认执行 32 项。首测矩阵包含接收/发出、LTR/RTL、RelativeLayout/纵向 LinearLayout，分别验证零尺寸嵌套内容与预绘制前换方向、换锚点复用。另测多级依赖链、无关分支、宿主原始 ID 和模块生成 ID、完整实测、隐藏项与循环回退。
 
-`--probe-bottom` 在默认测试之外增加诊断，不计入通过项。两种合成 RelativeLayout 均使用 100px 正文和以 `BELOW` 约束在其下的 40px 预览：`stale_body` 仅正文保留旧坐标；`all_zero_reverse_dependency` 两者均无坐标且预览在子项序列中排在正文之前。`BOTTOM_PROBE` 分收/发输出首次行高 `first`、稳定行高 `final`、是否变化 `changed` 和差值 `delta`。只检查最终布局完整，不要求差值非零；行高变化是首测风险信号，不代表实机输入栏实际遮挡的像素数。
+`--probe-bottom` 仅打开诊断输出，不改变断言。两种合成 RelativeLayout 均使用 100px 正文和以 `BELOW` 约束在其下的 40px 预览：`stale_body` 仅正文保留旧坐标；`all_zero_reverse_dependency` 两者均无坐标且预览在子项序列中排在正文之前。默认验证收发 × LTR/RTL 共 8 组首次和稳定行高都是 162px，时间纵向紧跟预览、横向仍跟正文。`BOTTOM_PROBE` 的行高差值不代表实机输入栏实际遮挡的像素数。
 
 新用例从源码直接编译并执行真实 `MessageDetailsLayout.kt` / `MessageDetailsClickBinding.kt` / `MessageDetailsState.kt` / `MessageDetailsPreDrawQueue.kt`。`MessageDetailsDialogState` 的初始关闭/编辑后发送门控也是生产代码。测试中 Android View、Rect、父子关系、LayoutParams、附着/布局/预绘制观察器为显式模型，不宣称是真实 Android 测量或 ART。
 

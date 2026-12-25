@@ -150,17 +150,22 @@ internal class MessageDetailsLayout {
         return false
     }
 
-    /** Pick measured bottom first, then the actual direct-child order for an unmeasured row. */
+    /** Prefer real bounds unless a pending preview is explicitly below the measured bottom. */
     private fun initialAnchor(session: Session, parent: ViewGroup): View? {
         val branches = session.content.mapNotNull { it.get() }
             .mapNotNull { directChild(parent, it) }.distinct()
         if (branches.isEmpty()) return null
         val visible = branches.filter { visibleWithin(it, parent) }
+        var pending = false
         var best: View? = null
         var bestBottom = Int.MIN_VALUE
         var bestIndex = Int.MIN_VALUE
         visible.forEach { branch ->
-            val rect = bounds(parent, branch) ?: return@forEach
+            val rect = bounds(parent, branch)
+            if (rect == null) {
+                pending = true
+                return@forEach
+            }
             val index = parent.indexOfChild(branch)
             if (best == null || rect.bottom > bestBottom ||
                 rect.bottom == bestBottom && index > bestIndex) {
@@ -169,8 +174,39 @@ internal class MessageDetailsLayout {
                 bestIndex = index
             }
         }
+        if (parent is RelativeLayout && pending && visible.size > 1) {
+            pendingBelowAnchor(parent, visible, best)?.let { return it }
+        }
         return best ?: visible.maxByOrNull { parent.indexOfChild(it) }
             ?: branches.maxByOrNull { parent.indexOfChild(it) }
+    }
+
+    /** Only follow unambiguous BELOW links between visible content siblings in this row. */
+    private fun pendingBelowAnchor(parent: RelativeLayout, visible: List<View>, measured: View?): View? {
+        val byId = HashMap<Int, View>()
+        for (branch in visible) {
+            if (branch.id > 0 && byId.put(branch.id, branch) != null) return null
+        }
+        val above = HashMap<View, View>()
+        for (branch in visible) {
+            val params = branch.layoutParams as? RelativeLayout.LayoutParams ?: continue
+            val target = byId[params.rules[RelativeLayout.BELOW]] ?: continue
+            above[branch] = target
+        }
+        if (above.isEmpty()) return null
+        val targets = above.values.toSet()
+        return visible.asSequence().filter { leaf ->
+            leaf in above && leaf !in targets && (leaf.width <= 0 || leaf.height <= 0)
+        }.filter { leaf ->
+            // Check the entire path, even beyond a reused body: a cycle can have a tail.
+            var cursor = leaf
+            var connected = measured == null
+            repeat(visible.size) {
+                cursor = above[cursor] ?: return@filter connected
+                if (cursor === measured) connected = true
+            }
+            false // An acyclic path has fewer edges than visible siblings.
+        }.maxByOrNull(parent::indexOfChild)
     }
 
     private fun request(session: Session) {

@@ -520,18 +520,114 @@ fun main(args: Array<String>) {
         root.addView(label); rows.close(); clicks.clear(); current.onClick(label)
         check(opened.size == 1 && !label.isClickable)
     }
+    case("multi-branch BELOW dependencies reserve the complete first row for received and sent messages") {
+        probeBottom(report = "--probe-bottom" in args)
+    }
+    case("multi-level BELOW chain wins over unrelated content before first measurement") {
+        for (stale in listOf(false, true)) for (rtl in listOf(false, true)) for (self in listOf(false, true)) {
+            val root = RelativeLayout(ctx)
+            root.layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            val body = View(ctx).also { it.id = 10 }
+            val quote = View(ctx).also { it.id = 11 }
+            val preview = View(ctx) // Only the label's anchor needs a temporary ID.
+            root.addView(preview, RelativeLayout.LayoutParams(160, 30).apply { addRule(RelativeLayout.BELOW, quote.id) })
+            root.addView(quote, RelativeLayout.LayoutParams(190, 40).apply { addRule(RelativeLayout.BELOW, body.id) })
+            root.addView(body, RelativeLayout.LayoutParams(200, 100))
+            if (stale) body.layout(40, 0, 240, 100)
+            val unrelated = View(ctx).also { root.addView(it, RelativeLayout.LayoutParams(100, 24)) }
+            val label = TextView(ctx)
+            val layout = MessageDetailsLayout()
+            check(layout.attach(label, root, root, listOf(body, quote, preview, unrelated), self,
+                defaultMargins()) { true })
+            checkPlaceholder(root, label, preview, self != rtl)
+            measureRow(root)
+            check(root.measuredHeight == 100 + 40 + 30 + 18) { "first=${root.measuredHeight}" }
+            root.layout(0, 0, 300, 188)
+            body.layout(40, 0, 240, 100); quote.layout(50, 100, 240, 140)
+            preview.layout(70, 140, 230, 170); unrelated.layout(0, 0, 100, 24)
+            draw(root); measureRow(root)
+            check(root.measuredHeight == 188 && label.visibility == View.VISIBLE && label.top == 170)
+            layout.clear(); root.removeView(label); measureRow(root)
+            check(root.measuredHeight == 170 && body.id == 10 && quote.id == 11)
+            check(preview.id == View.NO_ID && unrelated.id == View.NO_ID)
+        }
+    }
+    case("fully measured bounds still win over conflicting BELOW geometry and cycles fall back") {
+        val root = relative()
+        val body = View(ctx).also {
+            it.id = 20
+            it.layout(40, 0, 240, 200)
+            root.addView(it, RelativeLayout.LayoutParams(200, 200))
+        }
+        val preview = View(ctx).also {
+            it.id = 21
+            it.layout(40, 100, 240, 140)
+            root.addView(it, RelativeLayout.LayoutParams(200, 40).apply { addRule(RelativeLayout.BELOW, body.id) })
+        }
+        val label = TextView(ctx)
+        val layout = MessageDetailsLayout()
+        check(layout.attach(label, root, root, listOf(body, preview), false, spacing) { true })
+        checkPlaceholder(root, label, body, false)
+        layout.clear()
+
+        val cycleRoot = RelativeLayout(ctx).also { it.layout(0, 0, 300, 0) }
+        val cycleBody = View(ctx).also {
+            it.id = 30
+            cycleRoot.addView(it, RelativeLayout.LayoutParams(200, 100).apply { addRule(RelativeLayout.BELOW, 31) })
+        }
+        val cyclePreview = View(ctx).also {
+            it.id = 31
+            cycleRoot.addView(it, RelativeLayout.LayoutParams(180, 40).apply { addRule(RelativeLayout.BELOW, cycleBody.id) })
+        }
+        val cycleLabel = TextView(ctx)
+        val cycleLayout = MessageDetailsLayout()
+        check(cycleLayout.attach(cycleLabel, cycleRoot, cycleRoot, listOf(cycleBody, cyclePreview), true,
+            defaultMargins()) { true })
+        checkPlaceholder(cycleRoot, cycleLabel, cyclePreview, true)
+        cycleLayout.clear()
+        // Do not ask the fixture to measure an invalid host cycle. A tail extending
+        // through a measured node in that cycle must not displace the measured bottom.
+        cycleBody.layout(0, 0, 200, 100)
+        val tail = View(ctx).also {
+            cycleRoot.addView(it, RelativeLayout.LayoutParams(180, 30).apply { addRule(RelativeLayout.BELOW, cycleBody.id) })
+        }
+        check(cycleLayout.attach(cycleLabel, cycleRoot, cycleRoot, listOf(cycleBody, cyclePreview, tail), false,
+            defaultMargins()) { true })
+        checkPlaceholder(cycleRoot, cycleLabel, cycleBody, false)
+        cycleLayout.clear()
+    }
+    case("ambiguous, hidden and unrelated dependencies do not displace a measured bottom") {
+        for (scenario in listOf("missing", "duplicate", "hidden", "unrelated", "self")) {
+            val root = relative()
+            val body = view(root, 40, 0, 240, 100).also { it.id = 10 }
+            val sibling = View(ctx).also { it.id = if (scenario == "duplicate") 10 else 11; root.addView(it) }
+            val pending = View(ctx).also { it.id = 12 }
+            val target = when (scenario) {
+                "missing" -> 777
+                "unrelated" -> sibling.id
+                "self" -> pending.id
+                else -> body.id
+            }
+            root.addView(pending, RelativeLayout.LayoutParams(200, 40).apply { addRule(RelativeLayout.BELOW, target) })
+            if (scenario == "hidden") pending.visibility = View.GONE
+            val label = TextView(ctx); val layout = MessageDetailsLayout()
+            check(layout.attach(label, root, root, listOf(body, sibling, pending), false, spacing) { true })
+            checkPlaceholder(root, label, body, false)
+            layout.clear()
+        }
+    }
     println("Message bottom/click production helper cases: $cases")
-    if ("--probe-bottom" in args) probeBottom()
 }
 
-/** Report first-pass differences, not a contract that they must persist after a fix. */
-private fun probeBottom() {
-    for (staleBody in listOf(true, false)) for (self in listOf(false, true)) {
+/** Always assert the initial and final geometry; the flag only enables diagnostic output. */
+private fun probeBottom(report: Boolean) {
+    for (staleBody in listOf(true, false)) for (rtl in listOf(false, true)) for (self in listOf(false, true)) {
         val root = RelativeLayout(ctx)
+        root.layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         val body = View(ctx).also { it.id = 10 }
         val preview = View(ctx).also { it.id = 11 }
         // The same fixed 100 + 40 px content in both cases. No asynchronous growth.
-        val belowBody = RelativeLayout.LayoutParams(200, 40).apply { addRule(RelativeLayout.BELOW, body.id) }
+        val belowBody = RelativeLayout.LayoutParams(160, 40).apply { addRule(RelativeLayout.BELOW, body.id) }
         if (!staleBody) root.addView(preview, belowBody) // Child order is not dependency order.
         root.addView(body, RelativeLayout.LayoutParams(200, 100))
         if (staleBody) {
@@ -541,17 +637,25 @@ private fun probeBottom() {
         val label = TextView(ctx).also { it.setPadding(4, 2, 4, 2) }
         val layout = MessageDetailsLayout()
         check(layout.attach(label, root, root, listOf(body, preview), self, defaultMargins()) { true })
+        val initialAnchor = params(label).rules[RelativeLayout.BELOW]
         measureRow(root)
         val first = root.measuredHeight
+        check(label.visibility == View.INVISIBLE)
         root.layout(0, 0, 300, first)
-        body.layout(40, 0, 240, 100); preview.layout(40, 100, 240, 140)
+        body.layout(40, 0, 240, 100); preview.layout(60, 100, 220, 140)
         draw(root); measureRow(root)
         val finalHeight = root.measuredHeight
         val scenario = if (staleBody) "stale_body" else "all_zero_reverse_dependency"
         val direction = if (self) "sent" else "received"
-        println("BOTTOM_PROBE scenario=$scenario direction=$direction first=$first final=$finalHeight " +
-            "changed=${first != finalHeight} delta=${finalHeight - first}")
-        check(label.visibility == View.VISIBLE && label.top >= preview.bottom && label.bottom <= finalHeight)
+        if (report) {
+            println("BOTTOM_PROBE scenario=$scenario direction=$direction rtl=$rtl first=$first final=$finalHeight " +
+                "changed=${first != finalHeight} delta=${finalHeight - first}")
+        }
+        check(first == 162 && first == finalHeight && initialAnchor == preview.id) {
+            "BELOW first pass: scenario=$scenario self=$self rtl=$rtl first=$first final=$finalHeight anchor=$initialAnchor"
+        }
+        check(label.visibility == View.VISIBLE && label.top == preview.bottom && label.bottom == finalHeight)
+        check(if (self != rtl) label.right == body.right - 6 else label.left == body.left + 6)
         layout.clear()
     }
 }
