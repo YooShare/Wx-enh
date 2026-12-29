@@ -19,31 +19,31 @@ class ReleaseTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name) / 'out'
         self.release = rel.identity()
-        self.release.update(version_name='4.0.6', version_code=68, tag='v4.0.6')
+        self.release.update(version_name='4.0.7', version_code=69, tag='v4.0.7')
         self.files = rel.paths(self.folder, self.release)
         self.commit = self.release['source_commit']
         self.body = '- [修复] 测试说明'
 
     def test_notes_only_one_version(self):
-        md = '# 更新日志\n## 4.0.6 / Code68（测试）\n' + self.body + '\n## 4.0.5 / Code67\nold'
-        self.assertEqual(rel.notes(md, '4.0.6', 68), self.body)
-        for text in [md.replace('68', '67'), md.replace('[修复]', 'commit'), md.replace(self.body, '')]:
+        md = '# 更新日志\n## 4.0.7 / Code69（测试）\n' + self.body + '\n## 4.0.6 / Code68\nold'
+        self.assertEqual(rel.notes(md, '4.0.7', 69), self.body)
+        for text in [md.replace('69', '68'), md.replace('[修复]', 'commit'), md.replace(self.body, '')]:
             with self.assertRaises(ValueError):
-                rel.notes(text, '4.0.6', 68)
+                rel.notes(text, '4.0.7', 69)
 
     def test_no_dynamic_version_or_reuse(self):
-        self.assertEqual(rel.check_version(self.release, ['v4.0.4', 'v4.0.5']), 'v4.0.5')
-        for change in [dict(tag='v4.0.5'), dict(tag='v3.1.5'), dict(version_code=67)]:
+        self.assertEqual(rel.check_version(self.release, ['v4.0.5', 'v4.0.6']), 'v4.0.6')
+        for change in [dict(tag='v4.0.6'), dict(tag='v3.1.5'), dict(version_code=68)]:
             with self.assertRaises(ValueError):
-                rel.check_version({**self.release, **change}, ['v4.0.5'])
-        build = rel.git('show', 'v4.0.5:' + rel.BUILD)
-        for invalid in [build + '\n' + build, build.replace('4.0.5', '4.0.10'), build.replace('?: 67', '?: 0')]:
+                rel.check_version({**self.release, **change}, ['v4.0.6'])
+        build = rel.git('show', 'v4.0.6:' + rel.BUILD)
+        for invalid in [build + '\n' + build, build.replace('4.0.6', '4.0.10'), build.replace('?: 68', '?: 0')]:
             with self.assertRaises(ValueError):
                 rel.version(invalid)
 
     def test_reject_wrong_dispatch_or_dirty_tree(self):
         env = dict(GITHUB_REPOSITORY=rel.REPO, GITHUB_SHA=self.commit, GITHUB_EVENT_NAME='workflow_dispatch',
-                   GITHUB_REF='refs/heads/main', WXENH_CONFIRM_TAG='v4.0.6')
+                    GITHUB_REF='refs/heads/main', WXENH_CONFIRM_TAG='v4.0.7')
         with patch.dict(os.environ, env), patch.object(rel, 'git', return_value=' M unrelated') as git:
             for key in env:
                 with patch.dict(os.environ, {key: 'other'}), self.assertRaises(ValueError):
@@ -57,13 +57,13 @@ class ReleaseTests(unittest.TestCase):
         with patch.object(rel, 'run', return_value=signature.replace(rel.CERT.encode(), b'aa')):
             with self.assertRaisesRegex(ValueError, '签名'):
                 rel.verify_apk(self.files[0], self.folder, self.release)
-        with patch.object(rel, 'run', side_effect=[signature, b'', b"package: name='dev.yoo.wxenh' versionCode='67' versionName='4.0.6'"]):
+        with patch.object(rel, 'run', side_effect=[signature, b'', b"package: name='dev.yoo.wxenh' versionCode='68' versionName='4.0.7'"]):
             with self.assertRaisesRegex(ValueError, '身份'):
                 rel.verify_apk(self.files[0], self.folder, self.release)
 
     def test_five_files_bound_to_commit_and_staged_checks(self):
         checks = dict(certificate_sha256=rel.CERT, signature_v2='PASS', zipalign_16kb='PASS',
-                      application_id=rel.PACKAGE, version_name='4.0.6', version_code=68)
+                      application_id=rel.PACKAGE, version_name='4.0.7', version_code=69)
         gate = dict(run_id='fixture', release=self.release, tests=[
             dict(command='python -B scripts/' + s, status='PASS', script_sha256=rel.sha((rel.ROOT / 'scripts' / s).read_bytes()))
             for s in rel.TESTS])
@@ -72,8 +72,8 @@ class ReleaseTests(unittest.TestCase):
                 patch.object(rel.shutil, 'copyfile', side_effect=lambda _, dst: dst.write_bytes(b'fixture')):
             rel.package(self.folder, self.release, None, gate)
             self.assertEqual({f.name for f in self.folder.iterdir()}, {
-                'Wx-enh-4.0.6.apk', 'Wx-enh-4.0.6-source.zip', 'Wx-enh-4.0.6-validation.json',
-                'Wx-enh-4.0.6-validation.txt', 'Wx-enh-4.0.6-SHA256SUMS.txt'})
+                'Wx-enh-4.0.7.apk', 'Wx-enh-4.0.7-source.zip', 'Wx-enh-4.0.7-validation.json',
+                'Wx-enh-4.0.7-validation.txt', 'Wx-enh-4.0.7-SHA256SUMS.txt'})
             self.assertEqual(len(manifest.read_bytes().splitlines()), 4)
             self.assertEqual(json.loads(record.read_bytes())['device_verification'], 'NOT_PERFORMED')
             with zipfile.ZipFile(source) as archive:
@@ -95,7 +95,7 @@ class ReleaseTests(unittest.TestCase):
         self.folder.mkdir(exist_ok=True)
         for p in self.files:
             p.write_bytes(p.name.encode())
-        old = rel.git('rev-parse', 'v4.0.5^{commit}')
+        old = rel.git('rev-parse', 'v4.0.6^{commit}')
         events = self.events = []
         def api(path, method='GET', **data):
             if method != 'GET':
@@ -103,18 +103,18 @@ class ReleaseTests(unittest.TestCase):
             if path == 'git/ref/heads/main':
                 return {'object': {'sha': old if fault == 'branch' and events else self.commit}}
             if path == 'tags?per_page=100':
-                return [{'name': 'v4.0.5', 'commit': {'sha': old}}]
+                return [{'name': 'v4.0.6', 'commit': {'sha': old}}]
             if path == 'releases?per_page=100':
-                return [{'tag_name': 'v4.0.6'}] if fault == 'draft' else []
+                return [{'tag_name': 'v4.0.7'}] if fault == 'draft' else []
             if path == 'releases':
                 self.assertTrue(data['draft'])
                 self.assertEqual(data['target_commitish'], self.commit)
                 self.remote = data
                 return {'id': 10}
             if path == 'git/refs':
-                self.assertEqual(data, dict(ref='refs/tags/v4.0.6', sha=self.commit))
+                self.assertEqual(data, dict(ref='refs/tags/v4.0.7', sha=self.commit))
                 return {}
-            if path == 'git/ref/tags/v4.0.6':
+            if path == 'git/ref/tags/v4.0.7':
                 return {'object': {'type': 'commit', 'sha': old if fault == 'tag' else self.commit}}
             if path == 'releases/10':
                 self.remote.update(data)
@@ -130,7 +130,7 @@ class ReleaseTests(unittest.TestCase):
         real_run = rel.run
         def run(*args):
             if args == ('git', 'tag', '--list'):
-                return b'v4.0.5\n'
+                return b'v4.0.6\n'
             if args[0] == 'git':
                 return real_run(*args)
             if args[:3] == ('gh', 'release', 'upload'):

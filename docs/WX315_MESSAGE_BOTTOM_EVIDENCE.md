@@ -1,4 +1,4 @@
-# 3.1.5～4.0.6 消息时间初始布局与底部遮挡修复依据
+# 3.1.5～4.0.7 消息时间初始布局与底部遮挡修复依据
 
 基线为3.1.4 / Code54，源码提交`a5fb61753a734b1da29e109bad7d3848329f1025`。本版发布条目采用用户指定的简洁分类列表，具体更新见[3.1.5更新说明](YOO_315_RELEASE.md)；本文保留实现和验证边界。
 
@@ -38,7 +38,7 @@
 
 2026-12-25 复核 `v3.1.5`（`58a6547`）至 `v4.0.5`（`ad596e2`）。[生产布局器](../app/src/main/java/dev/yoo/hooks/items/yooextra/MessageDetailsLayout.kt)在这两个旧标签下的 Git blob 都是 `44b9567963446a4df897171739e270f117e2568d`。3.1.5 的 `YooExtraFeature.kt` 和现有 [MessageDetailsHooker](../app/src/main/java/dev/yoo/hooks/items/yooextra/MessageDetailsHooker.kt) 都在绑定后进入同一插入路径。`isSend == 1` 生成 `isSelf`，与 RTL 一同决定左右对齐；`INVISIBLE` 标签的 `BELOW` 或纵向插入、上下安全边距并不按方向分流。[3.1.6 的反馈](WX316_MESSAGE_STYLE_EVIDENCE.md)只说明当时的使用场景正常，未区分收发、消息类型和键盘状态。
 
-复跑 3.1.5 原标签 24 项通过。旧布局器把已有坐标或子项顺序当作纵向顺序，可能先把标签挂到正文下方，预绘制时才移至预览下方。4.0.6 的 32 项布局与点击回归包含以下强制检查；`python -B scripts/run_wx309_message_time_tests.py --probe-bottom` 额外输出[逐组结果](../scripts/tests/wx309_message_time/README.md)。仅换回 4.0.5 的布局器，首个用例即按预期在 140 → 162 处失败。
+复跑 3.1.5 原标签 24 项通过。旧布局器把已有坐标或子项顺序当作纵向顺序，可能先把标签挂到正文下方，预绘制时才移至预览下方。当前布局与点击回归为 34 项，包含以下强制检查；`python -B scripts/run_wx309_message_time_tests.py --probe-bottom` 额外输出[逐组结果](../scripts/tests/wx309_message_time/README.md)。仅换回 4.0.5 的布局器，首个用例即按预期在 140 → 162 处失败。
 
 | 合成 RelativeLayout：100 px 正文、40 px 下置预览、22 px 时间 | 4.0.5 收发 | 4.0.6 收到 | 4.0.6 发出 |
 | --- | ---: | ---: | ---: |
@@ -50,3 +50,21 @@
 本次不改变以下路径：主内容恰为尚未测量的点击区且无其他候选时要重试；缓存行离屏移除标签、无重绑复附着时等预绘制恢复。异步变高或多条互不关联的分支也不能仅凭 `BELOW` 保证首次就知道最终底界。
 
 4.0.6 已修改运行时首测锚点并补上强制回归。设备验收仍应在列表原本已贴底、键盘展开/收起两种状态下，分别让对方发来和自己发出普通文本、引用/卡片、连续消息，观察首次稳定显示时是否无需拖动即可看到完整时间；再确认查看历史时不会被强制滚底。
+
+## 4.0.7 后续 IME 遮挡复核
+
+用户反馈的截图显示：键盘打开后输入栏已经移动到键盘上方，但聊天内容有时没有随可视窗口变化重新贴底；重启微信后恢复。当前 Wx-enh 旧实现只观察消息行自身的布局/预绘制，没有 `WindowInsets`、`OnGlobalLayout` 或外层聊天列表滚动监听，因此不能把这个现象仅归因于时间标签的 `BELOW` 规则。
+
+### WAuxiliary 取证
+
+工作区 APK `WAuxiliary_1.2.7.r1499.4dcd678 (1).apk` 与不带括号副本 SHA-256 均为 `a5fd7adb070405aa2ca49d4f4bece87771d9d19f7c06922577b6cf4fb580802`，包名 `io.github.wauxv.v1`，版本 `1.2.7.r1499.4dcd678` / Code1499，target SDK37。DexSQL 静态证据确认其中存在一套非侵入式 WindowInsets 适配工具：API30+接收 `View.OnApplyWindowInsetsListener`，包装为 `WindowInsetsCompat` 后回调；旧版把原 listener 放在 View tag，使用 `requestApplyInsets()` 触发重新派发。该工具的 smali 还显示回调前后保留原 listener，不是简单覆盖宿主回调。
+
+APK 中还可见基于 `getWindowVisibleDisplayFrame()`、根 View 高度和 `WindowInsetsController` 的键盘/窗口变化判定模式；但当前静态索引没有足够证据把这段通用工具唯一对应到 WAuxiliary 的“消息底部详情”业务页。因此本次借鉴的是**处理模式**，不是声称已经完整逆向出其业务调用链。
+
+WAuxiliary 的 `res/8m.xml`（`layout/module_dialog_msg_info`，资源 ID `0x600c008d`）实际是一个 `ScrollView` + 竖向 `LinearLayout` 的设置对话框，默认模板为 `${time} | ${type}`，默认时间格式 `HH:mm:ss`，含左右边距、字号、浅/深色 ARGB、“点击显详情”和“内容格式化”配置；`res/3n.xml`（`0x600c0081`）是“隐藏/默认/显示”时间模式设置。聊天行回调签名含 `(View,Object,Object,MsgInfoBean)V` 的关键实现为 native/abstract，无法从 DEX 确认它的气泡插入布局。因此不能把 WAuxiliary 的设置 XML 当作其聊天行底部布局实现。
+
+### 本次 Wx-enh 修复
+
+新增 `MessageDetailsImeCoordinator`：从消息行向上寻找真实 `RecyclerView` / `ListView` / `ScrollView`，注册可撤销的全局布局和滚动观察。它保存“是否正在底部跟随”的状态；IME 可见状态变化或消息行高度变化时，仅当之前确实在底部才用列表自身的 `scrollBy` 恢复到底部，两次延迟校正用于等待窗口 resize 和行布局完成。用户向上滚动后，滚动监听会清除底部跟随状态，键盘收起不会把历史位置拉回底部。实现不替换宿主 WindowInsets listener，不猜微信混淆滚动方法，不修改宿主 padding 或消息行顺序。
+
+新增合成回归覆盖：IME 打开时底部列表从旧可视高度恢复到底部；用户上翻后 IME 关闭保持原历史位置；resize 先触发滚动回调时仍保留底部快照；列表 detach 会释放观察器。当前消息布局套件 **34 项通过**，完整 Android/DexKit 接口独立编译通过。合成回归仍不等同于真实 Android WindowInsets、RecyclerView 和输入法设备行为；请重点复测截图同类场景以及键盘开合、发送新消息、引用/卡片和历史上翻。

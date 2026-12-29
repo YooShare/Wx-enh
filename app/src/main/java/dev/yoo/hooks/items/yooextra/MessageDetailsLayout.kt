@@ -47,6 +47,7 @@ internal class MessageDetailsLayout {
         val slot = column?.takeIf { it !== label && directChild(parent, it) != null }
         val session = Session(label, root, parent, usable, main, slot, isSelf, margins, current)
         sessions[label] = session
+        MessageDetailsImeCoordinator.observe(root)
         label.visibility = View.INVISIBLE
         // Install a complete vertical placeholder before the first parent measure. The
         // pre-draw pass still owns final horizontal geometry, but BELOW/order must already
@@ -96,6 +97,7 @@ internal class MessageDetailsLayout {
     fun clear() {
         sessions.keys.toList().forEach(::remove)
         pending.clear()
+        MessageDetailsImeCoordinator.clear()
     }
 
     /**
@@ -213,6 +215,7 @@ internal class MessageDetailsLayout {
         val label = session.label.get() ?: return
         val parent = session.parent.get() ?: return
         if (sessions[label] !== session) return
+        session.root.get()?.let(MessageDetailsImeCoordinator::contentChanged)
         pending.schedule(label, parent) {
             val root = session.root.get() ?: return@schedule
             if (sessions[label] !== session || !session.current(root) || label.parent !== parent ||

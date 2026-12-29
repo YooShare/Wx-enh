@@ -1,6 +1,6 @@
 # Wx-enh
 
-微信功能增强模块。当前源码版本：**4.0.6（Code68）**。消息时间首测占位按 RelativeLayout 多分支 `BELOW` 依赖修复，收发双方均覆盖；QQ 点歌搜索和本地插件开关链路保持。模块保留原包名、原证书、ARM64、libxposed API102、R8 和资源压缩；详见[4.0.6更新说明](docs/YOO_406_RELEASE.md)。
+微信功能增强模块。当前源码版本：**4.0.7（Code69）**。修复键盘调整窗口高度后聊天列表不再贴底的问题，并保留 4.0.6 的多分支消息时间首测修复；模块保留原包名、原证书、ARM64、libxposed API102、R8 和资源压缩；详见[4.0.7更新说明](docs/YOO_407_RELEASE.md)。
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 
@@ -38,7 +38,8 @@
 
 - [历史更新日志](CHANGELOG.md)
 - [3.1.5 消息时间遮挡复核：收发双向与首测反例](docs/WX315_MESSAGE_BOTTOM_EVIDENCE.md#收发双向复核)
-- [2.0.0–4.0.6 发行记录](docs/RELEASES.md)
+- [2.0.0–4.0.7 发行记录](docs/RELEASES.md)
+- [4.0.7 IME 底部跟随修复](docs/YOO_407_RELEASE.md)
 - [4.0.6 消息时间多分支首测占位修复](docs/YOO_406_RELEASE.md)
 - [4.0.5 QQ Music 搜索接口替换](docs/YOO_405_RELEASE.md)
 - [4.0.4 红包消息时间对齐修复](docs/YOO_404_RELEASE.md)

@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
 
 private var cases = 0
 private fun case(name: String, action: () -> Unit) { action(); cases++; println("PASS: $name") }
@@ -615,6 +616,43 @@ fun main(args: Array<String>) {
             checkPlaceholder(root, label, body, false)
             layout.clear()
         }
+    }
+    case("IME resize restores bottom only when the list was already following bottom") {
+        val list = RecyclerView(ctx).also { it.layout(0, 0, 300, 500); it.setScrollRange(100); it.scrollBy(0, 100) }
+        val root = RelativeLayout(ctx).also { list.addView(it, ViewGroup.LayoutParams(300, 300)) }
+        val body = View(ctx).also { root.addView(it, RelativeLayout.LayoutParams(200, 100)) }
+        val label = TextView(ctx)
+        list.setRootWindowInsets(android.view.WindowInsets(false))
+        val layout = MessageDetailsLayout()
+        check(layout.attach(label, root, root, listOf(body), false, defaultMargins()) { true })
+        list.getViewTreeObserver().dispatchGlobal()
+        list.setScrollRange(300); list.setScrollYForTest(100)
+        list.setRootWindowInsets(android.view.WindowInsets(true))
+        list.getViewTreeObserver().dispatchGlobal()
+        check(list.getScrollY() == 300) { "IME open did not restore bottom: ${list.getScrollY()}" }
+        list.scrollBy(0, -100)
+        check(list.getScrollY() == 200)
+        list.setScrollRange(400); list.setRootWindowInsets(android.view.WindowInsets(false))
+        list.getViewTreeObserver().dispatchGlobal()
+        check(list.getScrollY() == 200) { "IME close moved a scrolled-up list: ${list.getScrollY()}" }
+        layout.clear()
+    }
+    case("IME resize scroll callback preserves bottom snapshot and detach releases listeners") {
+        val list = RecyclerView(ctx).also { it.layout(0, 0, 300, 500); it.setScrollRange(100); it.scrollBy(0, 100) }
+        val root = RelativeLayout(ctx).also { list.addView(it, ViewGroup.LayoutParams(300, 300)) }
+        val body = View(ctx).also { root.addView(it, RelativeLayout.LayoutParams(200, 100)) }
+        val label = TextView(ctx); val layout = MessageDetailsLayout()
+        list.setRootWindowInsets(android.view.WindowInsets(false))
+        check(layout.attach(label, root, root, listOf(body), false, defaultMargins()) { true })
+        check(list.viewTreeObserver.globalCount() == 1 && list.viewTreeObserver.scrollCount() == 1)
+        list.layout(0, 0, 300, 400)
+        list.setScrollRange(300); list.viewTreeObserver.dispatchScroll()
+        list.setRootWindowInsets(android.view.WindowInsets(true)); list.viewTreeObserver.dispatchGlobal()
+        check(list.getScrollY() == 300) { "resize scroll callback cleared bottom snapshot: ${list.getScrollY()}" }
+        list.detach()
+        check(list.viewTreeObserver.globalCount() == 0 && list.viewTreeObserver.scrollCount() == 0)
+        list.attach()
+        layout.clear()
     }
     println("Message bottom/click production helper cases: $cases")
 }

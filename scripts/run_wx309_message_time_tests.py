@@ -23,21 +23,31 @@ TOOLS = ROOT.parent / '.dev-tools'
 MODEL = {
 'android/content/Context.java': 'package android.content;public class Context {}',
 'android/graphics/Rect.java': '''package android.graphics;public class Rect {
- public int left,top,right,bottom;public Rect(int l,int t,int r,int b){left=l;top=t;right=r;bottom=b;}
- public int width(){return right-left;} public int height(){return bottom-top;}
- public void offset(int x,int y){left+=x;right+=x;top+=y;bottom+=y;}}
+  public int left,top,right,bottom;public Rect(){this(0,0,0,0);}public Rect(int l,int t,int r,int b){left=l;top=t;right=r;bottom=b;}
+  public int width(){return right-left;} public int height(){return bottom-top;}
+  public void offset(int x,int y){left+=x;right+=x;top+=y;bottom+=y;}public void set(int l,int t,int r,int b){left=l;top=t;right=r;bottom=b;}}
 ''',
 'android/view/ViewParent.java': 'package android.view;public interface ViewParent {}',
 'android/view/Gravity.java': 'package android.view;public class Gravity {public static final int LEFT=3,RIGHT=5;}',
-'android/view/ViewTreeObserver.java': '''package android.view;import java.util.*;
-public class ViewTreeObserver {public interface OnPreDrawListener{boolean onPreDraw();}
- private final Set<OnPreDrawListener> listeners=new LinkedHashSet<>();
- public boolean isAlive(){return true;} public void addOnPreDrawListener(OnPreDrawListener l){listeners.add(l);}
- public void removeOnPreDrawListener(OnPreDrawListener l){listeners.remove(l);}
- public List<OnPreDrawListener> snapshot(){return new ArrayList<>(listeners);}
- public void dispatch(){dispatch(snapshot());}public void dispatch(List<OnPreDrawListener> copy){for(var l:copy)l.onPreDraw();}
- public int count(){return listeners.size();}}
-''',
+ 'android/os/Build.java': '''package android.os;public final class Build {public static final class VERSION {public static int SDK_INT=35;}}
+ ''',
+ 'android/view/WindowInsets.java': '''package android.view;public class WindowInsets {boolean ime;public WindowInsets(boolean value){ime=value;}public boolean isVisible(int type){return type==Type.ime()&&ime;}public static final class Type {public static int ime(){return 8;}}}
+ ''',
+ 'android/view/ViewTreeObserver.java': '''package android.view;import java.util.*;
+ public class ViewTreeObserver {public interface OnPreDrawListener{boolean onPreDraw();}
+  public interface OnGlobalLayoutListener{void onGlobalLayout();}public interface OnScrollChangedListener{void onScrollChanged();}
+  private final Set<OnPreDrawListener> listeners=new LinkedHashSet<>();
+  private final Set<OnGlobalLayoutListener> globals=new LinkedHashSet<>();private final Set<OnScrollChangedListener> scrolls=new LinkedHashSet<>();
+  public boolean isAlive(){return true;} public void addOnPreDrawListener(OnPreDrawListener l){listeners.add(l);}
+  public void removeOnPreDrawListener(OnPreDrawListener l){listeners.remove(l);}
+  public List<OnPreDrawListener> snapshot(){return new ArrayList<>(listeners);}
+  public void dispatch(){dispatch(snapshot());}public void dispatch(List<OnPreDrawListener> copy){for(var l:copy)l.onPreDraw();}
+  public void addOnGlobalLayoutListener(OnGlobalLayoutListener l){globals.add(l);}public void removeOnGlobalLayoutListener(OnGlobalLayoutListener l){globals.remove(l);}
+  public void addOnScrollChangedListener(OnScrollChangedListener l){scrolls.add(l);}public void removeOnScrollChangedListener(OnScrollChangedListener l){scrolls.remove(l);}
+  public void dispatchGlobal(){for(var l:new ArrayList<>(globals))l.onGlobalLayout();}public void dispatchScroll(){for(var l:new ArrayList<>(scrolls))l.onScrollChanged();}
+  public int globalCount(){return globals.size();}public int scrollCount(){return scrolls.size();}
+  public int count(){return listeners.size();}}
+ ''',
 'android/view/View.java': '''package android.view;import android.content.Context;import java.util.*;
 public class View implements ViewParent {
  public static final int NO_ID=-1,VISIBLE=0,INVISIBLE=4,GONE=8,LAYOUT_DIRECTION_LTR=0,LAYOUT_DIRECTION_RTL=1,TEXT_ALIGNMENT_GRAVITY=1;
@@ -45,7 +55,8 @@ public class View implements ViewParent {
  public interface OnLayoutChangeListener{void onLayoutChange(View v,int l,int t,int r,int b,int ol,int ot,int or,int ob);}
  public interface OnAttachStateChangeListener{void onViewAttachedToWindow(View v);void onViewDetachedFromWindow(View v);}
  final Context context;ViewParent parent;ViewGroup.LayoutParams params=new ViewGroup.LayoutParams(-2,-2);
- int id=-1,visibility,layoutDirection,textAlignment,left,top,right,bottom,pl,pt,pr,pb,measuredWidth,measuredHeight;
+  int id=-1,visibility,layoutDirection,textAlignment,left,top,right,bottom,pl,pt,pr,pb,measuredWidth,measuredHeight,scrollY,scrollRange;
+  android.view.WindowInsets rootInsets;android.graphics.Rect visibleFrame;
  boolean attached=true,clickable,longClickable;Object tag;float tx,ty;static int nextId=100;
  OnClickListener click;OnLongClickListener longClick;final Set<OnLayoutChangeListener> layouts=new LinkedHashSet<>();
  final Set<OnAttachStateChangeListener> attaches=new LinkedHashSet<>();final ViewTreeObserver observer=new ViewTreeObserver();
@@ -59,7 +70,15 @@ public class View implements ViewParent {
  public int getLayoutDirection(){return layoutDirection;}public void setLayoutDirection(int d){layoutDirection=d;}
  public int getTextAlignment(){return textAlignment;}public void setTextAlignment(int a){textAlignment=a;}
  public ViewGroup.LayoutParams getLayoutParams(){return params;}public void setLayoutParams(ViewGroup.LayoutParams p){params=p;layoutParamWrites++;}
- public int getWidth(){return right-left;}public int getHeight(){return bottom-top;}
+  public int getWidth(){return right-left;}public int getHeight(){return bottom-top;}public View getRootView(){View v=this;while(v.parent instanceof View)v=(View)v.parent;return v;}
+  public android.view.WindowInsets getRootWindowInsets(){return getRootView().rootInsets;}public void setRootWindowInsets(android.view.WindowInsets i){rootInsets=i;}
+  public void requestApplyInsets(){}
+  public void getWindowVisibleDisplayFrame(android.graphics.Rect out){if(visibleFrame==null){out.set(0,0,getRootView().getWidth(),getRootView().getHeight());}else{out.set(visibleFrame.left,visibleFrame.top,visibleFrame.right,visibleFrame.bottom);}}
+  public void setWindowVisibleDisplayFrame(android.graphics.Rect r){visibleFrame=r;}
+  public boolean canScrollVertically(int direction){return direction>0?scrollY<scrollRange:direction<0&&scrollY>0;}
+  public void scrollBy(int x,int y){scrollY=Math.max(0,Math.min(scrollRange,scrollY+y));observer.dispatchScroll();}
+  public void setScrollRange(int value){scrollRange=Math.max(0,value);}public void setScrollYForTest(int value){scrollY=Math.max(0,Math.min(scrollRange,value));}public int getScrollY(){return scrollY;}
+  public boolean post(Runnable r){r.run();return true;}public boolean postDelayed(Runnable r,long delay){r.run();return true;}
  public int getLeft(){return left;}public int getTop(){return top;}public int getRight(){return right;}public int getBottom(){return bottom;}
  public void layout(int l,int t,int r,int b){int ol=left,ot=top,or=right,ob=bottom;left=l;top=t;right=r;bottom=b;
   if(l!=ol||t!=ot||r!=or||b!=ob)for(var listener:new ArrayList<>(layouts))listener.onLayoutChange(this,l,t,r,b,ol,ot,or,ob);}
@@ -87,7 +106,7 @@ public class View implements ViewParent {
   public static int makeMeasureSpec(int size,int mode){return(size&0x3fffffff)|mode;}public static int getSize(int s){return s&0x3fffffff;}public static int getMode(int s){return s&0xc0000000;}}
 }
 ''',
-'android/view/ViewGroup.java': '''package android.view;import android.content.Context;import android.graphics.Rect;import java.util.*;
+ 'android/view/ViewGroup.java': '''package android.view;import android.content.Context;import android.graphics.Rect;import java.util.*;
 public class ViewGroup extends View {
  final List<View> children=new ArrayList<>();public ViewGroup(Context c){super(c);}
  public void addView(View v){addView(v,children.size(),v.getLayoutParams());}
@@ -102,7 +121,10 @@ public class ViewGroup extends View {
  public static class MarginLayoutParams extends LayoutParams {public int leftMargin,topMargin,rightMargin,bottomMargin;
   public MarginLayoutParams(int w,int h){super(w,h);}}
 }
-''',
+ ''',
+ 'androidx/recyclerview/widget/RecyclerView.java': '''package androidx.recyclerview.widget;import android.content.Context;import android.view.ViewGroup;
+ public class RecyclerView extends ViewGroup {public RecyclerView(Context c){super(c);}}
+ ''',
 'android/widget/TextView.java': '''package android.widget;import android.view.View;import android.content.Context;
 public class TextView extends View {int maxWidth=Integer.MAX_VALUE,gravity;public int intrinsicWidth=80,intrinsicHeight=18;
  public TextView(Context c){super(c);}public int getMaxWidth(){return maxWidth;}public void setMaxWidth(int w){maxWidth=w;}
@@ -182,7 +204,7 @@ def main():
     cp = os.pathsep.join(map(str, [classes] + runtime))
     run([javac, '-encoding', 'UTF-8', '--release', '17', '-cp', cp, '-d', classes] + java_sources)
     source = [PROD / name for name in ('MessageDetailsState.kt', 'MessageDetailsPreDrawQueue.kt',
-                                       'MessageDetailsLayout.kt', 'MessageDetailsAnchorSelection.kt',
+                                       'MessageDetailsImeCoordinator.kt', 'MessageDetailsLayout.kt', 'MessageDetailsAnchorSelection.kt',
                                        'MessageDetailsClickBinding.kt', 'MessageDetailsGeometry.kt')]
     run([java, '-Xmx512m', '-cp', os.pathsep.join(map(str, compiler)),
          'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-stdlib', '-no-reflect', '-jvm-target', '17',

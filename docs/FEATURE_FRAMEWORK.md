@@ -6,6 +6,8 @@
 
 - 当前逆向证据默认使用工作区配置的 LSPosed DexSQL（MCP stdio/CLI）；DexClub 不再用于新的逆向任务。下文出现的 DexClub 均为历史证据来源或当时的工具状态，不能替代新目标 APK 的 DexSQL/离线 DEX 证据，也不代表该 APK 已复核。
 
+- **4.0.7 / Code69** 新增 IME/窗口高度变化时的条件底部跟随：仅当聊天列表原本在底部才恢复底部，用户上翻历史后保留位置；不替换宿主 WindowInsets listener，不猜微信滚动 API。详情见[4.0.7说明](YOO_407_RELEASE.md)。
+
 - **4.0.6 / Code68** RelativeLayout 多分支消息时间首测占位先按可见 `BELOW` 依赖选择最终内容分支，收到/发出、LTR/RTL、复用坐标和全零尺寸回归覆盖；预绘制仍负责最终实测校正。QQ 点歌和本地插件链路保持，设备键盘/滚底边界见[4.0.6说明](YOO_406_RELEASE.md)。
 
 - **4.0.5 / Code67** QQ 点歌搜索替换为光遇琴谱 APK 提取的 QQ Music Desktop HTTPS POST 请求：请求体使用 `comm + req_0`，响应解析 `req_0.data.body.song.list`；搜索不携 UIN，播放 Obtain/Vkey、歌词、卡片和语音链路保持。本地插件开关移除“正在切换……”过渡呈现，后台串行启停和真实状态回读保持。静态 APK 证据、测试和真实服务边界见[4.0.5说明](YOO_405_RELEASE.md)。
