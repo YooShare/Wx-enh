@@ -50,9 +50,9 @@ private fun checkPlaceholder(parent: ViewGroup, label: TextView, anchor: View, r
 }
 
 fun main(args: Array<String>) {
-    case("unchanged default values render the requested former custom layout in both directions and RTL") {
+    case("unchanged default values preserve the visible baseline in both directions and RTL") {
         val base = MessageDetailsGeometry.margins(8, 0, 8, 0)
-        check(base == MessageDetailsGeometry.Margins(6, -18, 6, -4))
+        check(base == MessageDetailsGeometry.Margins(6, -2, 6, -4))
         for (density in listOf(0.75f, 1f, 2.75f, 3f)) {
             fun px(value: Int) = (value * density).toInt()
             for (linear in listOf(false, true)) for (rtl in listOf(false, true)) for (self in listOf(false, true)) {
@@ -74,9 +74,28 @@ fun main(args: Array<String>) {
     case("custom numeric adjustments remain incremental around the new baseline without clamping them twice") {
         val initial = MessageDetailsGeometry.margins(-6, -6, 12, 12)
         val next = MessageDetailsGeometry.margins(-5, -5, 11, 11)
-        check(initial == MessageDetailsGeometry.Margins(-8, -24, 10, 8))
+        check(initial == MessageDetailsGeometry.Margins(-8, -8, 10, 8))
         check(next.left - initial.left == 1 && next.top - initial.top == 1)
         check(next.right - initial.right == -1 && next.bottom - initial.bottom == -1)
+    }
+    case("configured upper spacing changes reach the rendered label across the saved range") {
+        val root = relative()
+        val body = view(root, 40, 30, 240, 180)
+        val label = TextView(ctx)
+        val layout = MessageDetailsLayout()
+        for (configuredTop in -6..12) {
+            val geometry = MessageDetailsGeometry.margins(8, configuredTop, 8, 0)
+            val margins = MessageDetailsLayout.Margins(
+                geometry.left, geometry.top, geometry.right, geometry.bottom, 2
+            )
+            check(layout.attach(label, root, root, listOf(body), false, margins) { true })
+            draw(root)
+            val expectedSafeTop = configuredTop.coerceAtLeast(0)
+            check(params(label).topMargin == expectedSafeTop) {
+                "saved upper spacing $configuredTop became ${params(label).topMargin}dp, expected $expectedSafeTop"
+            }
+        }
+        layout.clear()
     }
     case("details content maximum is two thirds of the previous density and screen bound") {
         for (density in listOf(0.75f, 1f, 2.75f, 3f)) for (screen in listOf(320, 640, 1080, 2344, 4000)) {
@@ -92,8 +111,8 @@ fun main(args: Array<String>) {
             if (panel < limit) check(height + panel == limit) else check(height == 1)
         }
     }
-    case("new default margins match the 3.1.5 screenshot while font sizing stays outside geometry") {
-        val requested = MessageDetailsGeometry.Margins(10 - 4, -6 - 12, 8 - 2, 0 - 4)
+    case("default margins preserve zero visible top gap while font sizing stays outside geometry") {
+        val requested = MessageDetailsGeometry.Margins(10 - 4, 0 - 2, 8 - 2, 0 - 4)
         val actual = MessageDetailsGeometry.margins(8, 0, 8, 0)
         check(actual == requested)
         check((actual.top + 2).coerceAtLeast(0) == 0 && actual.bottom.coerceAtLeast(0) == 0)

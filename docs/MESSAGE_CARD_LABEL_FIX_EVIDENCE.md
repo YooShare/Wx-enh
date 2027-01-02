@@ -1,5 +1,7 @@
 # 商品与合并转发卡片标签：参考包对照（2026-09-11）
 
+本文件是历史证据记录，保留当时使用 DexClub MCP 的来源说明；DexClub 不再用于新逆向任务，新的 APK 核验默认使用 DexSQL。本记录不代表当前 APK 已重新验证。
+
 ## 参考与设备核验
 
 通过 DexClub MCP 确认用户指定 app-debug.apk 包名为 com.qechat.wechat，版本 1.0.0，SHA-256 为 7c22adb3d1aa444aa7088676ada05b63d476b64719a49556e15abc646b84afce。对照其 HchatExtraHooker 方法 Java 导出与同项目 Kotlin 源码。

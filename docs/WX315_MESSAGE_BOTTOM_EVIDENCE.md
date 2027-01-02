@@ -68,3 +68,7 @@ WAuxiliary 的 `res/8m.xml`（`layout/module_dialog_msg_info`，资源 ID `0x600
 新增 `MessageDetailsImeCoordinator`：从消息行向上寻找真实 `RecyclerView` / `ListView` / `ScrollView`，注册可撤销的全局布局和滚动观察。它保存“是否正在底部跟随”的状态；IME 可见状态变化或消息行高度变化时，仅当之前确实在底部才用列表自身的 `scrollBy` 恢复到底部，两次延迟校正用于等待窗口 resize 和行布局完成。用户向上滚动后，滚动监听会清除底部跟随状态，键盘收起不会把历史位置拉回底部。实现不替换宿主 WindowInsets listener，不猜微信混淆滚动方法，不修改宿主 padding 或消息行顺序。
 
 新增合成回归覆盖：IME 打开时底部列表从旧可视高度恢复到底部；用户上翻后 IME 关闭保持原历史位置；resize 先触发滚动回调时仍保留底部快照；列表 detach 会释放观察器。当前消息布局套件 **34 项通过**，完整 Android/DexKit 接口独立编译通过。合成回归仍不等同于真实 Android WindowInsets、RecyclerView 和输入法设备行为；请重点复测截图同类场景以及键盘开合、发送新消息、引用/卡片和历史上翻。
+
+## 后续维护：上间距输入映射
+
+后续发现本记录第 9–11 行描述的旧垂直基准会吞掉 `-6…12dp` 内全部上间距输入：旧 `effectiveTop = storedTop - 18` 再经 `max(2dp + effectiveTop, 0)` 后总为 0。未改变本记录所述 IME 协调行为；当前几何改为 `effectiveTop = storedTop - 2`，保留默认值 0 的现有视觉基线，正值生效且负值仍由安全下限夹为 0。上间距全范围回归已并入当前布局套件，数量更新为 35 项；验证和限制见[快捷重启与上间距维护依据](QUICK_RESTART_AND_SPACING_EVIDENCE.md)。

@@ -31,10 +31,10 @@ def main():
     registry=(product/'product/FeatureAssembly.kt').read_text(encoding='utf-8')
     registered=re.findall(r'\.register\((\w+)\(\)\)',registry)
     expected=['SettingsFeature','WechatApiFeature','AntiRecallFeature','QQMusicOrderFeature',
-              'SnsAntiRecallFeature','ScheduledTaskFeature','QuickTerminateFeature','ScriptPluginFeature',
+              'SnsAntiRecallFeature','ScheduledTaskFeature','QuickRestartFeature','ScriptPluginFeature',
               'SwipeQuoteFeature','RemoveMomentsAdsFeature','InputHintFeature','FakeScanCameraFeature',
               'TypingReportBlockFeature','CallMediaLimitFeature','EmojiSaveFeature','ProfileIdFeature',
-              'GameEmojiFeature','MessageDetailsFeature','ChatTimeStyleFeature','StatusTextLimitFeature']
+              'GameEmojiFeature','MessageDetailsFeature','StatusTextLimitFeature']
     assert registered==expected,registered
     assert 'YooExtraFeature' not in registry, 'message time must not register the aggregate feature'
     allowed=read('ui/UIRegistry.kt')
@@ -44,7 +44,7 @@ def main():
     assert ids=={'anti_recall','sns_anti_recall','qq_music_order','scheduled_task',
                  'quick_terminate','script_plugin','swipe_quote','remove_moments_ads','input_hint','fake_scan_camera',
                  'block_typing_report','emoji_save','call_media_limit','profile_id',
-                 'game_emoji_result','yoo_message_time','chat_time_style','status_text_limit'}
+                 'game_emoji_result','yoo_message_time','status_text_limit'}
     page=read('ui/miuix/MiuixSettingsPage.kt')
     home=page.split('internal fun MainSettingsPage(',1)[1].split('internal fun List<FeatureSettingsProvider>.filterByIds',1)[0]
     assert 'dev.yoo.ui.YooSettingsHome(context, providers, listState, onOpenProvider, onOpenScriptPluginManager)' in home
@@ -64,11 +64,11 @@ def main():
     grouping=(product/'ui/HomeFeatureIndex.kt').read_text(encoding='utf-8')
     assert 'providers.associateBy { it.featureId() }' in grouping
     grouped_ids=re.findall(r'FeatureCatalog\.(\w+)',grouping)
-    assert len(grouped_ids)==18 and len(set(grouped_ids))==18,grouped_ids
+    assert len(grouped_ids)==17 and len(set(grouped_ids))==17,grouped_ids
     assert all(f'Spec("{key}"' in grouping for key in ('chat','moments','tools','enhance'))
     expected_home_order={
         'chat':['ANTI_RECALL','INPUT_HINT','GESTURES','TYPING_REPORT_BLOCK',
-                'MESSAGE_TIME','CHAT_TIME_STYLE','GAME_EMOJI'],
+                'MESSAGE_TIME','GAME_EMOJI'],
         'moments':['SNS_ANTI_RECALL','MOMENTS_ADS'],
         'tools':['MUSIC','SCHEDULE','LOCAL_PLUGINS'],
         'enhance':['EMOJI_SAVE','TERMINATE','SCAN_CAMERA','CALL_MEDIA_LIMIT','PROFILE_ID','STATUS_TEXT_LIMIT']}
@@ -182,7 +182,7 @@ def main():
 
     controls=(product/'ui/FeatureControlRow.kt').read_text(encoding='utf-8')
     toggle_ids=re.findall(r'FeatureCatalog\.(\w+) to TogglePreference',controls)
-    assert len(toggle_ids)==18 and len(set(toggle_ids))==18,toggle_ids
+    assert len(toggle_ids)==17 and len(set(toggle_ids))==17,toggle_ids
     assert set(toggle_ids)==set(grouped_ids), 'each authorized feature needs exactly one home switch'
     assert {'GESTURES','SNS_ANTI_RECALL','TYPING_REPORT_BLOCK','EMOJI_SAVE','CALL_MEDIA_LIMIT','PROFILE_ID'} <= set(toggle_ids)
     assert 'readValue = SwipeQuoteSettings::homeEnabled' in controls
@@ -233,18 +233,19 @@ def main():
     expected_new_routes=[
         ('GameEmojiFeature.ID','GameEmojiMiuixPage'),
         ('MessageDetailsSettingsProvider.FEATURE_ID','MessageDetailsConfigPage'),
-        ('ChatTimeStyleFeature.ID','ChatTimeStyleMiuixPage'),
         ('StatusTextLimitFeature.ID','StatusTextLimitMiuixPage'),
         ('else','dev.yoo.ui.FeatureScreen')]
     assert re.findall(route_pattern,feature_route)==expected_new_routes
     assert 'CompositionLocalProvider(dev.yoo.ui.LocalSettingsNavigateBack provides onBack)' in feature_route
     assert 'YooStorage.preferences(context, YooExtraSettings.PREFS_NAME)' in feature_route
-    for added in ('GAME_EMOJI','MESSAGE_TIME','CHAT_TIME_STYLE','STATUS_TEXT_LIMIT'):
+    for added in ('GAME_EMOJI','MESSAGE_TIME','STATUS_TEXT_LIMIT'):
         assert f'FeatureCatalog.{added} ->' not in screens, 'new details must use the four-ID Miuix route'
     message_details=read('hooks/items/yooextra/MessageDetailsFeature.kt')
     assert 'class MessageDetailsFeature : BaseFeature()' in message_details
     assert 'registerSettingsProvider(MessageDetailsSettingsProvider())' in message_details
     assert 'installMessageDetails()' in message_details and 'installForwardedRecordTypes()' in message_details
+    assert 'ChatTimeStyleRuntime(context)' in message_details and 'scheduleChatTimeInstall(timeRuntime)' in message_details
+    assert 'migrateLegacyChatTimeEnable(context)' in message_details
     assert not re.search(r'\bYooExtraFeature\s*\(',message_details), 'dedicated message time cannot instantiate the aggregate feature'
     for excluded_provider in ('GroupMemberHistorySettingsProvider','RedPacketDetailsSettingsProvider','SkipWebRiskSettingsProvider'):
         assert excluded_provider not in message_details
@@ -517,8 +518,17 @@ def main():
     injector=read('hooks/api/ui/SettingsInjector.java')
     assert 'TITLE = "Wx-enh"' in read('hooks/api/ui/SettingsTopBarEntry.java')
     assert 'return hookLauncherPlusMenu();' in injector
-    assert 'QUICK_TERMINATE_PLUS_MENU_ID = 0x57584551' in injector
-    assert 'QuickTerminateRuntime.terminateCurrentProcess();' in injector
+    assert 'QUICK_RESTART_PLUS_MENU_ID = 0x57584551' in injector
+    assert 'QuickRestartRuntime.restart(source);' in injector
+    quick_restart=read('feature/restart/QuickRestartFeature.kt')
+    assert 'const val ID = "quick_terminate"' in quick_restart
+    assert 'QuickTerminateSettings.PREFS_NAME' in quick_restart
+    assert 'QuickTerminateSettings.KEY_ENABLE' in quick_restart
+    assert 'com.tencent.mm.process.KillProcessHelperActivity' in quick_restart
+    assert 'DexMethodCache.runtimeKey(host, loader, CACHE_SCHEMA)' in quick_restart
+    assert 'usingEqStrings("MicroMsg.KillProcessHelperActivity", "killAllProcessAndRestartLauncher")' in quick_restart
+    assert 'paramTypes("android.content.Context", "boolean")' in quick_restart
+    assert 'KavaReflector.invokeOrThrow(entry.method, receiver, activity, false)' in quick_restart
     support=read('hooks/items/selectedmessages/ScheduledTaskSendSupport.kt')
     assert 'scheduleOnly = true' in support
     scope=read('YooHostScope.java')
@@ -551,7 +561,7 @@ def main():
     assert 'DEFAULT_ACCOUNT_CONFIG = QQMusicAccountConfig.DEFAULT' in qq_settings
     assert 'selectionCache' in qq_runtime and 'buildSelectionXml' in qq_runtime
     assert 'shareMusicVideoWithAlbumUrl(' in qq_runtime and 'albumUrl,\n                    thumbData,' in qq_runtime
-    print(f'Wx-enh {version_name}/Code{version_code} source scope PASS: 18 visible features, 20 components, exact four-ID Miuix details dispatch, QQ Music req_0 HTTPS POST search/no-smartbox, temp/ordinary Vkey, list selection, configurable account defaults, read-only ZTE status; independent product/bootstrap/navigation layers, removed aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
+    print(f'Wx-enh {version_name}/Code{version_code} source scope PASS: 17 visible features, 19 components, exact three-ID Miuix details dispatch, QQ Music req_0 HTTPS POST search/no-smartbox, temp/ordinary Vkey, list selection, configurable account defaults, read-only ZTE status; independent product/bootstrap/navigation layers, removed aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
 
 if __name__=='__main__':
     main()

@@ -181,8 +181,8 @@ def main():
     workspace = repo.parent
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline', type=Path, default=workspace / '.dev-tools/research/bot-scan-current/scan/main.java')
-    parser.add_argument('--optimized', type=Path, default=workspace / '扫码记录-菜单优化插件/main.java')
-    parser.add_argument('--candidate', type=Path, default=workspace / '扫码记录-无加号入口插件/main.java')
+    parser.add_argument('--optimized', type=Path, default=workspace / '插件/扫码记录/菜单优化/源码/main.java')
+    parser.add_argument('--candidate', type=Path, default=workspace / '插件/扫码记录/无加号入口/源码/main.java')
     parser.add_argument('--write-plugin', action='store_true', help='Create the candidate if it does not exist')
     parser.add_argument('--static-only', action='store_true')
     parser.add_argument('--javac', type=Path)

@@ -19,7 +19,6 @@ import dev.yoo.hooks.items.swipequote.SwipeQuoteSettings
 import dev.yoo.hooks.items.scheduledtask.ScheduledTaskSettings
 import dev.yoo.hooks.items.script.ScriptPluginSettings
 import dev.yoo.hooks.items.gameemoji.GameEmojiSettings
-import dev.yoo.hooks.items.chattime.ChatTimeStyleSettings
 import dev.yoo.hooks.items.statuslimit.StatusTextLimitSettings
 import dev.yoo.hooks.items.yooextra.YooExtraSettings
 import dev.yoo.preferences.YooStorage
@@ -98,7 +97,6 @@ private val toggles = mapOf(
         }
     ),
     FeatureCatalog.MESSAGE_TIME to TogglePreference(YooExtraSettings.PREFS_NAME, YooExtraSettings.KEY_MESSAGE_DETAILS, YooExtraSettings.DEFAULT_MESSAGE_DETAILS),
-    FeatureCatalog.CHAT_TIME_STYLE to TogglePreference(ChatTimeStyleSettings.PREFS_NAME, ChatTimeStyleSettings.KEY_ENABLE, ChatTimeStyleSettings.DEFAULT_ENABLE),
     FeatureCatalog.STATUS_TEXT_LIMIT to TogglePreference(StatusTextLimitSettings.PREFS_NAME, StatusTextLimitSettings.KEY_ENABLE, StatusTextLimitSettings.DEFAULT_ENABLE)
 )
 

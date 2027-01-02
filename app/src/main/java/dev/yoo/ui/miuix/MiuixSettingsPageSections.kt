@@ -805,101 +805,6 @@ internal fun GameEmojiMiuixPage(
     }
 }
 
-@Composable
-internal fun ChatTimeStyleMiuixPage(
-    context: Context,
-    provider: FeatureSettingsProvider,
-    onBack: () -> Unit
-) {
-    val sp = remember { YooStorage.preferences(context, ChatTimeStyleSettings.PREFS_NAME) }
-    var enabled by remember {
-        mutableStateOf(
-            sp.getBoolean(
-                ChatTimeStyleSettings.KEY_ENABLE,
-                ChatTimeStyleSettings.DEFAULT_ENABLE
-            )
-        )
-    }
-    var mode by remember {
-        mutableStateOf(
-            ChatTimeStyleSettings.normalizeMode(
-                sp.getString(ChatTimeStyleSettings.KEY_MODE, ChatTimeStyleSettings.DEFAULT_MODE)
-            )
-        )
-    }
-    var timeFormat by remember {
-        mutableStateOf(
-            sp.getString(
-                ChatTimeStyleSettings.KEY_TIME_FORMAT,
-                ChatTimeStyleSettings.DEFAULT_TIME_FORMAT
-            ).orEmpty().ifBlank { ChatTimeStyleSettings.DEFAULT_TIME_FORMAT }
-        )
-    }
-    val listState = rememberLazyListState()
-    val scrollBehavior = MiuixScrollBehavior()
-
-    PageScaffold(
-        title = provider.title(),
-        largeTitle = provider.title(),
-        scrollBehavior = scrollBehavior,
-        bottomBar = { BottomActionBar("返回", onBack) }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            state = listState,
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
-            )
-        ) {
-            item { SmallTitle(text = "聊天时间") }
-            item {
-                SettingsCard {
-                    SwitchRow(
-                        checked = enabled,
-                        title = "启用会话时间样式",
-                        summary = "关闭后完全交给微信原生处理",
-                        onCheckedChange = {
-                            enabled = it
-                            sp.edit().putBoolean(ChatTimeStyleSettings.KEY_ENABLE, it).apply()
-                        }
-                    )
-                    if (enabled) {
-                        InsetDivider()
-                        PopupChoiceRow(
-                            title = "显示方式",
-                            summary = chatTimeModeLabel(mode),
-                            options = chatTimeModeChoices(),
-                            currentValue = mode,
-                            onValueChanged = {
-                                mode = ChatTimeStyleSettings.normalizeMode(it)
-                                sp.edit().putString(ChatTimeStyleSettings.KEY_MODE, mode).apply()
-                            },
-                            useSettingsRowTypography = true
-                        )
-                        if (mode == ChatTimeStyleSettings.MODE_CUSTOM ||
-                            mode == ChatTimeStyleSettings.MODE_EVERY
-                        ) {
-                            InsetDivider()
-                            InputRow(
-                                title = "时间格式",
-                                summary = "例如 yyyy-MM-dd HH:mm:ss",
-                                value = timeFormat,
-                                onValueChange = {
-                                    timeFormat = it
-                                    sp.edit()
-                                        .putString(ChatTimeStyleSettings.KEY_TIME_FORMAT, it)
-                                        .apply()
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 internal fun chatTimeModeChoices(): List<PopupChoice<String>> = listOf(
     PopupChoice("微信原样", ChatTimeStyleSettings.MODE_ORIGINAL),
     PopupChoice("自定义", ChatTimeStyleSettings.MODE_CUSTOM),
@@ -2213,6 +2118,13 @@ internal fun AntiRecallMiuixPage(
             ) ?: AntiRecallSettings.DEFAULT_NOTICE_TIME_FORMAT
         )
     }
+    var noticeStyle by remember {
+        mutableStateOf(
+            AntiRecallSettings.normalizeNoticeStyle(
+                sp.getString(AntiRecallSettings.KEY_NOTICE_STYLE, AntiRecallSettings.DEFAULT_NOTICE_STYLE)
+            )
+        )
+    }
     val usesTimeVariable = noticeText.contains(AntiRecallSettings.VAR_SEND_TIME) ||
         noticeText.contains(AntiRecallSettings.VAR_RECALL_TIME)
     val listState = rememberLazyListState()
@@ -2224,20 +2136,26 @@ internal fun AntiRecallMiuixPage(
         scrollBehavior = scrollBehavior,
         onBack = onBack,
         floatingActions = {
-            PageActionColumn(
-                primaryText = "保存设置",
-                onPrimaryClick = save@{
-                    val normalizedTimeFormat = noticeTimeFormat.trim()
-                        .ifBlank { AntiRecallSettings.DEFAULT_NOTICE_TIME_FORMAT }
+                PageActionColumn(
+                    primaryText = "保存设置",
+                    onPrimaryClick = save@{
+                        val normalizedTimeFormat = noticeTimeFormat.trim()
+                            .ifBlank { AntiRecallSettings.DEFAULT_NOTICE_TIME_FORMAT }
                     val timeFormatValid = runCatching {
                         SimpleDateFormat(normalizedTimeFormat, Locale.getDefault()).format(Date())
                     }.isSuccess
-                    if (usesTimeVariable && !timeFormatValid) {
-                        Toast.makeText(context, "时间格式无效", Toast.LENGTH_SHORT).show()
-                        return@save
-                    }
-                    sp.edit()
-                        .putString(
+                        if (noticeStyle == AntiRecallSettings.NOTICE_STYLE_INSERTED &&
+                            usesTimeVariable && !timeFormatValid
+                        ) {
+                            Toast.makeText(context, "时间格式无效", Toast.LENGTH_SHORT).show()
+                            return@save
+                        }
+                        sp.edit()
+                            .putString(
+                                AntiRecallSettings.KEY_NOTICE_STYLE,
+                                AntiRecallSettings.normalizeNoticeStyle(noticeStyle)
+                            )
+                            .putString(
                             AntiRecallSettings.KEY_NOTICE_TEXT,
                             noticeText.ifBlank { AntiRecallSettings.DEFAULT_NOTICE_TEXT }
                         )
@@ -2270,7 +2188,7 @@ internal fun AntiRecallMiuixPage(
                         sp,
                         AntiRecallSettings.KEY_ENABLE,
                         "防撤回",
-                        "保留被撤回的消息，并在下方插入提示",
+                        "保留被撤回的消息，并按提示样式显示撤回信息",
                         AntiRecallSettings.DEFAULT_ENABLE
                     )
                     InsetDivider()
@@ -2286,26 +2204,39 @@ internal fun AntiRecallMiuixPage(
                         sp,
                         AntiRecallSettings.KEY_SHOW_NOTICE,
                         "显示撤回提示",
-                        "在被撤回消息下方插入提示",
+                        if (noticeStyle == AntiRecallSettings.NOTICE_STYLE_ROW_BADGE)
+                            "在原消息气泡旁显示已撤回标记"
+                        else "在被撤回消息下方插入提示",
                         AntiRecallSettings.DEFAULT_SHOW_NOTICE
                     )
                     InsetDivider()
-                    VariableInputRow(
-                        title = "提示文案",
-                        summary = "点击下方变量插入到光标位置",
-                        value = noticeText,
-                        variables = antiRecallTemplateVariables,
-                        contentHorizontalPadding = 18.dp,
-                        useSettingsRowTypography = true,
-                        onValueChange = { noticeText = it }
+                    PopupChoiceRow(
+                        title = "提示样式",
+                        summary = antiRecallNoticeStyleLabel(noticeStyle),
+                        options = antiRecallNoticeStyleChoices(),
+                        currentValue = noticeStyle,
+                        onValueChanged = { noticeStyle = AntiRecallSettings.normalizeNoticeStyle(it) },
+                        useSettingsRowTypography = true
                     )
-                    if (usesTimeVariable) {
+                    if (noticeStyle == AntiRecallSettings.NOTICE_STYLE_INSERTED) {
                         InsetDivider()
-                        InputRow(
-                            "时间格式",
-                            "使用日期格式，例如 yyyy-MM-dd HH:mm:ss",
-                            noticeTimeFormat
-                        ) { noticeTimeFormat = it }
+                        VariableInputRow(
+                            title = "提示文案",
+                            summary = "点击下方变量插入到光标位置",
+                            value = noticeText,
+                            variables = antiRecallTemplateVariables,
+                            contentHorizontalPadding = 18.dp,
+                            useSettingsRowTypography = true,
+                            onValueChange = { noticeText = it }
+                        )
+                        if (usesTimeVariable) {
+                            InsetDivider()
+                            InputRow(
+                                "时间格式",
+                                "使用日期格式，例如 yyyy-MM-dd HH:mm:ss",
+                                noticeTimeFormat
+                            ) { noticeTimeFormat = it }
+                        }
                     }
                 }
             }

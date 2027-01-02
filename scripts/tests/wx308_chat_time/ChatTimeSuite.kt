@@ -16,6 +16,7 @@ import dev.yoo.hooks.core.DexInstallScheduler
 import dev.yoo.hooks.core.FeatureContext
 import dev.yoo.hooks.core.HookRegistry
 import dev.yoo.preferences.YooStorage
+import dev.yoo.test.MemoryPrefs
 import dev.yoo.utils.HLog
 import org.luckypray.dexkit.DexKitBridge
 import org.luckypray.dexkit.result.MethodData
@@ -104,7 +105,7 @@ private fun test(name: String, action: () -> Unit) {
 fun main() {
     TimeZone.setDefault(TimeZone.getTimeZone("UTC")); Locale.setDefault(Locale.US)
     test("all upstream settings and invalid format fallback") {
-        check(ChatTimeStyleFeature.ID == "chat_time_style")
+        check(ChatTimeStyleSettings.LEGACY_FEATURE_ID == "chat_time_style")
         check(ChatTimeStyleSettings.DEFAULT_ENABLE && ChatTimeStyleSettings.DEFAULT_MODE == "original")
         check(listOf("original", "custom", "every", "hidden").all { ChatTimeStyleSettings.normalizeMode(it) == it })
         check(ChatTimeStyleSettings.normalizeMode("bad") == "original")
@@ -112,6 +113,32 @@ fun main() {
             check(ChatTimeStyleSettings.formatTime(TS, p, Locale.US) == formatted())
         }
         check(ChatTimeStyleSettings.formatTime(TS, "HH:mm", Locale.US) == "03:04")
+    }
+    test("legacy global enable migration preserves local choices and runs once") {
+        val enabled = MemoryPrefs()
+        enabled.edit().putBoolean(ChatTimeStyleSettings.KEY_ENABLE, false)
+            .putString(ChatTimeStyleSettings.KEY_MODE, ChatTimeStyleSettings.MODE_CUSTOM)
+            .putString(ChatTimeStyleSettings.KEY_TIME_FORMAT, "HH:mm").apply()
+        ChatTimeStyleSettings.migrateLegacyGlobalEnable(enabled, legacyEnabled = true)
+        check(!enabled.getBoolean(ChatTimeStyleSettings.KEY_ENABLE, true))
+        check(enabled.getString(ChatTimeStyleSettings.KEY_MODE, "") == ChatTimeStyleSettings.MODE_CUSTOM)
+        check(enabled.getString(ChatTimeStyleSettings.KEY_TIME_FORMAT, "") == "HH:mm")
+        check(enabled.getBoolean(ChatTimeStyleSettings.KEY_MERGED_GLOBAL_MIGRATED, false))
+
+        val disabled = MemoryPrefs()
+        disabled.edit().putBoolean(ChatTimeStyleSettings.KEY_ENABLE, true)
+            .putString(ChatTimeStyleSettings.KEY_MODE, ChatTimeStyleSettings.MODE_EVERY).apply()
+        ChatTimeStyleSettings.migrateLegacyGlobalEnable(disabled, legacyEnabled = false)
+        check(!disabled.getBoolean(ChatTimeStyleSettings.KEY_ENABLE, true))
+        check(disabled.getString(ChatTimeStyleSettings.KEY_MODE, "") == ChatTimeStyleSettings.MODE_EVERY)
+        disabled.edit().putBoolean(ChatTimeStyleSettings.KEY_ENABLE, true).apply()
+        ChatTimeStyleSettings.migrateLegacyGlobalEnable(disabled, legacyEnabled = false)
+        check(disabled.getBoolean(ChatTimeStyleSettings.KEY_ENABLE, false))
+
+        val untouched = MemoryPrefs()
+        ChatTimeStyleSettings.migrateLegacyGlobalEnable(untouched, legacyEnabled = true)
+        check(untouched.getBoolean(ChatTimeStyleSettings.KEY_ENABLE, true))
+        check(untouched.getBoolean(ChatTimeStyleSettings.KEY_MERGED_GLOBAL_MIGRATED, false))
     }
     test("unknown host uses complete binder set and strict business evidence") {
         val e = env()
@@ -261,21 +288,26 @@ fun main() {
     }
     test("real scheduler fills initial miss and reinstalls a fresh feature lifetime") {
         val e = env(); e.bridge.entries.clear(); DexInstallScheduler.markDexBridgeReady()
-        val feature = ChatTimeStyleFeature(); feature.onInit(e.context); feature.install(e.context)
+        val feature = runtime(e)
+        DexInstallScheduler.schedule(feature.schedulerKey, "会话时间样式") { feature.install() }
         Handler.awaitDelayed(); e.bridge.entries += metadata(e.method)
         check(Handler.nextDelayed()); XposedBridge.awaitHooks(1)
-        feature.onDestroy(e.context); check(HookRegistry.get().size() == 0)
-        feature.install(e.context); XposedBridge.awaitHooks(1); feature.onDestroy(e.context)
+        feature.destroy(); check(HookRegistry.get().size() == 0)
+        val next = runtime(e)
+        DexInstallScheduler.schedule(next.schedulerKey, "会话时间样式") { next.install() }
+        XposedBridge.awaitHooks(1); next.destroy()
     }
     test("real scheduler exhausts its retry budget and releases destroyed work") {
         val e = env(); e.bridge.entries.clear(); DexInstallScheduler.markDexBridgeReady()
-        val feature = ChatTimeStyleFeature(); feature.install(e.context)
+        val feature = runtime(e)
+        DexInstallScheduler.schedule(feature.schedulerKey, "会话时间样式") { feature.install() }
         repeat(6) { Handler.awaitDelayed(); check(Handler.nextDelayed()) }
         HLog.awaitMessage("多次安装失败")
         check(e.bridge.queries == 7 && Handler.delayedCount() == 0)
-        feature.onDestroy(e.context)
-        val next = ChatTimeStyleFeature(); next.install(e.context); Handler.awaitDelayed()
-        next.onDestroy(e.context); check(Handler.nextDelayed())
+        feature.destroy()
+        val next = runtime(e)
+        DexInstallScheduler.schedule(next.schedulerKey, "会话时间样式") { next.install() }; Handler.awaitDelayed()
+        next.destroy(); check(Handler.nextDelayed())
         val barrier = java.util.concurrent.CountDownLatch(1)
         DexInstallScheduler.schedule("chat-time-cancellation-barrier") { barrier.countDown(); true }
         check(barrier.await(5, java.util.concurrent.TimeUnit.SECONDS))

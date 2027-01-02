@@ -16,16 +16,16 @@ ROOT = Path(__file__).resolve().parents[1]
 JAVA = 'app/src/main/java/dev/yoo/'
 COMPONENTS = (
     'SettingsFeature', 'WechatApiFeature', 'AntiRecallFeature', 'QQMusicOrderFeature',
-    'SnsAntiRecallFeature', 'ScheduledTaskFeature', 'QuickTerminateFeature', 'ScriptPluginFeature',
+    'SnsAntiRecallFeature', 'ScheduledTaskFeature', 'QuickRestartFeature', 'ScriptPluginFeature',
     'SwipeQuoteFeature', 'RemoveMomentsAdsFeature', 'InputHintFeature', 'FakeScanCameraFeature',
     'TypingReportBlockFeature', 'CallMediaLimitFeature', 'EmojiSaveFeature', 'ProfileIdFeature',
-    'GameEmojiFeature', 'MessageDetailsFeature', 'ChatTimeStyleFeature', 'StatusTextLimitFeature',
+    'GameEmojiFeature', 'MessageDetailsFeature', 'StatusTextLimitFeature',
 )
 VISIBLE_IDS = {
     'anti_recall', 'sns_anti_recall', 'qq_music_order', 'scheduled_task', 'quick_terminate',
     'script_plugin', 'swipe_quote', 'remove_moments_ads', 'input_hint', 'fake_scan_camera',
     'block_typing_report', 'emoji_save', 'call_media_limit', 'profile_id', 'game_emoji_result',
-    'yoo_message_time', 'chat_time_style', 'status_text_limit',
+    'yoo_message_time', 'status_text_limit',
 }
 ABSENT_PATHS = (
     JAVA + 'hooks/items/script/agent', JAVA + 'hooks/items/script/market',
@@ -107,9 +107,9 @@ def verify(root, overrides=None, extra_paths=()):
 
     def assembly():
         registered = re.findall(r'\.register\((\w+)\(\)\)', text(JAVA + 'product/FeatureAssembly.kt'))
-        require(tuple(registered) == COMPONENTS, '20 assembled components or order changed')
+        require(tuple(registered) == COMPONENTS, '19 assembled components or order changed')
         ids = re.findall(r'public static final String \w+ = "([a-z_]+)";', text(JAVA + 'product/FeatureCatalog.java'))
-        require(len(ids) == 18 and set(ids) == VISIBLE_IDS, '18 visible feature IDs changed')
+        require(len(ids) == 17 and set(ids) == VISIBLE_IDS, '17 visible feature IDs changed')
         declarations = []
         for path in (root / JAVA).rglob('*'):
             if path.suffix not in ('.java', '.kt'):
@@ -119,7 +119,7 @@ def verify(root, overrides=None, extra_paths=()):
             declarations += [name for name in re.findall(
                 r'\bclass (\w+)[^{;]*? (?:extends|implements|:) (?:BaseFeature|Feature)\b', code)
                 if name != 'BaseFeature']
-        require(len(declarations) == 20 and set(declarations) == set(COMPONENTS),
+        require(len(declarations) == 19 and set(declarations) == set(COMPONENTS),
                 'unassembled feature implementation remains or assembled component missing: ' + str(declarations))
 
     def removed_sources():
@@ -223,7 +223,7 @@ def verify(root, overrides=None, extra_paths=()):
         require('com.squareup.okhttp3:okhttp:4.12.0' in dependencies, 'public script HTTP support removed')
 
     for name, run in (
-        ('18 visible features and exact 20 assembled implementations', assembly),
+        ('17 visible features and exact 19 assembled implementations', assembly),
         ('unavailable Agent/market/terminal/QuickRead/aggregate source absent', removed_sources),
         ('message time/details and forwarded-record lifecycle retained', message_details),
         ('script read API binds without startup work and locates only on invocation', script_read_boundary),

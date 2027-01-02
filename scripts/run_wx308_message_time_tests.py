@@ -203,6 +203,16 @@ def full_compile(output, android, runtime, command, javac):
         'MessageDetailsState.kt', 'MessageDetailsTemplate.kt', 'MessageDetailsSettingsProvider.kt',
         'MessageDetailsImeCoordinator.kt', 'MessageDetailsLayout.kt', 'MessageDetailsAnchorSelection.kt', 'MessageDetailsClickBinding.kt', 'MessageDetailsGeometry.kt',
         'MessageDetailsPreDrawQueue.kt', 'MessageDetailsVisibility.kt', 'MessageTypeLabels.kt', 'ForwardedRecordTypeLabels.kt')]
+    source += [PROD / 'event/Events.kt',
+               PROD / 'hooks/items/antirecall/AntiRecallSettings.kt',
+               PROD / 'hooks/items/antirecall/AntiRecallRowMarkers.kt',
+               PROD / 'hooks/items/yooextra/RecalledRowBadge.kt',
+               PROD / 'feature/antirecall/RecallNoticeDelivery.kt',
+               PROD / 'feature/antirecall/AntiRecallFeature.kt']
+    source += [PROD / 'hooks/items/chattime/ChatTimeStyleSettings.kt',
+               PROD / 'hooks/items/chattime/ChatTimeStyleAccess.kt',
+               PROD / 'hooks/items/chattime/ChatTimeStyleLocator.kt',
+               PROD / 'hooks/items/chattime/ChatTimeStyleFeature.kt']
     source += [PROD / 'dexkit/MessageDetailsLocator.kt', PROD / 'dexkit/WxEnhFeatureLocator.kt',
                PROD / 'hooks/core/DexInstallScheduler.kt', PROD / 'hooks/core/HookRegistry.kt']
     run(command + ['-classpath', cp, '-d', full] + source)

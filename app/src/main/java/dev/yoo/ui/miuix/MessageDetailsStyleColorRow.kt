@@ -27,6 +27,19 @@ import dev.yoo.ui.SettingsRowTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/** Branch-layout API for the message page, backed by the existing solid-color editor. */
+@Composable
+internal fun ColorPickerRow(
+    title: String,
+    summary: String,
+    value: String,
+    allowGradient: Boolean,
+    onReset: () -> Unit,
+    onValueChange: (String) -> Unit
+) {
+    MessageDetailsStyleColorRow(title, summary, value, onReset, onValueChange)
+}
+
 /** Message-time-only solid-color editor; other color rows keep their existing styling. */
 @Composable
 internal fun MessageDetailsStyleColorRow(

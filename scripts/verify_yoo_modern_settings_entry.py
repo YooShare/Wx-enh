@@ -358,7 +358,7 @@ def verify(sources):
                   'appendEnabledPlusMenuItems(param.thisObject, adapter);',
                   'if (itemId == Integer.MIN_VALUE) { return; }',
                   'param.setResult(null);', 'dismissPlusMenu(param.thisObject);',
-                  'QuickTerminateRuntime.terminateCurrentProcess();',
+                  'QuickRestartRuntime.restart(source);',
                   'hookPlusMenuPopulateAndShowMethods(dex.plusSubMenuHelperClass, attempt);',
                   'if (attempt.contains(null)) throw new IllegalStateException(', 'return true;')
         for header in ('catch (CancellationException cancelled)', 'catch (Throwable e)'):
@@ -368,14 +368,14 @@ def verify(sources):
             'for (int index = attempt.size() - 1; index >= 0; index--)',
             'HookRegistry.get().unhook(attempt.get(index));')
         append = injector.body('private void appendEnabledPlusMenuItems(Object helper, BaseAdapter adapter)')
-        append.body('if (!isQuickTerminatePlusMenuEnabled())').need(
-            'removePlusMenuItem(items, QUICK_TERMINATE_PLUS_MENU_ID, QUICK_TERMINATE_PLUS_MENU_TITLE)',
+        append.body('if (!isQuickRestartPlusMenuEnabled())').need(
+            'removePlusMenuItem(items, QUICK_RESTART_PLUS_MENU_ID, QUICK_RESTART_PLUS_MENU_TITLE)',
             'if (changed && adapter != null) adapter.notifyDataSetChanged();', 'return;')
-        append.need('containsPlusMenuItem(items, QUICK_TERMINATE_PLUS_MENU_ID, QUICK_TERMINATE_PLUS_MENU_TITLE)',
-                    'appendPlusMenuItem(items, sampleWrapper.getClass(), sampleItem, QUICK_TERMINATE_PLUS_MENU_ID, QUICK_TERMINATE_PLUS_MENU_TITLE)',
+        append.need('containsPlusMenuItem(items, QUICK_RESTART_PLUS_MENU_ID, QUICK_RESTART_PLUS_MENU_TITLE)',
+                    'appendPlusMenuItem(items, sampleWrapper.getClass(), sampleItem, QUICK_RESTART_PLUS_MENU_ID, QUICK_RESTART_PLUS_MENU_TITLE)',
                     'ensurePlusMenuAdapterViewHook(adapter);')
         injector.body('private int plusMenuWrapperId(Object wrapper)').need(
-            'return isPlusMenuWrapper(wrapper, QUICK_TERMINATE_PLUS_MENU_ID, QUICK_TERMINATE_PLUS_MENU_TITLE) ? QUICK_TERMINATE_PLUS_MENU_ID : Integer.MIN_VALUE;')
+            'return isPlusMenuWrapper(wrapper, QUICK_RESTART_PLUS_MENU_ID, QUICK_RESTART_PLUS_MENU_TITLE) ? QUICK_RESTART_PLUS_MENU_ID : Integer.MIN_VALUE;')
         injector.body('private Object createPlusMenuItem(Object sampleItem, int itemId, String title)').need(
             'Object[] args = new Object[] { itemId, title, "", 0, 0 };',
             'KavaReflector.newInstanceByArgs(itemClass, args)',
@@ -389,15 +389,15 @@ def verify(sources):
             'items.valueAt(position)', 'items.get(position)', 'plusMenuWrapperId(wrapperByKey)')
 
     def plus_identity_and_product_scope():
-        injector.need('private static final int QUICK_TERMINATE_PLUS_MENU_ID = 0x57584551;',
-                      'private static final String QUICK_TERMINATE_PLUS_MENU_TITLE = "快捷终止";')
+        injector.need('private static final int QUICK_RESTART_PLUS_MENU_ID = 0x57584551;',
+                      'private static final String QUICK_RESTART_PLUS_MENU_TITLE = "快捷重启";')
         injector.forbid('PREFS_TITLE', 'YOO_PLUS_MENU_ID', 'YOO_PLUS_LONG_PRESS_TAG',
                         'QUICK_READ_PLUS_MENU_ID', 'PLUGIN_AGENT_PLUS_MENU_ID',
                         'isPlusMenuEnabled', 'isQuickReadPlusMenuEnabled',
                         'isPluginAgentPlusMenuEnabled', 'isPlusLongPressEnabled',
                         'hookLauncherPlusLongPress', 'showModuleSettingsPage')
-        injector.body('private boolean isQuickTerminatePlusMenuEnabled()').need(
-            'return QuickTerminateRuntime.isEnabled(hostContext);')
+        injector.body('private boolean isQuickRestartPlusMenuEnabled()').need(
+            'return QuickRestartRuntime.isEnabled(hostContext);')
         injector.body('private void hookPlusMenuPopulateAndShowMethods(Class<?> helperClass, List<XC_MethodHook.Unhook> attempt)').need(
             'findPlusMenuPopulateMethods(helperClass)', 'findPlusMenuBaseShowMethods(helperClass)',
             'if (!methods.add(populateMethod)) continue;', 'if (!methods.add(showMethod)) continue;',
@@ -420,8 +420,8 @@ def verify(sources):
         ('no prepare/invalidate loops, global hooks or hand-built topbar', no_refresh_or_ui_workarounds),
         ('topbar inheritance, concrete native shape and unique bounded candidates', cache_inventory),
         ('v4 runtime-scoped descriptors revalidated and reused independently', versioned_cache_reuse),
-        ('shared dynamic plus discovery and QuickTerminate dispatch preserved', shared_plus_discovery_and_hooks),
-        ('QuickTerminate-only identity, dynamic fill/show hooks; removed entries absent', plus_identity_and_product_scope),
+        ('shared dynamic plus discovery and QuickRestart dispatch preserved', shared_plus_discovery_and_hooks),
+        ('QuickRestart-only identity, dynamic fill/show hooks; removed entries absent', plus_identity_and_product_scope),
     ):
         check(name, run)
     return checks

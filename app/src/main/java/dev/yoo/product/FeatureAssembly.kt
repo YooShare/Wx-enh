@@ -8,7 +8,7 @@ import dev.yoo.feature.input.InputHintFeature
 import dev.yoo.hooks.items.moments.RemoveMomentsAdsFeature
 import dev.yoo.hooks.items.moments.SnsAntiRecallFeature
 import dev.yoo.feature.music.QQMusicOrderFeature
-import dev.yoo.feature.terminate.QuickTerminateFeature
+import dev.yoo.feature.restart.QuickRestartFeature
 import dev.yoo.hooks.items.scheduledtask.ScheduledTaskFeature
 import dev.yoo.hooks.items.script.ScriptPluginFeature
 import dev.yoo.hooks.items.settings.SettingsFeature
@@ -18,7 +18,6 @@ import dev.yoo.hooks.items.callmedialimit.CallMediaLimitFeature
 import dev.yoo.hooks.items.emojisave.EmojiSaveFeature
 import dev.yoo.hooks.items.profileid.ProfileIdFeature
 import dev.yoo.hooks.items.gameemoji.GameEmojiFeature
-import dev.yoo.hooks.items.chattime.ChatTimeStyleFeature
 import dev.yoo.hooks.items.statuslimit.StatusTextLimitFeature
 import dev.yoo.hooks.items.yooextra.MessageDetailsFeature
 
@@ -32,7 +31,7 @@ object FeatureAssembly {
         .register(QQMusicOrderFeature())
         .register(SnsAntiRecallFeature())
         .register(ScheduledTaskFeature())
-        .register(QuickTerminateFeature())
+        .register(QuickRestartFeature())
         .register(ScriptPluginFeature())
         .register(SwipeQuoteFeature())
         .register(RemoveMomentsAdsFeature())
@@ -44,6 +43,5 @@ object FeatureAssembly {
         .register(ProfileIdFeature())
         .register(GameEmojiFeature())
         .register(MessageDetailsFeature())
-        .register(ChatTimeStyleFeature())
         .register(StatusTextLimitFeature())
 }

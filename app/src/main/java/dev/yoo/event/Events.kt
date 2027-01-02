@@ -57,6 +57,11 @@ object Events {
         @JvmField val lookupSvrIds: Set<Long>
     )
 
+    class RecalledRowMarkersChanged(
+        @JvmField val talker: String,
+        @JvmField val lookupSvrIds: Set<Long>
+    )
+
     class RedPacketDetected(
         @JvmField val source: String?,
         @JvmField val xml: String?,

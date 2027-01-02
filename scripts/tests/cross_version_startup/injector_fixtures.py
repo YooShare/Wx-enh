@@ -69,11 +69,11 @@ public class SettingsDexFinder {
  "dev/yoo/hooks/items/settings/SettingsEntrySettings.java": '''package dev.yoo.hooks.items.settings; public class SettingsEntrySettings {public SettingsEntrySettings(android.content.Context c){}}''',
  "dev/yoo/hooks/items/quickread/QuickMarkReadRuntime.java": '''package dev.yoo.hooks.items.quickread;
 public final class QuickMarkReadRuntime {public static void markAllRead(android.content.Context c,boolean b){}}''',
- "dev/yoo/feature/terminate/QuickTerminateRuntime.java": '''package dev.yoo.feature.terminate;
-public final class QuickTerminateRuntime {
- public static boolean isEnabled(android.content.Context c){return false;}
- public static void terminateCurrentProcess(){}
-}''',
+  "dev/yoo/feature/restart/QuickRestartRuntime.java": '''package dev.yoo.feature.restart;
+ public final class QuickRestartRuntime {
+  public static boolean isEnabled(android.content.Context c){return false;}
+  public static void restart(android.content.Context c){}
+ }''',
  "dev/yoo/ui/SettingsUI.java": '''package dev.yoo.ui;
 public final class SettingsUI { public static void show(android.content.Context c){} public static void showScriptPluginAgent(android.content.Context c){} }''',
  "dev/yoo/hooks/api/ui/YooAgentIconDrawable.java": '''package dev.yoo.hooks.api.ui;

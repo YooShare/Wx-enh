@@ -173,7 +173,6 @@ def test_feature_ids_and_enable_checks_preserved() -> None:
         ("PROFILE_ID", "profile_id"),
         ("GAME_EMOJI", "game_emoji_result"),
         ("MESSAGE_TIME", "yoo_message_time"),
-        ("CHAT_TIME_STYLE", "chat_time_style"),
         ("STATUS_TEXT_LIMIT", "status_text_limit"),
     )
     for name, value in expected_ids:

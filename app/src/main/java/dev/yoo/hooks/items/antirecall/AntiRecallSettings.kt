@@ -7,6 +7,12 @@ object AntiRecallSettings {
     const val KEY_SHOW_NOTICE = "anti_recall_show_notice"
     const val KEY_NOTICE_TEXT = "anti_recall_notice_text"
     const val KEY_NOTICE_TIME_FORMAT = "anti_recall_notice_time_format"
+    const val KEY_NOTICE_STYLE = "anti_recall_notice_style"
+    const val KEY_RECALLED_KEYS = "anti_recall_recalled_keys"
+
+    const val NOTICE_STYLE_INSERTED = "inserted"
+    const val NOTICE_STYLE_ROW_BADGE = "row_badge"
+    const val DEFAULT_NOTICE_STYLE = NOTICE_STYLE_INSERTED
 
     const val DEFAULT_ENABLE = false
     const val DEFAULT_KEEP_SELF_RECALL = false
@@ -19,4 +25,9 @@ object AntiRecallSettings {
     const val VAR_RECALL_TEXT = "{content}"
     const val VAR_SEND_TIME = "{sendTime}"
     const val VAR_RECALL_TIME = "{recallTime}"
+
+    fun normalizeNoticeStyle(value: String?): String = when (value) {
+        NOTICE_STYLE_ROW_BADGE -> NOTICE_STYLE_ROW_BADGE
+        else -> NOTICE_STYLE_INSERTED
+    }
 }

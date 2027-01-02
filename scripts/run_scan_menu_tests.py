@@ -67,7 +67,7 @@ def main():
     workspace = repo.parent
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline', type=Path, default=workspace / '.dev-tools/research/bot-scan-current/scan/main.java')
-    parser.add_argument('--optimized', type=Path, default=workspace / '扫码记录-菜单优化插件/main.java')
+    parser.add_argument('--optimized', type=Path, default=workspace / '插件/扫码记录/菜单优化/源码/main.java')
     args = parser.parse_args()
     if sha(args.baseline) != 'b35a369ffea341d629111d8e0d3b3a26eba3dc7e12da8f0d5cf5d3ab23a870d3':
         raise RuntimeError('The original scan 1.1.5 baseline changed')

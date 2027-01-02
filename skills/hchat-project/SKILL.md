@@ -1,24 +1,19 @@
 ---
 name: hchat-project
-description: Hchat 项目协作硬规则、分支同步、逆向验证、DexKit 缓存和构建约定。
+description: Hchat 项目协作硬规则、分支同步、逆向验证、DexSQL/DexKit 缓存和构建约定。
 ---
 
 # Hchat 项目协作 Skill
 
 ## 适用范围
 
-用于 `/data/data/com.termux/files/home/Hchat` 项目开发，以及 `alt-entry` 分支同步。
+用于当前 Windows DeepSeek Harness（DSH）中的 Wx-enh 模块维护。其它平台和客户端路径属于历史环境，不是当前工作流。
 
-工作目录：
+当前 DSH 工作区与项目目录：
 
-```sh
-cd /data/data/com.termux/files/home/Hchat
-```
-
-`alt-entry` 分支：
-
-```sh
-cd /data/data/com.termux/files/home/Hchat-alt-entry
+```text
+工作区根目录：E:\deepseek\Wx-enh
+模块仓库：E:\deepseek\Wx-enh\Hchat-alt-entry
 ```
 
 ## 必读
@@ -37,7 +32,7 @@ cd /data/data/com.termux/files/home/Hchat-alt-entry
 
 ## Wx-enh 持续维护约定（本项目优先）
 
-- 当前正式仓库是 `YooShare/Wx-enh`，不改变现有可见性；唯一正式本地目录为 `/root/workspace/Hchat-alt-entry`，源码与共用 Git 统一存放，不再按测试版本复制整套工作树与编译缓存。后续源码修改、相关文档与 CHANGELOG 同步到该项目；正式发版还须提交对应源码标签、详细中文 Release notes 和 APK/源码包/验证记录，回读远端提交及 SHA-256 后才称同步完成。
+- 当前正式仓库是 `YooShare/Wx-enh`，不改变现有可见性；当前 Windows DSH 项目目录为 `E:\deepseek\Wx-enh\Hchat-alt-entry`，源码与共用 Git 统一存放，不再按测试版本复制整套工作树与编译缓存。后续源码修改、相关文档与 CHANGELOG 同步到该项目；正式发版还须提交对应源码标签、详细中文 Release notes 和 APK/源码包/验证记录，回读远端提交及 SHA-256 后才称同步完成。
 - 不把其它文件仓库当正式源码上游，不强推已有历史或重新指向已发版标签；发布前排除签名材料、本机配置、用户数据和构建缓存，GitHub 认证只通过用户确认的官方授权流程。
 - 清理本地项目优先删可重建编译/转换缓存和已核验的重复产物，保留源码、Git、未提交成果、签名与必要测试基线。复用固定构建目录，避免每版复制整套 Rust/Android target；不使用 `git clean -fdx` 或 `git reset --hard` 清理。
 - 上述 Wx-enh 约定优先于下文保留的上游 Hchat 双分支发布规则；未经用户另外要求不向上游两个分支散布本专版改动。
@@ -49,13 +44,13 @@ cd /data/data/com.termux/files/home/Hchat-alt-entry
 - 不要回退用户已有改动；只提交本次任务相关文件。
 - 除非用户明确允许，否则不要在本地执行 Gradle。
 - 只有用户明确允许“本地编译”或“本地构建”时才运行 Gradle；本地构建默认跳过 AAR metadata 检测并使用低内存参数。
-- 本地项目保持 `compileSdk 34` / `targetSdk 34`；GitHub Actions 构建时临时覆盖为 `compileSdk 37` / `targetSdk 37`。
-- `alt-entry` 的 APK native ABI 只维护 `arm64-v8a`，仅支持 64 位微信进程；新增或替换 native 库只提供 ARM64，不再支持 ARM32 / 32 位微信。`main` 仍按其分支规则维护 `arm64-v8a` 与 `armeabi-v7a`，未经用户授权不要将该 ABI 政策变更同步到主线。
+- 当前 Wx-enh 源码由 `app/build.gradle.kts` 维护 SDK 配置；本地与 Actions 必须以该文件和正式工作流为准，不再套用上游双频道的临时 SDK 覆盖口径。
+- 当前 Wx-enh 仅维护 `arm64-v8a` 并支持 64 位微信进程；不再按旧上游分支规则维护 ARM32 或第二套 APK。
 - 不要提交 keystore、`local.properties`、构建缓存、APK 产物、临时文件，或只服务本地构建的 Gradle 兜底配置。
 - 影响功能行为、对外接口、脚本接口、UI 入口、文件路径、构建发布流程或逆向依据的改动，只同步更新对应文档；只有长期项目规则本身发生变化时，才更新仓库内和已安装的 skill。
 - 脚本插件接口保持 WA 风格：优先兼容 WA 的方法名、参数顺序、参数类型、返回值；新增脚本接口一项一提交，并同步更新 `docs/SCRIPT_PLUGIN_API.md`。
 - 插件 Agent 只能把内置指南和插件接口文档明确列出的能力当作已确认能力；两者未说明且当前运行时或工具结果无法确认时，必须明确说明未知或需要实际验证，不得猜测接口、行为、限制或版本兼容性。
-- 模块自身错误日志统一走 `h.Hchat.utils.HLog.e(...)`。
+- 模块自身错误日志统一走 `dev.yoo.utils.HLog.e(...)`。
 - Agent 的外部联网必须保留可核验来源；服务端专用的搜索工具不能直接假设可从 APK 调用，运行端应通过明确的工具调用和结果回灌提供能力，不能只依赖摘要接口并把失败说成没有资料。
 - Agent 模型请求启用提示缓存时，固定 system 与工具定义必须保持稳定；用户消息、模型响应、工具调用和工具结果按发生顺序只追加，普通网络重试复用同一请求前缀，只有压缩上下文或用户主动改写历史时开启新的缓存周期。
 - Agent 的 API 或网络失败不能删除已完成的插件暂存修改；继续任务必须恢复经路径、插件身份、基线、内容指纹和 revision 校验的工作区 checkpoint，并避免重放已成功工具，只有新任务、重新开始、明确取消、成功提交或恢复点过期才清理。
@@ -75,8 +70,9 @@ cd /data/data/com.termux/files/home/Hchat-alt-entry
 - 涉及微信内部结构、DexKit、反射、数据库、Intent、网络场景或版本兼容时，默认横向覆盖 `8.0.49`、`8.0.58`、`8.0.66`、`8.0.68`、`8.0.72`、`8.0.74`、`8.0.76`、`8.0.77`、`8.0.78`；如果缺 APK 或用户明确限制单版本，必须说明原因。
 - 替换现有逆向 Hook 入口时，必须删除被替代的定位、缓存和运行时分支，不保留未经当前版本证据支持的旧兜底；新入口按默认版本集合重新横向确认。
 - 同一功能在目标版本同时存在旧列表、现代列表、分组列表或灰度分支时，必须保留并安装所有经逆向确认仍可达的并行业务入口；不能因为优先候选已命中就提前结束定位。
-- 优先复用 `WeChatApis` 已封装能力；没有公共 API 时，再用 DexKit、DexClub、APK 逆向证据确认。
-- DexClub/MCP 工具可能以 deferred 形式提供；判断 `mcp__dexclub__` 不可用前必须先用 `tool_search` 搜 `dexclub`、`mcp__dexclub__` 或 `open_target_session`，只有搜索仍无结果或工具调用失败后才认定不可用；不要只看 `list_mcp_resources` 或 `list_mcp_resource_templates`。
+- 优先复用 `WeChatApis` 已封装能力；没有公共 API 时，在当前 Windows DSH 会话中默认先用 `mcp__dexsql__*` 对目标 APK 做只读证据确认，再结合 DexKit、项目 DEX 解析器或其他 APK 逆向证据。
+- DexSQL 是当前 DSH 默认本地逆向工具：Windows 可执行文件在 `.dev-tools/dexsql/<version>/dexsql.exe`，通过已安装的 DSH bundle 以 stdio MCP 注册为 `dexsql`。工具配置、版本、SHA-256 和使用边界见 `docs/DSH_DEVELOPMENT.md` 和 `.dev-tools/README-DEXSQL.md`。不得把可执行文件、缓存、APK 或用户数据库提交到仓库。
+- DexSQL 不可用或证据不足时，明确记录失败原因并改用项目离线 DEX 解析器、DexKit 或用户明确提供的可信证据；不得因为工具不可用而猜测混淆名称。历史文档中出现的 DexClub 仅表示当时的证据来源，不是当前默认工具。
 - 读取混淆数据库或序列化结构时，必须用持久化元数据、实际结构和运行时样本交叉验证，不能只按名称模糊匹配或猜字段。
 - 查询微信数据库时只选择已由目标版本表结构确认存在的字段；底层把 SQL 失败转换成空结果时，不能把失败误判为业务数据为空，也不能依赖上层异常重试。
 - 多个功能依赖同一微信能力或数据语义时，提取到公共 API、解析器或内部服务，避免单功能特判和多套不一致实现。
@@ -84,9 +80,9 @@ cd /data/data/com.termux/files/home/Hchat-alt-entry
 - 微信页面把 Intent 参数复制到 UIC、ViewModel 或其它内部状态时，必须确认真实初始化时序并在复制前改写；不能只 Hook Activity `onCreate` 后假设后续状态仍会读取同一个 Intent。
 - Hook 必须限定到逆向确认的具体业务范围并只 Hook 可执行的具体方法；不能全局关闭共用保护，也不能直接 Hook 抽象方法。
 - 反射或 Hook 签名发生变化时，日志应包含微信版本、目标描述符和失败阶段等必要定位信息。
-- 新增反射代码统一走 `h.Hchat.utils.KavaReflector`。
+- 新增反射代码统一走 `dev.yoo.utils.KavaReflector`。
 
-微信 APK 路径由用户自行设置，不在项目规则中预设个人设备目录或文件名。传给 DexClub 时使用绝对路径：
+微信 APK 路径由用户自行设置，不在项目规则中预设个人设备目录或文件名。传给 DexSQL 时使用绝对路径：
 
 ```sh
 export WECHAT_APK="/你的目录/你的微信APK.apk"
@@ -153,47 +149,21 @@ test -f "$WECHAT_APK" && ls -lh "$WECHAT_APK"
 
 ## 构建与发布
 
-- 默认 APK 走 GitHub Actions 构建。
-- 主线与 `alt-entry` 产物文件名固定为 `Hchat-release-signed.apk` 和 `Hchat-alt-entry-release-signed.apk`。
-- GitHub Actions 使用 `gradle/actions/setup-gradle`、Gradle build cache 和并行任务；两个受信任分支均允许写缓存，setup action 不校验仓库现有 wrapper JAR；双频道工作流并行构建两个工作区后统一发布，不要恢复为串行构建或关闭缓存。
-- 日常安装验证可使用 `.github/workflows/android-test.yml` 构建当前频道的无 R8 测试包；该工作流临时关闭 minify 和资源压缩、跳过 release lint，只上传 Actions Artifact，不得创建 tag、Release 或 Telegram 消息。正式发布仍使用保留 R8 的单频道或双频道工作流。
-- 双频道正式工作流与无 R8 测试工作流直接使用各自的 GitHub Actions 构建编号作为 `versionCode`；单频道正式工作流按文档记录的本地版本与历史运行号锚点换算，保持后续单频道版本连续递增。
-- GitHub Actions 生成 `versionName` 时三段都按 0-9 进位，`minor` 超过 9 必须进到 `major`，不要生成 `1.10.x` 这类未归一化版本。
-- 常用命令：
+- 当前仓库是 Windows DSH 工作区中的 Wx-enh `Hchat-alt-entry`，正式维护线为 `main`。本节只记录当前仓库流程；旧 Termux 路径、上游仓库、频道工作流和 Actions 运行号均不适用。
+- 正式版本必须在 `app/build.gradle.kts` 明确设置缺省 `versionName` / `versionCode`，并同步 `CHANGELOG.md`、`README.md` 与发行文档；按最近正式标签递增，不按 Actions 运行号推算。可用 `git ls-remote --tags origin "v*"` 核对远端标签。
+- 默认先完成审查和离线回归；不得在普通源码提交时顺便构建、上传或触发 Actions。正式五项附件流程见 `docs/WXENH_RELEASE_PIPELINE.md`，只有用户明确授权发布后才手动运行正式 Release workflow。
+- 常用检查与普通源码提交命令：
 
 ```sh
 git status --short
 git diff --check
+git diff --stat
 git add <file>
 git commit -m "中文提交信息"
-git push
-gh workflow run 295394193 --repo ljh520134/Hchat --ref main
-sh scripts/download_release_apk.sh
 ```
 
-- 本地编译检查：
-
-```sh
-cd /data/data/com.termux/files/home/Hchat
-sh ./gradlew :app:compileReleaseKotlin :app:compileReleaseJavaWithJavac
-
-cd /data/data/com.termux/files/home/Hchat-alt-entry
-sh ./gradlew :app:compileReleaseKotlin :app:compileReleaseJavaWithJavac
-```
-
-- 只有用户明确要求本地构建时，才执行 release 构建命令：
-
-```sh
-cd /data/data/com.termux/files/home/Hchat
-git checkout main
-git pull --ff-only origin main
-sh ./gradlew :app:assembleRelease --no-daemon --no-watch-fs -x lintVitalAnalyzeRelease
-
-cd /data/data/com.termux/files/home/Hchat-alt-entry
-git checkout alt-entry
-git pull --ff-only origin alt-entry
-sh ./gradlew :app:assembleRelease --no-daemon --no-watch-fs -x lintVitalAnalyzeRelease
-```
+- 只有用户另行明确授权推送或发布时，才执行相应远端操作；普通提交不包含 `git push`。
+- 本地离线验证应按改动选择仓库内 `scripts/` 的测试入口。默认不要运行 Gradle 或签名构建；必要时复用当前 Windows 工作区缓存和 `docs/DSH_DEVELOPMENT.md` 口径。
 
 
 ## DexKit 常驻内存优化

@@ -15,7 +15,7 @@ internal object HomeFeatureIndex {
     private val specs = listOf(
         Spec("chat", "聊天", listOf(FeatureCatalog.ANTI_RECALL, FeatureCatalog.INPUT_HINT,
             FeatureCatalog.GESTURES, FeatureCatalog.TYPING_REPORT_BLOCK,
-            FeatureCatalog.MESSAGE_TIME, FeatureCatalog.CHAT_TIME_STYLE, FeatureCatalog.GAME_EMOJI)),
+            FeatureCatalog.MESSAGE_TIME, FeatureCatalog.GAME_EMOJI)),
         Spec("moments", "朋友圈", listOf(FeatureCatalog.SNS_ANTI_RECALL, FeatureCatalog.MOMENTS_ADS)),
         Spec("tools", "工具与扩展", listOf(FeatureCatalog.MUSIC, FeatureCatalog.SCHEDULE,
             FeatureCatalog.LOCAL_PLUGINS)),

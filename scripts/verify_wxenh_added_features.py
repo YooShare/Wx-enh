@@ -72,7 +72,7 @@ def main():
     assembly = source('app/src/main/java/dev/yoo/product/FeatureAssembly.kt')
     registered = re.findall(r'\.register\((\w+)\(\)\)', assembly)
     original_prefix = ['SettingsFeature', 'WechatApiFeature', 'AntiRecallFeature', 'QQMusicOrderFeature',
-                       'SnsAntiRecallFeature', 'ScheduledTaskFeature', 'QuickTerminateFeature',
+                       'SnsAntiRecallFeature', 'ScheduledTaskFeature', 'QuickRestartFeature',
                        'ScriptPluginFeature', 'SwipeQuoteFeature', 'RemoveMomentsAdsFeature',
                        'InputHintFeature', 'FakeScanCameraFeature']
     require(registered[:len(original_prefix)] == original_prefix,

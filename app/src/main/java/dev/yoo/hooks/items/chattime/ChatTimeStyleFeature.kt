@@ -7,8 +7,6 @@ import android.text.TextUtils
 import android.view.View
 import android.widget.TextView
 import dev.yoo.compat.xposed.XC_MethodHook
-import dev.yoo.event.Events
-import dev.yoo.hooks.core.BaseFeature
 import dev.yoo.hooks.core.DexInstallScheduler
 import dev.yoo.hooks.core.FeatureContext
 import dev.yoo.hooks.core.HookRegistry
@@ -19,40 +17,6 @@ import java.lang.reflect.Method
 import java.util.IdentityHashMap
 import java.util.WeakHashMap
 import java.util.concurrent.CancellationException
-
-class ChatTimeStyleFeature : BaseFeature() {
-    private var runtime: ChatTimeStyleRuntime? = null
-
-    override fun featureId(): String = ID
-    override fun name(): String = "会话时间样式"
-
-    override fun onFeatureInit(context: FeatureContext) {
-        registerSettingsProvider(ChatTimeStyleSettingsProvider())
-    }
-
-    override fun onFeatureInstall(context: FeatureContext) {
-        runtime?.destroy()
-        val target = ChatTimeStyleRuntime(context)
-        runtime = target
-        scheduleInstall(target)
-        subscribe(Events.DexReady::class.java) { scheduleInstall(target) }
-    }
-
-    override fun onFeatureDestroy(context: FeatureContext) {
-        runtime?.destroy()
-        runtime = null
-    }
-
-    private fun scheduleInstall(target: ChatTimeStyleRuntime) {
-        if (!target.isActive()) return
-        // A new feature lifetime can reinstall even when the previous lifetime completed its task.
-        DexInstallScheduler.schedule(target.schedulerKey, name()) { target.install() }
-    }
-
-    companion object {
-        const val ID = "chat_time_style"
-    }
-}
 
 internal class ChatTimeStyleRuntime(private val context: FeatureContext) {
     private data class BindFrame(val root: View, val outermost: Boolean, val createTime: Long?)
@@ -67,7 +31,7 @@ internal class ChatTimeStyleRuntime(private val context: FeatureContext) {
     private val registry = HookRegistry.get()
     private val generation = registry.installationGeneration()
     private val owner = Any()
-    val schedulerKey = "${ChatTimeStyleFeature.ID}:$generation:${System.identityHashCode(owner)}"
+    val schedulerKey = "${ChatTimeStyleSettings.LEGACY_FEATURE_ID}:$generation:${System.identityHashCode(owner)}"
     private val frameKey = "$schedulerKey:bind"
     private val lifecycleLock = Any()
     private val handles = linkedMapOf<Method, XC_MethodHook.Unhook>()

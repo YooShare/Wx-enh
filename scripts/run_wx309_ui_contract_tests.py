@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Run the shared Wx308 baseline plus the Wx309 click-detail source contracts.
+"""Run shared UI contracts, Wx309 click details and anti-recall badge contracts.
 
-MessageDetails309Contracts in scripts/tests/wx308_ui/test_source_contracts.py owns
-the new assertions, so both entry points run the same complete inventory without
+MessageDetails309Contracts and AntiRecallRowBadgeContracts in the shared source
+suite own the new assertions, so both entry points run the same inventory without
 duplicating tests. Supports the same --include-product and --reference options.
 No APK access, Gradle, Android, Compose, message runtime or network is executed.
 """

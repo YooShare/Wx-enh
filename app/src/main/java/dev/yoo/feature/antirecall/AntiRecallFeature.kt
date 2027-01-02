@@ -2,6 +2,7 @@ package dev.yoo.feature.antirecall
 
 
 import dev.yoo.hooks.items.antirecall.AntiRecallSettings
+import dev.yoo.hooks.items.antirecall.AntiRecallRowMarkers
 import android.content.ContentValues
 import dev.yoo.compat.xposed.XC_MethodHook
 import dev.yoo.compat.xposed.XposedBridge
@@ -160,8 +161,19 @@ class AntiRecallFeature : BaseFeature() {
         try {
             if (selfRecall) markSelfRecallMessage(recalledInfo)
             if (showNoticeEnabled(context)) {
-                noticeDelivery.deliver(recallHandledKey(talker, svrId, recalledInfo)) {
-                    insertLocalNotice(context, talker, svrId, recalledInfo, recallTime, selfRecall)
+                if (noticeStyle(context) == AntiRecallSettings.NOTICE_STYLE_ROW_BADGE) {
+                    // Only the entry's authoritative original server ID may mark a row.
+                    // Payload aliases are still useful for resolving the source message,
+                    // but persisting every candidate could badge an unrelated row.
+                    val ids = if (svrId > 0L) listOf(svrId) else emptyList()
+                    val marked = AntiRecallRowMarkers.record(context.hostContext(), talker, ids)
+                    if (marked.isNotEmpty()) {
+                        context.eventBus().post(Events.RecalledRowMarkersChanged(talker, marked))
+                    }
+                } else {
+                    noticeDelivery.deliver(recallHandledKey(talker, svrId, recalledInfo)) {
+                        insertLocalNotice(context, talker, svrId, recalledInfo, recallTime, selfRecall)
+                    }
                 }
             }
         } catch (failure: Throwable) {
@@ -636,7 +648,12 @@ class AntiRecallFeature : BaseFeature() {
 
     private fun recallLookupIds(svrId: Long, payloadInfo: WeChatRecalledMessage?): List<Long> {
         // The entry argument is the native authoritative original server ID.
-        return linkedSetOf(svrId, payloadInfo?.originSvrId ?: 0L, payloadInfo?.newMsgId ?: 0L)
+        return linkedSetOf(
+            svrId,
+            payloadInfo?.originSvrId ?: 0L,
+            payloadInfo?.newMsgId ?: 0L,
+            payloadInfo?.message?.msgSvrId ?: 0L
+        )
             .filter { it > 0L }
     }
 
@@ -1124,6 +1141,14 @@ class AntiRecallFeature : BaseFeature() {
     private fun showNoticeEnabled(context: FeatureContext): Boolean {
         return YooStorage.preferences(context.hostContext(), AntiRecallSettings.PREFS_NAME)
             .getBoolean(AntiRecallSettings.KEY_SHOW_NOTICE, AntiRecallSettings.DEFAULT_SHOW_NOTICE)
+    }
+
+    private fun noticeStyle(context: FeatureContext): String = try {
+        YooStorage.preferences(context.hostContext(), AntiRecallSettings.PREFS_NAME)
+            .getString(AntiRecallSettings.KEY_NOTICE_STYLE, AntiRecallSettings.DEFAULT_NOTICE_STYLE)
+            .let(AntiRecallSettings::normalizeNoticeStyle)
+    } catch (_: ClassCastException) {
+        AntiRecallSettings.DEFAULT_NOTICE_STYLE
     }
 
     private fun short(value: String, max: Int = 120): String {

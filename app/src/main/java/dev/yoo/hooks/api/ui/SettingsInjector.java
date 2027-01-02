@@ -22,7 +22,7 @@ import dev.yoo.compat.xposed.XC_MethodHook;
 
 import dev.yoo.dexkit.SettingsDexFinder;
 import dev.yoo.hooks.core.HookRegistry;
-import dev.yoo.feature.terminate.QuickTerminateRuntime;
+import dev.yoo.feature.restart.QuickRestartRuntime;
 import dev.yoo.hooks.items.settings.SettingsEntrySettings;
 import dev.yoo.utils.KavaReflector;
 
@@ -30,13 +30,13 @@ import dev.yoo.utils.KavaReflector;
  * SettingsInjector - 微信 8.0.78 / 8.0.80 设置页的原生顶栏入口。
  *
  * SettingsTopBarEntry 只在 MainSettingsUI 安装 Wx-enh 文字 action；
- * 不修改设置列表，加号菜单沿用共享 Hook，仅展示快捷终止。
+ * 不修改设置列表，加号菜单沿用共享 Hook，仅展示快捷重启。
  */
 public class SettingsInjector {
 
     private static final String TAG = "[Yoo:SettingsInjector]";
-    private static final int QUICK_TERMINATE_PLUS_MENU_ID = 0x57584551; // Wx-enh-specific menu identity
-    private static final String QUICK_TERMINATE_PLUS_MENU_TITLE = "快捷终止";
+    private static final int QUICK_RESTART_PLUS_MENU_ID = 0x57584551; // Preserve the stored menu identity.
+    private static final String QUICK_RESTART_PLUS_MENU_TITLE = "快捷重启";
 
     private final Context hostContext;
     private final SettingsDexFinder dex;
@@ -56,7 +56,7 @@ public class SettingsInjector {
      */
     public void hookSettings() {
         hookSettingsTopBar();
-        // Module configuration stays in native Settings; the plus menu only adds QuickTerminate.
+        // Module configuration stays in native Settings; the plus menu only adds QuickRestart.
         hookPlusMenu();
     }
 
@@ -68,8 +68,8 @@ public class SettingsInjector {
         return hookLauncherPlusMenu();
     }
 
-    private boolean isQuickTerminatePlusMenuEnabled() {
-        return QuickTerminateRuntime.isEnabled(hostContext);
+    private boolean isQuickRestartPlusMenuEnabled() {
+        return QuickRestartRuntime.isEnabled(hostContext);
     }
 
     private boolean hookLauncherPlusMenu() {
@@ -109,7 +109,10 @@ public class SettingsInjector {
 
                         param.setResult(null);
                         dismissPlusMenu(param.thisObject);
-                        QuickTerminateRuntime.terminateCurrentProcess();
+                        Context source = param.args[1] instanceof View
+                                ? ((View) param.args[1]).getContext()
+                                : hostContext;
+                        QuickRestartRuntime.restart(source);
                     } catch (Throwable e) {
                         dev.yoo.utils.HLog.e(TAG + " [PlusMenu] 处理菜单点击失败: " + e.getMessage(), e);
                     }
@@ -142,13 +145,13 @@ public class SettingsInjector {
     private void appendEnabledPlusMenuItems(Object helper, BaseAdapter adapter) {
         SparseArray<Object> items = findSparseArrayFieldValue(helper);
         if (items == null) return;
-        if (!isQuickTerminatePlusMenuEnabled()) {
+        if (!isQuickRestartPlusMenuEnabled()) {
             boolean changed = removePlusMenuItem(
-                    items, QUICK_TERMINATE_PLUS_MENU_ID, QUICK_TERMINATE_PLUS_MENU_TITLE);
+                    items, QUICK_RESTART_PLUS_MENU_ID, QUICK_RESTART_PLUS_MENU_TITLE);
             if (changed && adapter != null) adapter.notifyDataSetChanged();
             return;
         }
-        if (containsPlusMenuItem(items, QUICK_TERMINATE_PLUS_MENU_ID, QUICK_TERMINATE_PLUS_MENU_TITLE)) {
+        if (containsPlusMenuItem(items, QUICK_RESTART_PLUS_MENU_ID, QUICK_RESTART_PLUS_MENU_TITLE)) {
             ensurePlusMenuAdapterViewHook(adapter);
             if (adapter != null) adapter.notifyDataSetChanged();
             return;
@@ -160,7 +163,7 @@ public class SettingsInjector {
         ensurePlusMenuAdapterViewHook(adapter);
         boolean changed = appendPlusMenuItem(
                 items, sampleWrapper.getClass(), sampleItem,
-                QUICK_TERMINATE_PLUS_MENU_ID, QUICK_TERMINATE_PLUS_MENU_TITLE);
+                QUICK_RESTART_PLUS_MENU_ID, QUICK_RESTART_PLUS_MENU_TITLE);
         if (changed && adapter != null) adapter.notifyDataSetChanged();
     }
 
@@ -238,8 +241,8 @@ public class SettingsInjector {
     }
 
     private int plusMenuWrapperId(Object wrapper) {
-        return isPlusMenuWrapper(wrapper, QUICK_TERMINATE_PLUS_MENU_ID, QUICK_TERMINATE_PLUS_MENU_TITLE)
-                ? QUICK_TERMINATE_PLUS_MENU_ID : Integer.MIN_VALUE;
+        return isPlusMenuWrapper(wrapper, QUICK_RESTART_PLUS_MENU_ID, QUICK_RESTART_PLUS_MENU_TITLE)
+                ? QUICK_RESTART_PLUS_MENU_ID : Integer.MIN_VALUE;
     }
 
     private boolean isPlusMenuWrapper(Object wrapper, int itemId, String title) {
@@ -323,7 +326,7 @@ public class SettingsInjector {
                         Object helper = findPlusMenuHelperFieldValue(param.thisObject);
                         int itemId = readPlusMenuItemId(helper, position);
                         if (itemId == Integer.MIN_VALUE) return;
-                        applyQuickTerminatePowerIcon((View) result);
+                        applyQuickRestartIcon((View) result);
                     } catch (Throwable e) {
                         dev.yoo.utils.HLog.e(TAG + " [PlusMenu] 设置菜单图标失败: " + e.getMessage(), e);
                     }
@@ -450,7 +453,7 @@ public class SettingsInjector {
         return result;
     }
 
-    private void applyQuickTerminatePowerIcon(View rowView) {
+    private void applyQuickRestartIcon(View rowView) {
         ImageView imageView = findFirstImageView(rowView);
         if (imageView == null) return;
         Drawable icon = rowView.getContext().getDrawable(android.R.drawable.ic_lock_power_off);

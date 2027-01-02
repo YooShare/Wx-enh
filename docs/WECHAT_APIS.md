@@ -1,6 +1,8 @@
 # Hchat WeChat API
 
-当前源码为 **4.0.2（Code64）**，保留既有公共微信 API、脚本全局函数签名、配置键及 18 项功能，继承微信 8.0.81 / 3240 精确绑定。本地插件统一经典 BeanShell，内部解释器适配接口随之调整；既有微信 API 与实际宿主调用路线不变。未装配的上游功能与专属代码继续保持移除；独立定位与安装保持缓存、串行和取消边界。详见[4.0.2说明](YOO_402_RELEASE.md)、[8.0.81静态证据](WECHAT_8081_EVIDENCE.md)。下方带旧版本号的说明保留其历史证据背景。
+当前正式源码基线为 **4.0.7（Code69）**；本地工作树的 **4.0.8 / Code70** 尚为候选源码，不代表已发布。本文保留既有公共微信 API、脚本全局函数签名、配置键和装配边界，继承微信 8.0.81 / 3240 精确绑定。QQ 音乐点歌变更仅位于独立 feature/client/settings，不改变此处的微信公共 API 合同。详见[4.0.7说明](YOO_407_RELEASE.md)、[4.0.3说明](YOO_403_RELEASE.md)、[4.0.2说明](YOO_402_RELEASE.md)和[8.0.81静态证据](WECHAT_8081_EVIDENCE.md)。下方带旧版本号的说明保留其历史证据背景。
+
+当前逆向证据默认使用工作区配置的 LSPosed DexSQL（MCP stdio/CLI）；DexClub 不再用于新的逆向任务。下文记录的 DexClub 仅表示历史证据来源，不能替代新目标 APK 的 DexSQL/离线 DEX 证据，也不代表该 APK 已重新核验。
 
 本文档记录模块内公共微信 API 的分组、用途和调用方式。新增功能优先调用 `WeChatApis`，不要直接在业务功能里重复写 DexKit 定位、数据库查询或 Xposed hook。
 
@@ -43,7 +45,7 @@ WeChatApis.payment()
 
 当前工作区 **Wx-enh / dev.yoo.wxenh 2.0.6** 保留【我→设置】顶栏右上角原生 Wx-enh 文本入口，点击原设置页；适配范围见[README](../README.md#当前适配范围)。本版登记新增四个独立功能及朋友圈定时目标；目标样本静态证据与离线验证边界见[新增功能记录](YOO_ADDED_FEATURES.md)及[2.0.6 说明](YOO_206_RELEASE.md)。这些检查不等于真实微信 ART/UI/服务端行为验收。旧插件边界见 `YOO_PLUGIN_COMPATIBILITY.md`，顶栏及历史目标证据见 `WECHAT_8078_TOPBAR_EVIDENCE.md` 与 `WECHAT_8080_EVIDENCE.md`。
 
-当前产品只保留微信设置页配置入口；LauncherUI 加号菜单只按原开关显示快捷终止，模块配置、全部已读、Plugin Agent 和长按加号入口保持关闭。设置 Hook 在 `Yoo-Init` 功能安装阶段通过 `DexInstallScheduler.runDexKitTask(...)` 串行门安装，不能新增并发 DexKit 查询或每次无条件重定位。
+当前产品只保留微信设置页配置入口；LauncherUI 加号菜单只按原开关显示快捷重启，模块配置、全部已读、Plugin Agent 和长按加号入口保持关闭。设置 Hook 在 `Yoo-Init` 功能安装阶段通过 `DexInstallScheduler.runDexKitTask(...)` 串行门安装；快捷重启原生入口也必须经过同一串行 DexKit 安装门，并按运行时指纹缓存，不能新增并发 DexKit 查询或每次无条件重定位。
 
 以下是**上游多版本入口的历史资料**，用于维护与结构参考，不是当前产品的备用路径；当前安装范围以[README](../README.md#当前适配范围)和源码为准，历史适配记录见 `YOO_200_RELEASE.md`。
 
@@ -51,12 +53,12 @@ WeChatApis.payment()
 
 新版微信设置入口通过 `SettingLocation(parentGroup, frontItem)` 排序时，不能让两个入口共用同一个 `frontItem`。如果 `SettingGroupPersonalInfo` 已经被 WeKit 或其它模块挂到自定义入口之后，Hchat 要接到这个当前前置类之后，再把 `SettingGroupPersonalInfo` 接到 Hchat 之后，避免设置项链路分叉导致入口或微信原生设置项消失。
 
-右上角加号菜单必须动态定位 `MicroMsg.PlusSubMenuHelper`，通过 `SparseArray` 菜单数据和 `onItemClick(AdapterView, View, int, long)` 统一追加、识别和分发 Hchat 设置入口、全部已读及快捷终止。不要写死 `of/rg`、`lf/og`、`mf/pg` 这类混淆类名，也不要为单个菜单动作重复安装另一套 Hook。
+右上角加号菜单必须动态定位 `MicroMsg.PlusSubMenuHelper`，通过 `SparseArray` 菜单数据和 `onItemClick(AdapterView, View, int, long)` 统一追加、识别和分发 Hchat 设置入口、全部已读及快捷重启。不要写死 `of/rg`、`lf/og`、`mf/pg` 这类混淆类名，也不要为单个菜单动作重复安装另一套 Hook。
 长按右上角加号入口只绑定 `HomeUI$PlusActionView.h()` 返回的真实按钮 `View`，不再安装 `View.setOnClickListener`、`dispatchTouchEvent` 或 `performLongClick` 兜底 Hook。
 
 已横向确认常用版本的 PlusSubMenuHelper 结构稳定：8.0.49=`com.tencent.mm.ui.of`、8.0.58=`com.tencent.mm.ui.ig`、8.0.66=`com.tencent.mm.ui.gg`、8.0.68=`com.tencent.mm.ui.hg`、8.0.72=`com.tencent.mm.ui.sg`、8.0.74/8.0.76=`com.tencent.mm.ui.rg`。这些类都持有 `SparseArray` 菜单数据、`Context`、返回 `BaseAdapter` 的无参方法，以及 `onItemClick(AdapterView, View, int, long)`。七个版本的 adapter 都按 `SparseArray.get(position)` 读取 wrapper，因此菜单 key 必须按最终显示顺序重建为连续的 `0..size-1`；不能使用负 key，也不能在插件移除或重载后保留位置空洞。
 
-加号菜单项不要把模块 `R.drawable` 直接传给微信菜单 item。当前实现追加菜单项时 icon resource id 固定为 `0`，再 hook 菜单 adapter 的 `getView(...)`，按模块菜单 ID 替换行内 `ImageView`：设置入口和全部已读使用透明底白色线性 `H` 自绘图标，快捷终止使用白色 `android.R.drawable.ic_lock_power_off` 电源图标。
+加号菜单项不要把模块 `R.drawable` 直接传给微信菜单 item。当前实现追加菜单项时 icon resource id 固定为 `0`，再 hook 菜单 adapter 的 `getView(...)`，按模块菜单 ID 替换行内 `ImageView`：设置入口和全部已读使用透明底白色线性 `H` 自绘图标，快捷重启使用白色 `android.R.drawable.ic_lock_power_off` 电源图标。
 
 8.0.58、8.0.66、8.0.68 的 `PlusSubMenuHelper.d()` 会先填充 `SparseArray` 菜单数据再调用父类显示逻辑；8.0.74 的 `SubMenuHelperBase` 还会在父类构造阶段提前调用 `b()` 创建并缓存 adapter。入口不能只依赖 adapter 方法 hook，必须同时在子类填充方法执行后、父类显示方法执行前都尝试追加一次。
 
@@ -256,7 +258,7 @@ WeChatApis.message().store().clearConversationMessages(talker);
 WeChatApis.message().store().clearConversationMessages(talkers);
 ```
 
-常规会话查询读取 `message` 表稳定字段；`getOutgoingMessages(startTime, endTime)` 专门汇总时间范围内 `isSend=1` 的消息，每次完整校准都会重新发现 `message`、`message_*`、`*_message` 表并确认统计所需列，再按 `msgId` 去重，因此运行期间新增的分表不会被旧缓存漏掉。`getOutgoingMessagesOrNull(...)` 语义相同，但任一有效消息表读取失败时返回 `null`，供不能把查询失败当成空结果的内部统计使用。输入框提示和发送文本格式用该接口生成本地自然日统计，所以手动、模块和脚本插件发送的消息只要已由微信实际记录，都会进入同一统计快照。已用 DexClub 在 `8.0.49`、`8.0.58`、`8.0.72`、`8.0.74` 确认 `message/createTime/talker/content` 查询基础仍存在。APK 的绝对路径由开发者在本机自行设置，不在文档中固定目录或文件名。
+常规会话查询读取 `message` 表稳定字段；`getOutgoingMessages(startTime, endTime)` 专门汇总时间范围内 `isSend=1` 的消息，每次完整校准都会重新发现 `message`、`message_*`、`*_message` 表并确认统计所需列，再按 `msgId` 去重，因此运行期间新增的分表不会被旧缓存漏掉。`getOutgoingMessagesOrNull(...)` 语义相同，但任一有效消息表读取失败时返回 `null`，供不能把查询失败当成空结果的内部统计使用。输入框提示和发送文本格式用该接口生成本地自然日统计，所以手动、模块和脚本插件发送的消息只要已由微信实际记录，都会进入同一统计快照。历史 DexClub 记录曾在 `8.0.49`、`8.0.58`、`8.0.72`、`8.0.74` 确认 `message/createTime/talker/content` 查询基础仍存在。APK 的绝对路径由开发者在本机自行设置，不在文档中固定目录或文件名。
 
 `clearConversationMessages(...)` 复用微信设置页的 `MsgInfoStorageLogic` Stage1/Stage2 异步清理链路，不直接 SQL 删除消息。单个或批量方法返回 `true` 只表示清理任务已成功提交，不表示后台删除已经完成。8.0.49 至 8.0.74 的批量入口为 `(List,callback,long)`，8.0.76 为 `(List,callback)`；运行时通过 `summerdel deleteMsgByTalker`、`AsyncDeleteMessageStage1` 等稳定字符串定位并按微信运行时 key 缓存。
 
@@ -315,7 +317,7 @@ boolean ok = WeChatApis.media().sendMediaMessage(talker, media, appId);
 
 解析 AddMsg 对象和 XML，供红包、消息事件等功能复用。群聊发送者优先读取正文开头的 `wxid:\n` 前缀；前缀不存在且 AddMsg 发送方不是群 ID 时使用发送方，最后才回退 XML `fromusername`，避免引用内容里的发送者字段污染本次消息发送者。私聊直接优先使用 AddMsg 发送方。
 
-AddMsg 字段横向核验：8.0.49/66/68/72/74/76/77/78 的 from/to/type/content/createTime/msgSource/msgSvrId 分别为 `e/f/g/h/o/p/r`；8.0.58 为 `e/f/i/m/q/s/u`。现有类型与正文回退已覆盖两种布局。`readTextContainerString` 只接受字段本身或内部 `d` 为 `CharSequence` 的值，不能把文本容器以外的对象或整数转成文本；8.0.58 的 `p` 为二进制 `vk4.vj5`（整数 `d` 是长度），必须跳过并继续读取真正的 `s`。上述字段经 DexClub 的 AddMsg `op` 序列化标签 `2/3/4/5/9/10/12` 与调用方核验，不新增运行时混淆类名硬编码。未进行各版本真机接收消息验证。解析回归使用 `node scripts/run_message_parser_tests.cjs`，直接编译实际解析器与消息模型，153 项检查覆盖现代/8.0.58 字段、类型、发送者、艾特来源及二进制长度不冒充文本；修改前已复现真实来源 XML 被读取为 `"0"`。
+AddMsg 字段横向核验：8.0.49/66/68/72/74/76/77/78 的 from/to/type/content/createTime/msgSource/msgSvrId 分别为 `e/f/g/h/o/p/r`；8.0.58 为 `e/f/i/m/q/s/u`。现有类型与正文回退已覆盖两种布局。`readTextContainerString` 只接受字段本身或内部 `d` 为 `CharSequence` 的值，不能把文本容器以外的对象或整数转成文本；8.0.58 的 `p` 为二进制 `vk4.vj5`（整数 `d` 是长度），必须跳过并继续读取真正的 `s`。上述字段经历史 DexClub 的 AddMsg `op` 序列化标签 `2/3/4/5/9/10/12` 与调用方核验，不新增运行时混淆类名硬编码。未进行各版本真机接收消息验证。解析回归使用 `node scripts/run_message_parser_tests.cjs`，直接编译实际解析器与消息模型，153 项检查覆盖现代/8.0.58 字段、类型、发送者、艾特来源及二进制长度不冒充文本；修改前已复现真实来源 XML 被读取为 `"0"`。
 
 
 `WeChatApis.message().events()`
@@ -407,7 +409,7 @@ WeChatApis.message().observe().subscribe(message -> {
 
 红包助手当前也按这个规则接入：优先订阅 `observe()`，只有当公共消息观察 API 不可用时才回退到自己的 AddMsg/数据库检测 Hook。红包过滤使用的发送者必须优先取红包 XML 的 `fromusername`，其次取 nativeUrl 的 `sendusername` 和消息前缀，最后才使用观察层 `sender`，避免“跳过自己的红包”误判。
 
-静默红包的收包、拆包响应只处理模块登记过的请求对象，以请求保存的 `sendId` 关联红包；响应可省略 ID，若带 `sendId` 或 `sendid` 则必须与请求一致，不按当前待处理数量猜测归属。收包错误响应不会触发拆包；拆包请求在首发与重试前登记，重试状态保留选中请求的会话信息，成功后释放原生请求引用。并发或重复回调通过原子认领保证只统计、通知一次。上述普通请求与回调契约已通过 DexClub 核对 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76、8.0.77、8.0.78；APK 静态证据不代表已取得反馈设备的实际响应样本。
+静默红包的收包、拆包响应只处理模块登记过的请求对象，以请求保存的 `sendId` 关联红包；响应可省略 ID，若带 `sendId` 或 `sendid` 则必须与请求一致，不按当前待处理数量猜测归属。收包错误响应不会触发拆包；拆包请求在首发与重试前登记，重试状态保留选中请求的会话信息，成功后释放原生请求引用。并发或重复回调通过原子认领保证只统计、通知一次。上述普通请求与回调契约历史 DexClub 证据曾核对 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76、8.0.77、8.0.78；APK 静态证据不代表已取得反馈设备的实际响应样本。
 
 `WeChatApis.message().types()`
 
@@ -476,11 +478,11 @@ WeChatApis.contact().verifyUser().verifyUser(wxid, ticket, scene, privacy);
 - `labelName`: 联系人标签名称。
 - `remarkName`: 好友备注。
 
-联系人搜索、批量联系人、公众号和群成员完整信息只读取 `rcontact/img_flag/chatroom` 稳定字段。群聊备注来自 `rcontact.conRemark`，群列表展示需要同时合并 `chatroom` 的成员资料和 `rcontact` 的备注字段。标签读取使用微信 `ContactLabel(labelID,labelName)` 表；名单加载会一次读取 `rcontact.contactLabelIds` 并在内存中关联全部标签成员，不能按标签数量逐个重复扫描联系人表。`modifyContactLabelList(...)` 保留联系人已有的有效标签并追加指定标签，`replaceContactLabelList(...)` 则用传入名称精确替换整组标签，空列表会清空全部标签。两者都会先用标签表把全部名称解析成已验证的 ID，并按微信格式生成以 `\u0000` 结尾的 ID 串；存在尚未同步的标签时直接返回失败，历史无效 ID 也不会继续带入请求。好友备注修改会先尝试微信 `setcontactproperty` 同步接口，成功后刷新 `rcontact.conRemark`；旧版本没有该 CGI 时改走微信联系人存储原生保存入口，再刷新本地联系人表，不做只改本地数据库的假备注。已用 DexClub 在 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76 确认 `ContactLabel/labelID/labelName` 与 `rcontact/contactLabelIds` 锚点存在；原生标签名称转 ID 方法在 8.0.49、8.0.58 返回 ID 列表，在 8.0.66、8.0.68、8.0.72、8.0.74、8.0.76 直接返回 ID 串，因此公共 API 不再按单一返回类型猜测该方法。8.0.72、8.0.74、8.0.76 确认普通联系人备注同步 CGI 为 `/cgi-bin/micromsg-bin/setcontactproperty`，type 为 `10022`，请求字段为 username、payload.remark 和可选 from_roomname；8.0.49、8.0.58、8.0.66、8.0.68 未命中该 CGI 字符串，按微信旧版联系人存储保存路径处理。
+联系人搜索、批量联系人、公众号和群成员完整信息只读取 `rcontact/img_flag/chatroom` 稳定字段。群聊备注来自 `rcontact.conRemark`，群列表展示需要同时合并 `chatroom` 的成员资料和 `rcontact` 的备注字段。标签读取使用微信 `ContactLabel(labelID,labelName)` 表；名单加载会一次读取 `rcontact.contactLabelIds` 并在内存中关联全部标签成员，不能按标签数量逐个重复扫描联系人表。`modifyContactLabelList(...)` 保留联系人已有的有效标签并追加指定标签，`replaceContactLabelList(...)` 则用传入名称精确替换整组标签，空列表会清空全部标签。两者都会先用标签表把全部名称解析成已验证的 ID，并按微信格式生成以 `\u0000` 结尾的 ID 串；存在尚未同步的标签时直接返回失败，历史无效 ID 也不会继续带入请求。好友备注修改会先尝试微信 `setcontactproperty` 同步接口，成功后刷新 `rcontact.conRemark`；旧版本没有该 CGI 时改走微信联系人存储原生保存入口，再刷新本地联系人表，不做只改本地数据库的假备注。历史 DexClub 记录曾在 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76 确认 `ContactLabel/labelID/labelName` 与 `rcontact/contactLabelIds` 锚点存在；原生标签名称转 ID 方法在 8.0.49、8.0.58 返回 ID 列表，在 8.0.66、8.0.68、8.0.72、8.0.74、8.0.76 直接返回 ID 串，因此公共 API 不再按单一返回类型猜测该方法。8.0.72、8.0.74、8.0.76 确认普通联系人备注同步 CGI 为 `/cgi-bin/micromsg-bin/setcontactproperty`，type 为 `10022`，请求字段为 username、payload.remark 和可选 from_roomname；8.0.49、8.0.58、8.0.66、8.0.68 未命中该 CGI 字符串，按微信旧版联系人存储保存路径处理。
 
-通过好友申请使用微信原生 `NetSceneVerifyUser`，opcode 固定为 `3`，请求 URI 为 `/cgi-bin/micromsg-bin/verifyuser`。脚本 `onNewFriend(...)` 会优先把 `fromusername/username` 解析为可聊天的真实联系人 ID，并短时缓存 `encryptusername` 这类 `v3_...@stranger` 验证用户名；脚本随后调用 `verifyUser(wxid, ticket, scene)` 时会自动映射回验证用户名发包。已用 DexClub 确认 8.0.49 的构造为 `int,String,String,int,String,int`，8.0.58、8.0.66、8.0.68、8.0.72、8.0.74 的构造为 `int,String,String,int,String,int,List,Object`；运行时按字符串锚点解析类，不写死混淆类名。
+通过好友申请使用微信原生 `NetSceneVerifyUser`，opcode 固定为 `3`，请求 URI 为 `/cgi-bin/micromsg-bin/verifyuser`。脚本 `onNewFriend(...)` 会优先把 `fromusername/username` 解析为可聊天的真实联系人 ID，并短时缓存 `encryptusername` 这类 `v3_...@stranger` 验证用户名；脚本随后调用 `verifyUser(wxid, ticket, scene)` 时会自动映射回验证用户名发包。已有历史 DexClub 证据确认 8.0.49 的构造为 `int,String,String,int,String,int`，8.0.58、8.0.66、8.0.68、8.0.72、8.0.74 的构造为 `int,String,String,int,String,int,List,Object`；运行时按字符串锚点解析类，不写死混淆类名。
 
-添加群成员使用微信原生 `NetSceneAddChatRoomMember`，请求 URI 为 `/cgi-bin/micromsg-bin/addchatroommember`，type 为 `120`，funcId/route 分别为 `36/1000000036`。已用 DexClub 确认 8.0.49 和 8.0.74 的构造均为 `String,List,String,Object`；运行时按字符串锚点解析类，不写死混淆类名。
+添加群成员使用微信原生 `NetSceneAddChatRoomMember`，请求 URI 为 `/cgi-bin/micromsg-bin/addchatroommember`，type 为 `120`，funcId/route 分别为 `36/1000000036`。已有历史 DexClub 证据确认 8.0.49 和 8.0.74 的构造均为 `String,List,String,Object`；运行时按字符串锚点解析类，不写死混淆类名。
 
 `WeChatContact` 的常用字段：
 
@@ -551,13 +553,13 @@ WeChatApis.message().conversations().getTotalUnreadCount();
 WeChatApis.message().conversations().deleteConversation(talker);
 ```
 
-`getRecentConversationUsernames(...)` 只读取按最近时间排序的会话 ID，供大型名单排序使用，避免为了排序构造完整会话对象。会话查询只读取 `rconversation` 稳定字段。已用 DexClub 在 8.0.49、8.0.58、8.0.72、8.0.74 确认 `rconversation/unReadCount/conversationTime` 字段锚点存在。
+`getRecentConversationUsernames(...)` 只读取按最近时间排序的会话 ID，供大型名单排序使用，避免为了排序构造完整会话对象。会话查询只读取 `rconversation` 稳定字段。历史 DexClub 记录曾在 8.0.49、8.0.58、8.0.72、8.0.74 确认 `rconversation/unReadCount/conversationTime` 字段锚点存在。
 
 `getWechatDoNotDisturbState(...)` 读取微信原生 Contact 的免打扰状态，明确开启或关闭时分别返回 `true`、`false`，原生判断尚未就绪且没有可靠回退时返回 `null`；`isWechatDoNotDisturb(...)` 保留布尔便捷接口。普通联系人使用微信原生状态方法，群聊优先解析 `rcontact.lvbuff` 中的 `ChatRoomNotify` 持久状态，值为 `0` 表示免打扰；不能对群聊套用普通联系人的 `type & 0x200` 判断，也不要使用只能表示“当前免打扰未读数量”的 `rconversation.unReadMuteCount` 猜开关。`setWechatDoNotDisturb(...)` 对私聊调用微信 `setMute/unSetMute` 联系人入口，对群聊调用 RoomSDK `notifyMsg=0/1` 并提交原生操作；返回值表示原生调用或请求提交成功。私聊 Contact 通过 `setMute` 的真实调用链定位 Messenger Foundation 联系人存储 getter 与 `(String,boolean)->Contact` 查询入口，不从 CoreStorage 对象树猜联系人存储；免打扰状态方法也属于补定位任务的就绪条件。上述读取、私聊和群聊链路已横向确认 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76，运行时按字符串、签名和调用关系定位，不固定混淆名。
 
 `boolean deleteConversation(String talker)` 调用微信原生会话存储删除指定会话的本地首页会话项，并触发会话列表刷新；目标会话项已不存在时也返回 `true`。该接口只处理本地首页会话项，不删除消息历史，不删除联系人或群资料，也不会退出群聊。
 
-删除入口已用 DexClub 横向确认微信 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76：模块通过稳定日志字符串和严格的 `com.tencent.mm.storage.*` 实例方法 `void(String)` 签名定位，不写死各版本混淆类名或方法名。
+删除入口已有历史 DexClub 横向证据确认微信 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76：模块通过稳定日志字符串和严格的 `com.tencent.mm.storage.*` 实例方法 `void(String)` 签名定位，不写死各版本混淆类名或方法名。
 
 `WeChatApis.runtime().config()`
 
@@ -866,7 +868,7 @@ trackSubscription(WeChatApis.runtime().databaseChanges().subscribe(change -> {
 ## 新增功能规范
 
 - 优先使用现有 `WeChatApis`，不要在功能模块里重复反射微信数据库或网络队列。
-- 需要微信内部类时，先用 DexKit/DexClub 确认多个微信版本，再封装进 API 层。
+- 需要微信内部类时，先用 DexSQL 对目标 APK 做只读确认；再结合 DexKit、项目离线 DEX 解析器或其他明确来源的证据横向确认多个微信版本，再封装进 API 层。
 - 不确定的能力只做 `supports...()` 或日志诊断，不要写假实现。
 - 业务功能放在 `hooks/items/...`，公共能力放在 `hooks/api/...`。
 - 不使用 WA/WAuxiliary API。
@@ -991,7 +993,7 @@ boolean ok = WeChatApis.runtime().network().send(request);
 - `interaction.chatPage.start` / `interaction.chatPage.fragmentEnter` / `interaction.chatPage.fragmentExit`: 聊天页进入和退出事件
 - `dex.receiveLuckyMoney` / `dex.openLuckyMoney`: 红包收/拆包目标
 
-如果自检打印缺失项，先用 DexKit/DexClub 在对应微信 APK 上确认目标，再修改 `dexkit/**` 或 API 层。不要凭空补类名、方法名、字段或表名。
+如果自检打印缺失项，先用 DexSQL/DexKit 在对应微信 APK 上确认目标，再修改 `dexkit/**` 或 API 层。不要凭空补类名、方法名、字段或表名。
 
 ## 构建
 

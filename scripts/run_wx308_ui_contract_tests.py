@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline contracts preserving the four Wx308 settings pages in Wx309.
+"""Offline contracts preserving Wx308 pages, Wx309 details and recall style.
 
 The shared suite also checks the Wx309 click-detail addition from Hchat 6.2.2 APK;
 b9863a7 remains the separate 13-key/15-token/5-preset baseline, without a click key.
@@ -31,7 +31,8 @@ def main(release_label: str = "Wx308/Wx309") -> int:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module.REFERENCE = args.reference
-    classes = [module.UiSourceContracts, module.MessageDetails309Contracts]
+    classes = [module.UiSourceContracts, module.MessageDetails309Contracts,
+               module.AntiRecallRowBadgeContracts]
     if args.reference is not None:
         classes.append(module.UpstreamOptionContracts)
     if args.include_product:

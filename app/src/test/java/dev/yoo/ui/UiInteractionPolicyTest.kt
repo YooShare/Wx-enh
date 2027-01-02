@@ -21,22 +21,21 @@ class UiInteractionPolicyTest {
         FeatureCatalog.ANTI_RECALL, FeatureCatalog.SNS_ANTI_RECALL, FeatureCatalog.MUSIC,
         FeatureCatalog.SCHEDULE, FeatureCatalog.LOCAL_PLUGINS, FeatureCatalog.GESTURES,
         FeatureCatalog.INPUT_HINT, FeatureCatalog.GAME_EMOJI, FeatureCatalog.MESSAGE_TIME,
-        FeatureCatalog.CHAT_TIME_STYLE
     )
 
     @Test
-    fun catalogRetainsAllEighteenStableFeatureIds() {
+    fun catalogRetainsAllSeventeenStableFeatureIds() {
         assertEquals(
             listOf(
                 "anti_recall", "sns_anti_recall", "qq_music_order", "scheduled_task",
                 "quick_terminate", "script_plugin", "swipe_quote", "remove_moments_ads",
                 "input_hint", "fake_scan_camera", "block_typing_report", "emoji_save",
                 "call_media_limit", "profile_id", "game_emoji_result", "yoo_message_time",
-                "chat_time_style", "status_text_limit"
+                "status_text_limit"
             ),
             FeatureCatalog.visibleIds()
         )
-        assertEquals(18, FeatureCatalog.visibleIds().distinct().size)
+        assertEquals(17, FeatureCatalog.visibleIds().distinct().size)
         FeatureCatalog.visibleIds().forEach { assertTrue(FeatureCatalog.contains(it)) }
     }
 
@@ -48,9 +47,9 @@ class UiInteractionPolicyTest {
     }
 
     @Test
-    fun exactlyTenKnownFeaturesHaveDetails() {
+    fun exactlyNineKnownFeaturesHaveDetails() {
         val actual = FeatureCatalog.visibleIds().filter { FeatureUiPolicy.hasDetails(it) }
-        assertEquals(10, actual.size)
+        assertEquals(9, actual.size)
         assertEquals(detailIds, actual)
     }
 

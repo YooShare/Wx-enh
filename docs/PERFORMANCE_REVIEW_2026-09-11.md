@@ -1,5 +1,7 @@
 # R8 安装包与插件生命周期检查（2026-09-11）
 
+本文件是历史检查记录，保留当时通过 DexClub MCP 获取证据的来源说明；DexClub 不再用于新逆向任务，新的 APK 核验默认使用 DexSQL。
+
 ## 范围与结论
 
 目标产物：Hchat-alt-entry-r8-debug-signed.apk，包名 h.Hchat，versionCode=1，versionName=1.0.0。
