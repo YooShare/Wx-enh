@@ -52,7 +52,7 @@ private fun checkPlaceholder(parent: ViewGroup, label: TextView, anchor: View, r
 fun main(args: Array<String>) {
     case("unchanged default values preserve the visible baseline in both directions and RTL") {
         val base = MessageDetailsGeometry.margins(8, 0, 8, 0)
-        check(base == MessageDetailsGeometry.Margins(6, -2, 6, -4))
+        check(base == MessageDetailsGeometry.Margins(6, -18, 6, -4))
         for (density in listOf(0.75f, 1f, 2.75f, 3f)) {
             fun px(value: Int) = (value * density).toInt()
             for (linear in listOf(false, true)) for (rtl in listOf(false, true)) for (self in listOf(false, true)) {
@@ -74,7 +74,7 @@ fun main(args: Array<String>) {
     case("custom numeric adjustments remain incremental around the new baseline without clamping them twice") {
         val initial = MessageDetailsGeometry.margins(-6, -6, 12, 12)
         val next = MessageDetailsGeometry.margins(-5, -5, 11, 11)
-        check(initial == MessageDetailsGeometry.Margins(-8, -8, 10, 8))
+        check(initial == MessageDetailsGeometry.Margins(-8, -24, 10, 8))
         check(next.left - initial.left == 1 && next.top - initial.top == 1)
         check(next.right - initial.right == -1 && next.bottom - initial.bottom == -1)
     }
@@ -112,7 +112,7 @@ fun main(args: Array<String>) {
         }
     }
     case("default margins preserve zero visible top gap while font sizing stays outside geometry") {
-        val requested = MessageDetailsGeometry.Margins(10 - 4, 0 - 2, 8 - 2, 0 - 4)
+        val requested = MessageDetailsGeometry.Margins(10 - 4, 0 - 18, 8 - 2, 0 - 4)
         val actual = MessageDetailsGeometry.margins(8, 0, 8, 0)
         check(actual == requested)
         check((actual.top + 2).coerceAtLeast(0) == 0 && actual.bottom.coerceAtLeast(0) == 0)

@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import dev.yoo.compat.xposed.XC_MethodHook
 import dev.yoo.event.Events
+import dev.yoo.compat.WeChatHostProfile
 import dev.yoo.hooks.core.FeatureContext
 import dev.yoo.hooks.core.HookRegistry
 import dev.yoo.hooks.items.yooextra.RecalledRowBadge
@@ -218,6 +219,13 @@ internal class AntiRecallRowBadgeController(
         val primary = method?.let { KavaReflector.invoke(it, holder) as? View }
             ?.takeIf { it !== root && it.visibility == View.VISIBLE && isWithin(it, root) }
         if (primary != null) return primary
+        // WXRecall102's verified 8.0.81 fallback: text bubble when the holder's lazy
+        // getMainContainerView() is unavailable. Never use that resource ID on other builds.
+        if (context.dexFinder().hostProfile == WeChatHostProfile.WX_8081) {
+            root.findViewById<View>(WX8081_TEXT_BUBBLE_ID)
+                ?.takeIf { it !== root && it.visibility == View.VISIBLE && isWithin(it, root) }
+                ?.let { return it }
+        }
         return (KavaReflector.readField(holder, "clickArea") as? View)
             ?.takeIf { it !== root && it.visibility == View.VISIBLE && isWithin(it, root) }
     }
@@ -234,15 +242,20 @@ internal class AntiRecallRowBadgeController(
     }
 
     private fun isOutgoing(message: Any): Boolean {
-        val raw = KavaReflector.invokeMethod(message, "getIsSend")
-            ?: KavaReflector.readField(message, "field_isSend")
+        val raw = KavaReflector.readField(message, "field_isSend")
             ?: KavaReflector.readField(message, "isSend")
-        return (raw as? Number)?.toInt() == 1
+            ?: KavaReflector.invokeMethod(message, "getIsSend")
+        return when (raw) {
+            is Boolean -> raw
+            is Number -> raw.toInt() == 1
+            else -> false
+        }
     }
 
     private fun isWithin(view: View, root: View): Boolean {
         var current: View? = view
         while (current != null) {
+            if (current.visibility != View.VISIBLE) return false
             if (current === root) return true
             current = current.parent as? View
         }
@@ -256,4 +269,8 @@ internal class AntiRecallRowBadgeController(
 
     private fun bindStack(): ArrayDeque<PendingBind> =
         bindStacks.get() ?: ArrayDeque<PendingBind>().also(bindStacks::set)
+
+    private companion object {
+        const val WX8081_TEXT_BUBBLE_ID = 0x7f0a0f9c
+    }
 }

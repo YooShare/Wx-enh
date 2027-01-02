@@ -1,6 +1,7 @@
 package dev.yoo.hooks.items.yooextra
 
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.view.ViewGroup
@@ -110,10 +111,11 @@ internal class RecalledRowBadge {
         isSelf: Boolean,
         binding: Binding
     ): Boolean {
-        if (!isWithin(target, root) || root.width <= 0 || root.height <= 0 ||
-            target.width <= 0 || target.height <= 0
-        ) return false
-        val maxWidth = root.width
+        val row = root as? ViewGroup ?: return false
+        if (row.width <= 0 || row.height <= 0) return false
+        val targetBounds = boundsInRow(row, target) ?: return false
+        if (targetBounds.width() <= 0 || targetBounds.height() <= 0) return false
+        val maxWidth = row.width
         badge.measure(
             View.MeasureSpec.makeMeasureSpec(maxWidth, View.MeasureSpec.AT_MOST),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
@@ -121,21 +123,18 @@ internal class RecalledRowBadge {
         val width = badge.measuredWidth.coerceAtMost(maxWidth)
         val height = badge.measuredHeight
         if (width <= 0 || height <= 0) return false
-        val rootLocation = IntArray(2)
-        val targetLocation = IntArray(2)
-        root.getLocationOnScreen(rootLocation)
-        target.getLocationOnScreen(targetLocation)
-        val targetLeft = targetLocation[0] - rootLocation[0]
-        val targetTop = targetLocation[1] - rootLocation[1]
-        val gap = dp(root, 4)
+        val timeBounds = row.findViewWithTag<View>(MESSAGE_DETAILS_TIME_TAG)
+            ?.takeIf { it !== target && it.visibility == View.VISIBLE }
+            ?.let { boundsInRow(row, it) }
+        val gap = dp(row, 4)
         val placement = RecalledBadgePlacement.place(
-            root.width, root.height, targetLeft, targetTop, target.width, target.height,
-            width, height, gap, isSelf
+            row.width, row.height, targetBounds.left, targetBounds.top,
+            targetBounds.width(), targetBounds.height(), width, height, gap, isSelf,
+            belowAnchorBottom = maxOf(targetBounds.bottom, timeBounds?.bottom ?: targetBounds.bottom)
         ) ?: return false
-        val bottom = targetTop + target.height
-        val row = root as? ViewGroup
-        val requiredPadding = if (placement.below && bottom + gap + height > root.height) gap + height else 0
-        if (row != null && row.paddingBottom == binding.originalPaddingBottom + binding.extraPaddingBottom &&
+        val belowBottom = maxOf(targetBounds.bottom, timeBounds?.bottom ?: targetBounds.bottom)
+        val requiredPadding = if (placement.below && belowBottom + gap + height > row.height) gap + height else 0
+        if (row.paddingBottom == binding.originalPaddingBottom + binding.extraPaddingBottom &&
             requiredPadding != binding.extraPaddingBottom
         ) {
             binding.extraPaddingBottom = requiredPadding
@@ -147,6 +146,19 @@ internal class RecalledRowBadge {
             placement.left + placement.width, placement.top + placement.height
         )
         return true
+    }
+
+    /** Match WXRecall102: overlay coordinates come from the descendant drawing rect in row space. */
+    private fun boundsInRow(row: ViewGroup, target: View): Rect? {
+        if (!isWithin(target, row)) return null
+        val bounds = Rect()
+        return try {
+            target.getDrawingRect(bounds)
+            row.offsetDescendantRectToMyCoords(target, bounds)
+            bounds
+        } catch (_: IllegalArgumentException) {
+            null
+        }
     }
 
     private fun isWithin(view: View, root: View): Boolean {
@@ -163,6 +175,7 @@ internal class RecalledRowBadge {
 
     private companion object {
         const val TAG = "yoo_anti_recall_row_badge"
+        const val MESSAGE_DETAILS_TIME_TAG = "yoo_message_details_view"
         const val RECALL_ALPHA = 0.5f
     }
 }

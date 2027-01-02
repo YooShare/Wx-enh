@@ -4,11 +4,11 @@ package dev.yoo.hooks.items.yooextra
 internal object MessageDetailsGeometry {
     data class Margins(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
-    // Keep stored defaults (8, 0, 8, 0) and the existing visible baseline.
-    // The fixed 2dp top gap is canceled here so every positive saved top adjustment survives.
+    // Preserve the 4.0.7 raw default offset for top=0. Positive values cancel the fixed
+    // 2dp gap instead, so the saved top adjustment still reaches the rendered label.
     // Font sizing and the initial bottom-height reservation remain unchanged.
     fun margins(left: Int, top: Int, right: Int, bottom: Int) =
-        Margins(left - 2, top - 2, right - 2, bottom - 4)
+        Margins(left - 2, if (top > 0) top - 2 else top - 18, right - 2, bottom - 4)
 
     fun contentHeightLimit(oldLimitPx: Int, screenHeightPx: Int): Int =
         (minOf(oldLimitPx, (screenHeightPx * 0.78f).toInt()) * 2 / 3).coerceAtLeast(1)

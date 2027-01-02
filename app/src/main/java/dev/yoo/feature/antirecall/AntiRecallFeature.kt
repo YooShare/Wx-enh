@@ -170,38 +170,69 @@ class AntiRecallFeature : BaseFeature() {
         payloadInfo: WeChatRecalledMessage?,
         recallTime: Long
     ): Boolean {
-        // The caller already resolved the original message before reaching this policy decision.
         val recalledInfo = payloadInfo
         val selfRecall = isSelfRecall(recalledInfo)
         if (selfRecall && !keepSelfRecallEnabled(context)) return false
-        try {
+        if (!showNoticeEnabled(context)) {
             if (selfRecall) markSelfRecallMessage(recalledInfo)
-            if (showNoticeEnabled(context)) {
-                if (noticeStyle(context) == AntiRecallSettings.NOTICE_STYLE_ROW_BADGE) {
-                    // Prefer the independently resolved, non-recalled source row identity.
-                    // Payload aliases are candidates only; never persist them unless the
-                    // resolver confirms that exact native message belongs to this talker.
-                    val sourceId = recalledInfo?.message?.takeIf {
-                        it.talker == talker && !it.isRecalled() && it.msgSvrId > 0L &&
-                            it.msgSvrId in recallLookupIds(svrId, recalledInfo)
-                    }?.msgSvrId
-                    val ids = sourceId?.let(::listOf).orEmpty()
-                    val marked = AntiRecallRowMarkers.record(context.hostContext(), talker, ids)
-                    if (marked.isNotEmpty()) {
-                        context.eventBus().post(Events.RecalledRowMarkersChanged(talker, marked))
-                    }
-                } else {
-                    noticeDelivery.deliver(recallHandledKey(talker, svrId, recalledInfo)) {
-                        insertLocalNotice(context, talker, svrId, recalledInfo, recallTime, selfRecall)
-                    }
-                }
+            return true
+        }
+        if (noticeStyle(context) == AntiRecallSettings.NOTICE_STYLE_ROW_BADGE) {
+            // Match WXRecall102's keep rule: only suppress the native recall after an exact,
+            // talker-scoped source message was resolved and its row marker was persisted.
+            val kept = recordOriginalRowBadge(context, talker, svrId, recalledInfo)
+            if (kept && selfRecall) markSelfRecallMessage(recalledInfo)
+            return kept
+        }
+        if (selfRecall) markSelfRecallMessage(recalledInfo)
+        try {
+            noticeDelivery.deliver(recallHandledKey(talker, svrId, recalledInfo)) {
+                insertLocalNotice(context, talker, svrId, recalledInfo, recallTime, selfRecall)
             }
         } catch (failure: Throwable) {
-            // Keep the exception inside the feature: the modern bridge resumes the host on an
-            // unhandled before-callback error. Failed deliveries remain eligible for a retry.
+            // Keep the exception inside the feature: failed inserted notices remain retryable.
             logError("撤回已拦截，但提示插入失败；保留待重试状态", failure)
         }
         return true
+    }
+
+    private fun recordOriginalRowBadge(
+        context: FeatureContext,
+        talker: String,
+        svrId: Long,
+        recalledInfo: WeChatRecalledMessage?
+    ): Boolean {
+        return try {
+            // Use the same exact session + server-ID lookup as WXRecall102 when the shared
+            // resolver did not retain the source object on its recall event.
+            val sourceMessage = recalledInfo?.message?.takeIf { isRowBadgeSource(it, talker, svrId) }
+                ?: WeChatApis.messageStore()?.getMessageBySvrId(talker, svrId)
+                    ?.takeIf { isRowBadgeSource(it, talker, svrId) }
+                ?: return false
+            val sourceId = sourceMessage.msgSvrId
+            val marked = AntiRecallRowMarkers.record(context.hostContext(), talker, listOf(sourceId))
+            if (sourceId !in marked) return false
+            context.eventBus().post(Events.RecalledRowMarkersChanged(talker, marked))
+            if (sourceMessage.isOutgoing()) markSelfRecallMsgId(sourceMessage.msgId)
+            true
+        } catch (failure: Throwable) {
+            // WXRecall102 also passes through when its exact source key cannot be retained.
+            logError("原消息标记登记失败；放行微信原撤回", failure)
+            false
+        }
+    }
+
+    /** Structural original-row checks mirrored from WXRecall102's WeChat 8.0.81 key builder. */
+    private fun isRowBadgeSource(message: WeChatMessage, talker: String, svrId: Long): Boolean {
+        if (talker.isBlank() || svrId <= 0L || message.talker != talker ||
+            message.msgId <= 0L || message.msgSvrId != svrId || message.isSend !in 0..1
+        ) return false
+        val type = message.type
+        val baseType = type and 0xffff
+        return type != 0 && type != 0x37000031 &&
+            !(message.isSend == 0 && message.flag and 4 != 0) &&
+            !(message.isSend == 1 && (type == 0x42000031 || type == 0x41000031)) &&
+            baseType !in 10000..10002
     }
 
     private fun installMessageCache() {
@@ -251,8 +282,7 @@ class AntiRecallFeature : BaseFeature() {
                         val msg = param.args?.getOrNull(1) ?: return
                         val type = messageObjectType(msg)
                         if (!isWechatRecallType(type)) return
-                        val outgoing = selfRecallMsgIds.contains(msgId) || messageObjectIsSend(msg)
-                        if (!outgoing) return
+                        if (!shouldPreserveSelfRecall(context, msgId, nativeMessage = msg)) return
                         markSelfRecallMsgId(msgId)
                         param.setResult(blockedReturnValue(method))
                     }
@@ -277,7 +307,7 @@ class AntiRecallFeature : BaseFeature() {
                 HookRegistry.get().hook(method, object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
                         if (!isAntiRecallEnabled(context) || !keepSelfRecallEnabled(context)) return
-                        if (!shouldBlockMsgProcessingClear(param.args)) return
+                        if (!shouldBlockMsgProcessingClear(param.args, context)) return
                         param.setResult(null)
                     }
                 })
@@ -298,7 +328,7 @@ class AntiRecallFeature : BaseFeature() {
                 HookRegistry.get().hook(method, object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
                         if (!isAntiRecallEnabled(context) || !keepSelfRecallEnabled(context)) return
-                        if (!shouldBlockLegacySelfRecallMediaCleanup(param.args)) return
+                        if (!shouldBlockLegacySelfRecallMediaCleanup(param.args, context)) return
                         param.setResult(null)
                     }
                 })
@@ -381,12 +411,18 @@ class AntiRecallFeature : BaseFeature() {
         }.getOrNull()?.toInt() ?: 0
     }
 
-    private fun messageObjectIsSend(msg: Any): Boolean {
-        for (name in arrayOf("isSend", "field_isSend")) {
-            val value = KavaReflector.readField(msg, name)
-            if ((value as? Number)?.toInt() == 1) return true
+    private fun messageObjectIsSend(msg: Any): Boolean? {
+        for (name in arrayOf("field_isSend", "isSend")) {
+            when (val value = KavaReflector.readField(msg, name)) {
+                is Boolean -> return value
+                is Number -> return value.toInt() == 1
+            }
         }
-        return false
+        return when (val value = KavaReflector.invokeMethod(msg, "getIsSend")) {
+            is Boolean -> value
+            is Number -> value.toInt() == 1
+            else -> null
+        }
     }
 
     private fun messageObjectMsgId(msg: Any): Long {
@@ -402,24 +438,28 @@ class AntiRecallFeature : BaseFeature() {
         return 0L
     }
 
-    private fun shouldBlockMsgProcessingClear(args: Array<Any?>?): Boolean {
+    private fun shouldBlockMsgProcessingClear(args: Array<Any?>?, context: FeatureContext): Boolean {
         if (args.isNullOrEmpty()) return false
         val first = args[0]
         if (first != null && isWechatMessageClass(first.javaClass)) {
             val msgId = messageObjectMsgId(first)
             val type = messageObjectType(first)
-            if (selfRecallMsgIds.contains(msgId) && isMediaMessageType(type)) {
+            if (isMediaMessageType(type) && shouldPreserveSelfRecall(context, msgId, nativeMessage = first)) {
                 return true
             }
         }
         if (args.size >= 2 && first is String) {
             val msgId = (args[1] as? Number)?.toLong() ?: 0L
-            return msgId > 0L && selfRecallMsgIds.contains(msgId)
+            val stored = msgId.takeIf { it > 0L }?.let { WeChatApis.messageStore()?.getMessageById(it) }
+            return msgId > 0L && shouldPreserveSelfRecall(context, msgId, storedMessage = stored)
         }
         return false
     }
 
-    private fun shouldBlockLegacySelfRecallMediaCleanup(args: Array<Any?>?): Boolean {
+    private fun shouldBlockLegacySelfRecallMediaCleanup(
+        args: Array<Any?>?,
+        context: FeatureContext
+    ): Boolean {
         if (args == null || args.size < 2) return false
         val msg = args[0] ?: return false
         if (!isWechatMessageClass(msg.javaClass)) return false
@@ -428,11 +468,41 @@ class AntiRecallFeature : BaseFeature() {
         val type = messageObjectType(msg)
         if (!isMediaMessageType(type)) return false
         val msgId = messageObjectMsgId(msg)
-        val outgoing = selfRecallMsgIds.contains(msgId) || messageObjectIsSend(msg)
-        if (!outgoing) return false
+        if (!shouldPreserveSelfRecall(context, msgId, nativeMessage = msg)) return false
         markSelfRecallMsgId(msgId)
         return true
     }
+
+    /** In row-badge mode every local self-recall retention hook obeys the persisted row key. */
+    private fun shouldPreserveSelfRecall(
+        context: FeatureContext,
+        msgId: Long,
+        nativeMessage: Any? = null,
+        storedMessage: WeChatMessage? = null
+    ): Boolean {
+        if (!isAntiRecallEnabled(context) || !keepSelfRecallEnabled(context)) return false
+        if (rowBadgeNoticeEnabled(context)) {
+            val outgoing = nativeMessage?.let(::messageObjectIsSend) ?: storedMessage?.isOutgoing()
+            if (outgoing != true) return false
+            val talker = storedMessage?.talker ?: nativeMessage?.let(::messageObjectTalker).orEmpty()
+            val serverId = storedMessage?.msgSvrId ?: nativeMessage?.let(::messageObjectSvrId) ?: 0L
+            return AntiRecallRowMarkers.contains(context.hostContext(), talker, serverId)
+        }
+        return selfRecallMsgIds.contains(msgId) || nativeMessage?.let(::messageObjectIsSend) == true ||
+            storedMessage?.isOutgoing() == true
+    }
+
+    private fun rowBadgeNoticeEnabled(context: FeatureContext): Boolean =
+        showNoticeEnabled(context) && noticeStyle(context) == AntiRecallSettings.NOTICE_STYLE_ROW_BADGE
+
+    private fun messageObjectTalker(msg: Any): String =
+        (KavaReflector.invokeMethod(msg, "getTalker") as? String)
+            ?: (KavaReflector.readField(msg, "field_talker") as? String)
+            ?: ""
+
+    private fun messageObjectSvrId(msg: Any): Long =
+        ((KavaReflector.invokeMethod(msg, "getMsgSvrId")
+            ?: KavaReflector.readField(msg, "field_msgSvrId")) as? Number)?.toLong() ?: 0L
 
     private fun isInNetSceneRevokeMsgCallback(): Boolean {
         return Throwable().stackTrace.any { element ->
@@ -456,7 +526,7 @@ class AntiRecallFeature : BaseFeature() {
             HookRegistry.get().hook(method, object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
                     if (!isAntiRecallEnabled(context) || !keepSelfRecallEnabled(context)) return
-                    if (!fixSelfRecallUpdateValues(param.args)) return
+                    if (!fixSelfRecallUpdateValues(context, param.args)) return
                 }
             })
             count++
@@ -470,7 +540,7 @@ class AntiRecallFeature : BaseFeature() {
         return method.parameterTypes.any { ContentValues::class.java.isAssignableFrom(it) }
     }
 
-    private fun fixSelfRecallUpdateValues(args: Array<Any?>?): Boolean {
+    private fun fixSelfRecallUpdateValues(context: FeatureContext, args: Array<Any?>?): Boolean {
         if (args == null) return false
         val table = tableArg(args)
         if (!isMessageTable(table)) return false
@@ -486,7 +556,7 @@ class AntiRecallFeature : BaseFeature() {
             rememberRawMessageRow(msgId, it)
         }
         val original = WeChatApis.messageStore()?.getMessageById(msgId)
-        val self = selfRecallMsgIds.contains(msgId) || original?.isSend() == true
+        val self = shouldPreserveSelfRecall(context, msgId, storedMessage = original)
         if (self) {
             markSelfRecallMsgId(msgId)
             restoreRawRow(values, rawRow)
