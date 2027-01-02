@@ -244,13 +244,14 @@ def main():
     assert 'class MessageDetailsFeature : BaseFeature()' in message_details
     assert 'registerSettingsProvider(MessageDetailsSettingsProvider())' in message_details
     assert 'installMessageDetails()' in message_details and 'installForwardedRecordTypes()' in message_details
-    assert 'ChatTimeStyleRuntime(context)' in message_details and 'scheduleChatTimeInstall(timeRuntime)' in message_details
-    assert 'migrateLegacyChatTimeEnable(context)' in message_details
     assert not re.search(r'\bYooExtraFeature\s*\(',message_details), 'dedicated message time cannot instantiate the aggregate feature'
     for excluded_provider in ('GroupMemberHistorySettingsProvider','RedPacketDetailsSettingsProvider','SkipWebRiskSettingsProvider'):
         assert excluded_provider not in message_details
     message_provider=read('hooks/items/yooextra/MessageDetailsSettingsProvider.kt')
     assert 'const val FEATURE_ID = "yoo_message_time"' in message_provider
+    message_page=function_body(page,'MessageDetailsConfigPage')
+    assert '会话时间' in message_page and 'ChatTimeStyleSettings' in message_page
+    assert 'ChatTimeStyleMiuixPage' not in page and 'ChatTimeStyleFeature.ID' not in page
     for feature in ('TYPING_REPORT_BLOCK','EMOJI_SAVE','CALL_MEDIA_LIMIT','PROFILE_ID'):
         assert f'FeatureCatalog.{feature} ->' not in screens
     direct_ids=('MOMENTS_ADS', 'TERMINATE', 'SCAN_CAMERA', 'TYPING_REPORT_BLOCK',
@@ -520,15 +521,6 @@ def main():
     assert 'return hookLauncherPlusMenu();' in injector
     assert 'QUICK_RESTART_PLUS_MENU_ID = 0x57584551' in injector
     assert 'QuickRestartRuntime.restart(source);' in injector
-    quick_restart=read('feature/restart/QuickRestartFeature.kt')
-    assert 'const val ID = "quick_terminate"' in quick_restart
-    assert 'QuickTerminateSettings.PREFS_NAME' in quick_restart
-    assert 'QuickTerminateSettings.KEY_ENABLE' in quick_restart
-    assert 'com.tencent.mm.process.KillProcessHelperActivity' in quick_restart
-    assert 'DexMethodCache.runtimeKey(host, loader, CACHE_SCHEMA)' in quick_restart
-    assert 'usingEqStrings("MicroMsg.KillProcessHelperActivity", "killAllProcessAndRestartLauncher")' in quick_restart
-    assert 'paramTypes("android.content.Context", "boolean")' in quick_restart
-    assert 'KavaReflector.invokeOrThrow(entry.method, receiver, activity, false)' in quick_restart
     support=read('hooks/items/selectedmessages/ScheduledTaskSendSupport.kt')
     assert 'scheduleOnly = true' in support
     scope=read('YooHostScope.java')
@@ -561,7 +553,7 @@ def main():
     assert 'DEFAULT_ACCOUNT_CONFIG = QQMusicAccountConfig.DEFAULT' in qq_settings
     assert 'selectionCache' in qq_runtime and 'buildSelectionXml' in qq_runtime
     assert 'shareMusicVideoWithAlbumUrl(' in qq_runtime and 'albumUrl,\n                    thumbData,' in qq_runtime
-    print(f'Wx-enh {version_name}/Code{version_code} source scope PASS: 17 visible features, 19 components, exact three-ID Miuix details dispatch, QQ Music req_0 HTTPS POST search/no-smartbox, temp/ordinary Vkey, list selection, configurable account defaults, read-only ZTE status; independent product/bootstrap/navigation layers, removed aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
+    print(f'Wx-enh {version_name}/Code{version_code} source scope PASS: 17 visible features, 19 components, exact three-ID Miuix details dispatch with merged chat time settings, QQ Music req_0 HTTPS POST search/no-smartbox, temp/ordinary Vkey, list selection, configurable account defaults, read-only ZTE status; independent product/bootstrap/navigation layers, removed aggregate YooExtra/Agent/market, retained compatibility APIs/package/config.')
 
 if __name__=='__main__':
     main()

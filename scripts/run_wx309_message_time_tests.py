@@ -206,11 +206,14 @@ def main():
     source = [PROD / name for name in ('MessageDetailsState.kt', 'MessageDetailsPreDrawQueue.kt',
                                        'MessageDetailsImeCoordinator.kt', 'MessageDetailsLayout.kt', 'MessageDetailsAnchorSelection.kt',
                                        'MessageDetailsClickBinding.kt', 'MessageDetailsGeometry.kt')]
+    source += [ROOT / 'app/src/main/java/dev/yoo/hooks/items/yooextra/RecalledBadgePlacement.kt',
+               ROOT / 'scripts/tests/wx308_message_time/RecalledBadgePlacementRegression.kt']
     run([java, '-Xmx512m', '-cp', os.pathsep.join(map(str, compiler)),
          'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-stdlib', '-no-reflect', '-jvm-target', '17',
          '-classpath', cp, '-d', classes] + source + [FIX / 'MessageBottomRegression.kt'])
     args = ['--probe-bottom'] if options.probe_bottom else []
     run([java, '-cp', cp, 'dev.yoo.hooks.items.yooextra.MessageBottomRegressionKt'] + args)
+    run([java, '-cp', cp, 'dev.yoo.hooks.items.yooextra.RecalledBadgePlacementRegressionKt'])
     print('Artifacts: ' + str(output), flush=True)
     if options.project_abi:
         run([sys.executable, ROOT / 'scripts/run_wx308_message_time_tests.py', '--project-abi'])

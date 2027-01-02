@@ -172,13 +172,16 @@ def main():
         'MessageDetailsState.kt', 'MessageDetailsTemplate.kt', 'YooExtraSettings.kt', 'MessageDetailsPreDrawQueue.kt',
         'MessageDetailsVisibility.kt', 'MessageTypeLabels.kt')]
     actual += [PROD / 'hooks/api/model/WeChatMessageTypes.kt', PROD / 'dexkit/MessageDetailsLocator.kt']
+    actual += [PROD / 'hooks/items/yooextra/RecalledBadgePlacement.kt']
     fixtures = [FIX / 'MessageDetailsRegression.kt', FIX / 'MessageDetailsLocatorRegression.kt',
+                FIX / 'RecalledBadgePlacementRegression.kt',
                 ROOT / 'scripts/tests/message_details_predraw/AndroidStub.kt',
                 ROOT / 'scripts/tests/message_details_predraw/PreDrawRegression.kt',
                 ROOT / 'scripts/tests/message_type_labels/MessageTypeLabelsRegression.kt']
     run(command + ['-classpath', cp, '-d', classes] + actual + fixtures)
     for main_class in ('dev.yoo.hooks.items.yooextra.MessageDetailsRegressionKt',
                        'dev.yoo.dexkit.MessageDetailsLocatorRegressionKt',
+                       'dev.yoo.hooks.items.yooextra.RecalledBadgePlacementRegressionKt',
                        'dev.yoo.hooks.items.yooextra.PreDrawRegressionKt',
                        'dev.yoo.hooks.items.yooextra.MessageTypeLabelsRegressionKt'):
         run([java, '-cp', cp, main_class])
@@ -204,9 +207,11 @@ def full_compile(output, android, runtime, command, javac):
         'MessageDetailsImeCoordinator.kt', 'MessageDetailsLayout.kt', 'MessageDetailsAnchorSelection.kt', 'MessageDetailsClickBinding.kt', 'MessageDetailsGeometry.kt',
         'MessageDetailsPreDrawQueue.kt', 'MessageDetailsVisibility.kt', 'MessageTypeLabels.kt', 'ForwardedRecordTypeLabels.kt')]
     source += [PROD / 'event/Events.kt',
-               PROD / 'hooks/items/antirecall/AntiRecallSettings.kt',
-               PROD / 'hooks/items/antirecall/AntiRecallRowMarkers.kt',
-               PROD / 'hooks/items/yooextra/RecalledRowBadge.kt',
+                PROD / 'hooks/items/antirecall/AntiRecallSettings.kt',
+                PROD / 'hooks/items/antirecall/AntiRecallRowMarkers.kt',
+                PROD / 'hooks/items/antirecall/AntiRecallRowBadgeController.kt',
+                PROD / 'hooks/items/yooextra/RecalledRowBadge.kt',
+                PROD / 'hooks/items/yooextra/RecalledBadgePlacement.kt',
                PROD / 'feature/antirecall/RecallNoticeDelivery.kt',
                PROD / 'feature/antirecall/AntiRecallFeature.kt']
     source += [PROD / 'hooks/items/chattime/ChatTimeStyleSettings.kt',

@@ -147,11 +147,11 @@ class UiSourceContracts(unittest.TestCase):
         spans = condition_spans(self.message, "enabled")
         nodes = list(re.finditer(r"\b(ColorPickerRow|VariableInputRow|NumberInputRow|InputRow|PopupChoiceRow)\s*\(",
                                  mask(self.message)))
-        self.assertEqual(14, len(nodes))
-        self.assertEqual(Counter({"ColorPickerRow": 4, "VariableInputRow": 1,
+        self.assertEqual(10, len(nodes))
+        self.assertEqual(Counter({"VariableInputRow": 1,
                                   "NumberInputRow": 5, "InputRow": 2, "PopupChoiceRow": 2}),
                          Counter(node.group(1) for node in nodes))
-        self.assertEqual([], spans)
+        self.assertTrue(spans)
         self.assertIn('text = "会话时间"', self.message)
         self.assertIn('text = "颜色"', self.message)
         self.assertIn('text = "文本"', self.message)
@@ -170,7 +170,7 @@ class UiSourceContracts(unittest.TestCase):
         self.assertEqual(4, save.count("cleanMessageDetailsColor("))
 
     def test_message_four_solid_color_rows_preserve_drafts_resets_and_title_hints(self):
-        rows = calls(self.message, "ColorPickerRow")
+        rows = calls(self.message, "MessageDetailsStyleColorRow")
         self.assertEqual(4, len(rows))
         for state, title, default in (("lightBg", "浅色背景", "LIGHT_BG"),
                                       ("lightText", "浅色文字", "LIGHT_TEXT"),
@@ -181,12 +181,11 @@ class UiSourceContracts(unittest.TestCase):
             self.assertEqual(1, len(bound), state)
             args, body = bound[0]
             self.assertIn('"' + title + '"', args)
-            self.assertIn("allowGradient = false", args)
             self.assertRegex(mask(args), r"\b" + state + r"\s*,")
             self.assertIn(state + " = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_" + default, args)
             self.assertRegex(mask(body), r"\{\s*" + state + r"\s*=\s*it\.take\(9\)\s*\}")
             self.assertEqual([], preference_puts(args + body))
-        self.assertEqual([], calls(self.message, "MessageDetailsStyleColorRow"))
+        self.assertEqual([], calls(self.message, "ColorPickerRow"))
         helper = function(source("ui/miuix/MessageDetailsStyleColorRow.kt"), "MessageDetailsStyleColorRow")
         hint_args, hint_body, _ = row_around_hint(helper)
         self.assertIn("SettingsRowTitle(title, modifier = Modifier.weight(1f, fill = false))", hint_body)
@@ -235,11 +234,11 @@ class UiSourceContracts(unittest.TestCase):
         choices = self.sections.split("internal fun chatTimeModeChoices()", 1)[1].split("internal fun chatTimeModeLabel(", 1)[0]
         self.assertEqual({"MODE_ORIGINAL", "MODE_CUSTOM", "MODE_EVERY", "MODE_HIDDEN"},
                          set(re.findall(r"ChatTimeStyleSettings\.(MODE_\w+)", choices)))
-        self.assertIn("ChatTimeStyleSettings.normalizeMode(it)", self.chat)
+        self.assertIn("ChatTimeStyleSettings.normalizeMode(value)", function(self.chat, "setChatTimeMode"))
         save = function(self.chat, "saveValues")
-        self.assertIn("putBoolean(ChatTimeStyleSettings.KEY_ENABLE, chatTimeEnabled)", save)
-        self.assertIn("putString(ChatTimeStyleSettings.KEY_MODE", save)
-        self.assertIn("ChatTimeStyleSettings.KEY_TIME_FORMAT", save)
+        self.assertNotIn("ChatTimeStyleSettings.KEY_ENABLE", save)
+        self.assertNotIn("ChatTimeStyleSettings.KEY_MODE", save)
+        self.assertNotIn("ChatTimeStyleSettings.KEY_TIME_FORMAT", save)
         field = self.chat.index('title = "会话时间格式"')
         self.assertTrue(contains(condition_spans(self.chat, "chatTimeEnabled"), field))
         self.assertTrue(contains(condition_spans(self.chat,
@@ -255,13 +254,13 @@ class UiSourceContracts(unittest.TestCase):
 
     def test_current_components_typography_and_runtime_picker_are_reused(self):
         self.assertEqual(2, self.game.count("useSettingsRowTypography = true"))
-        self.assertEqual(2, self.chat.count("useSettingsRowTypography = true"))
-        self.assertEqual(2, self.message.count("useSettingsRowTypography = true"))
+        self.assertEqual(10, self.chat.count("useSettingsRowTypography = true"))
+        self.assertEqual(10, self.message.count("useSettingsRowTypography = true"))
         for row, expected in (("VariableInputRow", 1), ("InputRow", 2), ("NumberInputRow", 5), ("PopupChoiceRow", 2)):
             nodes = calls(self.message, row)
             self.assertEqual(expected, len(nodes))
         for row in ("InputRow", "PopupChoiceRow"):
-            self.assertEqual(1, sum("useSettingsRowTypography = true" in args for args, _, _ in calls(self.message, row)))
+            self.assertEqual(2, sum("useSettingsRowTypography = true" in args for args, _, _ in calls(self.message, row)))
         self.assertEqual(1, len(calls(self.message, "SettingsActionRow")))
         self.assertIn("SettingsStyledSelectRow(title, summary, onClick)", function(self.pages, "SettingsActionRow"))
         for row in ("InputRow", "VariableInputRow"):
@@ -341,9 +340,9 @@ class MessageDetails309Contracts(unittest.TestCase):
         color_start = self.message.index('text = "颜色"')
         inputs = list(re.finditer(r"\b(?:ColorPickerRow|VariableInputRow|NumberInputRow|InputRow|PopupChoiceRow)\s*\(",
                                  mask(self.message[color_start:])))
-        self.assertEqual(12, len(inputs))
-        self.assertEqual(4, len(calls(self.message, "ColorPickerRow")))
-        self.assertEqual([], calls(self.message, "MessageDetailsStyleColorRow"))
+        self.assertEqual(8, len(inputs))
+        self.assertEqual(4, len(calls(self.message, "MessageDetailsStyleColorRow")))
+        self.assertEqual([], calls(self.message, "ColorPickerRow"))
 
     def test_save_button_writes_each_of_fourteen_keys_once_with_existing_types(self):
         save = function(self.message, "saveValues")
@@ -354,33 +353,36 @@ class MessageDetails309Contracts(unittest.TestCase):
                     for operation, keys in (("putBoolean", booleans), ("putInt", integers),
                                             ("putString", CURRENT_MESSAGE_KEYS - booleans - integers)) for key in keys]
         actual = preference_puts(save)
-        chat_expected = [
-            ("putBoolean", "ChatTimeStyleSettings.KEY_ENABLE"),
-            ("putString", "ChatTimeStyleSettings.KEY_MODE"),
-            ("putString", "ChatTimeStyleSettings.KEY_TIME_FORMAT"),
-        ]
-        self.assertEqual(17, len(actual))
-        self.assertEqual(Counter(expected + chat_expected), Counter(actual))
+        self.assertEqual(14, len(actual))
+        self.assertEqual(Counter(expected), Counter(actual))
         self.assertRegex(save, r"\.putBoolean\(\s*YooExtraSettings\.KEY_MESSAGE_DETAILS_CLICK\s*,\s*clickShow\s*\)")
-        self.assertEqual(2, len(calls(save, "edit")))
-        self.assertEqual(2, len(calls(save, "apply")))
+        self.assertEqual(1, len(calls(save, "edit")))
+        self.assertEqual(1, len(calls(save, "apply")))
         self.assertNotRegex(mask(save), r"\b(?:clear|remove)\s*\(")
         actions = calls(self.message, "BottomActionBar")
         self.assertEqual(1, len(actions))
         self.assertIn('primaryText = "保存设置"', actions[0][0])
         self.assertRegex(actions[0][0], r"onPrimaryClick\s*=\s*\{\s*saveValues\(\)\s*\}")
 
-    def test_reset_restores_click_true_without_committing_any_style_draft(self):
+    def test_reset_restores_click_true_and_immediately_resets_merged_chat_time(self):
         reset = function(self.message, "resetValues")
         self.assertRegex(reset, r"\bsetEnabled\(\s*YooExtraSettings\.DEFAULT_MESSAGE_DETAILS\s*\)")
         self.assertRegex(reset, r"\bsetClickShow\(\s*YooExtraSettings\.DEFAULT_MESSAGE_DETAILS_CLICK\s*\)")
+        self.assertIn("resetChatTimeValues()", reset)
         self.assertEqual([], preference_puts(reset))
         self.assertNotRegex(mask(reset), r"\b(?:saveValues|edit|apply|commit|clear|remove)\s*\(")
         assignments = set(re.findall(r"(?m)^\s*(\w+)\s*=(?!=)", mask(reset)))
-        self.assertEqual(STYLE_DRAFTS | {"chatTimeEnabled", "chatTimeMode", "chatTimeFormat"}, assignments)
+        self.assertEqual(STYLE_DRAFTS, assignments)
         body = mask(reset).split("{", 1)[1]
         bare_calls = re.findall(r"(?<![\w.])([A-Za-z]\w*)\s*\(", body)
-        self.assertEqual(Counter({"setEnabled": 1, "setClickShow": 1}), Counter(bare_calls))
+        self.assertEqual(Counter({"setEnabled": 1, "setClickShow": 1, "resetChatTimeValues": 1}), Counter(bare_calls))
+        reset_chat = function(self.message, "resetChatTimeValues")
+        self.assertEqual(Counter([
+            ("putBoolean", "ChatTimeStyleSettings.KEY_ENABLE"),
+            ("putString", "ChatTimeStyleSettings.KEY_MODE"),
+            ("putString", "ChatTimeStyleSettings.KEY_TIME_FORMAT"),
+        ]), Counter(preference_puts(reset_chat)))
+        self.assertEqual(1, len(calls(reset_chat, "apply")))
         master = function(self.message, "setEnabled")
         self.assertEqual([("putBoolean", "YooExtraSettings.KEY_MESSAGE_DETAILS")], preference_puts(master))
         self.assertEqual(1, len(calls(master, "edit")))
@@ -388,7 +390,7 @@ class MessageDetails309Contracts(unittest.TestCase):
         reset_actions = [content for args, content, _ in calls(self.message, "SettingsActionRow") if '"恢复默认"' in args]
         self.assertEqual(1, len(reset_actions))
         self.assertEqual(1, len(calls(reset_actions[0], "resetValues")))
-        self.assertIn('"已恢复默认，请保存设置后生效"', reset_actions[0])
+        self.assertIn('"已关闭消息时间，请保存默认样式"', reset_actions[0])
         self.assertEqual([], preference_puts(reset_actions[0]))
         self.assertNotRegex(mask(reset_actions[0]), r"\b(?:saveValues|edit|apply|commit|clear|remove)\s*\(")
         self.assertEqual([], calls(self.message, "ActionRow"))
@@ -402,12 +404,29 @@ class MessageDetails309Contracts(unittest.TestCase):
         self.assertNotIn("Arrangement.spacedBy", hint_args)
         self.assertNotIn(".padding(", hint_args)
 
-    def test_style_edits_remain_drafts_outside_the_two_immediate_setters(self):
+    def test_message_style_edits_remain_drafts_outside_immediate_settings(self):
         ui = self.message
-        for name in ("setEnabled", "setClickShow", "saveValues"):
+        for name in ("setEnabled", "setClickShow", "setChatTimeEnabled", "setChatTimeMode",
+                     "setChatTimeFormat", "resetChatTimeValues", "saveValues"):
             ui = ui.replace(function(ui, name), "", 1)
         self.assertEqual([], preference_puts(ui))
         self.assertNotRegex(mask(ui), r"\b(?:edit|apply|commit|clear|remove)\s*\(")
+
+    def test_merged_chat_time_controls_keep_immediate_preference_semantics(self):
+        cases = (
+            ("setChatTimeEnabled", "putBoolean", "ChatTimeStyleSettings.KEY_ENABLE"),
+            ("setChatTimeMode", "putString", "ChatTimeStyleSettings.KEY_MODE"),
+            ("setChatTimeFormat", "putString", "ChatTimeStyleSettings.KEY_TIME_FORMAT"),
+        )
+        for name, operation, key in cases:
+            with self.subTest(name=name):
+                setter = function(self.message, name)
+                self.assertEqual([(operation, key)], preference_puts(setter))
+                self.assertEqual(1, len(calls(setter, "apply")))
+                self.assertEqual(1, len(calls(setter, "edit")))
+        self.assertIn("onCheckedChange = ::setChatTimeEnabled", self.message)
+        self.assertIn("onValueChanged = ::setChatTimeMode", self.message)
+        self.assertIn("onValueChange = ::setChatTimeFormat", self.message)
 
     def test_provider_and_page_copy_include_merged_chat_time_controls(self):
         self.assertIn("会话时间样式", self.provider)
@@ -436,6 +455,8 @@ class AntiRecallRowBadgeContracts(unittest.TestCase):
         cls.feature = source("feature/antirecall/AntiRecallFeature.kt")
         cls.hooker = source("hooks/items/yooextra/MessageDetailsHooker.kt")
         cls.badge = source("hooks/items/yooextra/RecalledRowBadge.kt")
+        cls.placement = source("hooks/items/yooextra/RecalledBadgePlacement.kt")
+        cls.controller = source("hooks/items/antirecall/AntiRecallRowBadgeController.kt")
         cls.page = function(source("ui/miuix/MiuixSettingsPageSections.kt"), "AntiRecallMiuixPage")
 
     def test_default_and_legacy_insert_notice_keys_remain_unchanged(self):
@@ -462,8 +483,10 @@ class AntiRecallRowBadgeContracts(unittest.TestCase):
         handle = function(self.feature, "handleRecall")
         self.assertIn("AntiRecallSettings.NOTICE_STYLE_ROW_BADGE", handle)
         self.assertIn("AntiRecallRowMarkers.record(context.hostContext(), talker, ids)", handle)
-        self.assertIn("val ids = if (svrId > 0L) listOf(svrId) else emptyList()", handle)
-        self.assertIn("Only the entry's authoritative original server ID may mark a row", handle)
+        self.assertIn("Prefer the independently resolved, non-recalled source row identity", handle)
+        self.assertIn("it.msgSvrId in recallLookupIds(svrId, recalledInfo)", handle)
+        self.assertIn("val ids = sourceId?.let(::listOf).orEmpty()", handle)
+        self.assertNotRegex(handle, r"sourceId\s*\?:\s*svrId")
         self.assertIn("Events.RecalledRowMarkersChanged(talker, marked)", handle)
         self.assertIn("noticeDelivery.deliver", handle)
         self.assertIn("insertLocalNotice(context, talker, svrId", handle)
@@ -483,29 +506,39 @@ class AntiRecallRowBadgeContracts(unittest.TestCase):
         self.assertIn('fun invalidate()', self.markers)
 
     def test_row_binding_refresh_and_recycle_are_scoped_and_reversible(self):
-        badge_for = function(self.hooker, "recalledRowBadgeFor")
-        self.assertIn('isRecallRowBadgeEnabled()', badge_for)
-        self.assertIn('AntiRecallRowMarkers.contains(context.hostContext(), details.talker, details.serverId)', badge_for)
-        refresh = function(self.hooker, "refreshRecalledRowBadges")
-        self.assertIn('details.talker != talker', refresh)
-        self.assertIn('lookupSvrIds?.contains(details.serverId) == false', refresh)
-        self.assertIn('AntiRecallRowMarkers.invalidate()', self.hooker)
-        self.assertIn('recalledRowBadge.clear(root)', function(self.hooker, "captureMessageDetailsBindState"))
-        self.assertIn('recalledRowBadge.clear(root)', function(self.hooker, "clearExcludedMessageDetails"))
-        self.assertIn('recalledRowBadge.clearAll()', function(self.hooker, "destroy"))
-        self.assertIn('Events.RecalledRowMarkersChanged::class.java', self.hooker)
+        self.assertIn('AntiRecallRowBadgeController(context, ::logError)', self.feature)
+        self.assertIn('scheduleRowBadgeHooks()', self.feature)
+        self.assertIn('WxEnhFeatureLocator.swipeBinding(context)', self.controller)
+        self.assertIn('listOf(binding.full, binding.payload)', self.controller)
+        self.assertIn('KavaReflector.invoke(owner.item, param.thisObject, pending.position)', self.controller)
+        self.assertIn('AntiRecallRowMarkers.contains(', self.controller)
+        self.assertIn('Events.RecalledRowMarkersChanged::class.java', self.controller)
+        identity = function(self.controller, "identity")
+        self.assertIn('"getTalker"', identity)
+        self.assertIn('"field_talker"', identity)
+        self.assertIn('"getMsgSvrId"', identity)
+        self.assertIn('"field_msgSvrId"', identity)
+        self.assertNotIn('messageDetails(', self.controller)
+        self.assertIn('lookupSvrIds', self.controller)
+        self.assertIn('candidate.name == "onViewRecycled"', self.controller)
+        self.assertNotIn('RecalledRowBadge', self.hooker)
 
     def test_badge_uses_reversible_alpha_overlay_and_directional_placement(self):
-        self.assertIn('const val RECALL_ALPHA = 0.4f', self.badge)
+        self.assertIn('const val RECALL_ALPHA = 0.5f', self.badge)
         self.assertIn('text = "已撤回"', self.badge)
         self.assertIn('row.overlay.add(badge)', self.badge)
         self.assertIn('(root as? ViewGroup)?.overlay?.remove(binding.badge)', self.badge)
-        self.assertIn('target.alpha = RECALL_ALPHA', self.badge)
-        self.assertIn('if (target.alpha == RECALL_ALPHA) target.alpha = binding.originalAlpha', self.badge)
-        self.assertIn('if (isSelf) targetLeft - width - gap else targetLeft + target.width + gap', self.badge)
+        self.assertIn('target.alpha = binding.originalAlpha * RECALL_ALPHA', self.badge)
+        self.assertIn('binding.originalAlpha * RECALL_ALPHA', self.badge)
+        self.assertIn('RecalledBadgePlacement.place(', self.badge)
+        self.assertIn('val below = isSelf || right + width + 2 * gap > rowWidth', self.placement)
+        self.assertIn('val x = if (below) right - width else right + gap', self.placement)
+        self.assertIn('val y = if (below) bottom + gap else bottom - height', self.placement)
+        self.assertIn('root.addOnLayoutChangeListener(layoutListener)', self.badge)
+        self.assertIn('target.addOnLayoutChangeListener(layoutListener)', self.badge)
         listener = self.badge.split("val listener = object : ViewTreeObserver.OnPreDrawListener", 1)[1]
-        self.assertIn("current !== binding || position(root, target, badge, isSelf)", listener)
-        self.assertIn("private fun position(root: View, target: View, badge: TextView, isSelf: Boolean): Boolean", self.badge)
+        self.assertIn("current !== binding || position(root, target, badge, isSelf, binding)", listener)
+        self.assertIn("private fun position(", self.badge)
         self.assertIn("root.width <= 0 || root.height <= 0", self.badge)
         self.assertIn("target.width <= 0 || target.height <= 0", self.badge)
         self.assertIn('observer.removeOnPreDrawListener(this)', listener)

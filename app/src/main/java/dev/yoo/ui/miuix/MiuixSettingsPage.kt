@@ -1840,6 +1840,33 @@ internal fun MessageDetailsConfigPage(
         sp.edit().putBoolean(YooExtraSettings.KEY_MESSAGE_DETAILS, value).apply()
     }
 
+    fun setChatTimeEnabled(value: Boolean) {
+        chatTimeEnabled = value
+        chatTimePrefs.edit().putBoolean(ChatTimeStyleSettings.KEY_ENABLE, value).apply()
+    }
+
+    fun setChatTimeMode(value: String) {
+        val normalized = ChatTimeStyleSettings.normalizeMode(value)
+        chatTimeMode = normalized
+        chatTimePrefs.edit().putString(ChatTimeStyleSettings.KEY_MODE, normalized).apply()
+    }
+
+    fun setChatTimeFormat(value: String) {
+        chatTimeFormat = value
+        chatTimePrefs.edit().putString(ChatTimeStyleSettings.KEY_TIME_FORMAT, value).apply()
+    }
+
+    fun resetChatTimeValues() {
+        chatTimeEnabled = ChatTimeStyleSettings.DEFAULT_ENABLE
+        chatTimeMode = ChatTimeStyleSettings.DEFAULT_MODE
+        chatTimeFormat = ChatTimeStyleSettings.DEFAULT_TIME_FORMAT
+        chatTimePrefs.edit()
+            .putBoolean(ChatTimeStyleSettings.KEY_ENABLE, chatTimeEnabled)
+            .putString(ChatTimeStyleSettings.KEY_MODE, chatTimeMode)
+            .putString(ChatTimeStyleSettings.KEY_TIME_FORMAT, chatTimeFormat)
+            .apply()
+    }
+
     fun resetValues() {
         setEnabled(YooExtraSettings.DEFAULT_MESSAGE_DETAILS)
         setClickShow(YooExtraSettings.DEFAULT_MESSAGE_DETAILS_CLICK)
@@ -1855,9 +1882,7 @@ internal fun MessageDetailsConfigPage(
         timeFormat = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_TIME_FORMAT
         textSize = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_TEXT_SIZE.toString()
         formatContent = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_FORMAT_CONTENT
-        chatTimeEnabled = ChatTimeStyleSettings.DEFAULT_ENABLE
-        chatTimeMode = ChatTimeStyleSettings.DEFAULT_MODE
-        chatTimeFormat = ChatTimeStyleSettings.DEFAULT_TIME_FORMAT
+        resetChatTimeValues()
     }
 
     fun saveValues() {
@@ -1912,14 +1937,6 @@ internal fun MessageDetailsConfigPage(
             )
             .putBoolean(YooExtraSettings.KEY_MESSAGE_DETAILS_FORMAT_CONTENT, formatContent)
             .apply()
-        chatTimePrefs.edit()
-            .putBoolean(ChatTimeStyleSettings.KEY_ENABLE, chatTimeEnabled)
-            .putString(ChatTimeStyleSettings.KEY_MODE, ChatTimeStyleSettings.normalizeMode(chatTimeMode))
-            .putString(
-                ChatTimeStyleSettings.KEY_TIME_FORMAT,
-                chatTimeFormat.ifBlank { ChatTimeStyleSettings.DEFAULT_TIME_FORMAT }
-            )
-            .apply()
         lightBg = savedLightBg
         lightText = savedLightText
         darkBg = savedDarkBg
@@ -1959,20 +1976,24 @@ internal fun MessageDetailsConfigPage(
                         summary = "显示在整条消息内容下方，按收发方向对齐",
                         onCheckedChange = ::setEnabled
                     )
-                    InsetDivider()
-                    SwitchRow(
-                        checked = clickShow,
-                        title = "点击显详情",
-                        summary = "点击时间文字后打开该条消息内容详情",
-                        onCheckedChange = ::setClickShow
-                    )
-                    InsetDivider()
-                    SwitchRow(
-                        checked = formatContent,
-                        title = "内容格式化",
-                        summary = "打开详情时格式化 XML 内容",
-                        onCheckedChange = { formatContent = it }
-                    )
+                    if (enabled) {
+                        InsetDivider()
+                        SwitchRow(
+                            checked = clickShow,
+                            title = "点击显详情",
+                            summary = "点击时间文字后打开该条消息内容详情",
+                            onCheckedChange = ::setClickShow
+                        )
+                        if (clickShow) {
+                            InsetDivider()
+                            SwitchRow(
+                                checked = formatContent,
+                                title = "内容格式化",
+                                summary = "打开详情时格式化 XML 内容",
+                                onCheckedChange = { formatContent = it }
+                            )
+                        }
+                    }
                 }
             }
             item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "会话时间") }
@@ -1982,7 +2003,7 @@ internal fun MessageDetailsConfigPage(
                         checked = chatTimeEnabled,
                         title = "启用会话时间样式",
                         summary = "关闭后完全交给微信原生处理",
-                        onCheckedChange = { chatTimeEnabled = it }
+                        onCheckedChange = ::setChatTimeEnabled
                     )
                     if (chatTimeEnabled) {
                         InsetDivider()
@@ -1991,7 +2012,7 @@ internal fun MessageDetailsConfigPage(
                             summary = chatTimeModeLabel(chatTimeMode),
                             options = chatTimeModeChoices(),
                             currentValue = chatTimeMode,
-                            onValueChanged = { chatTimeMode = ChatTimeStyleSettings.normalizeMode(it) },
+                            onValueChanged = ::setChatTimeMode,
                             useSettingsRowTypography = true
                         )
                         if (chatTimeMode == ChatTimeStyleSettings.MODE_CUSTOM ||
@@ -2004,36 +2025,47 @@ internal fun MessageDetailsConfigPage(
                                 value = chatTimeFormat,
                                 useSecondaryVariantSurface = true,
                                 useSettingsRowTypography = true,
-                                onValueChange = { chatTimeFormat = it }
+                                onValueChange = ::setChatTimeFormat
                             )
                         }
                     }
                 }
             }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "颜色") }
-            item {
-                SettingsCard {
-                    ColorPickerRow(
-                        "浅色背景", "浅色模式消息时间背景", lightBg, allowGradient = false,
-                        onReset = { lightBg = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_LIGHT_BG }
-                    ) { lightBg = it.take(9) }
-                    InsetDivider()
-                    ColorPickerRow(
-                        "浅色文字", "浅色模式消息时间文字", lightText, allowGradient = false,
-                        onReset = { lightText = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_LIGHT_TEXT }
-                    ) { lightText = it.take(9) }
-                    InsetDivider()
-                    ColorPickerRow(
-                        "深色背景", "深色模式消息时间背景", darkBg, allowGradient = false,
-                        onReset = { darkBg = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_DARK_BG }
-                    ) { darkBg = it.take(9) }
-                    InsetDivider()
-                    ColorPickerRow(
-                        "深色文字", "深色模式消息时间文字", darkText, allowGradient = false,
-                        onReset = { darkText = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_DARK_TEXT }
-                    ) { darkText = it.take(9) }
+            if (enabled) {
+                item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "颜色") }
+                item {
+                    SettingsCard {
+                        MessageDetailsStyleColorRow(
+                            "浅色背景",
+                            "浅色模式消息时间背景",
+                            lightBg,
+                            onReset = { lightBg = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_LIGHT_BG }
+                        ) { lightBg = it.take(9) }
+                        InsetDivider()
+                        MessageDetailsStyleColorRow(
+                            "浅色文字",
+                            "浅色模式消息时间文字",
+                            lightText,
+                            onReset = { lightText = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_LIGHT_TEXT }
+                        ) { lightText = it.take(9) }
+                        InsetDivider()
+                        MessageDetailsStyleColorRow(
+                            "深色背景",
+                            "深色模式消息时间背景",
+                            darkBg,
+                            onReset = { darkBg = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_DARK_BG }
+                        ) { darkBg = it.take(9) }
+                        InsetDivider()
+                        MessageDetailsStyleColorRow(
+                            "深色文字",
+                            "深色模式消息时间文字",
+                            darkText,
+                            onReset = { darkText = YooExtraSettings.DEFAULT_MESSAGE_DETAILS_DARK_TEXT }
+                        ) { darkText = it.take(9) }
+                    }
                 }
             }
+            if (enabled) {
                 item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "文本") }
                 item {
                     SettingsCard {
@@ -2042,6 +2074,7 @@ internal fun MessageDetailsConfigPage(
                             summary = "显示在消息旁的内容模板",
                             value = format,
                             variables = messageDetailsVariables(),
+                            useSettingsRowTypography = true,
                             onValueChange = { format = it }
                         )
                         InsetDivider()
@@ -2050,54 +2083,70 @@ internal fun MessageDetailsConfigPage(
                             summary = messageDetailsTimeFormatChoices(timeFormat).first { it.value == timeFormat }.label,
                             options = messageDetailsTimeFormatChoices(timeFormat),
                             currentValue = timeFormat,
-                            onValueChanged = { timeFormat = it }
+                            onValueChanged = { timeFormat = it },
+                            useSettingsRowTypography = true
                         )
                         InsetDivider()
                         InputRow(
                             "自定义时间格式", "yyyy 年、MM 月、dd 日；例如 yyyy-MM-dd HH:mm:ss", timeFormat,
+                            useSecondaryVariantSurface = true,
+                            useSettingsRowTypography = true,
                             onValueChange = { timeFormat = it }
                         )
                     }
                 }
+            }
+            if (enabled) {
                 item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "布局") }
                 item {
                     SettingsCard {
                         NumberInputRow(
                             "字体大小", "单位 sp，范围 8–16", textSize,
+                            useSecondaryVariantSurface = true,
+                            useSettingsRowTypography = true,
                             onValueChange = { textSize = it }
                         )
                         InsetDivider()
                         NumberInputRow(
                             "左间距", "范围 -6–12dp，负数向左偏移", marginLeft,
                             allowNegative = true,
+                            useSecondaryVariantSurface = true,
+                            useSettingsRowTypography = true,
                             onValueChange = { marginLeft = it }
                         )
                         InsetDivider()
                         NumberInputRow(
                             "上间距", "范围 -6–12dp，负数向上偏移", marginTop,
                             allowNegative = true,
+                            useSecondaryVariantSurface = true,
+                            useSettingsRowTypography = true,
                             onValueChange = { marginTop = it }
                         )
                         InsetDivider()
                         NumberInputRow(
                             "右间距", "范围 -6–12dp，负数向右偏移", marginRight,
                             allowNegative = true,
+                            useSecondaryVariantSurface = true,
+                            useSettingsRowTypography = true,
                             onValueChange = { marginRight = it }
                         )
                         InsetDivider()
                         NumberInputRow(
                             "下间距", "时间文字下方的间距，范围 -6–12dp", marginBottom,
                             allowNegative = true,
+                            useSecondaryVariantSurface = true,
+                            useSettingsRowTypography = true,
                             onValueChange = { marginBottom = it }
                         )
                     }
                 }
+            }
             item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "操作") }
             item {
                 SettingsCard {
-                    SettingsActionRow("恢复默认", "重置本页消息时间与会话时间设置") {
+                    SettingsActionRow("恢复默认", "重置本页全部消息显示时间设置") {
                         resetValues()
-                        Toast.makeText(context, "已恢复默认，请保存设置后生效", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "已关闭消息时间，请保存默认样式", Toast.LENGTH_SHORT).show()
                     }
                 }
             }

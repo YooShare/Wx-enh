@@ -1,6 +1,6 @@
 # Wx-enh
 
-微信功能增强模块。当前源码候选：**4.0.8（Code70，尚未发布）**；正式发行基线仍为[4.0.7 / Code69](docs/YOO_407_RELEASE.md)。候选变更与验证边界见[4.0.8说明](docs/YOO_408_RELEASE.md)。
+微信功能增强模块。当前源码候选：**4.0.9（Code71，尚未发布）**；上一正式发行是 [4.0.8 / Code70](https://github.com/YooShare/Wx-enh/releases/tag/v4.0.8)。本候选按 4.0.7 功能行为基线限定改动，并保留快捷重启；范围与验证边界见[4.0.9说明](docs/YOO_409_RELEASE.md)。
 
 [下载最新版](https://github.com/YooShare/Wx-enh/releases/latest) · [全部版本](https://github.com/YooShare/Wx-enh/releases) · [更新日志](CHANGELOG.md)
 

@@ -14,7 +14,6 @@ import android.graphics.drawable.InsetDrawable
 import android.os.Handler
 import android.os.Looper
 import dev.yoo.dexkit.MessageDetailsLocator
-import dev.yoo.event.Events
 import android.text.Editable
 import android.text.InputType
 import android.text.TextUtils
@@ -33,8 +32,6 @@ import dev.yoo.hooks.api.message.MessageSourceReader
 import dev.yoo.hooks.api.model.WeChatMessage
 import dev.yoo.hooks.api.model.WeChatMessageTypes
 import dev.yoo.hooks.api.core.WeChatApis
-import dev.yoo.hooks.items.antirecall.AntiRecallRowMarkers
-import dev.yoo.hooks.items.antirecall.AntiRecallSettings
 import dev.yoo.hooks.core.DexInstallScheduler
 import dev.yoo.hooks.core.FeatureContext
 import dev.yoo.hooks.core.HookRegistry
@@ -149,8 +146,6 @@ private class MessageDetailsHooker(
         }
     )
     private val messageDetailsMain = Handler(Looper.getMainLooper())
-    private val antiRecallPrefs = YooStorage.preferences(context.hostContext(), AntiRecallSettings.PREFS_NAME)
-    private val recalledRowBadge = RecalledRowBadge()
     private val messageDetailsUnhooks = ConcurrentHashMap<Method, XC_MethodHook.Unhook>()
     @Volatile private var messageDetailsTargets: MessageDetailsLocator.Targets? = null
     @Volatile private var destroyed = false
@@ -195,29 +190,12 @@ private class MessageDetailsHooker(
         }
     }
     private var chattingDataAdapterClass: Class<*>? = null
-    private val recalledMarkersSubscription = context.eventBus().subscribe(
-        Events.RecalledRowMarkersChanged::class.java
-    ) { event ->
-        messageDetailsMain.post { refreshRecalledRowBadges(event.talker, event.lookupSvrIds) }
-    }
-    private val antiRecallPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (destroyed) return@OnSharedPreferenceChangeListener
-        if (key == null || key == AntiRecallSettings.KEY_SHOW_NOTICE ||
-            key == AntiRecallSettings.KEY_NOTICE_STYLE || key == AntiRecallSettings.KEY_RECALLED_KEYS
-        ) {
-            if (key == null || key == AntiRecallSettings.KEY_RECALLED_KEYS) {
-                AntiRecallRowMarkers.invalidate()
-            }
-            messageDetailsMain.post { refreshRecalledRowBadges() }
-        }
-    }
 
     init {
         migrateMessageDetailsDefaultFormat()
         messageDetailsConfig = readMessageDetailsConfig()
         prefs.registerOnSharedPreferenceChangeListener(messageDetailsPrefsListener)
         hideAvatarPrefs.registerOnSharedPreferenceChangeListener(hideAvatarPrefsListener)
-        antiRecallPrefs.registerOnSharedPreferenceChangeListener(antiRecallPrefsListener)
     }
 
     private fun migrateMessageDetailsDefaultFormat() {
@@ -333,8 +311,6 @@ private class MessageDetailsHooker(
         messageDetailsBindStates.clear()
         prefs.unregisterOnSharedPreferenceChangeListener(messageDetailsPrefsListener)
         hideAvatarPrefs.unregisterOnSharedPreferenceChangeListener(hideAvatarPrefsListener)
-        antiRecallPrefs.unregisterOnSharedPreferenceChangeListener(antiRecallPrefsListener)
-        context.eventBus().unsubscribe(recalledMarkersSubscription)
         messageDetailsUnhooks.values.toList().forEach { HookRegistry.get().unhook(it) }
         messageDetailsUnhooks.clear()
         messageDetailsTargets = null
@@ -342,7 +318,6 @@ private class MessageDetailsHooker(
         forwardedRecordTypes.destroy()
         messageDetailsMain.removeCallbacksAndMessages(null)
         val cleanup = Runnable {
-            recalledRowBadge.clearAll()
             synchronized(messageDetailsBindings) { messageDetailsBindings.keys.toList() }
                 .forEach(::removeMessageDetailsLabel)
             messageDetailsAttachCallbacks.clear()
@@ -447,7 +422,6 @@ private class MessageDetailsHooker(
         val state = MessageDetailsBindState(holder, root, message, authoritative = adapter != null)
         // Both adapter paths synchronously invoke the item hook. Only the outer callback cleans/mounts.
         if (messageDetailsBindStates.contains(root)) return state
-        recalledRowBadge.clear(root)
         messageDetailsAttachCallbacks.cancel(root)
         messageDetailsRows.begin(root)
         messageDetailsRetryListeners.cancel(root)
@@ -502,7 +476,6 @@ private class MessageDetailsHooker(
         val viewTag = holderRoot.tag?.takeIf { isMessageDetailsHolder(it, root) }
             ?: capturedHolder?.takeIf { isMessageDetailsHolder(it, root) }
             ?: holder
-        recalledRowBadgeFor(root, viewTag, details)
         if (!MessageDetailsVisibility.shouldShow(messageType)) {
             clearExcludedMessageDetails(root)
             return true
@@ -753,58 +726,6 @@ private class MessageDetailsHooker(
         }
     }
 
-    private fun recalledRowBadgeFor(root: View, holder: Any, details: MessageDetails) {
-        if (!isRecallRowBadgeEnabled() ||
-            !AntiRecallRowMarkers.contains(context.hostContext(), details.talker, details.serverId)
-        ) {
-            recalledRowBadge.clear(root)
-            return
-        }
-        val nativeTime = findHolderTextView(holder, "timeTV", holderTimeFieldCache)
-        val anchor = messageDetailsContentAnchor(root, nativeTime, holder)
-        val content = anchor?.horizontal
-        if (content == null) {
-            recalledRowBadge.clear(root)
-            return
-        }
-        recalledRowBadge.show(root, content, details.isSelf)
-    }
-
-    private fun refreshRecalledRowBadges(talker: String? = null, lookupSvrIds: Set<Long>? = null) {
-        if (!isRecallRowBadgeEnabled()) {
-            recalledRowBadge.clearAll()
-            return
-        }
-        messageDetailsRows.roots().forEach { root ->
-            val row = messageDetailsRows.get(root) ?: return@forEach
-            val holder = row.holder ?: return@forEach
-            val message = row.message ?: return@forEach
-            val details = runCatching { messageDetails(message) }.getOrNull() ?: return@forEach
-            if (talker != null && (details.talker != talker ||
-                    lookupSvrIds?.contains(details.serverId) == false)
-            ) return@forEach
-            root.post {
-                if (destroyed || messageDetailsRows.get(root) !== row) return@post
-                recalledRowBadgeFor(root, holder, details)
-            }
-        }
-    }
-
-    private fun isRecallRowBadgeEnabled(): Boolean {
-        val enabled = try {
-            antiRecallPrefs.getBoolean(AntiRecallSettings.KEY_SHOW_NOTICE, AntiRecallSettings.DEFAULT_SHOW_NOTICE)
-        } catch (_: ClassCastException) {
-            AntiRecallSettings.DEFAULT_SHOW_NOTICE
-        }
-        val style = try {
-            antiRecallPrefs.getString(AntiRecallSettings.KEY_NOTICE_STYLE, AntiRecallSettings.DEFAULT_NOTICE_STYLE)
-                .let(AntiRecallSettings::normalizeNoticeStyle)
-        } catch (_: ClassCastException) {
-            AntiRecallSettings.DEFAULT_NOTICE_STYLE
-        }
-        return enabled && style == AntiRecallSettings.NOTICE_STYLE_ROW_BADGE
-    }
-
     private data class MessageDetailsContentAnchor(
         val parent: ViewGroup, val views: List<View>, val horizontal: View, val column: View?
     )
@@ -1046,7 +967,6 @@ private class MessageDetailsHooker(
     }
 
     private fun clearExcludedMessageDetails(root: View) {
-        recalledRowBadge.clear(root)
         messageDetailsAttachCallbacks.cancel(root)
         messageDetailsRetryListeners.cancel(root)
         messageDetailsRows.begin(root)

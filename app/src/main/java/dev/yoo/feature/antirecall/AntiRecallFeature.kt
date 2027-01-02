@@ -3,6 +3,7 @@ package dev.yoo.feature.antirecall
 
 import dev.yoo.hooks.items.antirecall.AntiRecallSettings
 import dev.yoo.hooks.items.antirecall.AntiRecallRowMarkers
+import dev.yoo.hooks.items.antirecall.AntiRecallRowBadgeController
 import android.content.ContentValues
 import dev.yoo.compat.xposed.XC_MethodHook
 import dev.yoo.compat.xposed.XposedBridge
@@ -36,6 +37,7 @@ class AntiRecallFeature : BaseFeature() {
     @Volatile private var messageStorageHookInstalled = false
     @Volatile private var msgProcessingHookInstalled = false
     @Volatile private var legacyCleanupHookInstalled = false
+    private var rowBadgeController: AntiRecallRowBadgeController? = null
 
     override fun featureId(): String = ID
 
@@ -47,11 +49,25 @@ class AntiRecallFeature : BaseFeature() {
 
     override fun onFeatureInstall(context: FeatureContext) {
         methodCachePrefs = DexMethodCache.prefs(context.hostContext(), "Yoo_anti_recall_method_cache")
+        rowBadgeController = AntiRecallRowBadgeController(context, ::logError)
         installMessageCache()
         installSelfRecallUpdateHook(context)
         scheduleDexHooks(context)
+        scheduleRowBadgeHooks()
         subscribe(Events.DexReady::class.java) {
             scheduleDexHooks(context)
+            scheduleRowBadgeHooks()
+        }
+    }
+
+    override fun onFeatureDestroy(context: FeatureContext) {
+        rowBadgeController?.destroy()
+        rowBadgeController = null
+    }
+
+    private fun scheduleRowBadgeHooks() {
+        DexInstallScheduler.schedule("$ID:row_badge", "防撤回原消息气泡标记") {
+            rowBadgeController?.install() == true
         }
     }
 
@@ -162,10 +178,14 @@ class AntiRecallFeature : BaseFeature() {
             if (selfRecall) markSelfRecallMessage(recalledInfo)
             if (showNoticeEnabled(context)) {
                 if (noticeStyle(context) == AntiRecallSettings.NOTICE_STYLE_ROW_BADGE) {
-                    // Only the entry's authoritative original server ID may mark a row.
-                    // Payload aliases are still useful for resolving the source message,
-                    // but persisting every candidate could badge an unrelated row.
-                    val ids = if (svrId > 0L) listOf(svrId) else emptyList()
+                    // Prefer the independently resolved, non-recalled source row identity.
+                    // Payload aliases are candidates only; never persist them unless the
+                    // resolver confirms that exact native message belongs to this talker.
+                    val sourceId = recalledInfo?.message?.takeIf {
+                        it.talker == talker && !it.isRecalled() && it.msgSvrId > 0L &&
+                            it.msgSvrId in recallLookupIds(svrId, recalledInfo)
+                    }?.msgSvrId
+                    val ids = sourceId?.let(::listOf).orEmpty()
                     val marked = AntiRecallRowMarkers.record(context.hostContext(), talker, ids)
                     if (marked.isNotEmpty()) {
                         context.eventBus().post(Events.RecalledRowMarkersChanged(talker, marked))

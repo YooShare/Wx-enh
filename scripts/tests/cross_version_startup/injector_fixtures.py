@@ -70,7 +70,7 @@ public class SettingsDexFinder {
  "dev/yoo/hooks/items/quickread/QuickMarkReadRuntime.java": '''package dev.yoo.hooks.items.quickread;
 public final class QuickMarkReadRuntime {public static void markAllRead(android.content.Context c,boolean b){}}''',
   "dev/yoo/feature/restart/QuickRestartRuntime.java": '''package dev.yoo.feature.restart;
- public final class QuickRestartRuntime {
+public final class QuickRestartRuntime {
   public static boolean isEnabled(android.content.Context c){return false;}
   public static void restart(android.content.Context c){}
  }''',

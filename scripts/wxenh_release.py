@@ -27,6 +27,9 @@ RESULTS = {
     'run_script_toggle_tests.py': r'Script toggle PASS: cases=(\d+); assertions=(\d+);',
     'run_wx309_message_time_tests.py': r'Message bottom/click production helper cases: (\d+)',
 }
+BADGE_RESULTS = {
+    'run_wx309_message_time_tests.py': r'Recalled row badge placement cases: (\d+)',
+}
 
 
 def require(ok, reason):
@@ -122,6 +125,10 @@ def regressions(release):
             test['cases'] = int(result[1])
             if result.lastindex == 2:
                 test['assertions'] = int(result[2])
+        if script in BADGE_RESULTS:
+            result = re.search(BADGE_RESULTS[script], text)
+            require(result and int(result[1]) > 0, '缺少徽标放置回归结果：' + script)
+            test['badge_cases'] = int(result[1])
         tests.append(test)
     return dict(release=release, tests=tests, run_id=os.environ['GITHUB_RUN_ID'])
 
@@ -186,7 +193,8 @@ def summary(report):
         f"证书 SHA-256 {report['apk']['certificate_sha256']}",
         '通过：签名 v2、16 KB 对齐检查、SDK 27/37、ARM64、API102 入口、源码逐文件复核。',
         *(f"{t['status']}  {t['command']}" + (f"  {t['cases']} 例" if 'cases' in t else '')
-          + (f" / {t['assertions']} 断言" if 'assertions' in t else '') for t in report['tests']),
+          + (f" / {t['assertions']} 断言" if 'assertions' in t else '')
+          + (f" / {t['badge_cases']} 徽标几何例" if 'badge_cases' in t else '') for t in report['tests']),
         '未验证：微信真机、键盘及自动滚底、实际收发、QQ 在线服务。离线回归不等同于设备验收。', ''])
 
 
